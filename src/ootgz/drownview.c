@@ -327,15 +327,27 @@ static void reset_watch_history(uintptr_t actor)
 
 static bool has_drown_watches(void)
 {
-  return watch_has(W_DROWN_STATE) || watch_has(W_DROWN) || watch_has(W_FADE_OUT) || watch_has(W_RESPAWN);
+  return watch_has(W_DROWN_STATE) || watch_has(W_DROWN) || watch_has(W_FADE_OUT) || watch_has(W_RESPAWN) ||
+         watch_has(W_RESPAWN_X) || watch_has(W_RESPAWN_Y) || watch_has(W_RESPAWN_Z);
 }
 
 static void remove_drown_watches(void)
 {
   for (int i = 0; i < watch_count; i++)
-    if (watch_list[i].id == W_DROWN_STATE || watch_list[i].id == W_DROWN || watch_list[i].id == W_FADE_OUT ||
-        watch_list[i].id == W_RESPAWN)
+    if (drownview_is_watch(watch_list[i].id))
       watch_remove(i--);
+}
+
+bool drownview_is_watch(int id)
+{
+  return id == W_DROWN_STATE || id == W_DROWN || id == W_FADE_OUT || id == W_RESPAWN || id == W_RESPAWN_X ||
+         id == W_RESPAWN_Y || id == W_RESPAWN_Z;
+}
+
+bool drownview_respawn_point(float out[3])
+{
+  int at = watched ? drownview_respawn(watched, out) : DV_AT_NONE;
+  return at != DV_AT_NONE && at != DV_AT_SAFE_SPOT;
 }
 
 static bool str_eq(const char *a, const char *b)

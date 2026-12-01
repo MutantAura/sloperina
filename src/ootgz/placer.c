@@ -574,7 +574,8 @@ static bool door_watched(uintptr_t actor)
 static bool drown_watched(uintptr_t actor)
 {
   return actor && drownview_watched() == actor &&
-         (watch_has(W_DROWN_STATE) || watch_has(W_DROWN) || watch_has(W_FADE_OUT) || watch_has(W_RESPAWN));
+         (watch_has(W_DROWN_STATE) || watch_has(W_DROWN) || watch_has(W_FADE_OUT) || watch_has(W_RESPAWN) ||
+          watch_has(W_RESPAWN_X) || watch_has(W_RESPAWN_Y) || watch_has(W_RESPAWN_Z));
 }
 /* an actor's hitbox switches (hitview.h's parts, in order), as scene > environment > hitboxes names them */
 static const char *const hitbox_labels[HV_PARTS] = { "attack hitboxes", "bump boxes", "invincibility", "hurtboxes",
@@ -839,13 +840,15 @@ static void set_drown_watch(menu_item_t *it, bool on)
     watch_add(W_DROWN);
     watch_add(W_FADE_OUT);
     watch_add(W_RESPAWN);
+    watch_add(W_RESPAWN_X);
+    watch_add(W_RESPAWN_Y);
+    watch_add(W_RESPAWN_Z);
     watches_shown = true; /* so they're seen */
     log_printf("placer: drown timer watches on");
     return;
   }
   for (int i = 0; i < watch_count; i++)
-    if (watch_list[i].id == W_DROWN_STATE || watch_list[i].id == W_DROWN || watch_list[i].id == W_FADE_OUT ||
-        watch_list[i].id == W_RESPAWN)
+    if (drownview_is_watch(watch_list[i].id))
       watch_remove(i--);
   drownview_watch(0);
   log_printf("placer: drown timer watches off");

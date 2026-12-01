@@ -14,6 +14,8 @@ typedef enum {
   W_FADE_OUT,   /* "fade timer": ... its fade out */
   W_RESPAWN,    /* "respawn in": ... frames until it's put back (drownview.h) */
   W_DROWN_STATE, /* "drown state": ... idle, drowning, fading out, hidden, respawned... */
+  W_RESPAWN_X, W_RESPAWN_Y, W_RESPAWN_Z, /* "respawn x/y/z": ... where it's put back (its respawn point ring's
+                                          * centre; drownview_respawn_point) */
   W_COUNT /* append only: built-in IDs are saved in settings.ini */
 } watch_t;
 

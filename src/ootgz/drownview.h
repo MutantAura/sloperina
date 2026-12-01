@@ -25,6 +25,11 @@ int drownview_respawn(uintptr_t actor, float out[3]);
 enum { DW_DROWN, DW_FADE, DW_RESPAWN, DW_STATE };
 void drownview_watch(uintptr_t actor);
 uintptr_t drownview_watched(void);
+/* whether a watch is one of the drown watches (W_DROWN_STATE ... W_RESPAWN_Z), added and taken off together */
+bool drownview_is_watch(int id);
+/* the watched animal's respawn point (its pink ring's centre: where it's put back on the ground; a cucco is then
+ * dropped from above it), for the respawn x/y/z watches; false if it has none to show */
+bool drownview_respawn_point(float out[3]);
 void drownview_text(int which, char *buf, int len);
 bool drownview_address(uintptr_t *addr, int *mw_type);
 bool drownview_lock_set(bool on);

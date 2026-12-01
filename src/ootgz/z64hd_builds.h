@@ -232,6 +232,7 @@ static const struct z64hd_build z64hd_builds[] = {
     .player_lift_anim = 0x2FC3780,
     .bsa_set_action_verb = 0x93440,
     .ai_controller_update = 0x94130,
+    .aal_system_ptr = 0x4E12D18,
     .link_paths = {
       { 0x4DC7210, 0x480 }, { 0x4E243F8, 0x2E0 }, { 0x4E23158, 0xEF8 },
       { 0x4E24400, 0x328 }, { 0x4E23F08, 0xD70 }, /* the last checked in game: Link's object */
@@ -402,6 +403,7 @@ static const struct z64hd_build z64hd_builds[] = {
     .player_lift_anim = 0x30185B0,
     .bsa_set_action_verb = 0xC08F0,
     .ai_controller_update = 0xC2090,
+    .aal_system_ptr = 0x4E83178,
     .link_paths = {
       { 0x4E371D0, 0x480 }, { 0x4E94858, 0x2E0 }, { 0x4E935B8, 0xEF8 },
       { 0x4E94860, 0x328 }, { 0x4E94368, 0xD70 },

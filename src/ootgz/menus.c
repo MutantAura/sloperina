@@ -831,13 +831,21 @@ static void add_pictures(menu_t *m)
 
 static void build_cheats(void)
 {
-  menu_init(&m_cheats, "cheats", CHEAT_COUNT + 3);
+  /* cheat_t is append-only (settings.ini bitmask); display order groups cheats by section */
+  static const cheat_t order[CHEAT_COUNT] = {
+    CHEAT_ENERGY, CHEAT_RUPEES, CHEAT_MAGIC, CHEAT_STICKS, CHEAT_NUTS, CHEAT_SEEDS, CHEAT_BOMBS,
+    CHEAT_ARROWS, CHEAT_BOMBCHUS, CHEAT_BEANS, CHEAT_SCRUB_SEEDS,
+    CHEAT_SPEED, CHEAT_WALLS,
+    CHEAT_MUTE_BGM,
+  };
+  menu_init(&m_cheats, "cheats", CHEAT_COUNT + 4);
   menu_add_heading(&m_cheats, "infinite");
   for (int i = 0; i < CHEAT_COUNT; i++) {
-    /* cheat_t's order (append only), with the scrub seeds after the beans */
-    int cheat = i <= CHEAT_BEANS ? i : i == CHEAT_BEANS + 1 ? CHEAT_SCRUB_SEEDS : i - 1;
+    cheat_t cheat = order[i];
     if (cheat == CHEAT_SPEED)
       menu_add_heading(&m_cheats, "player");
+    else if (cheat == CHEAT_MUTE_BGM)
+      menu_add_heading(&m_cheats, "misc.");
     menu_add_check(&m_cheats, cheat_names[cheat], get_cheat, set_cheat, cheat);
   }
   menu_add_return(&m_cheats);

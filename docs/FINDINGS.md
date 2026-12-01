@@ -2935,3 +2935,22 @@ The timing below is from the unmodified game only; the contact and collision res
   sets the release push.
 - **Tools:** the teleport trail (MANUAL, actor options), and local scripts in `dumps/scripts/` (excluded from git; see
   its README): `cuccotp.py`, the GDB-stub watcher, and `cuccorun.py`, `cuccofaces.py`, `kerbplan.py` to analyse its log.
+
+### 9.52 Audio sound groups and BGM mute (`aal::System` / `aal::GroupMgr`)
+- `aal::System*` singleton lives at `*(main + 0x4E83178)` (1.1.1) / `*(main + 0x4E12D18)` (1.0.0) (`z64hd_build.aal_system_ptr`).
+- `aal::GroupMgr*` is at `[aal::System + 0x18]`: initialized when `*(u8*)(group_mgr + 0x08) == 1`. It holds a sorted
+  array of 16-byte `{u32 crc32, u32 pad, Group* group}` entries (`u32 count` at `+0x840`, pointer at `+0x848`), searched
+  by `GroupMgr::findGroup` (`main+0x103360` in 1.1.1 / `main+0xEFA80` in 1.0.0) using standard IEEE CRC-32 (`crc32b`,
+  `0xEDB88320`, init `~0`, final `~crc`).
+- The group hierarchy comes from `romfs/Sound/Group/GroupSetting.Product.100.byml.zs`:
+  - `Bgm` (`0x95E06039`, `GroupFolder` -> `BgmDefault`, `BgmEndReverb`, `BgmEnemyBattle`)
+  - `BgmInsideWorldFolder` (`0xA65EA6E1`, `GroupFolder` -> `BgmInsideWorld`, `BgmActorPlaying`)
+  - `DemoBgmDefault` (`0xB78F0FDF`, `SoundGroup`, cutscene BGM without `DemoActor`/`DemoVoice`)
+  - Separate non-BGM groups: `Fanfare`/`FanfareDefault`, `System`, `World/{PlayerFolder,ActorFolder (incl. OcarinaPlaying),EnvFolder}`, `Demo/{DemoActor,DemoVoice,PlayableDemoVoice}`.
+- Every `aal::Group` has virtual `setMute(bool mute, float fadeTime)` at vtable `+0x68` (`GroupFolder::setMute`
+  `main+0x37185C0` recurses to children; `SoundGroup::setMute` `main+0x3719090` drives `mMuteFader` at `+0x78`, with
+  current gain at `+0x80`). `Sound::calcVolume` (`main+0x1D08E0`, at `0x1D09B4–0x1D09C0`) multiplies each sound's volume
+  by both `group+0x15C` (`ManualDucking`) and `group+0x80` (`mMuteFader.current`), so `setMute` is independent of the
+  game's own ducking system and resumes seamlessly on unmute. (Note: `Sound::setIgnoreDucking` `main+0x36CEA70` sets
+  `[sound+1] |= 1`, which skips both `+0x15C` and `+0x80` for that sound.) `cheats.c` (`CHEAT_MUTE_BGM`) mutes `Bgm`,
+  `BgmInsideWorldFolder`, and `DemoBgmDefault` with a 0.05 s fade while leaving fanfares and all SFX audible.

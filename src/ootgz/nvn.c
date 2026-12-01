@@ -1450,6 +1450,7 @@ static const float airwall_colours[AW_NCOLORS][4] = {
   [AW_TRAIL_JUMP] = { 1.0f, 0.15f, 0.15f, 1.0f },        /* red: where a step didn't start where the last ended */
   [AW_TRAIL_NODE] = { 0.95f, 0.95f, 0.95f, 1.0f },       /* white: the points between the steps */
   [AW_TRAIL_BOUNCE] = { 1.0f, 0.92f, 0.15f, 1.0f },      /* yellow: a bounce in a frame, along its normal */
+  [AW_TRAIL_TARGET] = { 0.30f, 1.0f, 0.40f, 1.0f },      /* green: the cucco's own body, which the hold pulls toward */
 };
 
 /* enemy health (enemyhp.c) */

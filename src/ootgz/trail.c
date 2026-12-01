@@ -43,6 +43,7 @@
 #define DISC_SIDES 12
 #define NORMAL_LEN 0.25f       /* the line out of a disc along its normal */
 #define MAX_CONTACTS 32
+#define TARGET_R 0.25f         /* the cucco diamond's half size, metres */
 
 typedef struct {
   double from[3], to[3];
@@ -69,6 +70,83 @@ static int state = IDLE; /* the stub's and the game thread's: changed with __ato
 static volatile uintptr_t armed_motion;   /* Link's hknpMotion */
 static volatile uint32_t start_frame;     /* frame_counter() at the pull's first substep */
 static uintptr_t slot_now;                /* what's in the slot */
+static uintptr_t armed_cucco;             /* the cucco it armed for */
+
+/* --- what the hold pulls toward: the cucco's own Havok body ---------------------------------------------------
+ * The teleport moves the cucco's physics body, not its actor (whose position the lifter keeps at Link's hands), and
+ * the hold pulls the two bodies together (both move: Link toward it, it toward Link). The stub copies the cucco's
+ * hknpBody position at each frame's first substep, as the solver left it. */
+#define WORLD_BODY_BLOCKS 0x48  /* hknpWorld (hitview.c's) */
+#define WORLD_BODY_CAPACITY 0x130
+#define BODY_SIZE 0xC0u
+#define BODIES_PER_BLOCK 42u
+#define MAX_BODIES 20000u
+#define BODY_POS 0x30           /* hknpBody: rotation columns (4 floats each) at +0x00, then the position */
+#define BODY_MOTION 0x80
+#define BODY_OWNER 0xB8
+#define OWNER_ACTOR 0x108       /* phive's body: [+0x108]+8 */
+
+static volatile uintptr_t cucco_body;     /* its hknpBody, the stub reads it */
+static volatile uint32_t last_step_frame; /* the stub's: the capture frame it last copied the body on */
+static float cucco_at[TRAIL_FRAMES + 1][3]; /* the stub's copies */
+static volatile uint32_t bodies_ok;       /* bit f: frame f's copy is in */
+
+static uintptr_t rd(uintptr_t p, size_t o)
+{
+  return p && !(p & 7) && sys_mapped(p + o, 8, SYS_PERM_R) ? sys_ptr(p + o) : 0;
+}
+
+static bool sane(float f) { return f == f && f < 1e7f && f > -1e7f; }
+
+/* the cucco's own hknpBody: its first in the first world (it has two there, about 0.5 m apart, which move
+ * together; the second world's are its sensors); the candidates go to the log */
+static uintptr_t find_cucco_body(uintptr_t actor)
+{
+  uintptr_t found = 0;
+  int shown = 0;
+  for (int w = 0; w < 2; w++) {
+    uintptr_t holder = sys_ptr(MAIN(z64hd_game->phive_mgr_ptr));
+    uintptr_t world = rd(rd(rd(holder ? sys_ptr(holder) : 0, 0xC0), 0xC8 + (size_t)w * 8), 0xE0);
+    uint32_t capacity = 0;
+    if (!world || !sys_read32(world + WORLD_BODY_CAPACITY, &capacity) || capacity > MAX_BODIES)
+      continue;
+    uintptr_t blocks = rd(world, WORLD_BODY_BLOCKS);
+    unsigned n_blocks = (capacity + BODIES_PER_BLOCK - 1) / BODIES_PER_BLOCK;
+    if (!blocks || !sys_mapped(blocks, n_blocks * 8, SYS_PERM_R))
+      continue;
+    for (unsigned b = 0; b < n_blocks; b++) {
+      uintptr_t block = sys_ptr(blocks + b * 8);
+      if (!block || (block & 7) || !sys_mapped(block, BODIES_PER_BLOCK * BODY_SIZE, SYS_PERM_R))
+        continue;
+      for (unsigned i = 0; i < BODIES_PER_BLOCK && b * BODIES_PER_BLOCK + i < capacity; i++) {
+        uintptr_t body = block + i * BODY_SIZE, owner = rd(body, BODY_OWNER);
+        if (!owner || rd(rd(owner, OWNER_ACTOR), 8) != actor)
+          continue;
+        const float *p = (const float *)(body + BODY_POS);
+        uint32_t motion = 0;
+        sys_read32(body + BODY_MOTION, &motion);
+        if (shown++ < 8)
+          log_printf("trail: cucco body %#lx world %d motion %u at (%.3f, %.3f, %.3f)", (unsigned long)body, w,
+                     (unsigned)motion, (double)p[0], (double)p[1], (double)p[2]);
+        if (w == 0 && !found)
+          found = body;
+      }
+    }
+  }
+  if (!found)
+    log_printf("trail: cucco %#lx: no body found", (unsigned long)actor);
+  return found;
+}
+
+/* the stub's, at each capture frame's first substep: the cucco's body as the solver left it */
+static void copy_body(uint32_t f)
+{
+  uintptr_t c = cucco_body;
+  if (f > TRAIL_FRAMES || !c || !sys_mapped(c + BODY_POS, 12, SYS_PERM_R))
+    return;
+  memcpy(cucco_at[f], (const void *)(c + BODY_POS), sizeof(cucco_at[f]));
+  __atomic_or_fetch(&bodies_ok, 1u << f, __ATOMIC_RELEASE);
+}
 /* while armed (for the log when it disarms): the stub's calls, Link's of them, his fastest speed squared, and the
  * last other body's motion */
 static volatile uint32_t n_calls, n_link;
@@ -105,6 +183,13 @@ static void trail_step(uintptr_t motion, double x, double y, double z)
     if (!__atomic_compare_exchange_n(&state, &expected, CAPTURING, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST))
       return; /* disarmed meanwhile */
     n_steps = 0;
+    bodies_ok = 0;
+    last_step_frame = ~0u;
+  }
+  uint32_t f = frame_counter() - start_frame;
+  if (f != last_step_frame) {
+    last_step_frame = f;
+    copy_body(f);
   }
   int i = n_steps;
   if (i >= MAX_STEPS)
@@ -113,7 +198,7 @@ static void trail_step(uintptr_t motion, double x, double y, double z)
   st->from[0] = p[0], st->from[1] = p[1], st->from[2] = p[2];
   st->to[0] = x, st->to[1] = y, st->to[2] = z;
   st->v[0] = vx, st->v[1] = vy, st->v[2] = vz;
-  st->frame = frame_counter() - start_frame;
+  st->frame = f;
   __atomic_store_n(&n_steps, i + 1, __ATOMIC_RELEASE);
 }
 
@@ -283,6 +368,12 @@ static void log_capture(void)
                s->from[0], s->from[1], s->from[2], s->to[0], s->to[1], s->to[2], (double)s->v[0], (double)s->v[1],
                (double)s->v[2]);
   }
+  /* the cucco's body at each frame's first substep */
+  uint32_t ok = __atomic_load_n(&bodies_ok, __ATOMIC_ACQUIRE);
+  for (int f = 0; f <= TRAIL_FRAMES; f++)
+    if (ok & (1u << f))
+      log_printf("trail: F%d cucco body (%.3f, %.3f, %.3f)", f + 1, (double)cucco_at[f][0], (double)cucco_at[f][1],
+                 (double)cucco_at[f][2]);
   contact_t contacts[MAX_CONTACTS];
   int nc = find_contacts(n, contacts, MAX_CONTACTS);
   for (int i = 0; i < nc; i++) {
@@ -348,6 +439,8 @@ void trail_frame(void)
     armed_motion = record ? record - 0x10 : 0;
   }
   if (s == ARMED && was != ARMED) {
+    armed_cucco = watched;
+    cucco_body = find_cucco_body(watched);
     n_calls = n_link = 0, fastest2 = longest2 = 0, other_motion = 0;
     log_printf("trail: armed (cucco %#lx back in %.0f frames; Link's motion %#lx)", (unsigned long)watched,
                (double)back, (unsigned long)armed_motion);
@@ -414,6 +507,27 @@ int trail_lines(float ends[][2][3], uint8_t colours[], int max)
     }
     n = add(ends, colours, n, max, a, b, s->frame & 1 ? AW_TRAIL_ODD : AW_TRAIL_EVEN);
     n = add_node(ends, colours, n, max, s->to, NODE_SIZE);
+  }
+  /* the cucco's own body at each frame's first substep (what the hold pulls toward): a diamond (its six points,
+   * their twelve edges), joined frame to frame */
+  uint32_t ok = __atomic_load_n(&bodies_ok, __ATOMIC_ACQUIRE);
+  int last = -1;
+  for (int f = 0; f <= TRAIL_FRAMES; f++) {
+    const float *c = cucco_at[f];
+    if (!(ok & (1u << f)) || !sane(c[0]) || !sane(c[1]) || !sane(c[2]))
+      continue;
+    float p[6][3];
+    for (int k = 0; k < 6; k++) {
+      memcpy(p[k], c, sizeof(p[k]));
+      p[k][k / 2] += k & 1 ? -TARGET_R : TARGET_R;
+    }
+    for (int a = 0; a < 6; a++)
+      for (int b = a + 1; b < 6; b++)
+        if (a / 2 != b / 2) /* not the opposite point */
+          n = add(ends, colours, n, max, p[a], p[b], AW_TRAIL_TARGET);
+    if (last >= 0)
+      n = add(ends, colours, n, max, cucco_at[last], c, AW_TRAIL_TARGET);
+    last = f;
   }
   /* each contact's normal: a line out of its disc */
   contact_t contacts[MAX_CONTACTS];

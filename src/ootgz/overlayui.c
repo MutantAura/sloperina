@@ -107,6 +107,7 @@ static const gpu_colour_t line_colours[AW_NCOLORS] = {
   [AW_TRAIL_JUMP] = { 1.0f, 0.15f, 0.15f, 1 },        /* red: where a step didn't start where the last ended */
   [AW_TRAIL_NODE] = { 0.96f, 0.96f, 0.96f, 1 },       /* white: the points between the steps */
   [AW_TRAIL_BOUNCE] = { 1.0f, 0.92f, 0.15f, 1 },      /* yellow: a bounce in a frame, along its normal (trail.c) */
+  [AW_TRAIL_TARGET] = { 0.30f, 1.0f, 0.40f, 1 },      /* green: the cucco's own body, which the hold pulls toward (trail.c) */
 };
 
 /* budget: the quads the lines may take. Short of them, the glows go first, then the farthest lines. */

@@ -2954,3 +2954,12 @@ The timing below is from the unmodified game only; the contact and collision res
   game's own ducking system and resumes seamlessly on unmute. (Note: `Sound::setIgnoreDucking` `main+0x36CEA70` sets
   `[sound+1] |= 1`, which skips both `+0x15C` and `+0x80` for that sound.) `cheats.c` (`CHEAT_MUTE_BGM`) mutes `Bgm`,
   `BgmInsideWorldFolder`, and `DemoBgmDefault` with a 0.05 s fade while leaving fanfares and all SFX audible.
+
+### 9.53 Hover Boots timer (PlayerComponent)
+- Hover state lives directly on Link's player component (`[[link_actor + 0x270] + 0x358]`, identical offsets in 1.0.0 and 1.1.1):
+  - `+0x2C` (`u8`/`u32`): bit 6 (`0x40`) = currently hovering with Hover Boots.
+  - `+0x15F8` (`f32`): current remaining hover time.
+  - `+0x15FC` (`f32`): initial hover duration (written once on hover start alongside `+0x15F8`, from `HoverBootsFloatingTime` or `HoverBootsFloatingTimeAfterJump` at `PlayerParam+0x2F8/+0x2FC`).
+  - `+0x1600` (`f32`): drain rate (`min(-1.0f, -speed / HoverBootsMoveSpeed)`).
+- Each frame while bit 6 of `+0x2C` is set (`main+0x2e76be4`–`0x2e76d34` in 1.1.1 / `main+0x2e222e0`–`0x2e22334` in 1.0.0), the game ticks `+0x15F8` via `value += rate * dt` (`main+0x5ed3d0` in 1.1.1), and clears bit 6 if `value <= FLT_EPSILON` or Link's action state no longer allows hovering. `main+0x4ac4c8` also divides `+0x15F8` by `HoverBootsFloatingTimeAfterJump` (clamped to `[0, 1]`) for the expiring FX/animation parameter.
+- `cheats.c` (`CHEAT_HOVER_TIMER`, `"hover timer"` under cheats > infinite) refills `+0x15F8` back to `+0x15FC` each frame while bit 6 of `+0x2C` is set, keeping hover active infinitely while still letting landing, unequipping, ledge grabs, and damage end hover normally.

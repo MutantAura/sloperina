@@ -8,7 +8,7 @@
 const char *const cheat_names[CHEAT_COUNT] = {
   "energy", "rupees", "magic", "deku sticks", "deku nuts", "deku seeds", "bombs", "arrows",
   "bombchus", "magic beans", "2x movement speed", "walk through walls", "business scrub seeds",
-  "mute bgm",
+  "mute bgm", "hover timer",
 };
 bool cheats[CHEAT_COUNT];
 
@@ -50,29 +50,62 @@ static void fill_to(uint32_t field_hash, int32_t target)
 /* The magic meter object lives inline inside Link's player component at +0x1B78: it writes
  * clamp(value, 0, capacity) into the save field every frame (FINDINGS §1 "Magic"). It holds the
  * two field hashes at +0x38/+0x3C and the value at +0x44. */
-#define ACTOR_COMPONENTS   0x270
-#define COMPONENTS_PLAYER  0x358
-#define PLAYER_ACTOR       0x18
-#define PLAYER_MAGIC_OBJ   0x1B78
-#define MAGIC_OBJ_HASHES   0x38 /* u32 magic hash, then u32 capacity hash */
-#define MAGIC_OBJ_VALUE    0x44 /* s32 current magic */
-#define MAGIC_OBJ_SIZE     0x48 /* what must be mapped from the object's start */
+#define ACTOR_COMPONENTS     0x270
+#define COMPONENTS_PLAYER    0x358
+#define PLAYER_ACTOR         0x18
+#define PLAYER_FLAGS         0x2C
+#define PLAYER_FLAG_HOVERING 0x40   /* bit 6: currently hovering with Hover Boots */
+#define PLAYER_HOVER_TIME    0x15F8 /* float: remaining hover duration */
+#define PLAYER_HOVER_INITIAL 0x15FC /* float: initial hover duration set at hover start */
+#define PLAYER_HOVER_SIZE    0x1600 /* what must be mapped from the player component's start */
+#define PLAYER_MAGIC_OBJ     0x1B78
+#define MAGIC_OBJ_HASHES     0x38 /* u32 magic hash, then u32 capacity hash */
+#define MAGIC_OBJ_VALUE      0x44 /* s32 current magic */
+#define MAGIC_OBJ_SIZE       0x48 /* what must be mapped from the object's start */
+
+/* Link's player component, resolved directly from his actor, or 0. */
+static uintptr_t link_player(void)
+{
+  uintptr_t actor = link_actor();
+  uintptr_t components = actor ? sys_ptr(actor + ACTOR_COMPONENTS) : 0;
+  uintptr_t player = components ? sys_ptr(components + COMPONENTS_PLAYER) : 0;
+  if (!player || (player & 7) || sys_ptr(player + PLAYER_ACTOR) != actor)
+    return 0;
+  return player;
+}
 
 /* The meter's current magic, resolved directly from Link's player component, or 0. */
 static int32_t *magic_value(void)
 {
   const uint64_t hashes = (uint64_t)HASH_MAGIC_CAPACITY << 32 | HASH_MAGIC;
-  uintptr_t actor = link_actor();
-  uintptr_t components = actor ? sys_ptr(actor + ACTOR_COMPONENTS) : 0;
-  uintptr_t player = components ? sys_ptr(components + COMPONENTS_PLAYER) : 0;
-  if (!player || (player & 7) || player > UINTPTR_MAX - (PLAYER_MAGIC_OBJ + MAGIC_OBJ_SIZE) ||
-      sys_ptr(player + PLAYER_ACTOR) != actor)
+  uintptr_t player = link_player();
+  if (!player || player > UINTPTR_MAX - (PLAYER_MAGIC_OBJ + MAGIC_OBJ_SIZE))
     return 0;
   uintptr_t obj = player + PLAYER_MAGIC_OBJ;
   if (!sys_mapped(obj, MAGIC_OBJ_SIZE, SYS_PERM_R | SYS_PERM_W) ||
       *(const volatile uint64_t *)(obj + MAGIC_OBJ_HASHES) != hashes)
     return 0;
   return (int32_t *)(obj + MAGIC_OBJ_VALUE);
+}
+
+/* Hover boots timer lives inline on Link's player component (identical in 1.0.0 and 1.1.1):
+ * while bit 6 of +0x2C is set, the game ticks +0x15F8 down toward 0 and ends hover at <= FLT_EPSILON.
+ * Refilling it to the initial duration at +0x15FC keeps hover active without affecting landing,
+ * unequipping, ledge grabs, or damage. */
+static void hover_timer_frame(void)
+{
+  if (!cheats[CHEAT_HOVER_TIMER])
+    return;
+  uintptr_t player = link_player();
+  if (!player || player > UINTPTR_MAX - PLAYER_HOVER_SIZE ||
+      !sys_mapped(player, PLAYER_HOVER_SIZE, SYS_PERM_R | SYS_PERM_W))
+    return;
+  if (!(*(const volatile uint8_t *)(player + PLAYER_FLAGS) & PLAYER_FLAG_HOVERING))
+    return;
+  float initial = *(const volatile float *)(player + PLAYER_HOVER_INITIAL);
+  volatile float *remaining = (volatile float *)(player + PLAYER_HOVER_TIME);
+  if (initial > 0.0f && *remaining < initial)
+    *remaining = initial;
 }
 
 void magic_set(int32_t value)
@@ -163,6 +196,7 @@ static void bgm_mute_frame(void)
 void cheats_frame(void)
 {
   bgm_mute_frame();
+  hover_timer_frame();
   if (!gd_ready())
     return;
   if (cheats[CHEAT_ENERGY]) {

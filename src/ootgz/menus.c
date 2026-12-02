@@ -766,7 +766,7 @@ static const struct { const char *label; uint8_t picture; } item_pictures[] = {
   { "big sword", GAMEPIC_SWORD_GIANT }, { "deku shield", GAMEPIC_SHIELD_DEKU },
   { "hylian shield", GAMEPIC_SHIELD_HYLIAN }, { "mirror shield", GAMEPIC_SHIELD_MIRROR },
   { "goron tunic", GAMEPIC_TUNIC_GORON }, { "zora tunic", GAMEPIC_TUNIC_ZORA }, { "iron boots", GAMEPIC_BOOTS_IRON },
-  { "hover boots", GAMEPIC_BOOTS_HOVER }, { "lenses of truth", GAMEPIC_LENS }, { "echo gem", GAMEPIC_AGONY },
+  { "hover boots", GAMEPIC_BOOTS_HOVER }, { "hover timer", GAMEPIC_BOOTS_HOVER }, { "lenses of truth", GAMEPIC_LENS }, { "echo gem", GAMEPIC_AGONY },
   { "gerudo card", GAMEPIC_GERUDO_CARD }, { "double defense", GAMEPIC_DEFENSE },
   { "goron's bracelet", GAMEPIC_BRACELET }, { "gauntlets", GAMEPIC_GAUNTLETS }, { "scale", GAMEPIC_SCALE },
   { "skulltulas", GAMEPIC_SKULLTULA }, { "deku stick bag", GAMEPIC_STICK_BAG }, { "deku nut bag", GAMEPIC_NUT_BAG },
@@ -834,7 +834,7 @@ static void build_cheats(void)
   /* cheat_t is append-only (settings.ini bitmask); display order groups cheats by section */
   static const cheat_t order[CHEAT_COUNT] = {
     CHEAT_ENERGY, CHEAT_RUPEES, CHEAT_MAGIC, CHEAT_STICKS, CHEAT_NUTS, CHEAT_SEEDS, CHEAT_BOMBS,
-    CHEAT_ARROWS, CHEAT_BOMBCHUS, CHEAT_BEANS, CHEAT_SCRUB_SEEDS,
+    CHEAT_ARROWS, CHEAT_BOMBCHUS, CHEAT_BEANS, CHEAT_SCRUB_SEEDS, CHEAT_HOVER_TIMER,
     CHEAT_SPEED, CHEAT_WALLS,
     CHEAT_MUTE_BGM,
   };

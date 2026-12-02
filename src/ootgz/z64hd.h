@@ -286,6 +286,9 @@ struct z64hd_build {
   uint32_t player_lift_anim;
   uint32_t bsa_set_action_verb;
   uint32_t ai_controller_update;
+  /* [main+this]: aal::System* singleton (cheats.c: BGM mute via GroupMgr at +0x18, sorted (crc32, Group*)
+   * table at +0x840/+0x848, Group::setMute(bool, float) at vtable +0x68) */
+  uint32_t aal_system_ptr;
   struct z64hd_link_path link_paths[5];
 };
 

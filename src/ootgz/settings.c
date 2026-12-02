@@ -202,8 +202,8 @@ static snapshot_t take_snapshot(void)
   for (int c = 0; c < CHEAT_COUNT; c++)
     s.cheats |= (uint32_t)cheats[c] << c;
   for (int i = 0; i < watch_count && s.n_watches < W_COUNT; i++) {
-    if (watch_list[i].id >= W_COUNT) /* memory watches aren't kept */
-      continue;
+    if (watch_list[i].id >= W_COUNT || watch_actor_bound(watch_list[i].id)) /* memory watches aren't kept, nor */
+      continue;                                                              /* an actor's (gone by the next start) */
     s.watches[s.n_watches++] = (uint8_t)watch_list[i].id;
     memcpy(s.watch_labels[watch_list[i].id], watch_list[i].label, sizeof(s.watch_labels[0]));
     s.watch_hidden[watch_list[i].id] = watch_list[i].hidden;
@@ -303,9 +303,11 @@ static void apply_snapshot(const snapshot_t *s)
     n_watches = 0;
   else if (n_watches > W_COUNT)
     n_watches = W_COUNT;
+  int n_list = 0;
   for (int i = 0; i < n_watches; i++)
-    list[i] = (watch_t)s->watches[i];
-  watch_set_list(list, n_watches);
+    if (!watch_actor_bound(s->watches[i])) /* (kept by files from before they weren't) */
+      list[n_list++] = (watch_t)s->watches[i];
+  watch_set_list(list, n_list);
   for (int i = 0; i < watch_count; i++) {
     if (watch_list[i].id >= W_COUNT)
       continue;

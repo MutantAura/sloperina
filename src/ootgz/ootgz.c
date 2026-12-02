@@ -36,6 +36,7 @@
 #include "levitate.h"
 #include "settings.h"
 #include "voidmap.h"
+#include "trail.h"
 #include "drownview.h"
 #include "guardview.h"
 #include "hitview.h"
@@ -547,6 +548,7 @@ static void frame(void)
   interactview_frame(); /* where Link can talk to or act on actors: the same */
   hitview_frame();      /* the hitboxes: the same */
   drownview_frame();    /* drowning animals' watch and respawn points: the same */
+  trail_frame();        /* the cucco teleport trail: the same */
   airwall_frame(overlays_on_gpu);
   enemyhp_frame(overlays_on_gpu);
   menus_research_frame();
@@ -662,6 +664,7 @@ __attribute__((used)) void ootgz_module_init(void)
   *(volatile uintptr_t *)MAIN(z64hd_game->hook_slot) = (uintptr_t)ootgz_frame_entry;
   log_raw(z64hd_game->version);
   log_raw("frame hook installed");
+  trail_init();
 
   /* main's imports: NVN for drawing, nn::hid to hide input while the menu is open */
   const char *error = nvn_hook_game(z64hd_main);

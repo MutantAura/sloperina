@@ -29,7 +29,7 @@ const char *const watch_labels[W_COUNT] = {
   "x", "y", "z", "facing", "move angle", "speed", "y speed", "camera angle", "camera pitch",
   "camera dist", "input", "stick", "lag", "timer", "frame", "map", "air wall", "jump height",
   "safety", "safety flags", "time of day", "door closes", "drown timer",
-  "fade timer", "respawn in", "drown state", /* (the label column is 12 wide) */
+  "fade timer", "respawn in", "drown state", "respawn x", "respawn y", "respawn z", /* (the label column is 12 wide) */
 };
 const char *const watches_corner_names[GFX_NPLACES] = { "top-left", "top-right", "bottom-left", "bottom-right",
                                                        "top-centre", "bottom-centre", "custom" };
@@ -45,6 +45,11 @@ uint32_t watch_version;
 const char *const memory_type_names[MW_NTYPES] = { "u8", "s8", "x8", "u16", "s16", "x16", "u32", "s32",
                                                    "x32", "f32", "x64" };
 const uint8_t memory_type_size[MW_NTYPES] = { 1, 1, 1, 2, 2, 2, 4, 4, 4, 4, 8 };
+
+bool watch_actor_bound(int id)
+{
+  return id == W_DOOR_CLOSE || drownview_is_watch(id);
+}
 
 bool watch_has(watch_t watch)
 {
@@ -483,7 +488,8 @@ static const dkind_t kind_of[W_COUNT] = {
   [W_TIMER] = DK_TIMER, [W_FRAME] = DK_COUNT, [W_MAP] = DK_TEXT, [W_AIRWALL] = DK_TEXT,
   [W_JS_HEIGHT] = DK_F32, [W_SAFETY] = DK_TEXT, [W_SAFETY_FLAGS] = DK_FLAGS, [W_TIME_OF_DAY] = DK_CLOCK,
   [W_DOOR_CLOSE] = DK_TEXT, [W_DROWN] = DK_TEXT, [W_FADE_OUT] = DK_TEXT,
-  [W_RESPAWN] = DK_TEXT, [W_DROWN_STATE] = DK_TEXT,
+  [W_RESPAWN] = DK_TEXT, [W_DROWN_STATE] = DK_TEXT, [W_RESPAWN_X] = DK_FLOAT, [W_RESPAWN_Y] = DK_FLOAT,
+  [W_RESPAWN_Z] = DK_FLOAT,
 };
 
 /* Each kind's types, in the order of its names below. A float: decimal (f32), whole number (s32) or the
@@ -703,6 +709,16 @@ void watch_text(watch_t watch, char *buf, int len)
     case W_DROWN_STATE:
       drownview_text(DW_STATE, buf, len);
       break;
+    case W_RESPAWN_X: case W_RESPAWN_Y: case W_RESPAWN_Z: {
+      float at[3];
+      if (!drownview_respawn_point(at))
+        break;
+      if (type == FLOAT_AS_F32) /* one more place than Link's x/y/z */
+        snprintf(buf, len, "%.3f", (double)at[watch - W_RESPAWN_X]);
+      else
+        float_text(at[watch - W_RESPAWN_X], type, buf, len);
+      break;
+    }
     case W_JS_HEIGHT: {
       float height;
       if (js_height(&height)) {

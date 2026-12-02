@@ -44,6 +44,7 @@
 #include "drownview.h"
 #include "guardview.h"
 #include "hitview.h"
+#include "trail.h"
 #include "interactview.h"
 #include "input.h"
 #include "lang.h"
@@ -569,11 +570,15 @@ static bool door_watched(uintptr_t actor)
 {
   return actor && interactview_door_watched() == actor && watch_has(W_DOOR_CLOSE);
 }
-/* a drowning animal's timers in the watches (drown timer watches: W_DROWN, W_FADE_OUT, W_RESPAWN): on for this one */
+/* a drowning animal's watches (drown timer watches: drownview_is_watch's) in the list: on for this one */
 static bool drown_watched(uintptr_t actor)
 {
-  return actor && drownview_watched() == actor &&
-         (watch_has(W_DROWN_STATE) || watch_has(W_DROWN) || watch_has(W_FADE_OUT) || watch_has(W_RESPAWN));
+  if (!actor || drownview_watched() != actor)
+    return false;
+  for (int i = 0; i < watch_count; i++)
+    if (drownview_is_watch(watch_list[i].id))
+      return true;
+  return false;
 }
 /* an actor's hitbox switches (hitview.h's parts, in order), as scene > environment > hitboxes names them */
 static const char *const hitbox_labels[HV_PARTS] = { "attack hitboxes", "bump boxes", "invincibility", "hurtboxes",
@@ -586,7 +591,7 @@ static bool has_options(uintptr_t actor)
   if (!actor)
     return false;
   if (guardview_is_guard(actor) || guardview_has_path(actor) || interactview_has(actor) || interactview_is_door(actor) ||
-      hitview_parts_of(actor) || drownview_has(actor) || drownview_own(actor))
+      hitview_parts_of(actor) || drownview_has(actor) || drownview_own(actor) || trail_own(actor))
     return true;
   for (int part = 0; part < HV_PARTS; part++)
     if (hitview_own(actor, part))
@@ -704,8 +709,8 @@ static void panel(void)
   gfx_row(2, GFX_ROW_LINE);
   /* its own switches (its options, minus), one under another with their checkboxes as the menu draws them */
   char check[64];
-  const char *labels[2 + IV_PARTS + 1 + 2 + HV_PARTS];
-  bool on[2 + IV_PARTS + 1 + 2 + HV_PARTS];
+  const char *labels[2 + IV_PARTS + 1 + 3 + HV_PARTS];
+  bool on[2 + IV_PARTS + 1 + 3 + HV_PARTS];
   int n_checks = 0;
   if (mode == MODE_LOOK && at) {
     if (guardview_is_guard(at)) {
@@ -725,6 +730,8 @@ static void panel(void)
       labels[n_checks] = T("drown timer watches"), on[n_checks++] = drown_watched(at);
       labels[n_checks] = T("respawn point"), on[n_checks++] = drownview_own(at);
     }
+    if (drownview_kind(at) == DV_CUCCO || trail_own(at))
+      labels[n_checks] = T("teleport trail"), on[n_checks++] = trail_own(at);
     uint8_t has = hitview_parts_of(at); /* only the kinds it has (and one still ticked, to untick it) */
     for (int part = 0; part < HV_PARTS; part++) /* its hitboxes, each kind on its own */
       if ((has >> part & 1) || hitview_own(at, part))
@@ -836,13 +843,15 @@ static void set_drown_watch(menu_item_t *it, bool on)
     watch_add(W_DROWN);
     watch_add(W_FADE_OUT);
     watch_add(W_RESPAWN);
+    watch_add(W_RESPAWN_X);
+    watch_add(W_RESPAWN_Y);
+    watch_add(W_RESPAWN_Z);
     watches_shown = true; /* so they're seen */
     log_printf("placer: drown timer watches on");
     return;
   }
   for (int i = 0; i < watch_count; i++)
-    if (watch_list[i].id == W_DROWN_STATE || watch_list[i].id == W_DROWN || watch_list[i].id == W_FADE_OUT ||
-        watch_list[i].id == W_RESPAWN)
+    if (drownview_is_watch(watch_list[i].id))
       watch_remove(i--);
   drownview_watch(0);
   log_printf("placer: drown timer watches off");
@@ -854,6 +863,14 @@ static void set_respawn(menu_item_t *it, bool on)
 {
   if (drownview_own(menu_guard) != on)
     drownview_toggle(menu_guard);
+}
+
+static bool get_trail(menu_item_t *it) { return trail_own(menu_guard); }
+
+static void set_trail(menu_item_t *it, bool on)
+{
+  if (trail_own(menu_guard) != on)
+    trail_toggle(menu_guard);
 }
 
 /* "open door" while it's shut, "close door" while it's open (its panel's pose): opens it by itself, as for an NPC, or
@@ -897,7 +914,7 @@ static void set_hitboxes(menu_item_t *it, bool on)
     hitview_toggle(menu_guard, (int)it->data);
 }
 
-void placer_menu_build(void) { menu_init(&m_guard, menu_title, 2 + IV_PARTS + 4 + 2 + HV_PARTS); }
+void placer_menu_build(void) { menu_init(&m_guard, menu_title, 2 + IV_PARTS + 4 + 3 + HV_PARTS); }
 
 /* this actor's own switches, each for it alone (whatever scene > environment says): its items made again for it */
 static void open_guard_menu(uintptr_t actor)
@@ -968,6 +985,14 @@ static void open_guard_menu(uintptr_t actor)
       item->hint = drownview_kind(actor) == DV_HORSE ? "where it comes back after drowning (pink): where it last landed"
                                                      : "where it comes back after drowning (pink)";
       item->log_label = ""; /* drownview.c logs it */
+    }
+  }
+  if (drownview_kind(actor) == DV_CUCCO || trail_own(actor)) {
+    item = menu_add_check(&m_guard, "teleport trail", get_trail, set_trail, 0);
+    if (item) {
+      item->hint = trail_available() ? "link's path through each physics substep when it teleports him, 8 frames"
+                                     : "link's path when it teleports him: not on this game version or patch";
+      item->log_label = ""; /* trail.c logs it */
     }
   }
   static const char *const hitbox_hints[HV_PARTS] = {

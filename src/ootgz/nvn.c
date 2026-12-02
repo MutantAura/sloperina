@@ -1467,6 +1467,12 @@ static const float airwall_colours[AW_NCOLORS][4] = {
   [AW_HIT_HURT] = { 0.24f, 0.44f, 1.0f, 1.0f },          /* blue: where Link or an actor can be hit (gz's AC) */
   [AW_RESPAWN] = { 1.0f, 0.40f, 0.80f, 1.0f },           /* pink: where a drowned cucco, dog or horse comes back */
   [AW_MARKER] = { 1.0f, 0.0f, 1.0f, 1.0f },              /* magenta: debug > mark coordinates (markers.c) */
+  [AW_TRAIL_EVEN] = { 1.0f, 0.55f, 0.10f, 1.0f },        /* orange: the trail's frames 1, 3, 5... (trail.c) */
+  [AW_TRAIL_ODD] = { 0.20f, 0.85f, 1.0f, 1.0f },         /* cyan: its frames 2, 4, 6... */
+  [AW_TRAIL_JUMP] = { 1.0f, 0.15f, 0.15f, 1.0f },        /* red: where a step didn't start where the last ended */
+  [AW_TRAIL_NODE] = { 0.95f, 0.95f, 0.95f, 1.0f },       /* white: the points between the steps */
+  [AW_TRAIL_BOUNCE] = { 1.0f, 0.92f, 0.15f, 1.0f },      /* yellow: a bounce in a frame, along its normal */
+  [AW_TRAIL_TARGET] = { 0.30f, 1.0f, 0.40f, 1.0f },      /* green: the cucco's own body, which the hold pulls toward */
 };
 
 /* enemy health (enemyhp.c) */

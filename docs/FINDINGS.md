@@ -2877,3 +2877,61 @@ Player packs) runs `ExecutePlayerReactionPreAbyss` and the event `DmF_SY_FallDow
     (e.g. a Kakariko Cucco on the surface ~71 m from the underground grotto), so their physics-to-actor sync never runs
     if `A_POS` isn't also updated immediately. Writing `A_POS`/`A_ROT` alongside `forceSetPosAndRot` lets LOD wake the
     actor (`state 5 -> 4`) within ~2 frames so `L_ACTORS` and `L_HELD` work cleanly in grottos too.
+
+### 9.51 Cucco teleport: the hold's pull, Havok substeps, bounces and missed contacts (1.1.1; measured over the GDB stub and with the teleport trail, 29th November–1st December 2026)
+Carrying a drowning Cucco (§9.48) until the drown ends teleports it to its return point while Link still holds it, and
+the hold drags Link after it for a few frames at hundreds of units/s. Compass: north is −z, east is +x.
+
+**Timing caveat:** runs before 1st December were made in Lichii with its built-in "FPS Unlock" patch (with "Dynamic FPS",
+applied to 1.1.1 automatically, listed under the game's add-ons), which makes the physics step follow the frame time.
+The timing below is from the unmodified game only; the contact and collision results don't depend on it.
+
+- **The return point** is the Cucco's frozen `WarpPos` (§9.47). The teleport (`forceSetPosAndRot` `main+0x4C6630`,
+  called from `main+0x4C8368`; never on Link) keeps its x and z but raises y: +11.0 under open sky or an actor roof (the
+  windmill), less under static collision (+3.5 to +8.6 seen). Inferred: about 10 m plus §9.47's 1 m, stopped by static
+  collision only.
+- **The pull** comes from the physics solver through the hold (`LiftableConstraint`, string `main+0x3CC1813`, made in
+  the lifter setup `main+0x2E48B60`, stored at `lifter+0x1A8`). Link's velocity callback (`blr` at `main+0x180E7BC`, to
+  the virtual `main+0x18D2C40`) passes it through unchanged.
+  - **Aim:** in open air, a point near the raised return point; for the windmill doorway target (−6.81, 106.21, 43.76)
+    it was (+1.2, −1.15, +0.6) from it (one target only, so whether the offset is fixed is unknown).
+  - **No momentum:** each frame's pull is aimed afresh from where Link is; his previous velocity isn't kept.
+  - **Unmodified game:** the physics step is a **fixed 1/60 s per frame** (each frame's substeps add up to 0.0167 s while
+    the game showed about 30 fps, so below 60 fps everything moves in slow motion). The first frame's pull was 28 × the
+    gap to the aim point per second, so **frame 1 covers 47% of the gap** (two runs); frame 2 asked for more (about 72%).
+  - **Ends** after 3–8 frames, fading on the last ones (2–4 units/s at 17 m); what ends it is open (not
+    `FallLiftedCuccoArea`). At the release (`lifter+0x2B0` → 0, the Cucco's liftable `+0x2C` 3 → 7, `lifter+0x264` = 4)
+    Link's velocity is zeroed, except that a release at rest gives a push of −1.70 down plus 1–3.5 units/s in a direction
+    that doesn't follow his facing (maybe stick input).
+- **The physics record:** Link's `hknpMotion` (cct.c `cct_motion_record() - 0x10`): position doubles at `+0x10`, the
+  linear velocity at `+0x4C` (stored z, x, y; `+0x40` is the angular velocity, 0 for a character). The character
+  integrator (`main+0x18DE120`) does `pos += v × dt` per substep and stores the new position at `main+0x18DF5EC`
+  (`stp d4, d3, [x26, #0x10]`, x26 the motion; 1.0.0 `main+0x1899D8C`), which sloperinaGZ's teleport trail hooks. The
+  velocity the frame asked for (`+0x34`, §5.10) is already cleared there.
+- **Substeps (continuous collision):** a frame's step is split at every contact; within a substep Link moves in a
+  straight line, exactly `v × dt`. **At most 5 substeps** (4 contacts): a frame that reaches its 5th stops there and the
+  rest of its time is dropped. The game sometimes **undoes a frame**: the next frame starts again from the same place
+  (seen after 5-substep frames that ended wedged between faces; not every such frame).
+- **A contact** reverses the velocity's part along the normal at **20%** (−0.18 to −0.23 on every clean bounce) and
+  keeps the part along the surface. Several contacts at once (edges, corners) give one blended normal. A surface
+  already touched at a frame's start removes the pull's part into it (a slide along it; a face against the pull cancels
+  it). Upward-facing slopes turn a downward pull into a launch, downward-facing ones (overhangs) the reverse; two
+  vertical walls (a V) kill the horizontal speed in a few bounces. Collision is two-sided.
+- **Link's shape:** contacts come with his centre 0.18–0.22 m from the face (standing, child). His collision box (the
+  `hknpBody` from the cct.c chain: `+0x30` position, AABB `+0x60..0x74`) is about 0.7 × 1.42 × 0.7 and is stretched along
+  the frame's motion; whole triangles touching it are collected.
+- **Missed contacts:** faces are sometimes crossed with no contact at all, from either side, while others on the same
+  path collide. Seen: on long steps (every miss on Kakariko's kerb was a step of 7.4–18 m; all 14 shorter crossings of it
+  hit), and on a step starting right against the face after a contact (0.4–0.8 m steps). Where two triangles of the
+  kerb's stone face meet, crossings within about 0.1 m of the shared edge hit (5 of 5) while crossings inside either
+  triangle missed (28 of 28 long steps). The rule behind it is open. Air walls were never missed; the thin air-wall panel
+  in the windmill's west doorway (x −7.5..−7.3) didn't collide with Link at all.
+- **Where it was measured:** the kerb west of Kakariko's windmill, a stone face at x −11.69..−11.88 (y 97.96–104.72),
+  a soil bank 0.3–0.5 m behind it, the turf's underside at y 104.1 over a cavity that runs east under the windmill floor
+  (y 89.6–103.6) to the tunnel down to `BottomOfTheWell` (zone x −1.63..1.37, y 84.19..89.19, z 43.36..46.36). The
+  windmill's walls are actor collision, not in the static tiles. A zone overlapped only by Link's stretched box didn't
+  fire (the well); whether a zone crossed mid-step fires is open.
+- **Open:** the missed-contact rule; frame 2's and later frames' share on the unmodified game; what ends the hold; what
+  sets the release push.
+- **Tools:** the teleport trail (MANUAL, actor options), and local scripts in `dumps/scripts/` (excluded from git; see
+  its README): `cuccotp.py`, the GDB-stub watcher, and `cuccorun.py`, `cuccofaces.py`, `kerbplan.py` to analyse its log.

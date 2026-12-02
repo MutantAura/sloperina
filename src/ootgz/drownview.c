@@ -327,15 +327,27 @@ static void reset_watch_history(uintptr_t actor)
 
 static bool has_drown_watches(void)
 {
-  return watch_has(W_DROWN_STATE) || watch_has(W_DROWN) || watch_has(W_FADE_OUT) || watch_has(W_RESPAWN);
+  return watch_has(W_DROWN_STATE) || watch_has(W_DROWN) || watch_has(W_FADE_OUT) || watch_has(W_RESPAWN) ||
+         watch_has(W_RESPAWN_X) || watch_has(W_RESPAWN_Y) || watch_has(W_RESPAWN_Z);
 }
 
 static void remove_drown_watches(void)
 {
   for (int i = 0; i < watch_count; i++)
-    if (watch_list[i].id == W_DROWN_STATE || watch_list[i].id == W_DROWN || watch_list[i].id == W_FADE_OUT ||
-        watch_list[i].id == W_RESPAWN)
+    if (drownview_is_watch(watch_list[i].id))
       watch_remove(i--);
+}
+
+bool drownview_is_watch(int id)
+{
+  return id == W_DROWN_STATE || id == W_DROWN || id == W_FADE_OUT || id == W_RESPAWN || id == W_RESPAWN_X ||
+         id == W_RESPAWN_Y || id == W_RESPAWN_Z;
+}
+
+bool drownview_respawn_point(float out[3])
+{
+  int at = watched ? drownview_respawn(watched, out) : DV_AT_NONE;
+  return at != DV_AT_NONE && at != DV_AT_SAFE_SPOT;
 }
 
 static bool str_eq(const char *a, const char *b)
@@ -526,6 +538,22 @@ static int stage(const info_t *in, int index, bool running, float sunk)
         return ST_BACK;
       return ST_NONE;
   }
+}
+
+/* the watched cucco's frames until it's put back, as the respawn watch counts them, while it's fading out or hidden
+ * (the teleport comes when it's put back); -1 otherwise, or for another actor (trail.c's) */
+float drownview_cucco_respawn_in(uintptr_t actor)
+{
+  info_t *in = actor && actor == watched ? info_of(watched) : 0;
+  if (!in || in->kind != DV_CUCCO)
+    return -1;
+  int index = active >= 0 ? in->counters[active].index : last_index;
+  bool running = active >= 0 || (last_index >= 0 && since <= HANDOVER);
+  float rate = per_frame(), scale = rate > 0 ? 1 / rate : 1;
+  float counts = running ? left_of(in, index, 0, false) : 0;
+  float sunk = index == CUCCO_SINK ? left_of(in, CUCCO_SINK, CUCCO_SINK_LEN, true) - counts : 0;
+  int st = stage(in, index, running, sunk);
+  return st == ST_FADING || st == ST_GONE ? counts * scale : -1;
 }
 
 void drownview_text(int which, char *buf, int len)

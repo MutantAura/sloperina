@@ -125,6 +125,10 @@ static const struct z64hd_build z64hd_builds[] = {
     .scene_mgr_ptr = 0x4E271E8,
     .safety_search = 0x9444A0,
     .abyss_check = 0x818640, /* v131072's 0x82C510: the same code but for branch targets and its global's offsets */
+    /* v131072's 0x18DF5EC: the whole integrator round it matched by masked signature (129 of 129 words, nowhere else
+     * above 7; read live 30th November 2026, dumps/scripts/sigmatch.py) */
+    .trail_site = 0x1899D8C,
+    .trail_slot = 0x4E2A080, /* the word after the lock slot, as v131072's: past MOD0's bss end (0x4E2A068) */
     .event_state_ptr = 0x4E243E0,
     /* Found the same way (FINDINGS 9.8, 9.11): data through the code that loads it (v131072's loads matched, 9 to 12
      * each, all agreeing), functions by masked signature, vtables slot by slot. The ground map's record formats are
@@ -308,6 +312,8 @@ static const struct z64hd_build z64hd_builds[] = {
     .caption_mgr_ptr = 0x4E78E38,
     .caption_empty = 0xBB0010,
     .abyss_check = 0x82C510,
+    .trail_site = 0x18DF5EC, /* stp d4, d3, [x26, #0x10] (0x6D010F44) */
+    .trail_slot = 0x4E9A4E0, /* past the bss end MOD0 declares (0x4E9A4C8), after the hook and lock slots */
     .caption_request = 0xF6DA40,
     .caption_update = 0x4E5420,
     .caption_empty_entry = 0xBAFF10,

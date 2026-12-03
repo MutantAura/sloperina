@@ -20,6 +20,7 @@
 #include "flagnames.h"
 #include "gamedata.h"
 #include "gfx.h"
+#include "hsmem.h"
 #include "lang.h"
 #include "link.h"
 #include "quests.h"
@@ -75,7 +76,7 @@ float atan2f(float y, float x);                  /* from sdk */
 #define GD_SAVE_MAGIC        0x01020304u
 #define GD_MAX_SAVE_BUF      (4u << 20)
 #define MEMFILE_POOL_SIZE    (4u << 20) /* 4 MiB BSS pool (small enough not to crowd nnMain's startup heap) */
-#define SESSION_SCALARS_MAX  1024u      /* > memfilefields_count */
+#define SESSION_SCALARS_MAX  1280u      /* > memfilefields_count */
 #define SESSION_STRS_MAX     128u       /* > total String64 fields */
 
 /* --- timings & limits -------------------------------------------------------------------------- */
@@ -180,8 +181,10 @@ typedef struct {
 #define ACTOR_DEAD_RADIUS    30.0f
 #define SAVEPOS_SLOT_BYTES   0x14u /* AutoSaveMgr slot A (+0x198) and slot B (+0x178) */
 #define PLAYER_RESTART_BYTES 0x2Cu /* Player component +0x18A4..+0x18CF restart point & cooldown */
+#define LINK_INVINC_OFF      0x30u /* [[L+0x230]+0x30..+0x8F]: 4x8B headers + 4x16B i-frame timers */
+#define LINK_INVINC_SIZE     0x60u /* pointer-free, identical in 1.0.0 and 1.1.1 (FINDINGS 9.39) */
 
-enum { ACTOR_F_LIFE = 1, ACTOR_F_DEAD = 2, ACTOR_F_ENEMY = 4, ACTOR_F_BB = 8 };
+enum { ACTOR_F_LIFE = 1, ACTOR_F_DEAD = 2, ACTOR_F_ENEMY = 4, ACTOR_F_BB = 8, ACTOR_F_VEL = 16 };
 enum { CUCCO_F_HOME = 1, CUCCO_F_DROWN = 2, CUCCO_F_FADE = 4, CUCCO_F_WATER = 8 };
 enum { HELD_F_LIFE = 1, HELD_F_CUCCO = 2 };
 
@@ -190,6 +193,7 @@ typedef struct {
   uint32_t name_hash;   /* FNV-1a of actor name: guards against colliding/reused IDs */
   float    pos[3];      /* actor + 0x31C */
   float    rot[9];      /* actor + 0x328 (row-major 3x3) */
+  float    vel[3];      /* CCT linear velocity (body +0xE0) when flags & ACTOR_F_VEL */
   int32_t  life, max_life;
   uint8_t  state, flags;
   uint8_t  pad[2];
@@ -257,6 +261,9 @@ typedef struct {
   bool              have_nayru;
   float             nayru_left, nayru_total; /* Nayru's Love: frames left and its length; 0 when off */
   bool              have_vel, have_fall, have_savepos, have_restart, have_rng, have_void_ring;
+  bool              have_invinc;
+  hsmem_snapshot_t  hookshot;
+  bool              hookshot_session_refs;   /* RAM capture only; never trusted after import */
   vec3f_t           vel;                     /* Link's CCT linear velocity (body +0xE0) */
   float             fall[6];                 /* player +0x18D4/+0x18E0/+0x18E8/+0x190C, base +0x1898/+0x189C */
   uint8_t           savepos_a[SAVEPOS_SLOT_BYTES];
@@ -269,6 +276,7 @@ typedef struct {
   int32_t           void_ring_cell[3];       /* Probe C +0xBAC (chunk cell index) */
   int32_t           void_ring_face;          /* Probe C +0xBB8 (hit face 0..5) */
   uint32_t          void_ring_phase;         /* Probe C +0x1160 (Fibonacci ray phase 0..9) */
+  uint8_t           invinc[LINK_INVINC_SIZE];/* Link's Life invincibility headers + 4 timer slots */
   uint32_t          time;
   int               child;
   bool              have_camera, have_component;
@@ -306,6 +314,7 @@ static enum {
   L_ACTORS,
   L_HELD,
   L_CAMERA,
+  L_HOOKSHOT,
 } phase;
 
 static int       active_slot;
@@ -1643,6 +1652,29 @@ static void resync_scene_mgrs(void)
   resync_scene_gd_component(SCENE_MINIGAME, z64hd_game->vt_minigame_mgr, "MinigameMgr");
 }
 
+static uintptr_t link_invinc_block(void)
+{
+  uintptr_t link = link_actor();
+  uintptr_t comps = link ? sys_ptr(link + 0x270) : 0;
+  uintptr_t life = comps && sys_mapped(comps + 0x2B8, 8, SYS_PERM_R) ? sys_ptr(comps + 0x2B8) : 0;
+  uintptr_t tm = life && sys_mapped(life + 0x230, 8, SYS_PERM_R) ? sys_ptr(life + 0x230) : 0;
+  return tm && !(tm & 7u) && sys_mapped(tm + LINK_INVINC_OFF, LINK_INVINC_SIZE, SYS_PERM_R | SYS_PERM_W)
+             ? tm + LINK_INVINC_OFF
+             : 0;
+}
+
+static bool invinc_block_valid(const uint8_t buf[LINK_INVINC_SIZE])
+{
+  for (int i = 0; i < 4; i++) {
+    float f[3];
+    memcpy(f, buf + 0x20 + i * 16, sizeof(f));
+    for (int k = 0; k < 3; k++)
+      if (!(f[k] > -1e6f && f[k] < 1e6f))
+        return false;
+  }
+  return true;
+}
+
 static void capture_link_extra(memfile_t *st)
 {
   uintptr_t link = link_actor();
@@ -1680,6 +1712,11 @@ static void capture_link_extra(memfile_t *st)
     st->void_ring_phase = *(const volatile uint32_t *)(probe + PROBE_C_PHASE) % 10u;
     st->have_void_ring = !st->void_ring_hit || (finite_vec3(st->void_ring_point) && finite_vec3(st->void_ring_origin));
   }
+  uintptr_t inv = link_invinc_block();
+  if (inv) {
+    memcpy(st->invinc, (const void *)inv, LINK_INVINC_SIZE);
+    st->have_invinc = invinc_block_valid(st->invinc);
+  }
 }
 
 static void restore_link_extra(const memfile_t *st)
@@ -1708,6 +1745,11 @@ static void restore_link_extra(const memfile_t *st)
     uintptr_t rng = global_random();
     if (rng)
       memcpy((void *)rng, st->rng, sizeof(st->rng));
+  }
+  if (st->have_invinc && invinc_block_valid(st->invinc)) {
+    uintptr_t inv = link_invinc_block();
+    if (inv)
+      memcpy((void *)inv, st->invinc, LINK_INVINC_SIZE);
   }
   restore_void_ring(st);
   if (st->have_vel && link)
@@ -3241,19 +3283,99 @@ static void step_post_load_jobs(void)
   }
 }
 
-/* Priority: 2 = Enemy/Npc (always kept first), 1 = Animal/Horse/Cucco or Life-bearing Obj/DgnObj/Gimmick, 0 = skip.
- * Never track static Obj_/DgnObj_ merely for having PhysicsComponent (dungeon walls/floors/doors all have one). */
-static int actor_track_priority(const char *name, bool has_life, uint32_t state)
+static bool is_obj_prefix(const char *name)
+{
+  return starts_with(name, "Obj_") || starts_with(name, "DgnObj_") || starts_with(name, "FldObj_") ||
+         starts_with(name, "Gimmick_");
+}
+
+static bool is_static_obj_name(const char *name)
+{
+  return starts_with(name, "FldObj_AirWall") || starts_with(name, "Obj_AirWall") ||
+         starts_with(name, "Obj_Tree_") || starts_with(name, "Obj_SignBoard_") ||
+         starts_with(name, "Obj_GuidePost_");
+}
+
+static bool actor_moved_from_home(uintptr_t actor)
+{
+  if (!sys_mapped(actor + A_HOME_POS, 12, SYS_PERM_R) || !sys_mapped(actor + A_POS, 12, SYS_PERM_R))
+    return false;
+  float pos[3], home[3];
+  memcpy(pos, (const void *)(actor + A_POS), 12);
+  memcpy(home, (const void *)(actor + A_HOME_POS), 12);
+  if (!finite_vec3(pos) || !finite_vec3(home))
+    return false;
+  if (home[0] * home[0] + home[1] * home[1] + home[2] * home[2] <= 0.01f)
+    return false;
+  float dx = pos[0] - home[0], dy = pos[1] - home[1], dz = pos[2] - home[2];
+  return dx * dx + dy * dy + dz * dz > 0.0025f; /* > 5 cm from home */
+}
+
+static uintptr_t actor_cct_body(uintptr_t actor)
+{
+  if (!z64hd_game || !Z64HD_VT_CCT_PROPERTY || !Z64HD_VT_CCT_BODY)
+    return 0;
+  uintptr_t p = actor_physics_comp(actor);
+  static const unsigned offs[] = { 0x20, 0x10, 8 };
+  for (unsigned i = 0; p && i < 3; i++) {
+    if ((p & 7u) || !sys_mapped(p + offs[i], 8, SYS_PERM_R))
+      return 0;
+    p = sys_ptr(p + offs[i]);
+  }
+  if (!p || (p & 7u) || !sys_mapped(p, 0x28, SYS_PERM_R) || sys_ptr(p) != MAIN(Z64HD_VT_CCT_PROPERTY))
+    return 0;
+  uintptr_t body = sys_ptr(p + 0x20);
+  if (!body || (body & 7u) || !sys_mapped(body, 0x100, SYS_PERM_R | SYS_PERM_W) ||
+      sys_ptr(body) != MAIN(Z64HD_VT_CCT_BODY))
+    return 0;
+  return body;
+}
+
+static bool actor_read_vel(uintptr_t actor, float out[3])
+{
+  uintptr_t body = actor_cct_body(actor);
+  if (!body)
+    return false;
+  uintptr_t pending = sys_ptr(body + 0x60);
+  if (pending && !(pending & 7u) && sys_mapped(pending, 0x108, SYS_PERM_R) &&
+      (*(const volatile uint64_t *)(pending + 0x100) & (1ull << 7)))
+    memcpy(out, (const void *)(pending + 0x3C), 12);
+  else
+    memcpy(out, (const void *)(body + 0xE0), 12);
+  return finite_vec3(out);
+}
+
+static bool actor_apply_vel(uintptr_t actor, const float vel[3])
+{
+  if (!z64hd_game || !Z64HD_CCT_SET_VELOCITY || !finite_vec3(vel))
+    return false;
+  uintptr_t body = actor_cct_body(actor);
+  if (!body)
+    return false;
+  vec3f_t v = { vel[0], vel[1], vel[2] };
+  MAIN_FN(void (*)(uintptr_t, const vec3f_t *), Z64HD_CCT_SET_VELOCITY)(body, &v);
+  return true;
+}
+
+/* Priority: 2 = Enemy/Npc (always kept first), 1 = Animal/Horse/Cucco or stateful/moved/life-bearing Obj/DgnObj/FldObj/Gimmick,
+ * 0 = skip. Static scenery (walls/floors/trees/signs) is skipped unless it has Life, moved from home, or has a non-static BB. */
+static int actor_track_priority(const char *name, bool has_life, uint32_t state, bool moved, bool has_bb)
 {
   if (starts_with(name, "Enemy_") || starts_with(name, "Npc_"))
     return 2;
   if (starts_with(name, "Animal_") || starts_with(name, "Horse") || starts_with(name, "Epona") ||
       starts_with(name, "Cucco"))
     return 1;
-  if ((starts_with(name, "Obj_") || starts_with(name, "DgnObj_") || starts_with(name, "Gimmick_")) &&
-      (has_life || state >= 7u))
+  if (is_obj_prefix(name) && (has_life || state >= 7u || moved || (has_bb && !is_static_obj_name(name))))
     return 1;
   return 0;
+}
+
+static bool actor_is_trackable_prefix(const char *name)
+{
+  return starts_with(name, "Enemy_") || starts_with(name, "Npc_") || starts_with(name, "Animal_") ||
+         starts_with(name, "Horse") || starts_with(name, "Epona") || starts_with(name, "Cucco") ||
+         is_obj_prefix(name);
 }
 
 typedef void (*actor_visit_fn)(uintptr_t actor, void *ctx);
@@ -3358,7 +3480,13 @@ static void capture_actor_cb(uintptr_t actor, void *vctx)
   uint32_t state = *(const uint32_t *)(actor + A_STATE);
   int32_t *cur_hp = 0, *max_hp = 0;
   bool has_life = actor_life_ptrs(actor, &cur_hp, &max_hp, false);
-  int prio = actor_track_priority(name, has_life, state);
+  bool moved = false, has_bb = false;
+  if (is_obj_prefix(name) && !has_life && state < 7u) {
+    moved = actor_moved_from_home(actor);
+    if (!moved && !is_static_obj_name(name))
+      has_bb = actor_blackboard(actor) != 0;
+  }
+  int prio = actor_track_priority(name, has_life, state, moved, has_bb);
   if (!prio)
     return;
 
@@ -3393,6 +3521,8 @@ static void capture_actor_cb(uintptr_t actor, void *vctx)
     e->life = *cur_hp;
     e->max_life = *max_hp;
   }
+  if (state < 7u && actor_read_vel(actor, e->vel))
+    e->flags |= ACTOR_F_VEL;
   if (state < 7u && c->bb_pool)
     capture_actor_bb(c->st, e, actor, c->bb_pool, &c->bb_at);
   if (state < 7u && is_cucco_name(name) && c->cuccos && c->cucco_count < MEMFILE_CUCCOS_MAX) {
@@ -3464,9 +3594,10 @@ typedef struct {
   const memfile_t *st;
   uintptr_t        link, cam_actor;
   bool             delete_missing;
+  bool             apply_vel;
   uint8_t          used[MEMFILE_ACTORS_MAX];
   uint8_t         *bb_done;
-  uint32_t         moved, hp_set, bb_set, deleted, missing_del;
+  uint32_t         moved, hp_set, bb_set, vel_set, deleted, missing_del;
 } actor_rest_ctx_t;
 
 static bool transform_differs(uintptr_t actor, const float pos[3], const float rot[9])
@@ -3541,10 +3672,9 @@ static void restore_actor_cb(uintptr_t actor, void *vctx)
   if (match_idx >= 0) {
     if (c->used[match_idx])
       return; /* 1-to-1 guard: never restore two live actors from one saved entry */
-    int32_t *cur_hp = 0, *max_hp = 0;
-    bool has_life = actor_life_ptrs(actor, &cur_hp, &max_hp, false);
-    if (!actor_track_priority(name, has_life, state))
+    if (!actor_is_trackable_prefix(name))
       return;
+    int32_t *cur_hp = 0, *max_hp = 0;
     c->used[match_idx] = 1;
     const memfile_actor_t *match = &c->st->actors[match_idx];
     if (match->flags & ACTOR_F_DEAD) {
@@ -3560,6 +3690,8 @@ static void restore_actor_cb(uintptr_t actor, void *vctx)
       actor_apply_transform(actor, match->pos, match->rot);
       c->moved++;
     }
+    if (c->apply_vel && (match->flags & ACTOR_F_VEL) && actor_apply_vel(actor, match->vel))
+      c->vel_set++;
     if (match->flags & ACTOR_F_LIFE) {
       if (actor_life_ptrs(actor, &cur_hp, &max_hp, true)) {
         int32_t want = match->life;
@@ -3615,7 +3747,7 @@ static void restore_actor_cb(uintptr_t actor, void *vctx)
   }
 }
 
-static uint32_t actor_tot_moved, actor_tot_hp, actor_tot_bb, actor_tot_dead, actor_tot_missing;
+static uint32_t actor_tot_moved, actor_tot_hp, actor_tot_bb, actor_tot_vel, actor_tot_dead, actor_tot_missing;
 static uint8_t  actor_bb_done[MEMFILE_ACTORS_MAX];
 
 static void restore_actors_pass(const memfile_t *st, bool first, bool last)
@@ -3623,22 +3755,23 @@ static void restore_actors_pass(const memfile_t *st, bool first, bool last)
   if (!memfile_actors || !st->have_actors)
     return;
   if (first) {
-    actor_tot_moved = actor_tot_hp = actor_tot_bb = actor_tot_dead = actor_tot_missing = 0;
+    actor_tot_moved = actor_tot_hp = actor_tot_bb = actor_tot_vel = actor_tot_dead = actor_tot_missing = 0;
     memset(actor_bb_done, 0, sizeof(actor_bb_done));
   }
   uintptr_t cam_actor = 0;
   resolve_camera(&cam_actor);
-  actor_rest_ctx_t ctx = { st, link_actor(), cam_actor, true, { 0 }, actor_bb_done, 0, 0, 0, 0, 0 };
+  actor_rest_ctx_t ctx = { st, link_actor(), cam_actor, true, last, { 0 }, actor_bb_done, 0, 0, 0, 0, 0, 0 };
   walk_actor_tree(restore_actor_cb, &ctx);
   actor_tot_moved += ctx.moved;
   actor_tot_hp += ctx.hp_set;
   actor_tot_bb += ctx.bb_set;
+  actor_tot_vel += ctx.vel_set;
   actor_tot_dead += ctx.deleted;
   actor_tot_missing += ctx.missing_del;
   if (last)
-    log_printf("memfile %d load: actors restored (%u moved, %u hp, %u bb, %u dead, %u missing enemies removed)", /* not menu text */
+    log_printf("memfile %d load: actors restored (%u moved, %u hp, %u bb, %u vel, %u dead, %u missing enemies removed)", /* not menu text */
                active_slot + 1, (unsigned)actor_tot_moved, (unsigned)actor_tot_hp, (unsigned)actor_tot_bb,
-               (unsigned)actor_tot_dead, (unsigned)actor_tot_missing);
+               (unsigned)actor_tot_vel, (unsigned)actor_tot_dead, (unsigned)actor_tot_missing);
 }
 
 /* --- held actor capture & restore (PlayerLifterComponent / LiftableComponent, 1.0.0 & 1.1.1) --- */
@@ -3891,14 +4024,29 @@ static bool bind_held_actor(uintptr_t link, uintptr_t target)
   return ok;
 }
 
-static void finish_load(void)
+static void complete_load(void)
 {
   if (fast_load) {
     refresh_warp_mgr(&memfiles[active_slot]);
   }
   gfx_notice("memfile loaded");
   status[0] = 0;
-  set_phase(L_IDLE);
+  if (!fast_load && memfiles[active_slot].have_camera && memfiles[active_slot].hookshot.count) {
+    set_phase(L_CAMERA);
+    camera_guard = 1;
+  } else {
+    set_phase(L_IDLE);
+  }
+}
+
+static void finish_load(void)
+{
+  if (memfiles[active_slot].hookshot.count) {
+    set_phase(L_HOOKSHOT);
+    snprintf(status, sizeof(status), "restoring hookshot state");
+  } else {
+    complete_load();
+  }
 }
 
 static void begin_camera_or_finish(const memfile_t *st)
@@ -4251,6 +4399,12 @@ bool memfile_save(int s)
   staging.have_magic = gd_get_int(F_MAGIC, &staging.magic);
   staging.have_nayru = nayru_get(&staging.nayru_left, &staging.nayru_total);
   capture_link_extra(&staging);
+  if (!hsmem_capture(&staging.hookshot)) {
+    free_memfile(&staging);
+    gfx_notice("can't save memfile: hookshot state incomplete (see log)");
+    return false;
+  }
+  staging.hookshot_session_refs = true;
   bool child = false;
   staging.child = gd_get_bool(F_IS_CHILDHOOD, &child) ? child : -1;
   staging.have_time = time_of_day(&staging.time);
@@ -4576,6 +4730,17 @@ static void step_full_load(const memfile_t *st, uint8_t *mgr, const uint8_t *des
 
 static void step_post_move(const memfile_t *st)
 {
+  if (phase == L_HOOKSHOT) {
+    if (hsmem_restore(&st->hookshot, st->hookshot_session_refs)) {
+      complete_load();
+    } else if (phase_frames >= 2 * GAME_FPS) {
+      log_printf("hs memfile: restore failed: %s; slot %d", hsmem_error(), active_slot + 1); /* not menu text */
+      fail("memfile loaded, but hookshot restore failed (see log)");
+    } else if (phase_frames == 1) {
+      log_printf("hs memfile: waiting: %s", hsmem_error()); /* not menu text */
+    }
+    return;
+  }
   if (phase == L_MOVING) {
     if (link_at(st, phase_frames)) {
       restore_link_extra(st);
@@ -4679,6 +4844,10 @@ static void step_post_move(const memfile_t *st)
       finish_load();
     } else {
       if (!camera_reapplies) {
+        if (st->hookshot.count) {
+          finish_load();
+          return;
+        }
         gfx_notice("memfile loaded"); /* watched a while longer (camera_guard), quietly */
         status[0] = 0;
       }
@@ -4758,10 +4927,11 @@ void memfile_frame(void)
 #define SZM_ACTOR_BB    SZM_TAG('A', 'B', 'B', 'D') /* per-actor Blackboard primitive pool */
 #define SZM_CUCCO       SZM_TAG('C', 'U', 'C', 'O') /* per-Cucco home/drown/fade/respawn state */
 #define SZM_HELD        SZM_TAG('H', 'E', 'L', 'D') /* actor currently held by Link */
-#define SZM_EXTRA       SZM_TAG('X', 'T', 'R', 'A') /* Link velocity, fall/JS history, SavePos, RNG, 8-unit ring */
+#define SZM_EXTRA       SZM_TAG('X', 'T', 'R', 'A') /* Link velocity, fall/JS history, SavePos, RNG, 8-unit ring, invinc */
+#define SZM_HOOKSHOT    SZM_TAG('H', 'S', 'H', 'T') /* versioned pointer-free hookshot snapshot (hsmem.h) */
 #define SZM_SCALAR_SIZE 18u /* format 2's records; a file's own are at least this */
 #define SZM_STRING_SIZE (4u + GD_STR_LEN)
-#define SZM_ACTOR_SIZE  78u /* + u32 bb_off, u32 bb_len after name_hash */
+#define SZM_ACTOR_SIZE  90u /* + u32 bb_off, u32 bb_len after name_hash, + float vel[3] */
 #define SZM_CUCCO_MIN_SIZE 56u
 #define SZM_CUCCO_SIZE     64u
 #define SZM_FILE_MAX    (GD_MAX_SAVE_BUF + (1u << 20))
@@ -4770,7 +4940,10 @@ void memfile_frame(void)
 #define SZM_PATH_LEN    (sizeof(SZM_DIR) + MEMFILE_FOLDER_LEN + MEMFILE_NAME_MAX + 8)
 
 enum { STATE_POS = 1, STATE_LIFE = 2, STATE_MAGIC = 4, STATE_TIME = 8, STATE_NAYRU = 16 };
-enum { EXTRA_VEL = 1, EXTRA_FALL = 2, EXTRA_SAVEPOS = 4, EXTRA_RESTART = 8, EXTRA_RNG = 16, EXTRA_VOID_RING = 32 };
+enum {
+  EXTRA_VEL = 1, EXTRA_FALL = 2, EXTRA_SAVEPOS = 4, EXTRA_RESTART = 8,
+  EXTRA_RNG = 16, EXTRA_VOID_RING = 32, EXTRA_INVINCIBLE = 64,
+};
 enum { CAM_STATE = 1, CAM_COMPONENT = 2 };
 enum { ACTORS_TRUNCATED = 1 };
 
@@ -4864,7 +5037,7 @@ static uint8_t *szm_encode(const memfile_t *st, const char *name, uint32_t *size
   uint32_t cap = (uint32_t)sizeof(szm_header_t) + st->save_size + st->s_scalar_count * SZM_SCALAR_SIZE +
                  st->s_str_count * SZM_STRING_SIZE + st->actor_count * SZM_ACTOR_SIZE + st->actor_bb_size +
                  st->cucco_count * SZM_CUCCO_SIZE + st->held.actor_bb_size + st->held.ai_bb_size +
-                 CAMERA_ACTIONS * (16u + ACTION_BYTES) + SZM_SLACK;
+                 CAMERA_ACTIONS * (16u + ACTION_BYTES) + (uint32_t)sizeof(hsmem_snapshot_t) + SZM_SLACK;
   szm_out_t o = { alloc16(cap), (uint32_t)sizeof(szm_header_t), cap, true };
   if (!o.p)
     return 0;
@@ -4950,6 +5123,7 @@ static uint8_t *szm_encode(const memfile_t *st, const char *name, uint32_t *size
       OUT(&o, e->name_hash);
       OUT(&o, e->bb_off);
       OUT(&o, e->bb_len);
+      OUT(&o, e->vel);
     }
     out_end(&o, at);
   }
@@ -5025,11 +5199,13 @@ static uint8_t *szm_encode(const memfile_t *st, const char *name, uint32_t *size
     out_end(&o, at);
   }
 
-  if (st->have_vel || st->have_fall || st->have_savepos || st->have_restart || st->have_rng || st->have_void_ring) {
+  if (st->have_vel || st->have_fall || st->have_savepos || st->have_restart || st->have_rng ||
+      st->have_void_ring || st->have_invinc) {
     at = out_begin(&o, SZM_EXTRA);
     uint8_t xflags = (st->have_vel ? EXTRA_VEL : 0) | (st->have_fall ? EXTRA_FALL : 0) |
                      (st->have_savepos ? EXTRA_SAVEPOS : 0) | (st->have_restart ? EXTRA_RESTART : 0) |
-                     (st->have_rng ? EXTRA_RNG : 0) | (st->have_void_ring ? EXTRA_VOID_RING : 0);
+                     (st->have_rng ? EXTRA_RNG : 0) | (st->have_void_ring ? EXTRA_VOID_RING : 0) |
+                     (st->have_invinc ? EXTRA_INVINCIBLE : 0);
     OUT(&o, xflags);
     OUT(&o, st->vel);
     OUT(&o, st->fall);
@@ -5043,6 +5219,13 @@ static uint8_t *szm_encode(const memfile_t *st, const char *name, uint32_t *size
     OUT(&o, st->void_ring_cell);
     OUT(&o, st->void_ring_face);
     OUT(&o, st->void_ring_phase);
+    out_bytes(&o, st->invinc, LINK_INVINC_SIZE);
+    out_end(&o, at);
+  }
+
+  if (st->hookshot.version) {
+    at = out_begin(&o, SZM_HOOKSHOT);
+    out_bytes(&o, &st->hookshot, 8u + st->hookshot.count * (uint32_t)sizeof(hsmem_record_t));
     out_end(&o, at);
   }
 
@@ -5215,6 +5398,13 @@ static bool szm_actors(const uint8_t *p, uint32_t size, memfile_t *st)
       } else {
         e.flags &= (uint8_t)~ACTOR_F_BB;
       }
+      if (record >= 90u) {
+        memcpy(e.vel, p + 78, 12);
+        if (!finite_vec3(e.vel))
+          e.flags &= (uint8_t)~ACTOR_F_VEL;
+      } else {
+        e.flags &= (uint8_t)~ACTOR_F_VEL;
+      }
       if (e.instance_id && e.instance_id != UINT64_MAX && e.instance_id != 0xFFFFFFFFull)
         st->actors[st->actor_count++] = e;
     }
@@ -5335,6 +5525,8 @@ static void szm_extra(szm_in_t *in, memfile_t *st)
     if (!st->void_ring_hit || (finite_vec3(st->void_ring_point) && finite_vec3(st->void_ring_origin)))
       st->have_void_ring = true;
   }
+  if (in_bytes(in, st->invinc, LINK_INVINC_SIZE) && (xflags & EXTRA_INVINCIBLE) && invinc_block_valid(st->invinc))
+    st->have_invinc = true;
 }
 
 static const char szm_no_mem[] = "not enough memory for that memfile";
@@ -5359,7 +5551,7 @@ static const char *szm_decode(const uint8_t *p, uint32_t n, memfile_t *st)
   if (h.body_size != n - h.header_size || crc32(p + h.header_size, h.body_size) != h.body_crc)
     return "that memfile is damaged";
 
-  bool have_state = false, seen_scalars = false, seen_strs = false, seen_actors = false;
+  bool have_state = false, seen_scalars = false, seen_strs = false, seen_actors = false, seen_hookshot = false;
   for (uint32_t at = h.header_size; at < n;) {
     uint32_t tag, size;
     if (n - at < 8)
@@ -5411,6 +5603,19 @@ static const char *szm_decode(const uint8_t *p, uint32_t n, memfile_t *st)
         return szm_no_mem;
     } else if (tag == SZM_EXTRA) {
       szm_extra(&in, st);
+    } else if (tag == SZM_HOOKSHOT) {
+      uint32_t version, count;
+      if (seen_hookshot || !IN(&in, version) || !IN(&in, count))
+        return "that memfile's hookshot data isn't readable";
+      seen_hookshot = true;
+      if (version != HSMEM_VERSION)
+        return "that memfile needs another hookshot snapshot version";
+      if (count > HSMEM_RECORDS || size != 8u + count * (uint32_t)sizeof(hsmem_record_t))
+        return "that memfile's hookshot data isn't readable";
+      memcpy(&st->hookshot, body, size);
+      st->hookshot_session_refs = false;
+      if (!hsmem_valid(&st->hookshot))
+        return "that memfile's hookshot data isn't readable";
     }
   }
   if (!st->save_buf || !have_state)

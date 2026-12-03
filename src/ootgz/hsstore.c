@@ -126,6 +126,26 @@ static uintptr_t weapon_record(uint32_t key)
 
 static uint8_t u8_at(uintptr_t a) { return *(const volatile uint8_t *)a; }
 
+bool hsstore_snapshot_tracked(uint32_t key)
+{
+  for (unsigned i = 0; i < N_WEAPONS; i++)
+    if (weapons[i].key == key)
+      return track[i].stored;
+  return false;
+}
+
+void hsstore_snapshot_restore(uint32_t key, bool stored)
+{
+  for (unsigned i = 0; i < N_WEAPONS; i++) {
+    if (weapons[i].key != key)
+      continue;
+    uintptr_t rec = weapon_record(key);
+    bool active = rec && u8_at(rec + REC_ACTIVE);
+    track[i] = (weapon_t){ .stored = stored, .have = rec ? stored && !active && !u8_at(rec + REC_READY) : -1,
+                           .last_active = active };
+  }
+}
+
 int hsstore_have(void)
 {
   int have = -1;

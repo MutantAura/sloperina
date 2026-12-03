@@ -53,6 +53,9 @@ uintptr_t z64hd_main;
 #define OFF_PLAYER_LIFT_ANIM  0x2100u
 #define OFF_BSA_SET_VERB      0x2200u
 #define OFF_AI_CTRL_UPDATE    0x2300u
+#define OFF_CCT_SET_VEL       0x2400u
+
+static void fake_cct_set_vel(uintptr_t body, const void *v);
 
 static uintptr_t function_at(uint32_t off)
 {
@@ -74,6 +77,7 @@ static uintptr_t function_at(uint32_t off)
   if (off == OFF_PLAYER_LIFT_ANIM) return (uintptr_t)fake_player_lift_anim;
   if (off == OFF_BSA_SET_VERB) return (uintptr_t)fake_bsa_set_action_verb;
   if (off == OFF_AI_CTRL_UPDATE) return (uintptr_t)fake_ai_controller_update;
+  if (off == OFF_CCT_SET_VEL) return (uintptr_t)fake_cct_set_vel;
   assert(off == OFF_CAMERA_SNAP);
   return (uintptr_t)fake_camera_snap;
 }
@@ -81,7 +85,18 @@ static uintptr_t function_at(uint32_t off)
 #undef MAIN_FN
 #define MAIN_FN(type, off) ((type)function_at(off))
 
+#include "hsmem.h"
+static bool mock_hookshot_restored = true;
+static int mock_hookshot_calls;
+static bool fake_hookshot_restore(const hsmem_snapshot_t *in, bool session)
+{ mock_hookshot_calls++; return mock_hookshot_restored; }
+#define hsmem_restore fake_hookshot_restore
 #include "../src/ootgz/memfile.c"
+#undef hsmem_restore
+
+bool hsstore_snapshot_tracked(uint32_t key) { return false; }
+void hsstore_snapshot_restore(uint32_t key, bool stored) { }
+int actors_named(const char *name, uintptr_t *out, int max) { return 0; }
 
 
 /* --- a simulated SD card: folders and files, and a folder's listing -------------------------------- */
@@ -3482,6 +3497,257 @@ static void test_held_drowning_cucco_mid_jump(void)
   puts("PASS: held drowning Cucco mid-jump (InterruptSeq trigger + IsSafeLandedFromDrown=1 + LWC)");
 }
 
+/* --- Test 18: Link invincibility timers, Hookshot Storage, moved/stateful Obj_ actors & actor CCT velocity --- */
+
+static uintptr_t last_actor_vel_body;
+static vec3f_t   last_actor_vel_val;
+static int       actor_vel_set_calls;
+
+static void fake_cct_set_vel(uintptr_t body, const void *v)
+{
+  last_actor_vel_body = body;
+  memcpy(&last_actor_vel_val, v, sizeof(last_actor_vel_val));
+  actor_vel_set_calls++;
+}
+
+static void test_phase4_invinc_objs_vel(void)
+{
+  init_env(0x5B8);
+  test_build.version = "1.0.0";
+  memfile_fast_reload = true;
+  memfile_actors = true;
+  last_actor_vel_body = 0;
+  last_actor_vel_val = (vec3f_t){ 0, 0, 0 };
+  actor_vel_set_calls = 0;
+
+  /* Link actor + components: Life [comps+0x2B8] -> [L+0x230] invinc block */
+  static _Alignas(8) uint8_t link_a[0x400], link_comps[0x400], link_life[0x300], link_tm[0x100];
+  memset(link_a, 0, sizeof(link_a)); memset(link_comps, 0, sizeof(link_comps));
+  memset(link_life, 0, sizeof(link_life)); memset(link_tm, 0, sizeof(link_tm));
+
+  uintptr_t p_lc = (uintptr_t)link_comps, p_ll = (uintptr_t)link_life, p_ltm = (uintptr_t)link_tm;
+  memcpy(link_a + 0x270, &p_lc, 8);
+  memcpy(link_comps + 0x2B8, &p_ll, 8);
+  memcpy(link_life + 0x230, &p_ltm, 8);
+
+  /* Populate invincibility timer slot 0 (active=1, left=24.5, prev=25.5, init=30.0) */
+  link_tm[LINK_INVINC_OFF + 5] = 0x03u;
+  link_tm[LINK_INVINC_OFF + 6] = 0x01u;
+  float inv_f[3] = { 24.5f, 25.5f, 30.0f };
+  memcpy(link_tm + LINK_INVINC_OFF + 0x20, inv_f, sizeof(inv_f));
+
+  add_region(link_a, sizeof(link_a), SYS_PERM_R | SYS_PERM_W);
+  add_region(link_comps, sizeof(link_comps), SYS_PERM_R | SYS_PERM_W);
+  add_region(link_life, sizeof(link_life), SYS_PERM_R | SYS_PERM_W);
+  add_region(link_tm, sizeof(link_tm), SYS_PERM_R | SYS_PERM_W);
+  sim_link_actor = (uintptr_t)link_a;
+
+  /* Build 4 scene actors in ActorMgr tree:
+   *  0: Obj_PushBlock_A_01 (moved from home, no Life, no BB) -> MUST capture & restore
+   *  1: Obj_Torch_A_01     (unmoved, no Life, has Actor BB)  -> MUST capture & restore BB
+   *  2: FldObj_AirWall_Player (unmoved, no Life, has BB)     -> MUST skip
+   *  3: Enemy_Stalfos      (has CCT body with velocity)      -> MUST capture & restore velocity */
+  static _Alignas(8) uint8_t amgr[0x80], entries[4][AENTRY_SIZE], actors[4][0x520], pres[4][0x100];
+  static _Alignas(8) uint8_t acomps[4][0x100], bbc[2][0x20], bb[2][BB_STRUCT_LEN];
+  static int32_t bb_s32[2][1];
+  static _Alignas(8) uint8_t s_phys[0x60], s_p1[0x30], s_p2[0x20], s_prop[0x40], s_body[0x120];
+  static uintptr_t vt_prop[4], vt_body[4], amgr_slot;
+  memset(amgr, 0, sizeof(amgr)); memset(entries, 0, sizeof(entries));
+  memset(actors, 0, sizeof(actors)); memset(pres, 0, sizeof(pres));
+  memset(acomps, 0, sizeof(acomps)); memset(bbc, 0, sizeof(bbc)); memset(bb, 0, sizeof(bb));
+  memset(s_phys, 0, sizeof(s_phys)); memset(s_p1, 0, sizeof(s_p1)); memset(s_p2, 0, sizeof(s_p2));
+  memset(s_prop, 0, sizeof(s_prop)); memset(s_body, 0, sizeof(s_body));
+  memset(vt_prop, 0, sizeof(vt_prop)); memset(vt_body, 0, sizeof(vt_body));
+
+  static const char *const names[4] = {
+    "Obj_PushBlock_A_01", "Obj_Torch_A_01", "FldObj_AirWall_Player", "Enemy_Stalfos"
+  };
+  for (int i = 0; i < 4; i++) {
+    uint64_t iid = 0x1000ull + (uint64_t)i;
+    memcpy(pres[i] + PREACTOR_INSTANCE_ID, &iid, 8);
+    uintptr_t np = (uintptr_t)names[i], pp = (uintptr_t)pres[i], cp = (uintptr_t)acomps[i], ap = (uintptr_t)actors[i];
+    uint32_t st = 4u;
+    memcpy(actors[i] + A_NAME, &np, 8);
+    memcpy(actors[i] + A_STATE, &st, 4);
+    memcpy(actors[i] + A_PREACTOR, &pp, 8);
+    memcpy(actors[i] + A_COMPONENTS, &cp, 8);
+    float id_rot[9] = { 1, 0, 0, 0, 1, 0, 0, 0, 1 };
+    memcpy(actors[i] + A_ROT, id_rot, 36);
+    memcpy(entries[i] + AENTRY_ACTOR, &ap, 8);
+    if (i < 3) {
+      uintptr_t nxt = (uintptr_t)entries[i + 1];
+      memcpy(entries[i] + AENTRY_NEXT, &nxt, 8);
+    }
+  }
+  /* Actor 0: PushBlock moved from (10,0,10) to (12,0,10) */
+  float pb_home[3] = { 10.0f, 0.0f, 10.0f }, pb_pos[3] = { 12.0f, 0.0f, 10.0f };
+  memcpy(actors[0] + A_HOME_POS, pb_home, 12);
+  memcpy(actors[0] + A_POS, pb_pos, 12);
+
+  /* Actor 1 (Torch) & Actor 2 (AirWall): unmoved at (5,0,5), both have Actor BB */
+  for (int k = 0; k < 2; k++) {
+    float p[3] = { 5.0f, 0.0f, 5.0f };
+    memcpy(actors[k + 1] + A_HOME_POS, p, 12);
+    memcpy(actors[k + 1] + A_POS, p, 12);
+    uintptr_t p_bbc = (uintptr_t)bbc[k], p_bb = (uintptr_t)bb[k], p_v = (uintptr_t)bb_s32[k];
+    uint32_t cnt = 1;
+    memcpy(acomps[k + 1], &p_bbc, 8);
+    memcpy(bbc[k] + 0x10, &p_bb, 8);
+    memcpy(bb[k] + 0x0A8, &cnt, 4);
+    memcpy(bb[k] + 0x0B0, &p_v, 8);
+    bb_s32[k][0] = 77 + k;
+  }
+
+  /* Actor 3 (Enemy_Stalfos): CCT body with velocity (3.5, -2.0, 1.25) */
+  uintptr_t p_ph = (uintptr_t)s_phys, p_1 = (uintptr_t)s_p1, p_2 = (uintptr_t)s_p2;
+  uintptr_t p_pr = (uintptr_t)s_prop, p_bd = (uintptr_t)s_body;
+  uintptr_t p_vtp = (uintptr_t)vt_prop, p_vtb = (uintptr_t)vt_body;
+  memcpy(acomps[3] + ACOMP_PHYSICS, &p_ph, 8);
+  memcpy(s_phys + 0x20, &p_1, 8);
+  memcpy(s_p1 + 0x10, &p_2, 8);
+  memcpy(s_p2 + 0x08, &p_pr, 8);
+  memcpy(s_prop, &p_vtp, 8);
+  memcpy(s_prop + 0x20, &p_bd, 8);
+  memcpy(s_body, &p_vtb, 8);
+  float stalfos_vel[3] = { 3.5f, -2.0f, 1.25f };
+  memcpy(s_body + 0xE0, stalfos_vel, 12);
+
+  uintptr_t root_node = (uintptr_t)(entries[0] + AENTRY_NODE);
+  memcpy(amgr + AMGR_TREE_ROOT, &root_node, 8);
+  amgr_slot = (uintptr_t)amgr;
+
+  add_region(amgr, sizeof(amgr), SYS_PERM_R | SYS_PERM_W);
+  add_region(&amgr_slot, sizeof(amgr_slot), SYS_PERM_R | SYS_PERM_W);
+  add_region(entries, sizeof(entries), SYS_PERM_R | SYS_PERM_W);
+  add_region(actors, sizeof(actors), SYS_PERM_R | SYS_PERM_W);
+  add_region(pres, sizeof(pres), SYS_PERM_R | SYS_PERM_W);
+  add_region(acomps, sizeof(acomps), SYS_PERM_R | SYS_PERM_W);
+  add_region(bbc, sizeof(bbc), SYS_PERM_R | SYS_PERM_W);
+  add_region(bb, sizeof(bb), SYS_PERM_R | SYS_PERM_W);
+  add_region(bb_s32, sizeof(bb_s32), SYS_PERM_R | SYS_PERM_W);
+  add_region(s_phys, sizeof(s_phys), SYS_PERM_R | SYS_PERM_W);
+  add_region(s_p1, sizeof(s_p1), SYS_PERM_R | SYS_PERM_W);
+  add_region(s_p2, sizeof(s_p2), SYS_PERM_R | SYS_PERM_W);
+  add_region(s_prop, sizeof(s_prop), SYS_PERM_R | SYS_PERM_W);
+  add_region(s_body, sizeof(s_body), SYS_PERM_R | SYS_PERM_W);
+  add_region(vt_prop, sizeof(vt_prop), SYS_PERM_R);
+  add_region(vt_body, sizeof(vt_body), SYS_PERM_R);
+  for (int i = 0; i < 4; i++)
+    add_region((void *)names[i], 32, SYS_PERM_R);
+
+  test_build.actor_mgr_ptr = (uint32_t)((uintptr_t)&amgr_slot - z64hd_main);
+  test_build.vt_cct_property = (uint32_t)((uintptr_t)vt_prop - z64hd_main);
+  test_build.vt_cct_body = (uint32_t)((uintptr_t)vt_body - z64hd_main);
+  test_build.cct_set_velocity = OFF_CCT_SET_VEL;
+
+  /* Save into slot 0, verify capture, export/import .szm into slot 1 */
+  assert(memfile_save(0));
+  complete_mock_save(GD_SAVE_MAGIC, 256, "phase4");
+  memfile_frame();
+  assert(phase == L_IDLE && memfiles[0].used);
+  assert(memfiles[0].have_invinc);
+  assert(memfiles[0].actor_count == 3); /* PushBlock, Torch, Stalfos (AirWall skipped!) */
+
+  sd_clear();
+  assert(memfile_export(0, "phase4_test") && memfile_list_files() == 1 && memfile_import(0, 1));
+  assert(memfiles[1].have_invinc && memfiles[1].actor_count == 3);
+
+  /* Wipe live state as ResetGimmick would: clear invinc, reset PushBlock, Torch BB, Stalfos velocity */
+  memset(link_tm + LINK_INVINC_OFF, 0, LINK_INVINC_SIZE);
+  memcpy(actors[0] + A_POS, pb_home, 12);
+  bb_s32[0][0] = 0;
+  memset(s_body + 0xE0, 0, 12);
+
+  /* Fast load slot 1 */
+  assert(memfile_load(1));
+  complete_mock_load(true);
+  for (int i = 0; i < 60 && phase != L_IDLE; i++) {
+    memfile_frame();
+    if (phase == L_FAST_WAIT_RESET)
+      gd_set_bool(F_REQ_RESET_GIMMICK, false);
+  }
+  assert(phase == L_IDLE);
+
+  /* Verify invincibility timers restored */
+  assert(link_tm[LINK_INVINC_OFF + 5] == 0x03u && link_tm[LINK_INVINC_OFF + 6] == 0x01u);
+  float got_inv[3];
+  memcpy(got_inv, link_tm + LINK_INVINC_OFF + 0x20, 12);
+  assert(got_inv[0] == 24.5f && got_inv[1] == 25.5f && got_inv[2] == 30.0f);
+
+  /* Verify PushBlock restored to (12,0,10), Torch BB restored to 77, Stalfos velocity applied */
+  float got_pb[3];
+  memcpy(got_pb, actors[0] + A_POS, 12);
+  assert(got_pb[0] == 12.0f && got_pb[2] == 10.0f);
+  assert(bb_s32[0][0] == 77);
+  assert(actor_vel_set_calls == 1 && last_actor_vel_body == (uintptr_t)s_body);
+  assert(last_actor_vel_val.x == 3.5f && last_actor_vel_val.y == -2.0f && last_actor_vel_val.z == 1.25f);
+
+  sd_clear();
+  for (int i = 0; i < MEMFILE_SLOTS; i++)
+    free_memfile(&memfiles[i]);
+  assert(pool_free_bytes() == MEMFILE_POOL_SIZE - sizeof(pool_hdr_t));
+  puts("PASS: phase 4: Link invincibility, moved/stateful Obj_ actors, actor CCT velocity + .szm");
+}
+
+static void test_hookshot_section_and_load_phase(void)
+{
+  init_env(0x5B8);
+  test_build.version = "1.0.0";
+  assert(memfile_save(0));
+  complete_mock_save(GD_SAVE_MAGIC, 256, "HOOKSHOT_TEST");
+  memfile_frame();
+  memfile_t *st = &memfiles[0];
+  st->hookshot.version = HSMEM_VERSION;
+  st->hookshot.count = 1;
+  hsmem_record_t *r = &st->hookshot.records[0];
+  r->key = 0xAD28A0F2u; r->bucket_count = 1;
+  strcpy(r->bone, "Root"); r->tracked_storage = 1; r->record[0xDF] = 2;
+  assert(hsmem_valid(&st->hookshot));
+  uint32_t size;
+  uint8_t *encoded = szm_encode(st, "hookshot", &size);
+  assert(encoded);
+  memfile_t decoded = { 0 };
+  assert(!szm_decode(encoded, size, &decoded));
+  assert(decoded.hookshot.count == 1 && decoded.hookshot.records[0].tracked_storage == 1);
+  assert(decoded.hookshot.records[0].record[0xDF] == 2 && !decoded.hookshot_session_refs);
+  free_memfile(&decoded);
+
+  /* Locate HSHT and make a CRC-valid but invalid snapshot. */
+  szm_header_t *h = (szm_header_t *)encoded;
+  uint32_t at = h->header_size;
+  while (*(uint32_t *)(encoded + at) != SZM_HOOKSHOT) at += 8 + *(uint32_t *)(encoded + at + 4);
+  uint32_t hs_at = at;
+  uint32_t invalid = HSMEM_RECORDS + 1;
+  memcpy(encoded + hs_at + 12, &invalid, 4);
+  h->body_crc = crc32(encoded + h->header_size, h->body_size);
+  assert(szm_decode(encoded, size, &decoded));
+  free_memfile(&decoded);
+  /* Older files with no HSHT section load with hookshot restoration off. */
+  h->body_size = hs_at - h->header_size;
+  h->body_crc = crc32(encoded + h->header_size, h->body_size);
+  assert(!szm_decode(encoded, hs_at, &decoded));
+  assert(!decoded.hookshot.count && !decoded.hookshot.version);
+  free_memfile(&decoded); free16(encoded);
+
+  active_slot = 0; fast_load = true;
+  mock_hookshot_calls = 0; mock_hookshot_restored = false;
+  finish_load(); assert(phase == L_HOOKSHOT && !mock_hookshot_calls);
+  memfile_frame(); assert(phase == L_HOOKSHOT && mock_hookshot_calls == 1);
+  mock_hookshot_restored = true;
+  memfile_frame(); assert(phase == L_IDLE && mock_hookshot_calls == 2);
+  /* Full reload keeps the pre-existing camera guard after the hook restore. */
+  fast_load = false; st->have_camera = true;
+  finish_load(); memfile_frame();
+  assert(phase == L_CAMERA && camera_guard == 1);
+  /* A timeout is an explicit partial-load failure, never silent success. */
+  fast_load = true; mock_hookshot_restored = false;
+  finish_load(); phase_frames = 2 * GAME_FPS - 1; memfile_frame();
+  assert(phase == L_IDLE && strstr(last_notice, "hookshot restore failed"));
+  mock_hookshot_restored = true;
+  free_memfile(st);
+  puts("PASS: HSHT export/import, malformed/old files, restore ordering/retry/timeout, full-load camera guard");
+}
+
 int main(void)
 {
   test_async_save_and_staging();
@@ -3501,5 +3767,7 @@ int main(void)
   test_held_actor_and_cucco_state();
   test_cucco_drown_fade_respawn_timers();
   test_held_drowning_cucco_mid_jump();
+  test_phase4_invinc_objs_vel();
+  test_hookshot_section_and_load_phase();
   return 0;
 }

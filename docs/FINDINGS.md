@@ -2954,3 +2954,33 @@ The timing below is from the unmodified game only; the contact and collision res
   game's own ducking system and resumes seamlessly on unmute. (Note: `Sound::setIgnoreDucking` `main+0x36CEA70` sets
   `[sound+1] |= 1`, which skips both `+0x15C` and `+0x80` for that sound.) `cheats.c` (`CHEAT_MUTE_BGM`) mutes `Bgm`,
   `BgmInsideWorldFolder`, and `DemoBgmDefault` with a 0.05 s fade while leaving fanfares and all SFX audible.
+
+### 9.53 Memfile Phase 4 state: Link invincibility headers, scene-actor CCT velocity, and scene component slot 6 (1.0.0 live; 1.1.1 disassembly)
+- **Link's invincibility timer block (`[L + 0x230]`, `L = [[link+0x270]+0x2B8]`):** `main+0x2F7E270` (1.1.1; verified
+  live on 1.0.0) writes both 4 × 8-byte flag/state headers at `+0x30..+0x4F` (`+4` kind, `+5` flags, `+6` active) and
+  4 × 16-byte float timer slots at `+0x50..+0x8F` (`left`, `prev`, `init`, `pad`). The entire 96-byte range
+  `+0x30..+0x8F` is pointer-free and shares identical offsets across 1.0.0 and 1.1.1.
+- **Scene-actor CCT velocity:** enemies, NPCs, Cuccos, and pre-pooled bombchus (`Item_Bombchu`) share Link's exact
+  CCT chain (`actor -> +0x270 -> +0x50 -> +0x20 -> +0x10 -> +8 -> +0x20`, verified against `vt_cct_property` and
+  `vt_cct_body`), so `body + 0xE0` (or `pending + 0x3C` when `pending + 0x100` bit 7 is set) and `cct_set_velocity`
+  work for arbitrary scene actors.
+- **Scene component vtable slot 6:** only GameData listeners (`WarpMgr` #22, `TimerMgr` #19, `MinigameMgr` #18)
+  implement `onGameDataChanged(mgr, change_bits)` at slot 6. `OwnedHorseMgr` (#17, 1.0.0 `0x3241040`), `DungeonMgr`
+  (#31, `0x3221e80`: current room ID at `+0x7E0`, room array at `+0x48`), `OcarinaMgr` (#32, `0x59c220`), and
+  `OcarinaCreationMgr` (#33, `0x270680`) have per-frame `calc(mgr)` at slot 6 and must not be called as GameData listeners.
+- **Hookshot record & `Shootable_Hook` layout (`1.0.0` live + `main+0x2e5af18` / `0x2e5fe50` / `0x29d20d0`):**
+  in the `0xF8`-byte record at `[[link+0x270]+0x3D8]`, `+0x20..+0x37` is the `ActorLink` to `Shootable_Hook` (ID match
+  at `entry + 0x48` vs `rec + 0x30` is **32-bit**; upper 32 bits of `rec + 0x30` carry handle flags), `+0x38..+0x57` is
+  the hooked target `ActorLink` + bone pointer, and `+0x58..+0xF7` (160 bytes) is pointer-free POD data (`+0xA0` `start`
+  uses `NaN` `0x7FC00000` when unset; `+0xD9` bit 5 `0x20` gates `+0xAC` `target`). Link's record is only a copy: the
+  authoritative source lives inside `Shootable_Hook`'s `ShootableComponent` at `[[hook+0x270]+0x3D0]` (`+0x028` state
+  `4` normal / `1` stored, `+0x100..+0x117` vecs, `+0x168` embedded `0xF8`-byte record whose POD tail sits at
+  `+0x1C0..+0x25F` followed by transform/flags `+0x260..+0x29F`, and `+0x324..+0x35B` pose), alongside `Shootable_Hook`'s
+  Blackboard (`ShootableArrow_Range`, `ShootableArrow_ArrowType`, `ShootableArrow_IsHitEntity`). Full restoration
+  (implemented in `src/ootgz/hsmem.c`, ported from `JakeButf/sloperina` `feature/memfile-hookshot-storage` `c03f5c0`)
+  also restores `ShootableComponent`'s 6 state objects (`+0x38..+0x60`) and active state pointer (`+0x30`), rebinds
+  native `ActorLink` handles (`attachment`, `hit`, `cached_hook`, `cached_attachment`), restores the idle HitCheck
+  query, restores `hsstore.c`'s tracker (`hsstore_snapshot_restore`), and re-registers `Shootable_Hook`'s native Bullet
+  collision controller (`class main+0x4BD2270` on 1.0.0: disable `0x386BA70`, set pose/vel `0x386BB80`/`0x386BC60`/
+  `0x386BBC0`/`0x386BCD0`, body collision suppress `0x1A9C00`, enable/register `0x386BA20`) so the game regenerates
+  contacts cleanly.

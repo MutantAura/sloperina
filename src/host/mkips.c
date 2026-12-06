@@ -47,10 +47,15 @@
 
 /* --- AArch64 instruction encodings --------------------------------------------------------- */
 
-/* b to: a 26-bit word offset */
+/* b / bl to: a 26-bit word offset */
 static uint32_t insn_b(uint32_t from, uint32_t to)
 {
   return 0x14000000u | ((uint32_t)((int32_t)(to - from) >> 2) & 0x3FFFFFFu);
+}
+
+static uint32_t insn_bl(uint32_t from, uint32_t to)
+{
+  return 0x94000000u | ((uint32_t)((int32_t)(to - from) >> 2) & 0x3FFFFFFu);
 }
 
 /* adrp rd, to's 4 KiB page: a 21-bit page offset split into immlo (2 bits) and immhi (19 bits) */
@@ -211,15 +216,39 @@ static void write_record(FILE *f, uint32_t main_off, const uint8_t *data, uint16
   fwrite(data, 1, len, f);
 }
 
+/* Direct-hook call sites for 1.1.1 (Longshot AOT lifted build, where PLT stubs are static tail calls). */
+struct direct_hook {
+  int slot_index;
+  uint32_t plt_off;
+  uint32_t callers[4];
+};
+
+static const struct direct_hook longshot_hooks_1_1_1[] = {
+  { OOTGZ_SLOT_NVN,           0x3C42A90, { 0x346BF88, 0x346BF98, 0x346BFB4, 0 } },
+  { OOTGZ_SLOT_HID_BASE + 0,  0x3C42800, { 0x346966C, 0, 0, 0 } }, /* NpadFullKeyState */
+  { OOTGZ_SLOT_HID_BASE + 1,  0x3C42830, { 0x3469698, 0, 0, 0 } }, /* NpadHandheldState */
+  { OOTGZ_SLOT_HID_BASE + 2,  0x3C427F0, { 0x34694F8, 0, 0, 0 } }, /* NpadJoyDualState */
+  { OOTGZ_SLOT_HID_BASE + 3,  0x3C42810, { 0x3469524, 0, 0, 0 } }, /* NpadJoyLeftState */
+  { OOTGZ_SLOT_HID_BASE + 4,  0x3C42820, { 0x3469550, 0, 0, 0 } }, /* NpadJoyRightState */
+  { OOTGZ_SLOT_COMMIT,        0x3C429B0, { 0x0DE0438, 0x0DE0930, 0, 0 } }, /* nn::fs::Commit */
+};
+
 int main(int argc, char **argv)
 {
-  if (argc != 2) {
-    fprintf(stderr, "usage: mkips <out.ips>\n");
+  int longshot = 0;
+  const char *out_path = NULL;
+  if (argc == 2) {
+    out_path = argv[1];
+  } else if (argc == 3 && strcmp(argv[1], "--longshot") == 0) {
+    longshot = 1;
+    out_path = argv[2];
+  } else {
+    fprintf(stderr, "usage: mkips [--longshot] <out.ips>\n");
     return 1;
   }
   if (missing_offsets())
     return 1;
-  const char *name = argv[1];
+  const char *name = out_path;
   for (const char *p = name; *p; p++)
     if (*p == '/' || *p == '\\')
       name = p + 1;
@@ -274,9 +303,9 @@ int main(int argc, char **argv)
   uint8_t site[4];
   put_le32(site, insn_b(build->frame_site, stub_at));
 
-  FILE *f = fopen(argv[1], "wb");
+  FILE *f = fopen(out_path, "wb");
   if (!f) {
-    perror(argv[1]);
+    perror(out_path);
     return 1;
   }
   fwrite("IPS32", 1, 5, f);
@@ -380,9 +409,54 @@ int main(int argc, char **argv)
     put_le32(branch, insn_b(build->trail_site, a));
     write_record(f, build->trail_site, branch, sizeof(branch));
   }
+  if (longshot) {
+    if (build->revision != 131072) {
+      fprintf(stderr, "mkips: --longshot is only supported for 1.1.1 (got %s)\n", build->version);
+      fclose(f);
+      return 1;
+    }
+    uint8_t flags_bytes[4];
+    put_le32(flags_bytes, OOTGZ_FLAG_DIRECT_HOOKS);
+    write_record(f, build->cave_start + OOTGZ_FLAGS_OFF, flags_bytes, sizeof(flags_bytes));
+
+    /* Bypass the game's Program memory-budget assertion (main+0x10adbcc: b.ls abort), which trips because
+     * subsdk9's BSS pushes total loaded program size (~138 MB) slightly past the 137 MB bootup check. */
+    uint8_t nop_insn[4];
+    put_le32(nop_insn, 0xD503201Fu); /* nop */
+    write_record(f, 0x10ADBCCu, nop_insn, sizeof(nop_insn));
+
+    uint32_t d_at = build->cave_start + OOTGZ_DIRECT_STUBS_OFF;
+    for (size_t i = 0; i < sizeof(longshot_hooks_1_1_1) / sizeof(*longshot_hooks_1_1_1); i++) {
+      const struct direct_hook *h = &longshot_hooks_1_1_1[i];
+      uint32_t slot = build->trail_slot + 8u * (uint32_t)(h->slot_index + 1);
+      if (d_at + STUB_SIZE > build->cave_end) {
+        fprintf(stderr, "mkips: no room for direct hook stub %zu\n", i);
+        fclose(f);
+        return 1;
+      }
+      uint32_t d_code[STUB_INSNS] = {
+        insn_adrp(X16, d_at, slot),
+        insn_ldr_x(X16, X16, slot & 0xFFF),
+        insn_cbz_x(X16, d_at + 8, d_at + 16),
+        insn_br(X16),
+        insn_b(d_at + 16, h->plt_off),
+      };
+      uint8_t d_bytes[STUB_SIZE];
+      for (int k = 0; k < STUB_INSNS; k++)
+        put_le32(d_bytes + 4 * k, d_code[k]);
+      write_record(f, d_at, d_bytes, sizeof(d_bytes));
+
+      for (int c = 0; c < 4 && h->callers[c]; c++) {
+        uint8_t call_insn[4];
+        put_le32(call_insn, insn_bl(h->callers[c], d_at));
+        write_record(f, h->callers[c], call_insn, sizeof(call_insn));
+      }
+      d_at += STUB_SIZE;
+    }
+  }
   fwrite("EEOF", 1, 4, f);
   if (fclose(f) != 0) {
-    perror(argv[1]);
+    perror(out_path);
     return 1;
   }
   return 0;

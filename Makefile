@@ -26,6 +26,9 @@ LDSCRIPT              = lib/ootgz.ld
 OBJDIR                = obj
 BINDIR                = bin
 DISTDIR               = dist
+LONGSHOT_DIR          = build/longshot
+LONGSHOT_BUILD_ID     = E0F3CCFAF50065AE4EA01EB5AEB13B1A45DA3348
+LONGSHOT_VERSION     ?= $(shell cat VERSION 2>/dev/null || echo 0.1.0)
 
 # Extra -D defines: make OPTIONS=...
 OPTIONS              ?=
@@ -33,13 +36,14 @@ OPTIONS              ?=
 ARCHFLAGS             = -march=armv8-a+crc+crypto -mtune=cortex-a78 -mtp=soft -fPIC
 CFLAGS                = -std=gnu11 -O2 -g -Wall -Wextra -Wno-unused-parameter $(ARCHFLAGS) \
                         -fvisibility=hidden -ffunction-sections -fdata-sections \
-                        -fno-asynchronous-unwind-tables -fno-unwind-tables \
+                        -funwind-tables -fno-jump-tables \
                         -fno-stack-protector -fno-plt -fno-common \
                         -DPACKAGE_VERSION='"$(PACKAGE_VERSION)"' $(addprefix -D,$(OPTIONS))
 ASFLAGS               = $(ARCHFLAGS)
 LDFLAGS               = -shared -nostdlib -nostartfiles -T $(LDSCRIPT) \
                         -Wl,--gc-sections -Wl,-z,text -Wl,-z,max-page-size=0x1000 \
                         -Wl,--hash-style=sysv -Wl,-Bsymbolic -Wl,--build-id=sha1 \
+                        -Wl,--eh-frame-hdr \
                         -Wl,-init=ootgz_module_init -Wl,--exclude-libs=ALL
 LDLIBS                = -lgcc
 
@@ -121,7 +125,22 @@ dist: all
 	# the SD card: the translation template (tools/lang_template.py), sd:/sloperinaGZ/lang/
 	mkdir -p $(DISTDIR)/sd/$(NAME)/lang && cp lang/template.json $(DISTDIR)/sd/$(NAME)/lang/
 
-clean:
-	rm -rf $(OBJDIR) $(BINDIR) $(DISTDIR)
+# Longshot PC recompilation mod: stages subsdk9 + direct-hook 1.1.1 IPS + mod.toml in build/longshot/.
+longshot: $(BINDIR)/$(SUBSDK) $(OBJDIR)/host/mkips
+	rm -rf $(LONGSHOT_DIR)
+	mkdir -p $(LONGSHOT_DIR)/exefs
+	cp $(BINDIR)/$(SUBSDK) $(LONGSHOT_DIR)/exefs/$(SUBSDK)
+	$(OBJDIR)/host/mkips --longshot $(LONGSHOT_DIR)/exefs/$(LONGSHOT_BUILD_ID).ips
+	{ printf '#:schema https://longshot.magicbean.dev/schemas/mod.schema.json\n'; \
+	  printf 'id = "local/sloperina"\n'; \
+	  printf 'name = "$(NAME)"\n'; \
+	  printf 'version = "$(LONGSHOT_VERSION)"\n'; \
+	  printf 'license = "MIT"\n'; \
+	  printf 'permissions = ["exefs"]\n\n'; \
+	  printf '[game]\n'; \
+	  printf 'builds = ["e0f3ccfaf50065ae4ea01eb5aeb13b1a45da3348"]\n'; } > $(LONGSHOT_DIR)/mod.toml
 
-.PHONY: all dist clean nativepreview FORCE
+clean:
+	rm -rf $(OBJDIR) $(BINDIR) $(DISTDIR) $(LONGSHOT_DIR)
+
+.PHONY: all dist longshot clean nativepreview FORCE

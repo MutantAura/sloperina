@@ -50,42 +50,56 @@ bool sdfs_can_delete_tree(void)
 
 bool sdfs_mount(void)
 {
-  if (session() || sdk_fs_mount_sd(SD_MOUNT) == 0 || sdk_fs_mount_sd_debug(SD_MOUNT) == 0)
+  if (session())
     return true;
-  uintptr_t sdk = sdfs_sdk_module();
-  if (!sdk)
-    return false;
-  typedef uint32_t (*get_service_fn)(uint32_t *, const char *, size_t);
-  get_service_fn get_service = (get_service_fn)got_export(sdk, "_ZN2nn2sm16GetServiceHandleEPNS_3svc6HandleEPKcm");
-  if (!get_service)
-    return false;
-
-  /* Open a session using kaiHEN's published homebrew API, then open the SD filesystem. */
-  enum { RO_INITIALIZE = 4, RO_OPEN_HOMEBREW = 65004, HEN_FILESYSTEM_ROOT = 16, FS_OPEN_SD = 18 };
-  uint32_t ro = 0, hen = 0, root = 0, sd = 0;
-  uint64_t pid = 0;
-  uint32_t rc = get_service(&ro, "ldr:ro", 6);
-  if (!rc)
-    rc = sd_ipc_call(ro, &(sd_ipc_request_t){
-        .command = RO_INITIALIZE, .input = &pid, .input_size = sizeof(pid), .pid = true, .copy_handle = 0xffff8001u });
-  if (!rc)
-    rc = sd_ipc_call(ro, &(sd_ipc_request_t){
-        .command = RO_OPEN_HOMEBREW, .input = &pid, .input_size = sizeof(pid), .pid = true,
-        .out_handle = &hen, .copy_out = true });
-  if (!rc)
-    rc = sd_ipc_call(hen, &(sd_ipc_request_t){ .command = HEN_FILESYSTEM_ROOT, .out_handle = &root, .copy_out = true });
-  if (!rc)
-    rc = sd_ipc_call(root, &(sd_ipc_request_t){ .command = FS_OPEN_SD, .out_handle = &sd });
-  sd_ipc_close(root);
-  sd_ipc_close(hen);
-  sd_ipc_close(ro);
-  if (rc) {
-    log_printf("settings: kaiHEN SD mount failed (0x%08x)", (unsigned)rc);
+  if (ootgz_direct_slot(OOTGZ_SLOT_NVN)) {
+    if (sdk_fs_create_cache_storage)
+      sdk_fs_create_cache_storage(0, 0, 0);
+    if (sdk_fs_mount_cache_storage && sdk_fs_mount_cache_storage(SD_MOUNT, 0) == 0) {
+      log_printf("settings: SD mounted through cache storage");
+      return true;
+    }
     return false;
   }
-  __atomic_store_n(&sd_session, sd, __ATOMIC_RELEASE);
-  log_printf("settings: SD mounted through kaiHEN");
-  return true;
+  if (sdk_fs_mount_sd(SD_MOUNT) == 0 || sdk_fs_mount_sd_debug(SD_MOUNT) == 0)
+    return true;
+  uintptr_t sdk = sdfs_sdk_module();
+  typedef uint32_t (*get_service_fn)(uint32_t *, const char *, size_t);
+  get_service_fn get_service = sdk ? (get_service_fn)got_export(sdk, "_ZN2nn2sm16GetServiceHandleEPNS_3svc6HandleEPKcm") : 0;
+  if (get_service) {
+    /* Open a session using kaiHEN's published homebrew API, then open the SD filesystem. */
+    enum { RO_INITIALIZE = 4, RO_OPEN_HOMEBREW = 65004, HEN_FILESYSTEM_ROOT = 16, FS_OPEN_SD = 18 };
+    uint32_t ro = 0, hen = 0, root = 0, sd = 0;
+    uint64_t pid = 0;
+    uint32_t rc = get_service(&ro, "ldr:ro", 6);
+    if (!rc)
+      rc = sd_ipc_call(ro, &(sd_ipc_request_t){
+          .command = RO_INITIALIZE, .input = &pid, .input_size = sizeof(pid), .pid = true, .copy_handle = 0xffff8001u });
+    if (!rc)
+      rc = sd_ipc_call(ro, &(sd_ipc_request_t){
+          .command = RO_OPEN_HOMEBREW, .input = &pid, .input_size = sizeof(pid), .pid = true,
+          .out_handle = &hen, .copy_out = true });
+    if (!rc)
+      rc = sd_ipc_call(hen, &(sd_ipc_request_t){ .command = HEN_FILESYSTEM_ROOT, .out_handle = &root, .copy_out = true });
+    if (!rc)
+      rc = sd_ipc_call(root, &(sd_ipc_request_t){ .command = FS_OPEN_SD, .out_handle = &sd });
+    sd_ipc_close(root);
+    sd_ipc_close(hen);
+    sd_ipc_close(ro);
+    if (!rc) {
+      __atomic_store_n(&sd_session, sd, __ATOMIC_RELEASE);
+      log_printf("settings: SD mounted through kaiHEN");
+      return true;
+    }
+    log_printf("settings: kaiHEN SD mount failed (0x%08x)", (unsigned)rc);
+  }
+  if (sdk_fs_create_cache_storage)
+    sdk_fs_create_cache_storage(0, 0, 0);
+  if (sdk_fs_mount_cache_storage && sdk_fs_mount_cache_storage(SD_MOUNT, 0) == 0) {
+    log_printf("settings: SD mounted through cache storage");
+    return true;
+  }
+  return false;
 }
 
 /* 0: SDK path, 1: valid private SD path, -1: rejected private SD path. */

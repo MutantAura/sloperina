@@ -1,13 +1,22 @@
 #include "app/runtime.hpp"
 
+#include "app/binds.hpp"
+#include "app/feature.hpp"
+#include "app/job_queue.hpp"
+#include "app/settings.hpp"
+#include "app/ui/builder.hpp"
+#include "app/ui/menu.hpp"
 #include "build_info.hpp"
 #include "game/builds.hpp"
 #include "game/patch_abi.hpp"
+#include "platform/fs.hpp"
 #include "platform/input.hpp"
 #include "platform/log.hpp"
 #include "platform/memory.hpp"
 #include "platform/nn_sdk.hpp"
 #include "platform/svc.hpp"
+#include "render/cpu_ui.hpp"
+#include "render/nvn_hook.hpp"
 
 namespace gz::app {
 
@@ -71,17 +80,85 @@ const char* verify_patch(uptr main_base, const game::BuildOffsets& build) noexce
   return nullptr;
 }
 
+void mark_settings_dirty(void*) noexcept { core_settings().dirty = true; }
+
+void action_save_settings(void*) noexcept {
+  auto res = save_settings(platform::sd_fs());
+  platform::log_raw(res.has_value() ? "settings saved" : "settings save failed");
+}
+
+void build_menu_tree() noexcept {
+  auto& ms = menu_system();
+  ms.reset();
+  MenuBuilder root(ms, ms.root_page());
+
+  for (Feature* f : feature_registry()) {
+    if (f)
+      f->on_menu(root);
+  }
+
+  root.submenu("settings", [](MenuBuilder& sub) {
+    sub.int_range("menu scale", core_settings().menu_scale, 1, 3, 1, mark_settings_dirty)
+        .toggle("frame advance", core_settings().frame_advance, mark_settings_dirty)
+        .action("save settings", action_save_settings);
+  });
+
+  root.submenu("about", [](MenuBuilder& sub) {
+    sub.label("sloperinaGZ (C++23)")
+        .label(kBuildVersion)
+        .label(kBuildWhen);
+  });
+}
+
+void first_frame() noexcept {
+  platform::log_printf("running C++23 MVP (%s) on game %.*s (patch v%u, main 0x%llx)",
+                       kBuildVersion, static_cast<int>(g_runtime.build->version.size()),
+                       g_runtime.build->version.data(), game::kPatchVersion,
+                       static_cast<unsigned long long>(g_runtime.main_base));
+
+  (void)load_settings(platform::sd_fs());
+  for (Feature* f : feature_registry()) {
+    if (f)
+      f->on_init();
+  }
+  build_menu_tree();
+}
+
 void on_frame() noexcept {
   if (!g_runtime.started) {
     g_runtime.started = true;
-    platform::log_printf("running C++23 MVP (%s) on game %.*s (patch v%u, main 0x%llx)",
-                         kBuildVersion, static_cast<int>(g_runtime.build->version.size()),
-                         g_runtime.build->version.data(), game::kPatchVersion,
-                         static_cast<unsigned long long>(g_runtime.main_base));
+    first_frame();
   }
   ++g_runtime.frames_run;
+
   platform::safe_mem().begin_frame();
-  platform::npad_input().update();
+  auto& inp = platform::npad_input();
+  inp.update();
+
+  auto& bm = binds();
+  bm.update(inp.held());
+
+  auto& ms = menu_system();
+  if (bm.triggered(Command::MenuOpen))
+    ms.toggle_open();
+
+  inp.set_block_game(ms.is_open());
+  if (ms.is_open()) {
+    ms.handle_input(inp.fired(), bm.triggered(Command::MenuSelect), bm.triggered(Command::MenuBack));
+  } else if (core_settings().dirty) {
+    (void)save_settings(platform::sd_fs());
+  }
+
+  for (Feature* f : feature_registry()) {
+    if (f)
+      f->on_frame(ms.is_open());
+  }
+  job_queue().tick();
+
+  auto& ui_buf = render::cpu_ui_channel().write_buf();
+  ms.render(ui_buf.menu, core_settings().menu_scale);
+  ui_buf.notice.visible = false;
+  render::cpu_ui_channel().publish();
 }
 
 }  // namespace
@@ -123,6 +200,11 @@ __attribute__((used)) void ootgz_module_init() {
       reinterpret_cast<gz::uptr>(&ootgz_frame_entry);
   gz::platform::log_raw(build->version);
   gz::platform::log_raw("frame hook installed (C++23)");
+
+  const char* nvn_err = gz::render::nvn_hook_game(main_base);
+  gz::platform::log_raw(nvn_err ? "NVN hook failed" : "NVN hook installed");
+  if (nvn_err)
+    gz::platform::log_raw(nvn_err);
 
   const char* input_err = gz::platform::npad_input().hook_game(main_base);
   gz::platform::log_raw(input_err ? "input hook failed" : "input hook installed");

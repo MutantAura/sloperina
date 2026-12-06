@@ -15,4 +15,10 @@ uptr* got_slot(uptr module_base, std::string_view symbol_name) noexcept;
 const char* got_hook(uptr module_base, std::string_view symbol_name, void* replacement,
                      void* fallback_fn, void** out_next) noexcept;
 
+// Look up an exported symbol in `module_base` via MOD0 -> .dynamic -> .dynsym.
+void* got_export(uptr module_base, std::string_view symbol_name) noexcept;
+
+// Find the base address of the Horizon module containing code address `addr`.
+uptr got_module_of(uptr addr) noexcept;
+
 }  // namespace gz::platform

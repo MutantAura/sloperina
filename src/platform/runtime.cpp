@@ -12,3 +12,10 @@ extern "C" void __cxa_pure_virtual() {
 // dynamic delete is forbidden in the freestanding NSO.
 void operator delete(void*) noexcept { __builtin_trap(); }
 void operator delete(void*, std::size_t) noexcept { __builtin_trap(); }
+
+namespace std {
+[[noreturn]] void __throw_out_of_range_fmt(const char*, ...) {
+  gz::platform::svc::output_debug_string("sloperinaGZ: out_of_range\n", 26);
+  __builtin_trap();
+}
+}  // namespace std

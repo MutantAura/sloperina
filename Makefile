@@ -106,9 +106,12 @@ $(OBJDIR)/host/mkips: $(HOSTDIR)/mkips.cpp $(SRCDIR)/game/builds.hpp $(SRCDIR)/g
 $(PATCHES): $(OBJDIR)/host/mkips | $(BINDIR)
 	$(OBJDIR)/host/mkips $@
 
-$(OBJDIR)/tests/%: $(TESTDIR)/%.cpp $(HDRS)
+HOST_LIB_SRCS         = $(SRCDIR)/app/binds.cpp $(SRCDIR)/app/settings.cpp $(SRCDIR)/app/job_queue.cpp \
+                        $(SRCDIR)/app/ui/menu.cpp $(SRCDIR)/render/cpu_ui.cpp $(SRCDIR)/features/registry.cpp
+
+$(OBJDIR)/tests/%: $(TESTDIR)/%.cpp $(HOST_LIB_SRCS) $(HDRS)
 	@mkdir -p $(@D)
-	$(HOSTCXX) $(HOST_CXXFLAGS) -I$(TESTDIR) -o $@ $<
+	$(HOSTCXX) $(HOST_CXXFLAGS) -I$(TESTDIR) -o $@ $< $(HOST_LIB_SRCS)
 
 test: $(TEST_BINS)
 	@for t in $(TEST_BINS); do echo "=== $$t ==="; $$t || exit 1; done

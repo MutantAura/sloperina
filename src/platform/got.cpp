@@ -12,6 +12,7 @@ namespace {
 
 constexpr i64 kDtNull = 0;
 constexpr i64 kDtPltRelSz = 2;
+constexpr i64 kDtHash = 4;
 constexpr i64 kDtStrTab = 5;
 constexpr i64 kDtSymTab = 6;
 constexpr i64 kDtRela = 7;
@@ -128,6 +129,55 @@ const char* got_hook(uptr module_base, std::string_view symbol_name, void* repla
   *out_next = target;
   __atomic_store_n(slot, reinterpret_cast<uptr>(replacement), __ATOMIC_RELEASE);
   return nullptr;
+}
+
+void* got_export(uptr module_base, std::string_view symbol_name) noexcept {
+  const uptr mod0 = module_base + *reinterpret_cast<const u32*>(module_base + 4u);
+  if (*reinterpret_cast<const u32*>(mod0) != kMod0Magic)
+    return nullptr;
+
+  const auto* dynamic =
+      reinterpret_cast<const ElfDyn*>(mod0 + *reinterpret_cast<const i32*>(mod0 + 4u));
+  u64 symtab = 0, strtab = 0, hash = 0;
+  for (usize i = 0; i < kMaxDynamicEntries && dynamic[i].tag != kDtNull; ++i) {
+    const u64 offset =
+        dynamic[i].val >= module_base ? dynamic[i].val - module_base : dynamic[i].val;
+    switch (dynamic[i].tag) {
+      case kDtSymTab: symtab = offset; break;
+      case kDtStrTab: strtab = offset; break;
+      case kDtHash: hash = offset; break;
+      default: break;
+    }
+  }
+  if (!symtab || !strtab)
+    return nullptr;
+
+  const u64 count = hash ? reinterpret_cast<const u32*>(module_base + hash)[1]
+                         : (strtab > symtab ? (strtab - symtab) / sizeof(ElfSym) : 0);
+  const auto* syms = reinterpret_cast<const ElfSym*>(module_base + symtab);
+  for (u64 i = 1; i < count; ++i) {
+    if (syms[i].shndx != kShnUndef && syms[i].value != 0 &&
+        cstr_equals(reinterpret_cast<const char*>(module_base + strtab + syms[i].name), symbol_name)) {
+      return reinterpret_cast<void*>(module_base + syms[i].value);
+    }
+  }
+  return nullptr;
+}
+
+uptr got_module_of(uptr addr) noexcept {
+  svc::MemInfo region{};
+  if (svc::query_memory(&region, addr) != 0 || (region.perm & svc::kPermX) == 0)
+    return 0;
+  const uptr base = static_cast<uptr>(region.addr);
+  auto& mem = safe_mem();
+  if (!mem.is_mapped(base, 8, svc::kPermR))
+    return 0;
+  const u32 mod0_off = *reinterpret_cast<const u32*>(base + 4u);
+  if (!mem.is_mapped(base + mod0_off, 4, svc::kPermR))
+    return 0;
+  if (*reinterpret_cast<const u32*>(base + mod0_off) != kMod0Magic)
+    return 0;
+  return base;
 }
 
 }  // namespace gz::platform

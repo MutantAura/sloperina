@@ -50,27 +50,14 @@ uint32_t input_hide_from_game;
 
 static int controller = INPUT_PRO;
 
-/* public nn::hid::GetNpadStates overloads (imported from sdk; HLE'd by Longshot, unlike detail::) */
-#define PUBLIC(style) "_ZN2nn3hid13GetNpadStatesEPNS0_" style "EiRKj"
-typedef int (*hid_public_t)(void *out, int count, const uint32_t *id);
-int hid_public_0(void *, int, const uint32_t *) __asm__(PUBLIC("16NpadFullKeyState"));
-int hid_public_1(void *, int, const uint32_t *) __asm__(PUBLIC("17NpadHandheldState"));
-int hid_public_2(void *, int, const uint32_t *) __asm__(PUBLIC("16NpadJoyDualState"));
-int hid_public_3(void *, int, const uint32_t *) __asm__(PUBLIC("16NpadJoyLeftState"));
-int hid_public_4(void *, int, const uint32_t *) __asm__(PUBLIC("17NpadJoyRightState"));
-
 /* Add one controller's state (one style of one NpadIdType) to this frame's input: true when it's connected
  * and something on it is pressed or tilted (*connected: whether it's connected) */
-static bool read_npad(void (*get_states)(int *, void *, int, const uint32_t *), hid_public_t get_public,
-                      uint32_t npad_id, bool *connected)
+static bool read_npad(void (*get_states)(int *, void *, int, const uint32_t *), uint32_t npad_id, bool *connected)
 {
   uint64_t buf[NPAD_STATE_BUF / 8] = { 0 };
   int state_count = 0;
   *connected = false;
-  if (get_public)
-    state_count = get_public(buf, 1, &npad_id);
-  else
-    get_states(&state_count, buf, 1, &npad_id);
+  get_states(&state_count, buf, 1, &npad_id);
   if (state_count < 1)
     return false;
   npad_state_t *state = (npad_state_t *)buf;
@@ -88,18 +75,6 @@ static bool read_npad(void (*get_states)(int *, void *, int, const uint32_t *), 
                (unsigned long long)unknown);
   }
   buttons_held |= (uint32_t)state->buttons;
-  if (get_public) {
-    /* Longshot omits virtual stick-direction bits 16-23 from state->buttons; synthesize them from axes. */
-    const int32_t dir_thresh = 0x4000;
-    if (state->lx < -dir_thresh) buttons_held |= 1u << 16; /* ls-left */
-    if (state->ly >  dir_thresh) buttons_held |= 1u << 17; /* ls-up */
-    if (state->lx >  dir_thresh) buttons_held |= 1u << 18; /* ls-right */
-    if (state->ly < -dir_thresh) buttons_held |= 1u << 19; /* ls-down */
-    if (state->rx < -dir_thresh) buttons_held |= 1u << 20; /* rs-left */
-    if (state->ry >  dir_thresh) buttons_held |= 1u << 21; /* rs-up */
-    if (state->rx >  dir_thresh) buttons_held |= 1u << 22; /* rs-right */
-    if (state->ry < -dir_thresh) buttons_held |= 1u << 23; /* rs-down */
-  }
   if (state->lx || state->ly) {
     stick_axes[0] = state->lx;
     stick_axes[1] = state->ly;
@@ -126,11 +101,10 @@ void input_update(void)
   buttons_held = 0;
   stick_axes[0] = stick_axes[1] = stick_axes[2] = stick_axes[3] = 0;
   /* the controller is the one used last; one that's gone gives way to one that's there */
-  bool use_public = ootgz_direct_slot(OOTGZ_SLOT_HID_BASE) != 0;
   bool connected[3], used[3];
-  used[INPUT_PRO] = read_npad(hid_detail_fullkey, use_public ? hid_public_0 : 0, NPAD_NO1, &connected[INPUT_PRO]);
-  used[INPUT_JOYCONS] = read_npad(hid_detail_joydual, use_public ? hid_public_2 : 0, NPAD_NO1, &connected[INPUT_JOYCONS]);
-  used[INPUT_HANDHELD] = read_npad(hid_detail_handheld, use_public ? hid_public_1 : 0, NPAD_HANDHELD, &connected[INPUT_HANDHELD]);
+  used[INPUT_PRO] = read_npad(hid_detail_fullkey, NPAD_NO1, &connected[INPUT_PRO]);
+  used[INPUT_JOYCONS] = read_npad(hid_detail_joydual, NPAD_NO1, &connected[INPUT_JOYCONS]);
+  used[INPUT_HANDHELD] = read_npad(hid_detail_handheld, NPAD_HANDHELD, &connected[INPUT_HANDHELD]);
   for (int i = 0; i < 3; i++)
     if (used[i] || (!connected[controller] && connected[i]))
       controller = i;
@@ -178,11 +152,20 @@ void input_sticks(int32_t *lx, int32_t *ly, int32_t *rx, int32_t *ry)
  * points those slots at the wrappers below (got.c). While the menu is open the game then sees
  * the controller idle. Only the buttons and sticks of each state are cleared (Switch 1 layout,
  * 0x28 bytes per state: a longer Switch 2 state is still only written inside the buffer). */
+#define PUBLIC(style) "_ZN2nn3hid13GetNpadStatesEPNS0_" style "EiRKj"
+typedef int (*hid_public_t)(void *out, int count, const uint32_t *id);
+
 static const char *const hid_public_names[] = {
   PUBLIC("16NpadFullKeyState"), PUBLIC("17NpadHandheldState"), PUBLIC("16NpadJoyDualState"),
   PUBLIC("16NpadJoyLeftState"), PUBLIC("17NpadJoyRightState"),
 };
 #define N_HID (sizeof(hid_public_names) / sizeof(*hid_public_names))
+/* the sdk functions (imported by this module, so they bypass main's GOT) */
+int hid_public_0(void *, int, const uint32_t *) __asm__(PUBLIC("16NpadFullKeyState"));
+int hid_public_1(void *, int, const uint32_t *) __asm__(PUBLIC("17NpadHandheldState"));
+int hid_public_2(void *, int, const uint32_t *) __asm__(PUBLIC("16NpadJoyDualState"));
+int hid_public_3(void *, int, const uint32_t *) __asm__(PUBLIC("16NpadJoyLeftState"));
+int hid_public_4(void *, int, const uint32_t *) __asm__(PUBLIC("17NpadJoyRightState"));
 static void *const hid_public[N_HID] = { hid_public_0, hid_public_1, hid_public_2, hid_public_3, hid_public_4 };
 /* what each wrapper calls: another module's wrapper hooked earlier, or the sdk's function (got_hook) */
 static void *hid_next[N_HID];
@@ -255,12 +238,6 @@ const char *input_hook_game(uintptr_t main_base)
 {
   const char *last_error = 0;
   for (unsigned i = 0; i < N_HID; i++) {
-    volatile uintptr_t *slot = ootgz_direct_slot(OOTGZ_SLOT_HID_BASE + (int)i);
-    if (slot) {
-      hid_next[i] = hid_public[i];
-      *slot = (uintptr_t)hid_wraps[i];
-      continue;
-    }
     const char *error = got_hook(main_base, hid_public_names[i], hid_wraps[i], hid_public[i], &hid_next[i]);
     if (error)
       last_error = error;

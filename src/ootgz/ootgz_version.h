@@ -11,14 +11,4 @@
 #define OOTGZ_TRAIL_OFF     0x240          /* the trail stub (trail.c): 68 instructions */
 #define OOTGZ_TRAIL_ORIGINAL 0x6D010F44u   /* stp d4, d3, [x26, #0x10]: the instruction at trail_site */
 
-/* Optional direct-hook stubs (--longshot): for ahead-of-time lifted builds where PLT stubs are static
- * tail calls and runtime GOT writes do not fire. Flag word sits at cave_start + 0x10. */
-#define OOTGZ_FLAGS_OFF        0x10
-#define OOTGZ_FLAG_DIRECT_HOOKS 1u
-#define OOTGZ_DIRECT_STUBS_OFF 0x380       /* 7 stubs x 20 bytes = 0x8C bytes (well within cave_end) */
-#define OOTGZ_SLOT_NVN         0
-#define OOTGZ_SLOT_HID_BASE    1           /* 5 slots: FullKey, Handheld, JoyDual, JoyLeft, JoyRight */
-#define OOTGZ_SLOT_COMMIT      6
-#define OOTGZ_DIRECT_SLOT_COUNT 7
-
 #endif

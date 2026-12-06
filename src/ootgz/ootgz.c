@@ -648,20 +648,6 @@ static const char *patch_problem(void)
   return 0;
 }
 
-volatile uintptr_t *ootgz_direct_slot(int index)
-{
-  if (!z64hd_game || !z64hd_game->trail_slot || index < 0 || index >= OOTGZ_DIRECT_SLOT_COUNT)
-    return 0;
-  uint32_t flags = 0;
-  if (!sys_read32(MAIN(z64hd_game->cave_start + OOTGZ_FLAGS_OFF), &flags) ||
-      !(flags & OOTGZ_FLAG_DIRECT_HOOKS))
-    return 0;
-  uintptr_t slot = MAIN(z64hd_game->trail_slot + 8u * (uint32_t)(index + 1));
-  if (!sys_mapped(slot, sizeof(uintptr_t), SYS_PERM_R | SYS_PERM_W))
-    return 0;
-  return (volatile uintptr_t *)slot;
-}
-
 __attribute__((used)) void ootgz_module_init(void)
 {
   z64hd_game = detect_build((uintptr_t)&nnMain);
@@ -675,7 +661,6 @@ __attribute__((used)) void ootgz_module_init(void)
     log_raw(problem);
     return;
   }
-  sys_longshot_host = ootgz_direct_slot(OOTGZ_SLOT_NVN) != 0;
   *(volatile uintptr_t *)MAIN(z64hd_game->hook_slot) = (uintptr_t)ootgz_frame_entry;
   log_raw(z64hd_game->version);
   log_raw("frame hook installed");

@@ -5,7 +5,6 @@
 #define GOT_H
 
 #include <stdint.h>
-#include "ootgz_version.h"
 
 /* Address of `module`'s GOT slot for imported symbol `name` (via its MOD0 and dynamic
  * section), or 0. */
@@ -25,8 +24,5 @@ void *got_export(uintptr_t module, const char *name);
 
 /* The start of the module holding code at `addr` (its first mapped region: the text), or 0. */
 uintptr_t got_module_of(uintptr_t addr);
-
-/* Direct-hook BSS slot in main when built with mkips --longshot, or 0 for standard GOT hooking. */
-volatile uintptr_t *ootgz_direct_slot(int index);
 
 #endif

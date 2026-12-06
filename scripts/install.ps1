@@ -30,6 +30,7 @@ $Patches = @($BuildIds | ForEach-Object { Join-Path $Files "$_.ips" })
 $Template = Join-Path $Files 'lang\template.json'
 $LongshotDir = Join-Path $Files 'longshot'
 $LongshotModToml = Join-Path $LongshotDir 'mod.toml'
+$LongshotModule = Join-Path $LongshotDir 'exefs\subsdk9'
 $LongshotIps = Join-Path $LongshotDir 'exefs\E0F3CCFAF50065AE4EA01EB5AEB13B1A45DA3348.ips'
 $LongshotDataRoot = Join-Path $env:LOCALAPPDATA 'Longshot\data'
 
@@ -146,13 +147,13 @@ function Install-To($kind, $dir, $label) {
   $patchDir = if ($layout.PatchDir) { $layout.PatchDir } else { $layout.Exefs }
   Say "`nInstalling sloperinaGZ for $label in $dir" 'Cyan'
   if ($kind -eq 'longshot') {
-    if (-not (Test-Path $LongshotModToml) -or -not (Test-Path $LongshotIps)) {
+    if (-not (Test-Path $LongshotModToml) -or -not (Test-Path $LongshotModule) -or -not (Test-Path $LongshotIps)) {
       Say "Missing Longshot mod files in $LongshotDir." 'Red'; exit 1
     }
     if (-not (Confirm-Replace (Join-Path $layout.Exefs 'subsdk9'))) { return }
     foreach ($o in $layout.Old) { Remove-IfThere $o '  (an older ootgz install: two copies would clash)' }
     Copy-One $LongshotModToml $layout.ModRoot 'mod.toml' $true
-    Copy-One $Module $layout.Exefs 'subsdk9' $true
+    Copy-One $LongshotModule $layout.Exefs 'subsdk9' $true
     Copy-One $LongshotIps $layout.Exefs (Split-Path -Leaf $LongshotIps) $true
     if (Test-Path $Template) { Copy-One $Template $layout.Lang 'template.json' }
     $builder = Find-LongshotBuilder $dir

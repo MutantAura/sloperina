@@ -19,6 +19,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 MODULE="$HERE/files/subsdk9"
 TEMPLATE="$HERE/files/lang/template.json"
 LONGSHOT_DIR="$HERE/files/longshot"
+LONGSHOT_MODULE="$LONGSHOT_DIR/exefs/subsdk9"
 LONGSHOT_IPS="$LONGSHOT_DIR/exefs/E0F3CCFAF50065AE4EA01EB5AEB13B1A45DA3348.ips"
 
 UNINSTALL=0
@@ -149,13 +150,13 @@ if [ "$UNINSTALL" = 1 ]; then
 else
   echo; echo "Installing sloperinaGZ in $TPATH"
   if [ "$KIND" = longshot ]; then
-    [ -f "$LONGSHOT_DIR/mod.toml" ] && [ -f "$LONGSHOT_IPS" ] || { echo "Missing Longshot mod files in $LONGSHOT_DIR."; exit 1; }
+    [ -f "$LONGSHOT_DIR/mod.toml" ] && [ -f "$LONGSHOT_MODULE" ] && [ -f "$LONGSHOT_IPS" ] || { echo "Missing Longshot mod files in $LONGSHOT_DIR."; exit 1; }
     replace_ok "$EXEFS/subsdk9" || exit 0
     remove "$OLD" "  (an older ootgz install: two copies would clash)"
     (
       YES=1
       copy_one "$LONGSHOT_DIR/mod.toml" "$MODROOT" mod.toml
-      copy_one "$MODULE" "$EXEFS" subsdk9
+      copy_one "$LONGSHOT_MODULE" "$EXEFS" subsdk9
       copy_one "$LONGSHOT_IPS" "$EXEFS" "$(basename "$LONGSHOT_IPS")"
     )
     [ -f "$TEMPLATE" ] && copy_one "$TEMPLATE" "$LANGDIR" template.json

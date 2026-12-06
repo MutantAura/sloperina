@@ -4,10 +4,6 @@
 #include "sdfs.h"
 nn_result_t sdk_fs_mount_sd(const char *name) __asm__("_ZN2nn2fs11MountSdCardEPKc");
 nn_result_t sdk_fs_mount_sd_debug(const char *name) __asm__("_ZN2nn2fs19MountSdCardForDebugEPKc");
-__attribute__((weak)) nn_result_t sdk_fs_create_cache_storage(int index, int64_t size, int64_t journal)
-  __asm__("_ZN2nn2fs18CreateCacheStorageEill");
-__attribute__((weak)) nn_result_t sdk_fs_mount_cache_storage(const char *name, int index)
-  __asm__("_ZN2nn2fs17MountCacheStorageEPKci");
 nn_result_t sdk_fs_create_dir(const char *path) __asm__("_ZN2nn2fs15CreateDirectoryEPKc");
 nn_result_t sdk_fs_create_file(const char *path, int64_t size) __asm__("_ZN2nn2fs10CreateFileEPKcl");
 nn_result_t sdk_fs_delete_file(const char *path) __asm__("_ZN2nn2fs10DeleteFileEPKc");

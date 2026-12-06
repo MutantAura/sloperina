@@ -473,13 +473,6 @@ const char *savebackup_hook_game(uintptr_t main_base)
   void *commit_save = got_export(sdk, "_ZN2nn2fs14CommitSaveDataEPKc");
   sdk_commit_save = (commit_fn)commit_save;
   void *commit = got_export(sdk, "_ZN2nn2fs6CommitEPKc");
-  volatile uintptr_t *direct_commit = ootgz_direct_slot(OOTGZ_SLOT_COMMIT);
-  if (direct_commit && commit) {
-    next_commit = commit;
-    *direct_commit = (uintptr_t)commit_wrap;
-    hook_error = 0;
-    return 0;
-  }
   const char *e1 = commit_save ? got_hook(main_base, "_ZN2nn2fs14CommitSaveDataEPKc", commit_save_wrap, commit_save,
                                           &next_commit_save)
                                : "CommitSaveData not in the sdk"; /* not menu text */

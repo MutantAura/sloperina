@@ -299,12 +299,6 @@ static void *bootstrap_hook(const char *name)
 
 const char *nvn_hook_game(uintptr_t main_base)
 {
-  volatile uintptr_t *slot = ootgz_direct_slot(OOTGZ_SLOT_NVN);
-  if (slot) {
-    next_bootstrap_loader = (void *)nvnBootstrapLoader;
-    *slot = (uintptr_t)bootstrap_hook;
-    return 0;
-  }
   return got_hook(main_base, "nvnBootstrapLoader", bootstrap_hook, nvnBootstrapLoader, &next_bootstrap_loader);
 }
 

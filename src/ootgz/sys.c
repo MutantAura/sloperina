@@ -76,21 +76,11 @@ uint64_t sys_tick_freq(void)
 #define CACHED_REGIONS 4
 static sys_meminfo_t cached_regions[CACHED_REGIONS];
 static unsigned next_cached; /* the one replaced next */
-bool sys_longshot_host;
-
-/* Longshot allocates VAMM / MapPhysicalMemory regions top-down from HOS_SPACE_END (512 GB, 0x8000000000),
- * but hos_svc.c's query_memory() does not report those regions (returns Free/0). Allow RW checks in that
- * top-down VAMM window (448-512 GB) when running under Longshot. */
-#define LONGSHOT_VAMM_LO 0x7000000000ULL
-#define LONGSHOT_VAMM_HI 0x8000000000ULL
 
 bool sys_mapped(uintptr_t addr, size_t size, uint32_t perm)
 {
   if (addr < NULL_PAGE_END || addr + size < addr)
     return false;
-  if (sys_longshot_host && !(perm & SYS_PERM_X) &&
-      addr >= LONGSHOT_VAMM_LO && addr + size <= LONGSHOT_VAMM_HI)
-    return true;
   sys_meminfo_t *region = 0;
   for (int i = 0; i < CACHED_REGIONS && !region; i++) {
     sys_meminfo_t *cached = &cached_regions[i];

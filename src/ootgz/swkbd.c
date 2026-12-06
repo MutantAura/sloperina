@@ -54,10 +54,6 @@ static bool look_up(void)
   if (api.looked)
     return api.usable;
   api.looked = true;
-  if (ootgz_direct_slot(OOTGZ_SLOT_NVN)) {
-    log_printf("keyboard: Longshot host; sloperinaGZ's own keyboard instead"); /* not menu text */
-    return false;
-  }
   uintptr_t sdk = sdfs_sdk_module();
   if (!sdk) {
     log_printf("keyboard: sdk module not found; sloperinaGZ's own keyboard instead"); /* not menu text */

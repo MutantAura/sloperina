@@ -166,7 +166,7 @@ function Install-To($kind, $dir, $label) {
       if ($runAllow) {
         Say "  running Longshot mod allow & enable..." 'Cyan'
         & $builder --profile $dir mod installed | Out-Null
-        & $builder --profile $dir mod allow local/sloperina
+        & $builder --profile $dir --output user mod allow local/sloperina
         if ($LASTEXITCODE -eq 0) {
           & $builder --profile $dir mod enable local/sloperina
         }

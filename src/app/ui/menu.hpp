@@ -9,7 +9,7 @@
 
 namespace gz::app {
 
-inline constexpr usize kMaxMenuPages = 160;
+inline constexpr usize kMaxMenuPages = 256;
 inline constexpr usize kMaxItemsPerPage = 64;
 inline constexpr usize kMaxMenuDepth = 8;
 

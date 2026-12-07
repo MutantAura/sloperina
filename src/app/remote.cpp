@@ -92,10 +92,89 @@ void RemoteController::tick(platform::IFileSystem& fs) noexcept {
   poll_countdown_ = 4;  // check every ~4 frames (~130ms)
 
   std::array<u8, 1024> buf{};
-  auto n = fs.read_file(kRemoteCmdPath, buf);
-  if (!n.has_value() || *n == 0)
+  constexpr std::string_view kToolRemoteDir = "sd:/sloperinaGZ/remote";
+  constexpr std::string_view kToolCmdPath = "sd:/sloperinaGZ/remote/cmd.txt";
+  constexpr std::string_view kToolOutPath = "sd:/sloperinaGZ/remote/out.txt";
+
+  bool tool_mode = false;
+  auto n = fs.read_file(kToolCmdPath, buf);
+  if (n.has_value() && *n > 0) {
+    tool_mode = true;
+    (void)fs.delete_file(kToolCmdPath);
+  } else {
+    n = fs.read_file(kRemoteCmdPath, buf);
+    if (!n.has_value() || *n == 0)
+      return;
+    (void)fs.delete_file(kRemoteCmdPath);
+  }
+
+  const u32 frame = runtime_state().frames_run;
+  if (tool_mode) {
+    FixedString<24> tag{};
+    tag.assign("0");
+    FixedString<2048> tool_out{};
+    LineTokenizer tok(std::string_view(reinterpret_cast<const char*>(buf.data()), *n));
+    u32 line_no = 0;
+    while (auto raw_line = tok.next()) {
+      const auto line = trim_ascii(*raw_line);
+      if (line.empty() || line.front() == '#')
+        continue;
+      if (line_no == 0 && line.size() > 3 && line.substr(0, 3) == "id ") {
+        tag.assign(trim_ascii(line.substr(3)));
+        continue;
+      }
+      ++line_no;
+      FixedString<512> resp{};
+      const bool ok = dispatch_line(line, resp);
+      // Emit each line of resp prefixed with "<frame> <tag> <line_no> ok|err ".
+      LineTokenizer rtok(resp.view());
+      bool first = true;
+      while (auto rl = rtok.next()) {
+        const auto rv = trim_ascii(*rl);
+        if (rv.empty())
+          continue;
+        FixedString<512> hdr{};
+        append_u32(hdr, frame);
+        hdr.push_back(' ');
+        hdr.append(tag.view());
+        hdr.push_back(' ');
+        append_u32(hdr, line_no);
+        if (first) {
+          const bool is_err = !ok || (rv.size() >= 4 && rv.substr(0, 4) == "err:");
+          hdr.append(is_err ? " err " : " ok ");
+          first = false;
+        } else {
+          hdr.append(" | ");
+        }
+        tool_out.append(hdr.view());
+        tool_out.append(rv);
+        tool_out.push_back('\n');
+      }
+      if (first) {
+        FixedString<512> hdr{};
+        append_u32(hdr, frame);
+        hdr.push_back(' ');
+        hdr.append(tag.view());
+        hdr.push_back(' ');
+        append_u32(hdr, line_no);
+        hdr.append(ok ? " ok\n" : " err\n");
+        tool_out.append(hdr.view());
+      }
+    }
+    FixedString<512> end_line{};
+    append_u32(end_line, frame);
+    end_line.push_back(' ');
+    end_line.append(tag.view());
+    end_line.append(" end\n");
+    tool_out.append(end_line.view());
+
+    (void)fs.create_dir(kSettingsDir);
+    (void)fs.create_dir(kToolRemoteDir);
+    (void)fs.write_file(
+        kToolOutPath,
+        std::span<const u8>(reinterpret_cast<const u8*>(tool_out.c_str()), tool_out.size()));
     return;
-  (void)fs.delete_file(kRemoteCmdPath);
+  }
 
   FixedString<512> out;
   LineTokenizer tok(std::string_view(reinterpret_cast<const char*>(buf.data()), *n));

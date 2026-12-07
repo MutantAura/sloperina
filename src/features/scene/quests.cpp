@@ -79,16 +79,18 @@ bool QuestsFeature::sync_on_load() noexcept {
 }
 
 void QuestsFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("story / quests", [](app::MenuBuilder& sub) {
-    for (int i = 0; i < data_n_quests && i < 48; ++i) {
-      const auto& q = data_quests[i];
-      sub.submenu(q.label, [&, i](app::MenuBuilder& qm) {
-        for (int s = 0; s < q.n_stages; ++s) {
-          const uptr packed = (static_cast<uptr>(i) << 8) | static_cast<uptr>(s);
-          qm.action(q.stages[s], set_quest_stage_action, reinterpret_cast<void*>(packed));
-        }
-      });
-    }
+  root.submenu("scene", [](app::MenuBuilder& scene) {
+    scene.submenu("story / quests", [](app::MenuBuilder& sub) {
+      for (int i = 0; i < data_n_quests && i < 48; ++i) {
+        const auto& q = data_quests[i];
+        sub.submenu(q.label, [&, i](app::MenuBuilder& qm) {
+          for (int s = 0; s < q.n_stages; ++s) {
+            const uptr packed = (static_cast<uptr>(i) << 8) | static_cast<uptr>(s);
+            qm.action(q.stages[s], set_quest_stage_action, reinterpret_cast<void*>(packed));
+          }
+        });
+      }
+    });
   });
 }
 

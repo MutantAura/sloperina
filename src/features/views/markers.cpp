@@ -121,11 +121,13 @@ bool MarkersFeature::load_file(platform::IFileSystem& fs) noexcept {
 }
 
 void MarkersFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("markers", [&](app::MenuBuilder& sub) {
-    sub.toggle("show markers", show_markers, mark_dirty)
-        .toggle("show beams", show_beams, mark_dirty)
-        .action("mark link pos", act_mark_link)
-        .action("clear markers", act_clear);
+  root.submenu("scene", [&](app::MenuBuilder& scene) {
+    scene.submenu("markers", [&](app::MenuBuilder& sub) {
+      sub.toggle("show markers", show_markers, mark_dirty)
+          .toggle("show beams", show_beams, mark_dirty)
+          .action("mark link pos", act_mark_link)
+          .action("clear markers", act_clear);
+    });
   });
 }
 

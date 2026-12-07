@@ -133,8 +133,8 @@ void EventSkipFeature::on_frame(bool /*menu_open*/) noexcept {
 }
 
 void EventSkipFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("events", [](app::MenuBuilder& sub) {
-    sub.action("skip current event", act_skip);
+  root.submenu("scene", [](app::MenuBuilder& scene) {
+    scene.action("skip current event", act_skip);
   });
 }
 

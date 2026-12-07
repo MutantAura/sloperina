@@ -33,8 +33,10 @@ const char* SaveBackupFeature::hook_game(uptr main_base) noexcept {
 }
 
 void SaveBackupFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("saves", [&](app::MenuBuilder& sub) {
-    sub.toggle("auto backup saves", auto_backup, mark_dirty);
+  root.submenu("scene", [&](app::MenuBuilder& scene) {
+    scene.submenu("saves", [&](app::MenuBuilder& sub) {
+      sub.toggle("auto backup saves", auto_backup, mark_dirty);
+    });
   });
 }
 

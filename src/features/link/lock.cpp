@@ -23,11 +23,13 @@ void LockFeature::on_frame(bool /*menu_open*/) noexcept {
 }
 
 void LockFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("locks", [&](app::MenuBuilder& sub) {
-    sub.toggle("lock x", lock_x, mark_dirty)
-        .toggle("lock y", lock_y, mark_dirty)
-        .toggle("lock z", lock_z, mark_dirty)
-        .toggle("no void outs", no_void_outs, mark_dirty);
+  root.submenu("link", [&](app::MenuBuilder& link) {
+    link.submenu("locks", [&](app::MenuBuilder& sub) {
+      sub.toggle("lock x", lock_x, mark_dirty)
+          .toggle("lock y", lock_y, mark_dirty)
+          .toggle("lock z", lock_z, mark_dirty)
+          .toggle("no void outs", no_void_outs, mark_dirty);
+    });
   });
 }
 

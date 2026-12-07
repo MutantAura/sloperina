@@ -34,11 +34,13 @@ bool TimeOfDayFeature::set_seconds(f32 seconds) noexcept {
 }
 
 void TimeOfDayFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("time of day", [](app::MenuBuilder& sub) {
-    sub.action("dawn (06:00)", act_dawn)
-        .action("noon (12:00)", act_noon)
-        .action("dusk (18:00)", act_dusk)
-        .action("midnight (00:00)", act_midnight);
+  root.submenu("scene", [](app::MenuBuilder& scene) {
+    scene.submenu("time of day", [](app::MenuBuilder& sub) {
+      sub.action("dawn (06:00)", act_dawn)
+          .action("noon (12:00)", act_noon)
+          .action("dusk (18:00)", act_dusk)
+          .action("midnight (00:00)", act_midnight);
+    });
   });
 }
 

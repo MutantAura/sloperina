@@ -268,15 +268,17 @@ void WorldViewsFeature::on_overlay(render::Overlay3D& ov) noexcept {
 }
 
 void WorldViewsFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("world views", [&](app::MenuBuilder& sub) {
-    sub.toggle("enemy hp", enemy_hp, mark_dirty)
-        .toggle("air walls", airwalls, mark_dirty)
-        .toggle("void map", voidmap, mark_dirty)
-        .toggle("hitboxes", hitboxes, mark_dirty)
-        .toggle("interact ranges", interact_ranges, mark_dirty)
-        .toggle("guard vision", guard_vision, mark_dirty)
-        .toggle("drown view", drown_view, mark_dirty)
-        .toggle("cucco trail", cucco_trail, mark_dirty);
+  root.submenu("scene", [&](app::MenuBuilder& scene) {
+    scene.submenu("world views", [&](app::MenuBuilder& sub) {
+      sub.toggle("enemy hp", enemy_hp, mark_dirty)
+          .toggle("air walls", airwalls, mark_dirty)
+          .toggle("void map", voidmap, mark_dirty)
+          .toggle("hitboxes", hitboxes, mark_dirty)
+          .toggle("interact ranges", interact_ranges, mark_dirty)
+          .toggle("guard vision", guard_vision, mark_dirty)
+          .toggle("drown view", drown_view, mark_dirty)
+          .toggle("cucco trail", cucco_trail, mark_dirty);
+    });
   });
 }
 

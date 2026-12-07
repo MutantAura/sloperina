@@ -316,15 +316,17 @@ void MemfileFeature::on_frame(bool /*menu_open*/) noexcept {
 }
 
 void MemfileFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("memfiles", [](app::MenuBuilder& sub) {
-    sub.action("save slot 0", act_save, reinterpret_cast<void*>(0))
-        .action("load slot 0", act_load, reinterpret_cast<void*>(0))
-        .action("save slot 1", act_save, reinterpret_cast<void*>(1))
-        .action("load slot 1", act_load, reinterpret_cast<void*>(1))
-        .action("save slot 2", act_save, reinterpret_cast<void*>(2))
-        .action("load slot 2", act_load, reinterpret_cast<void*>(2))
-        .action("save slot 3", act_save, reinterpret_cast<void*>(3))
-        .action("load slot 3", act_load, reinterpret_cast<void*>(3));
+  root.submenu("scene", [](app::MenuBuilder& scene) {
+    scene.submenu("memfiles", [](app::MenuBuilder& sub) {
+      sub.action("save slot 0", act_save, reinterpret_cast<void*>(0))
+          .action("load slot 0", act_load, reinterpret_cast<void*>(0))
+          .action("save slot 1", act_save, reinterpret_cast<void*>(1))
+          .action("load slot 1", act_load, reinterpret_cast<void*>(1))
+          .action("save slot 2", act_save, reinterpret_cast<void*>(2))
+          .action("load slot 2", act_load, reinterpret_cast<void*>(2))
+          .action("save slot 3", act_save, reinterpret_cast<void*>(3))
+          .action("load slot 3", act_load, reinterpret_cast<void*>(3));
+    });
   });
 }
 

@@ -65,6 +65,15 @@ class MenuBuilder {
 
   template <typename BuildFn>
   MenuBuilder& submenu(std::string_view title, BuildFn&& build_sub) noexcept {
+    if (auto* p = sys_.page(page_id_)) {
+      for (const auto& item : p->items) {
+        if (item.kind == ItemKind::Submenu && item.label == title) {
+          MenuBuilder sub(sys_, item.target_page);
+          build_sub(sub);
+          return *this;
+        }
+      }
+    }
     const u16 sub_id = sys_.create_page(title);
     if (auto* p = sys_.page(page_id_)) {
       p->items.push_back(MenuItem{

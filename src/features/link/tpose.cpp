@@ -79,7 +79,9 @@ void TPoseFeature::on_frame(bool /*menu_open*/) noexcept {
 }
 
 void TPoseFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("t-pose", [&](app::MenuBuilder& sub) { sub.toggle("ocarina t-pose", enabled); });
+  root.submenu("link", [&](app::MenuBuilder& link) {
+    link.toggle("ocarina t-pose", enabled);
+  });
 }
 
 bool TPoseFeature::on_remote(std::string_view cmd, std::string_view args,

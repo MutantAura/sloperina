@@ -63,10 +63,12 @@ void LevitateFeature::on_frame(bool menu_open) noexcept {
 }
 
 void LevitateFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("levitate", [&](app::MenuBuilder& sub) {
-    sub.toggle("enable (L3)", enabled, mark_dirty)
-        .toggle("no collision", no_collision, mark_dirty)
-        .int_range("vertical speed", speed, 1, 10, 1, mark_dirty);
+  root.submenu("link", [&](app::MenuBuilder& link) {
+    link.submenu("levitate", [&](app::MenuBuilder& sub) {
+      sub.toggle("enable (L3)", enabled, mark_dirty)
+          .toggle("no collision", no_collision, mark_dirty)
+          .int_range("vertical speed", speed, 1, 10, 1, mark_dirty);
+    });
   });
 }
 

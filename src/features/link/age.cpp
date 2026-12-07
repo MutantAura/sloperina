@@ -34,10 +34,12 @@ void AgeFeature::reload_scene() noexcept {
 }
 
 void AgeFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("age & scene", [](app::MenuBuilder& sub) {
-    sub.action("child + reload", act_child)
-        .action("adult + reload", act_adult)
-        .action("reload current map", act_reload);
+  root.submenu("link", [](app::MenuBuilder& link) {
+    link.submenu("age & reload", [](app::MenuBuilder& sub) {
+      sub.action("child + reload", act_child)
+          .action("adult + reload", act_adult)
+          .action("reload current map", act_reload);
+    });
   });
 }
 

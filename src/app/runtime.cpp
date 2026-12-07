@@ -96,6 +96,17 @@ void build_menu_tree() noexcept {
   ms.reset();
   MenuBuilder root(ms, ms.root_page());
 
+  // Pre-register the 8 top-level categories in master order so features merge cleanly.
+  auto noop = [](MenuBuilder&) {};
+  root.submenu("link", noop)
+      .submenu("warps", noop)
+      .submenu("scene", noop)
+      .submenu("cheats", noop)
+      .submenu("inventory", noop)
+      .submenu("watches", noop)
+      .submenu("debug", noop)
+      .submenu("settings", noop);
+
   for (Feature* f : feature_registry()) {
     if (f)
       f->on_menu(root);
@@ -105,13 +116,12 @@ void build_menu_tree() noexcept {
     sub.int_range("menu scale", core_settings().menu_scale, 1, 3, 1, mark_settings_dirty)
         .toggle("frame advance", core_settings().frame_advance, mark_settings_dirty)
         .toggle("remote control", core_settings().remote_control, mark_settings_dirty)
-        .action("save settings", action_save_settings);
-  });
-
-  root.submenu("about", [](MenuBuilder& sub) {
-    sub.label("sloperinaGZ (C++23)")
-        .label(kBuildVersion)
-        .label(kBuildWhen);
+        .action("save settings", action_save_settings)
+        .submenu("about", [](MenuBuilder& about) {
+          about.label("sloperinaGZ (C++23)")
+              .label(kBuildVersion)
+              .label(kBuildWhen);
+        });
   });
 }
 

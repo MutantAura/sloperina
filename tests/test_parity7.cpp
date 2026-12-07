@@ -3,6 +3,9 @@
 #include <cstdio>
 
 #include "app/binds.hpp"
+#include "app/feature.hpp"
+#include "app/ui/builder.hpp"
+#include "app/ui/menu.hpp"
 #include "app/ui/osk.hpp"
 #include "render/game_font.hpp"
 #include "render/ui_shader.hpp"
@@ -55,6 +58,33 @@ int main() {
   assert(font.measure_glyph('A', gm));
   assert(gm.advance > 0 && gm.y1 == 24);
 
-  std::printf("test_parity7: all checks passed (OSK + BNSH parser + GameFont)\n");
+  // 4. MenuBuilder::submenu deduplication & 8-category root structure.
+  auto& ms = app::menu_system();
+  ms.reset();
+  app::MenuBuilder root(ms, ms.root_page());
+  auto noop = [](app::MenuBuilder&) {};
+  root.submenu("link", noop)
+      .submenu("warps", noop)
+      .submenu("scene", noop)
+      .submenu("cheats", noop)
+      .submenu("inventory", noop)
+      .submenu("watches", noop)
+      .submenu("debug", noop)
+      .submenu("settings", noop);
+  for (app::Feature* f : app::feature_registry()) {
+    if (f)
+      f->on_menu(root);
+  }
+  auto* rp = ms.page(ms.root_page());
+  assert(rp != nullptr);
+  assert(rp->items.size() == 8u);
+  int link_count = 0;
+  for (const auto& it : rp->items) {
+    if (it.label == "link")
+      ++link_count;
+  }
+  assert(link_count == 1);
+
+  std::printf("test_parity7: all checks passed (OSK + BNSH + GameFont + 8-category merged menu)\n");
   return 0;
 }

@@ -127,6 +127,8 @@ HOST_LIB_SRCS         = $(SRCDIR)/app/binds.cpp $(SRCDIR)/app/settings.cpp $(SRC
                         $(SRCDIR)/features/link/lock.cpp $(SRCDIR)/features/link/position.cpp \
                         $(SRCDIR)/features/link/levitate.cpp $(SRCDIR)/features/link/age.cpp \
                         $(SRCDIR)/features/link/tpose.cpp $(SRCDIR)/features/link/title.cpp \
+                        $(SRCDIR)/features/link/ragdoll.cpp $(SRCDIR)/features/link/hsstore.cpp \
+                        $(SRCDIR)/features/link/lank.cpp \
                         $(SRCDIR)/features/saves/memfile.cpp $(SRCDIR)/features/saves/memfile_szm.cpp \
                         $(SRCDIR)/features/saves/savebackup.cpp \
                         $(SRCDIR)/features/scene/warp.cpp $(SRCDIR)/features/scene/quests.cpp \

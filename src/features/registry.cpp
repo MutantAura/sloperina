@@ -5,10 +5,13 @@
 #include "features/debug/debug_tools.hpp"
 #include "features/link/age.hpp"
 #include "features/link/cheats.hpp"
+#include "features/link/hsstore.hpp"
+#include "features/link/lank.hpp"
 #include "features/link/levitate.hpp"
 #include "features/link/link_menu.hpp"
 #include "features/link/lock.hpp"
 #include "features/link/position.hpp"
+#include "features/link/ragdoll.hpp"
 #include "features/link/title.hpp"
 #include "features/link/tpose.hpp"
 #include "features/saves/memfile.hpp"
@@ -25,7 +28,7 @@ namespace gz::app {
 
 // Single central bolt-on feature registry (zero .init_array, zero heap allocation).
 std::span<Feature* const> feature_registry() noexcept {
-  static constinit std::array<Feature*, 18> list{};
+  static constinit std::array<Feature*, 21> list{};
   static constinit bool init = false;
   if (!init) {
     list[0] = &features::cheats_feature();
@@ -40,12 +43,15 @@ std::span<Feature* const> feature_registry() noexcept {
     list[9] = &features::age_feature();
     list[10] = &features::tpose_feature();
     list[11] = &features::title_feature();
-    list[12] = &features::timeofday_feature();
-    list[13] = &features::memfile_feature();
-    list[14] = &features::savebackup_feature();
-    list[15] = &features::markers_feature();
-    list[16] = &features::world_views_feature();
-    list[17] = &features::debug_tools_feature();
+    list[12] = &features::ragdoll_feature();
+    list[13] = &features::hsstore_feature();
+    list[14] = &features::lank_feature();
+    list[15] = &features::timeofday_feature();
+    list[16] = &features::memfile_feature();
+    list[17] = &features::savebackup_feature();
+    list[18] = &features::markers_feature();
+    list[19] = &features::world_views_feature();
+    list[20] = &features::debug_tools_feature();
     init = true;
   }
   return list;

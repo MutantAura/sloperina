@@ -9,6 +9,7 @@
 #include "platform/fs.hpp"
 #include "platform/got.hpp"
 #include "platform/input.hpp"
+#include "platform/log.hpp"
 #include "platform/memory.hpp"
 
 namespace gz::platform {
@@ -48,6 +49,7 @@ uptr* got_slot(uptr, std::string_view) noexcept { return nullptr; }
 const char* got_hook(uptr, std::string_view, void*, void*, void**) noexcept { return "host stub"; }
 void* got_export(uptr, std::string_view) noexcept { return nullptr; }
 uptr got_module_of(uptr) noexcept { return 0; }
+void log_raw(std::string_view) noexcept {}
 
 }  // namespace gz::platform
 

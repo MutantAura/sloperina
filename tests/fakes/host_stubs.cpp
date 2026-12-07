@@ -126,8 +126,10 @@ GameBuf romfs_read_zs(std::string_view) noexcept { return {}; }
 }  // namespace gz::game
 
 namespace gz::render {
+struct NvnTraceHooks;
 void nvn_request_texdump() noexcept {}
 void nvn_freeze(bool) noexcept {}
 bool nvn_is_frozen() noexcept { return false; }
 void nvn_present_held() noexcept {}
+void nvn_set_trace_hooks(const NvnTraceHooks*) noexcept {}
 }  // namespace gz::render

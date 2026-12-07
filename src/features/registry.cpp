@@ -2,7 +2,15 @@
 
 #include <array>
 
-#include "features/debug/debug_tools.hpp"
+#include "features/debug/actors_menu.hpp"
+#include "features/debug/cuccotest.hpp"
+#include "features/debug/divetest.hpp"
+#include "features/debug/flaglog.hpp"
+#include "features/debug/frametrace.hpp"
+#include "features/debug/freecam.hpp"
+#include "features/debug/memview.hpp"
+#include "features/debug/physdump.hpp"
+#include "features/debug/placer.hpp"
 #include "features/link/age.hpp"
 #include "features/link/cheats.hpp"
 #include "features/link/hsstore.hpp"
@@ -36,7 +44,7 @@ namespace gz::app {
 
 // Single central bolt-on feature registry (zero .init_array, zero heap allocation).
 std::span<Feature* const> feature_registry() noexcept {
-  static constinit std::array<Feature*, 29> list{};
+  static constinit std::array<Feature*, 37> list{};
   static constinit bool init = false;
   if (!init) {
     list[0] = &features::cheats_feature();
@@ -67,7 +75,15 @@ std::span<Feature* const> feature_registry() noexcept {
     list[25] = &features::guardview_feature();
     list[26] = &features::drownview_feature();
     list[27] = &features::trail_feature();
-    list[28] = &features::debug_tools_feature();
+    list[28] = &features::freecam_feature();
+    list[29] = &features::placer_feature();
+    list[30] = &features::actors_menu_feature();
+    list[31] = &features::memview_feature();
+    list[32] = &features::flaglog_feature();
+    list[33] = &features::frametrace_feature();
+    list[34] = &features::physdump_feature();
+    list[35] = &features::divetest_feature();
+    list[36] = &features::cuccotest_feature();
     init = true;
   }
   return list;

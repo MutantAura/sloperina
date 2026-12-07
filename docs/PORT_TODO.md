@@ -325,7 +325,7 @@ Naive feature-by-feature porting would force repeated rewrites across 15–30 fi
     4. **Host tests:** Port `master:tests/js_height.c` (`tests/test_js_height.cpp`), expand `tests/test_markers.cpp` (CSV + malformed lines), add host tests for `airwall`/`voidmap`/`hitview`/`watches`.
   - **Files:** `src/features/views/{watches,markers,enemyhp,airwall,voidmap,hitview,interactview,guardview,drownview,trail}.{hpp,cpp}`, `src/features/registry.cpp`, `tests/test_{js_height,markers,parity5}.cpp`.
 
-- [ ] **PT-19I — Layer 5 (`features/debug/`) Dissolving `debug_tools.cpp` into 9 Bolt-On Features**
+- [x] **PT-19I — Layer 5 (`features/debug/`) Dissolving `debug_tools.cpp` into 9 Bolt-On Features**
   - **Why:** `debug_tools.cpp` (254L monolith) has non-functional stubs (`freecam` never writes to the camera, `flaglog` is an unused bool, `frametrace` logs Link pos, `memview`/`placer`/`actorsmenu` don't exist) and violates `ARCHITECTURE.md §2, §4.5`.
   - **How to implement (delete `src/features/debug/debug_tools.{hpp,cpp}` and register 9 clean `Feature`s in `src/features/registry.cpp`):**
     1. `freecam.{hpp,cpp}`: Hooks render camera vtable slots 4 & 11 via `game/camera` (float `+0x38/+0x44` & double `+0x60/+0x78` eye/at + fallback `own_matrix`), requests `freecam_game` via `Feature::on_input`, L3 Link-control toggle, Y follow-Link offset, A snap behind Link, R3 hide UI, `CMD_FREECAM`, `watches_in_free_camera`, remote steering.

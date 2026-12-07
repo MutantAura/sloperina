@@ -138,7 +138,11 @@ HOST_LIB_SRCS         = $(SRCDIR)/platform/sd_ipc.cpp $(SRCDIR)/app/binds.cpp $(
                         $(SRCDIR)/game/nav_state.cpp $(SRCDIR)/game/game_patch.cpp \
                         $(SRCDIR)/game/astc.cpp \
                         $(SRCDIR)/game/safety_mgr.cpp $(SRCDIR)/features/registry.cpp \
-                        $(SRCDIR)/features/debug/debug_tools.cpp \
+                        $(SRCDIR)/features/debug/freecam.cpp $(SRCDIR)/features/debug/placer.cpp \
+                        $(SRCDIR)/features/debug/actors_menu.cpp $(SRCDIR)/features/debug/memview.cpp \
+                        $(SRCDIR)/features/debug/flaglog.cpp $(SRCDIR)/features/debug/frametrace.cpp \
+                        $(SRCDIR)/features/debug/physdump.cpp $(SRCDIR)/features/debug/divetest.cpp \
+                        $(SRCDIR)/features/debug/cuccotest.cpp \
                         $(SRCDIR)/features/link/cheats.cpp $(SRCDIR)/features/link/link_menu.cpp \
                         $(SRCDIR)/features/link/lock.cpp $(SRCDIR)/features/link/position.cpp \
                         $(SRCDIR)/features/link/levitate.cpp $(SRCDIR)/features/link/age.cpp \

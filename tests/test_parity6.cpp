@@ -3,7 +3,8 @@
 #include <cstring>
 
 #include "app/feature.hpp"
-#include "features/debug/debug_tools.hpp"
+#include "features/debug/frametrace.hpp"
+#include "features/debug/freecam.hpp"
 #include "features/link/hsstore.hpp"
 #include "features/link/lank.hpp"
 #include "features/link/ragdoll.hpp"
@@ -11,9 +12,9 @@
 using namespace gz;
 
 int main() {
-  // 1. Registry now has all 21 bolt-on features.
+  // 1. Registry now has all 37 modular bolt-on features.
   auto regs = app::feature_registry();
-  assert(regs.size() >= 22u);
+  assert(regs.size() == 37u);
 
   // 2. Zstd stored-frame builder (gamepatch).
   const u8 payload[] = {'B', 'Y', 'M', 'L', 1, 2, 3, 4};
@@ -34,12 +35,14 @@ int main() {
   assert(features::lank_feature().on_remote("lank", "lank", sink));
   assert(features::lank_feature().lank_enabled);
   out.clear();
-  assert(features::debug_tools_feature().on_remote("freecam", "", sink));
-  assert(features::debug_tools_feature().freecam_enabled);
+  assert(features::freecam_feature().on_remote("freecam", "", sink));
+  assert(features::freecam_feature().enabled);
+  features::freecam_feature().set_enabled(false);
   out.clear();
-  assert(features::debug_tools_feature().on_remote("frametrace", "", sink));
-  assert(features::debug_tools_feature().frametrace_enabled);
+  assert(features::frametrace_feature().on_remote("frametrace", "", sink));
+  assert(features::frametrace_feature().enabled);
+  features::frametrace_feature().set_enabled(false);
 
-  std::printf("test_parity6: all checks passed (21 features + zstd stored frame + debug tools)\n");
+  std::printf("test_parity6: all checks passed (37 features + zstd stored frame + debug tools)\n");
   return 0;
 }

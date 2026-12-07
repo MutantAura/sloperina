@@ -9,8 +9,8 @@
 
 namespace gz::app {
 
-inline constexpr usize kMaxMenuPages = 32;
-inline constexpr usize kMaxItemsPerPage = 32;
+inline constexpr usize kMaxMenuPages = 160;
+inline constexpr usize kMaxItemsPerPage = 64;
 inline constexpr usize kMaxMenuDepth = 8;
 
 enum class ItemKind : u8 {

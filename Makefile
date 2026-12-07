@@ -14,6 +14,7 @@ TOOLS                 = $(DEVKITPRO)/devkitA64/bin/aarch64-none-elf-
 CC                    = $(TOOLS)gcc
 CXX                   = $(TOOLS)g++
 ELF2NSO               = $(DEVKITPRO)/tools/bin/elf2nso
+HOSTCC               ?= gcc
 HOSTCXX              ?= g++
 
 PROGRAM_ID            = 0400486024DEC000
@@ -52,9 +53,9 @@ HOST_CXXFLAGS         = -std=c++23 -O2 -Wall -Wextra -Werror -Wno-unused-paramet
 
 NSO_DIRS              = platform game render app features
 CXXSRC                = $(foreach d,$(NSO_DIRS),$(wildcard $(SRCDIR)/$(d)/*.cpp) $(wildcard $(SRCDIR)/$(d)/*/*.cpp))
-CSRC                  = $(SRCDIR)/third_party/zstd_decompress.c
+CSRC                  = $(SRCDIR)/third_party/zstd_decompress.c $(wildcard $(SRCDIR)/game/generated/*.c)
 SSRC                  = $(wildcard $(SRCDIR)/platform/*.S)
-HDRS                  = $(wildcard $(SRCDIR)/*/*.hpp) $(wildcard $(SRCDIR)/*/*/*.hpp)
+HDRS                  = $(wildcard $(SRCDIR)/*/*.hpp) $(wildcard $(SRCDIR)/*/*/*.hpp) $(wildcard $(SRCDIR)/game/generated/*.h)
 
 OBJS                  = $(patsubst $(SRCDIR)/%.S,$(OBJDIR)/%.o,$(SSRC)) \
                         $(patsubst $(SRCDIR)/%.c,$(OBJDIR)/%.o,$(CSRC)) \
@@ -82,9 +83,13 @@ $(OBJDIR)/%.o: $(SRCDIR)/%.cpp $(HDRS) $(OBJDIR)/build_info.hpp
 	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-$(OBJDIR)/%.o: $(SRCDIR)/%.c
+$(OBJDIR)/third_party/%.o: $(SRCDIR)/third_party/%.c
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) -I$(SRCDIR)/third_party -include $(SRCDIR)/third_party/zstd_shim.h -c $< -o $@
+
+$(OBJDIR)/game/generated/%.o: $(SRCDIR)/game/generated/%.c
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -c $< -o $@
 
 $(OBJDIR)/%.o: $(SRCDIR)/%.S
 	@mkdir -p $(@D)
@@ -123,10 +128,18 @@ HOST_LIB_SRCS         = $(SRCDIR)/app/binds.cpp $(SRCDIR)/app/settings.cpp $(SRC
                         $(SRCDIR)/features/link/age.cpp \
                         $(SRCDIR)/features/saves/memfile.cpp $(SRCDIR)/features/saves/memfile_szm.cpp \
                         $(SRCDIR)/features/saves/savebackup.cpp \
-                        $(SRCDIR)/features/scene/warp.cpp $(SRCDIR)/features/scene/timeofday.cpp \
+                        $(SRCDIR)/features/scene/warp.cpp $(SRCDIR)/features/scene/quests.cpp \
+                        $(SRCDIR)/features/scene/eventskip.cpp $(SRCDIR)/features/scene/timeofday.cpp \
                         $(SRCDIR)/features/views/watches.cpp $(SRCDIR)/features/views/markers.cpp \
                         $(SRCDIR)/features/views/world_views.cpp $(TESTDIR)/fakes/host_stubs.cpp
-HOST_LIB_OBJS         = $(patsubst %.cpp,$(OBJDIR)/host_lib/%.o,$(HOST_LIB_SRCS))
+HOST_GEN_SRCS         = $(wildcard $(SRCDIR)/game/generated/*.c)
+HOST_LIB_OBJS         = $(patsubst %.cpp,$(OBJDIR)/host_lib/%.o,$(HOST_LIB_SRCS)) \
+                        $(patsubst %.c,$(OBJDIR)/host_lib/%.o,$(HOST_GEN_SRCS))
+.SECONDARY: $(HOST_LIB_OBJS)
+
+$(OBJDIR)/host_lib/%.o: %.c $(HDRS)
+	@mkdir -p $(@D)
+	$(HOSTCC) -std=gnu11 -O2 -Wall -Wextra -Wno-unused-parameter -I$(SRCDIR) -c $< -o $@
 
 $(OBJDIR)/host_lib/%.o: %.cpp $(HDRS)
 	@mkdir -p $(@D)

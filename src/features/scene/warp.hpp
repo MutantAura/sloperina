@@ -9,13 +9,6 @@
 
 namespace gz::features {
 
-struct WarpTarget {
-  std::string_view label;
-  std::string_view map;
-  std::string_view spawn;
-  bool has_starter;
-};
-
 class WarpFeature final : public app::Feature {
  public:
   constexpr WarpFeature() noexcept = default;
@@ -26,8 +19,11 @@ class WarpFeature final : public app::Feature {
   void on_settings(app::SettingsVisitor& v) noexcept override;
   bool on_remote(std::string_view cmd, std::string_view args, FixedString<512>& out) noexcept override;
 
-  void start_warp(std::string_view map, std::string_view spawn, bool has_starter = true) noexcept;
+  void start_warp(std::string_view map, std::string_view spawn, bool has_starter = true,
+                  std::string_view custom_event = {}, bool silent = false) noexcept;
   void cancel() noexcept;
+
+  bool arrival_cutscenes = false;
 
  private:
   struct Idle {};
@@ -35,12 +31,14 @@ class WarpFeature final : public app::Feature {
     FixedString<64> map;
     FixedString<64> spawn;
     bool has_starter = true;
+    bool silent = false;
     FrameTimer timeout;
   };
   struct ArmedFallback {
     FixedString<64> map;
     FixedString<64> spawn;
     bool has_starter = true;
+    bool silent = false;
     FrameTimer timeout;
   };
 

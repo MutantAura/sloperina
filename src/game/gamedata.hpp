@@ -63,6 +63,9 @@ class GameData {
   std::optional<f32> get_float(u32 hash) const noexcept;
   bool set_float(u32 hash, f32 value) const noexcept;
 
+  std::optional<u32> get_enum(u32 hash) const noexcept;
+  bool set_enum(u32 hash, u32 value) const noexcept;
+
   std::optional<FixedString<64>> get_str(u32 hash) const noexcept;
   bool set_str(u32 hash, std::string_view value) const noexcept;
 

@@ -160,6 +160,22 @@ bool GameData::set_float(u32 hash, f32 value) const noexcept {
          mem_.write<f32>(*addr + 4u, value).has_value();
 }
 
+std::optional<u32> GameData::get_enum(u32 hash) const noexcept {
+  auto addr = value_addr(GdKind::Enum, hash);
+  if (!addr.has_value())
+    return std::nullopt;
+  auto v = mem_.read<u32>(*addr);
+  return v.has_value() ? std::optional<u32>(*v) : std::nullopt;
+}
+
+bool GameData::set_enum(u32 hash, u32 value) const noexcept {
+  auto addr = value_addr(GdKind::Enum, hash);
+  if (!addr.has_value())
+    return false;
+  return mem_.write<u32>(*addr, value).has_value() &&
+         mem_.write<u32>(*addr + 4u, value).has_value();
+}
+
 std::optional<FixedString<64>> GameData::get_str(u32 hash) const noexcept {
   auto field_ptr_addr = value_addr(GdKind::String64, hash);
   if (!field_ptr_addr.has_value())

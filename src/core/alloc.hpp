@@ -224,6 +224,24 @@ class FixedPool : NonCopyable {
     }
   }
 
+  void shrink(void* ptr, usize new_bytes) noexcept {
+    if (!ptr || !owns(ptr) || new_bytes == 0)
+      return;
+    const usize want = (new_bytes + 15u) & ~usize{15u};
+    auto* b = reinterpret_cast<BlockHeader*>(static_cast<u8*>(ptr) - kHeaderSize);
+    if (b->free || b->size < want + kHeaderSize + 16u)
+      return;
+    auto* split = std::construct_at(
+        reinterpret_cast<BlockHeader*>(reinterpret_cast<u8*>(b) + kHeaderSize + want),
+        BlockHeader{b->size - want - kHeaderSize, true, b->next});
+    b->size = want;
+    b->next = split;
+    if (split->next && split->next->free) {
+      split->size += kHeaderSize + split->next->size;
+      split->next = split->next->next;
+    }
+  }
+
   usize free_bytes() const noexcept {
     if (!initialized_)
       return CapacityBytes - kHeaderSize;
@@ -239,6 +257,113 @@ class FixedPool : NonCopyable {
   alignas(16) std::array<u8, CapacityBytes> storage_{};
   BlockHeader* head_ = nullptr;
   bool initialized_ = false;
+};
+
+// Move-only RAII buffer allocated from a FixedPool<CapacityBytes> (with optional aligned_alloc
+// fallback when the fixed pool is full). Zero leaks across state-machine timeouts or early returns.
+template <usize CapacityBytes>
+class PoolBuf {
+ public:
+  using Pool = FixedPool<CapacityBytes>;
+
+  constexpr PoolBuf() noexcept = default;
+  PoolBuf(const PoolBuf&) = delete;
+  PoolBuf& operator=(const PoolBuf&) = delete;
+  constexpr PoolBuf(PoolBuf&& o) noexcept
+      : pool_(std::exchange(o.pool_, nullptr)),
+        data_(std::exchange(o.data_, nullptr)),
+        size_(std::exchange(o.size_, 0)) {}
+  PoolBuf& operator=(PoolBuf&& o) noexcept {
+    if (this != &o) {
+      reset();
+      pool_ = std::exchange(o.pool_, nullptr);
+      data_ = std::exchange(o.data_, nullptr);
+      size_ = std::exchange(o.size_, 0);
+    }
+    return *this;
+  }
+  constexpr ~PoolBuf() noexcept {
+    if (data_)
+      reset();
+  }
+
+  static PoolBuf alloc(Pool& pool, usize bytes, bool allow_heap_fallback = true) noexcept {
+    if (bytes == 0)
+      return {};
+    if (auto* p = static_cast<u8*>(pool.alloc(bytes))) {
+      PoolBuf b;
+      b.pool_ = &pool;
+      b.data_ = p;
+      b.size_ = bytes;
+      return b;
+    }
+    if (allow_heap_fallback) {
+      const usize rounded = (bytes + 15u) & ~usize{15u};
+      if (auto* p = static_cast<u8*>(std::aligned_alloc(16, rounded))) {
+        PoolBuf b;
+        b.pool_ = &pool;
+        b.data_ = p;
+        b.size_ = bytes;
+        return b;
+      }
+    }
+    return {};
+  }
+
+  template <typename T>
+    requires std::is_trivially_copyable_v<T>
+  static PoolBuf alloc_array(Pool& pool, usize count, bool allow_heap_fallback = true) noexcept {
+    if (count == 0)
+      return {};
+    return alloc(pool, sizeof(T) * count, allow_heap_fallback);
+  }
+
+  void shrink(usize new_bytes) noexcept {
+    if (!data_ || new_bytes >= size_)
+      return;
+    if (pool_ && pool_->owns(data_))
+      pool_->shrink(data_, new_bytes);
+    size_ = new_bytes;
+  }
+
+  void reset() noexcept {
+    if (data_) {
+      if (pool_ && pool_->owns(data_))
+        pool_->free(data_);
+      else
+        std::free(data_);
+    }
+    pool_ = nullptr;
+    data_ = nullptr;
+    size_ = 0;
+  }
+
+  u8* release() noexcept {
+    pool_ = nullptr;
+    size_ = 0;
+    return std::exchange(data_, nullptr);
+  }
+
+  constexpr u8* data() noexcept { return data_; }
+  constexpr const u8* data() const noexcept { return data_; }
+  template <typename T>
+  T* as() noexcept {
+    return reinterpret_cast<T*>(data_);
+  }
+  template <typename T>
+  const T* as() const noexcept {
+    return reinterpret_cast<const T*>(data_);
+  }
+  constexpr usize size() const noexcept { return size_; }
+  constexpr bool empty() const noexcept { return data_ == nullptr || size_ == 0; }
+  constexpr explicit operator bool() const noexcept { return data_ != nullptr; }
+  constexpr std::span<u8> span() noexcept { return {data_, size_}; }
+  constexpr std::span<const u8> span() const noexcept { return {data_, size_}; }
+
+ private:
+  Pool* pool_ = nullptr;
+  u8* data_ = nullptr;
+  usize size_ = 0;
 };
 
 }  // namespace gz

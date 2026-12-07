@@ -288,7 +288,7 @@ Naive feature-by-feature porting would force repeated rewrites across 15–30 fi
     - **Host tests:** Port `master:tests/save_caption_reload.c` (`tests/test_save_caption_reload.cpp`) + `FakeFileSystem` mirror/prune/archive/restore tests.
   - **Files:** `src/features/saves/savebackup.{hpp,cpp}`, `tests/test_save_caption_reload.cpp`.
 
-- [ ] **PT-19G — Layer 5 (`features/saves/memfile*`) Full `SZMF` v2 Format, Actor/Blackboard/Cucco/Held/Camera Restore & SD Browser**
+- [x] **PT-19G — Layer 5 (`features/saves/memfile*`) Full `SZMF` v2 Format, Actor/Blackboard/Cucco/Held/Camera Restore & SD Browser**
   - **Why:** Currently 438L with an incompatible `"SZM1"` flat format vs `master`'s 5,783L `"SZMF"` v2 TLV snapshot engine.
   - **How to implement (clean 3-file split per `ARCHITECTURE.md §2`):**
     1. **Add RAII `PoolBuf` wrapper** in `src/core/alloc.hpp` (move-only slice allocated from `FixedPool<4 MiB>`) so staging/export/actor-BB buffers never leak across state-machine timeouts or early returns.

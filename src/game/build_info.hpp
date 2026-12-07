@@ -30,6 +30,9 @@ struct LockPair {
 
 // Relocatable main offsets for one supported game build (program 0400486024DEC000).
 // Every u32 offset must be non-zero unless explicitly listed in `absent` (checked at compile time!).
+// TODO(PORT_TODO PT-13): Replace raw u32 + string-matched `absent` + manual validate_build()
+// with strong ReqOff (non-default-constructible consteval non-zero) and OptOff (std::optional<u32>)
+// types so forgetting a field or misspelling an absent name is impossible.
 struct BuildOffsets {
   std::string_view version;
   std::string_view build_id;
@@ -219,6 +222,7 @@ constexpr bool is_named_absent(std::string_view absent, std::string_view name) n
     usize end = pos;
     while (end < absent.size() && absent[end] != ' ')
       ++end;
+    // TODO(PORT_TODO PT-02): Replace .substr() with non-throwing sv_slice.
     if (absent.substr(pos, end - pos) == name)
       return true;
     pos = end;

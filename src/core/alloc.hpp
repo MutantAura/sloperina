@@ -8,6 +8,8 @@
 
 namespace gz {
 
+// TODO(PORT_TODO PT-17): Add move-only GameBuf (over aligned_alloc/free) and
+// ScopedHandle<H, CloseFn> / ScopeExit RAII guards here (ARCHITECTURE.md §3.1, §3.2).
 // Simple aligned bump arena over a caller-owned byte buffer (zero hidden heap allocations).
 class ScratchArena : NonCopyable {
  public:
@@ -55,6 +57,8 @@ class FixedPool : NonCopyable {
 
   void reset() noexcept {
     initialized_ = true;
+    // TODO(PORT_TODO PT-07): Start BlockHeader lifetime with placement new / std::construct_at
+    // here and when splitting blocks (raw reinterpret_cast violates object lifetime rules).
     auto* head = reinterpret_cast<BlockHeader*>(storage_.data());
     head->size = CapacityBytes - kHeaderSize;
     head->free = true;

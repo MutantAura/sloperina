@@ -25,6 +25,8 @@ namespace gz::features {
 
 namespace {
 
+// TODO(PORT_TODO PT-19): Audit parity with master's actorsmenu, memview, placer, freecam,
+// physdump, flaglog, and frametrace.
 constinit DebugToolsFeature g_debug{};
 void mark_dirty(void*) noexcept { app::core_settings().dirty = true; }
 

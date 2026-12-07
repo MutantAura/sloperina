@@ -19,6 +19,8 @@ namespace gz::features {
 
 namespace {
 
+// TODO(PORT_TODO PT-19): Audit parity with master's hitview, voidmap, airwall, guardview,
+// interactview, drownview, and enemyhp (Havok shapes, voxel raycast voidmap, guard vision cones).
 constinit WorldViewsFeature g_world_views{};
 void mark_dirty(void*) noexcept { app::core_settings().dirty = true; }
 

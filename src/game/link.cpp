@@ -1,5 +1,6 @@
 #include "game/link.hpp"
 
+// TODO(PORT_TODO PT-09): L2->L4 layer violation — take game::GameEnv instead of app::runtime_state().
 #include "app/runtime.hpp"
 #include "game/gamedata.hpp"
 #include "platform/memory.hpp"
@@ -23,6 +24,8 @@ constexpr u32 kMagicObjValue = 0x44;
 constexpr u32 kMagicObjSize = 0x48;
 }  // namespace
 
+// TODO(PORT_TODO PT-11): Replace manual read_ptr / < 0x1000u ladders in this file with
+// GamePtr<T>::follow() + C++23 std::expected::and_then()/transform().
 uptr link_actor() noexcept {
   const auto& rt = app::runtime_state();
   if (!rt.build || !rt.main_base)

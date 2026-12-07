@@ -99,6 +99,8 @@ class SaveVisitor final : public SettingsVisitor {
       buf_[pos_] = '\0';
   }
 
+  // TODO(PORT_TODO PT-08): Replace hand-rolled append_i64/append_hex32 with freestanding
+  // <charconv> std::to_chars in core/string.hpp.
   void append_i64(i64 v) noexcept {
     std::array<char, 24> tmp{};
     usize n = 0;
@@ -161,6 +163,8 @@ Result<void, platform::FsError> load_settings(platform::IFileSystem& fs) noexcep
     return Err(n.error());
 
   const std::string_view text(reinterpret_cast<const char*>(buf.data()), *n);
+  // TODO(PORT_TODO PT-06): Parse INI entries into a small table once and traverse features once
+  // instead of O(lines * keys) virtual dispatch per load.
   LineTokenizer tok(text);
   while (auto line = tok.next()) {
     auto entry = parse_ini_line(*line);

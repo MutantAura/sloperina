@@ -1,5 +1,7 @@
 #include "game/actors.hpp"
 
+// TODO(PORT_TODO PT-09): L2->L4 layer violation — accept game::GameEnv instead of app::runtime_state().
+// TODO(PORT_TODO PT-11): Use GamePtr<T> + C++23 std::expected::and_then() for actor/Life pointer walks.
 #include "app/runtime.hpp"
 #include "platform/memory.hpp"
 

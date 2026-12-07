@@ -42,6 +42,8 @@ class TripleBuffer : NonCopyable {
   static constexpr u32 kIndexMask = 0x3u;
   static constexpr u32 kFreshBit = 0x4u;
 
+  // TODO(PORT_TODO PT-07): Pad write_idx_, shared_, and read_idx_ with alignas(64) to avoid
+  // false sharing between the game and NVN render threads, and add a publish_with(fn) helper.
   std::array<T, 3> slots_{};
   u32 write_idx_ = 0;
   std::atomic<u32> shared_{1};

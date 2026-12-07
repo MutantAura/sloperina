@@ -31,6 +31,8 @@ bool is_dungeon_map(std::string_view map_name) noexcept {
 }
 
 // Encodes (map_idx, spawn_idx) inside a uintptr_t context for zero-allocation MenuBuilder actions.
+// TODO(PORT_TODO PT-12): Replace void* index bit-packing & cancel_action/mark_dirty trampolines
+// with MenuBuilder SmallAction<16> lambdas (e.g. [m, si] { g_warp.start_warp(...); }).
 void spawn_action(void* ctx) noexcept {
   const uptr packed = reinterpret_cast<uptr>(ctx);
   const int map_idx = static_cast<int>(packed >> 16);
@@ -181,6 +183,7 @@ bool WarpFeature::on_remote(std::string_view cmd, std::string_view args,
     out.append("err: warp <map> <spawn>\n");
     return true;
   }
+  // TODO(PORT_TODO PT-02): Replace .substr() with non-throwing sv_slice.
   const std::string_view map = args.substr(0, sp);
   const std::string_view spawn = trim_ascii(args.substr(sp + 1));
   start_warp(map, spawn, true, {}, false);

@@ -17,6 +17,7 @@ constexpr u32 kColorOff = 0x969187u;
 
 constinit MenuSystem g_menu{};
 
+// TODO(PORT_TODO PT-08): Replace format_i32 with shared <charconv> helper in core/string.hpp.
 void format_i32(FixedString<32>& out, i32 v) noexcept {
   out.clear();
   std::array<char, 16> tmp{};
@@ -188,6 +189,7 @@ void MenuSystem::activate_item() noexcept {
 }
 
 void MenuSystem::go_back() noexcept {
+  // TODO(PORT_TODO PT-03): Replace manual copy loop with stack_.pop_back().
   if (stack_.size() > 1) {
     stack_.pop_back();
     if (auto* p = page(current_page()))

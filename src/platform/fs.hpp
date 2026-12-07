@@ -18,6 +18,7 @@ enum class FsError : u8 {
 // Abstract filesystem interface (implemented by SdFs on Switch 2 and FakeFileSystem on host).
 class IFileSystem {
  public:
+  // TODO(PORT_TODO PT-01): Make destructor protected & non-virtual (never deleted via IFileSystem*).
   virtual ~IFileSystem() = default;
   virtual bool mount() noexcept = 0;
   virtual bool is_mounted() const noexcept = 0;
@@ -31,6 +32,7 @@ class IFileSystem {
 inline bool validate_private_sd_path(std::string_view full_path, char out[0x301]) noexcept {
   if (!full_path.starts_with("sd:"))
     return false;
+  // TODO(PORT_TODO PT-02): Use remove_prefix(3) instead of substr(3) to avoid throwing STL helper.
   std::string_view p = full_path.substr(3);
   const bool ok_root =
       (p.starts_with("/sloperinaGZ") && (p.size() == 12 || p[12] == '/')) ||

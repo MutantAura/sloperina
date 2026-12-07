@@ -24,6 +24,9 @@ struct NvnRect {
 };
 
 // Oversized opaque storage for NVN 1 / NVN 2 objects.
+// TODO(PORT_TODO PT-18): Replace catch-all NvnObj with tagged NvnStorage<Tag, Size, Align>
+// aliases (e.g. NvnVertexAttribState=4B, NvnVertexStreamState=8B, NvnMemoryPool, NvnCommandBuffer)
+// so NVN function pointers and array strides are type-checked at compile time.
 struct alignas(16) NvnObj {
   u8 bytes[0x400];
 };

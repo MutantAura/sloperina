@@ -110,6 +110,7 @@ InventoryFeature& inventory_feature() noexcept { return g_inventory; }
 void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("inventory", [](app::MenuBuilder& inv) {
     inv.submenu("items", [](app::MenuBuilder& sub) {
+      // TODO(PORT_TODO PT-12): Replace void* ctx + const_cast with MenuBuilder SmallAction lambdas.
       for (int i = 0; i < data_n_items; ++i)
         sub.action(data_items[i].label, toggle_inv_item, const_cast<inv_item_t*>(&data_items[i]));
     });

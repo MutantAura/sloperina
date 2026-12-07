@@ -12,6 +12,8 @@
 namespace gz::game {
 
 // Compile-time GameData field hashes (zero runtime cost, impossible to mistype).
+// TODO(PORT_TODO PT-14): Wrap field hashes in strongly typed GdField<T> (with GdTraits<T>)
+// and collapse get_int/get_bool/get_float/get_enum/get_str into generic gd.get(field) / gd.set(field, v).
 namespace field {
 inline constexpr u32 kRupees = murmur3("PlayerStatus.Rupee");
 inline constexpr u32 kWalletCap = 0xE0010A50u;

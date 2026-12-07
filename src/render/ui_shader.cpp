@@ -19,6 +19,7 @@ constexpr u32 kControlMagic = 0x98761234u;
 constexpr int kMaxKeyWords = 8;
 
 constinit std::array<UiShaderProgram, static_cast<usize>(UiProgram::Count)> g_programs{};
+// TODO(PORT_TODO PT-17): Manage g_kept and romfs_read_zs buffers with RAII GameBuf.
 constinit u8* g_kept = nullptr;
 constinit std::atomic<bool> g_loaded{false};
 

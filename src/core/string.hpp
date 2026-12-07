@@ -23,6 +23,9 @@ class FixedString {
     buf_[0] = '\0';
   }
 
+  // TODO(PORT_TODO PT-05): Fix self-aliasing when sv slices buf_ (use if consteval loop / memmove).
+  // TODO(PORT_TODO PT-08): Add freestanding <charconv> append_int/append_hex (or a StringSink
+  // view over std::span<char>) to replace duplicated formatters in menu/settings/remote.
   constexpr void assign(std::string_view sv) noexcept {
     clear();
     append(sv);
@@ -66,6 +69,8 @@ class FixedString {
   usize len_ = 0;
 };
 
+// TODO(PORT_TODO PT-02): Add non-throwing sv_slice(sv, pos, len) here so callers stop using
+// std::string_view::substr() and pulling in std::__throw_out_of_range_fmt.
 constexpr char ascii_lower(char c) noexcept {
   return (c >= 'A' && c <= 'Z') ? static_cast<char>(c + ('a' - 'A')) : c;
 }
@@ -129,6 +134,8 @@ constexpr std::optional<u64> parse_u64(std::string_view s, u32 base = 10) noexce
   return acc;
 }
 
+// TODO(PORT_TODO PT-05): Calling parse_u64() re-trims whitespace after '-'/'+', so "-   5"
+// currently parses as -5. Factor out an untrimmed parse_u64_core().
 constexpr std::optional<i64> parse_i64(std::string_view s, u32 base = 10) noexcept {
   s = trim_ascii(s);
   if (s.empty())

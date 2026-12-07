@@ -27,8 +27,10 @@ enum class MemError : u8 {
 // with FakeMemory without #include-ing .cpp files.
 class IMemory {
  public:
+  // TODO(PORT_TODO PT-01): Make destructor protected & non-virtual (never deleted via IMemory*).
   virtual ~IMemory() = default;
   virtual void begin_frame() noexcept = 0;
+  // TODO(PORT_TODO PT-07): Accept BitFlags<MemPerm> instead of raw u32 perm.
   virtual bool is_mapped(uptr addr, usize size, u32 perm) noexcept = 0;
   virtual Result<void, MemError> read_bytes(uptr addr, std::span<u8> out) noexcept = 0;
   virtual Result<void, MemError> write_bytes(uptr addr, std::span<const u8> in) noexcept = 0;
@@ -74,6 +76,10 @@ class GamePtr {
     return GamePtr<U>(mem_, static_cast<uptr>(static_cast<isize>(addr_) + delta));
   }
 
+  // TODO(PORT_TODO PT-04): Constrain with std::same_as<U, T> so GamePtr<u32>::read<f64>()
+  // is rejected at compile time.
+  // TODO(PORT_TODO PT-11): Adopt GamePtr<T> + C++23 std::expected::and_then across src/game/
+  // (currently zero call sites in src/).
   template <typename U = T>
     requires(!std::is_void_v<U> && std::is_trivially_copyable_v<U>)
   Result<U, MemError> read() const noexcept {

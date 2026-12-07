@@ -10,6 +10,8 @@
 namespace gz {
 
 // Fixed-capacity vector (zero heap allocation, trivially usable in .bss / stack).
+// TODO(PORT_TODO PT-07): Constrain T with std::is_trivially_destructible_v<T> (or use
+// alignas(T) std::byte storage + std::construct_at/destroy_at), and add back()/emplace_back().
 template <typename T, usize Capacity>
 class FixedVec {
  public:
@@ -88,6 +90,8 @@ class RingBuf {
 };
 
 // Type-safe bitmask wrapper for scoped enums.
+// TODO(PORT_TODO PT-07): Currently unused across src/. Use C++23 std::to_underlying, add
+// |=, &=, ~, and adopt for MemPerm, Npad buttons (btn::*), and NVN pool/barrier flags.
 template <typename Enum>
   requires std::is_enum_v<Enum>
 class BitFlags {

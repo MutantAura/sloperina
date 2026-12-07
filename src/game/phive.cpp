@@ -1,5 +1,8 @@
 #include "game/phive.hpp"
 
+// TODO(PORT_TODO PT-09): L2->L4 layer violation — accept game::GameEnv instead of app::runtime_state().
+// TODO(PORT_TODO PT-11): Use GamePtr<T> for Actor->Components->Physics traversal.
+// TODO(PORT_TODO PT-15): Replace ad-hoc reinterpret_cast calls with call_game<Sig>().
 #include "app/runtime.hpp"
 #include "game/link.hpp"
 #include "platform/memory.hpp"

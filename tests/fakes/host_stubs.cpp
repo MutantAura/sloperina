@@ -1,5 +1,7 @@
 // Minimal host-only stubs for Switch-2-only symbols referenced by app/ & features/
 // when linking real .cpp files into host unit tests.
+// TODO(PORT_TODO PT-09): Once src/game/*.cpp take game::GameEnv (IMemory&) instead of
+// calling app::runtime_state(), delete these game:: stubs and link real game/*.cpp with FakeMemory.
 #include "app/runtime.hpp"
 #include "game/actors.hpp"
 #include "game/events.hpp"

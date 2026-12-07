@@ -14,6 +14,7 @@ namespace gz::app {
 namespace {
 constinit RemoteController g_remote{};
 
+// TODO(PORT_TODO PT-08): Replace append_u32 with shared <charconv> helper in core/string.hpp.
 void append_u32(FixedString<512>& out, u32 v) noexcept {
   std::array<char, 16> tmp{};
   usize n = 0;
@@ -119,6 +120,8 @@ void RemoteController::tick(platform::IFileSystem& fs) noexcept {
       const auto line = trim_ascii(*raw_line);
       if (line.empty() || line.front() == '#')
         continue;
+      // TODO(PORT_TODO PT-02): Use starts_with("id ") / starts_with("err:") and non-throwing
+      // sv_slice instead of .substr() throughout remote.cpp.
       if (line_no == 0 && line.size() > 3 && line.substr(0, 3) == "id ") {
         tag.assign(trim_ascii(line.substr(3)));
         continue;

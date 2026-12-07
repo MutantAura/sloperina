@@ -10,6 +10,7 @@
 namespace gz::app {
 
 // Nintendo Switch NpadButton bit positions (matching nn::hid::NpadButton & master input.h).
+// TODO(PORT_TODO PT-07): Convert to a scoped enum + BitFlags<Button> instead of raw u32 masks.
 namespace btn {
 inline constexpr u32 A = 1u << 0;
 inline constexpr u32 B = 1u << 1;

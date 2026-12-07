@@ -25,6 +25,10 @@ u32 hook_commit_save_data(const char* mount) {
 
 SaveBackupFeature& savebackup_feature() noexcept { return g_savebackup; }
 
+// TODO(PORT_TODO PT-10): Override Feature::on_module_init(uptr main_base) instead of bespoke
+// hook_game() called directly from app/runtime.cpp.
+// TODO(PORT_TODO PT-15): Use typed platform::got_hook<CommitFn>() instead of untyped void*.
+// TODO(PORT_TODO PT-19): Audit parity with master savebackup.c (SD mirror, archives, caption refresh).
 const char* SaveBackupFeature::hook_game(uptr main_base) noexcept {
   // Hook main's GOT slot for nn::fs::CommitSaveData(const char*) without importing it directly.
   return platform::got_hook(main_base, "_ZN2nn2fs14CommitSaveDataEPKc",

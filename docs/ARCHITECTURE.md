@@ -1,13 +1,13 @@
 # sloperinaGZ — C++23 Architecture & MVP Port Plan
 
-This document specifies the clean-slate **C++23** architecture for **sloperinaGZ**, designed from first principles for a freestanding Nintendo Switch 2 AArch64 Horizon NSO (`subsdk9` / `subsdk1`) with native C++ interop against the game's engine and `nn::` SDK.
+This document specifies the clean-slate **C++23** architecture implemented on `cpp_eh` for **sloperinaGZ**, designed from first principles for a freestanding Nintendo Switch 2 AArch64 Horizon NSO (`subsdk9` / `subsdk1`) with native C++ interop against the game's engine and `nn::` SDK.
 
-No implementation code is written yet; this document defines:
+It documents:
 1. Toolchain, freestanding C++23 rules, and ABI guarantees.
-2. Target codebase directory layout and layer boundaries.
-3. Detailed design of every layer and how features bolt onto the core.
-4. Exhaustive mapping of every current file in `src/ootgz/` and `src/host/` into the new layout.
-5. Phased MVP port plan (from a booting interactive skeleton to full feature parity).
+2. Codebase directory layout and strict 6-layer dependency boundaries.
+3. Detailed design of every layer and how the 37 modular features bolt onto the core.
+4. Mapping of the original C modules into the C++23 layout.
+5. Phased bring-up milestones and engineering insights learned during the port.
 
 ---
 
@@ -484,7 +484,10 @@ The following concrete issues and improvements came up while executing Stages 0�
 ### 6.1 Freestanding C++23 Runtime & Linker Contract
 - **Deleting destructors (`_ZdlPvm` / `_ZdlPv`) & `std::string_view::substr` (`_ZSt24__throw_out_of_range_fmtPKcz`):** Even with `-fno-exceptions -fno-rtti`, virtual destructors on interface base classes (`IMemory`, `IInput`, `IFileSystem`, `Feature`, `IUiCanvas`) emit deleting destructors that reference `operator delete(void*)` / `operator delete(void*, size_t)`, and `std::string_view::substr()` pulls in `std::__throw_out_of_range_fmt`. Providing trap implementations in `src/platform/runtime.cpp` satisfies the linker cleanly while keeping `lib/imports.txt` minimal.
 - **GCC 13 host vs GCC 15 cross-compiler:** Host WSL ships `g++ 13.3.0` while `devkitpro/devkita64` ships `aarch64-none-elf-g++ 15.2.0`. Helper lambdas inside `consteval` functions (`validate_build`) must be `constexpr` rather than `consteval` to satisfy GCC 13, and `BitFlags::operator==` needs an explicit `const BitFlags&` parameter for `= default`.
-- **Safe `sdk` libc imports:** Both `1.0.0` and `1.1.1` export pure musl symbols (`memchr`, `memcmp`, etc.) from `sdk`, which were added to `lib/imports.txt`. Struct/macro-dependent libc APIs (`FILE*`, `stat`, `errno`, `<ctype.h>`) remain strictly forbidden.
+- **Safe `sdk` libc imports:** Both `1.0.0` and `1.1.1` export pure musl symbols (`memchr`, `memcmp`, `atan2f`, `cosf`, `sinf`, `tanf`, `hypotf`, etc.) from `sdk`, which were added to `lib/imports.txt`. Struct/macro-dependent libc APIs (`FILE*`, `stat`, `errno`, `<ctype.h>`) remain strictly forbidden. Also watch out for accidental double-precision math or unlisted libc calls: always pass `f32` to `std::atan2` (so it calls `atan2f`, not `atan2`), use `__builtin_sqrtf()` instead of `sqrtf`, and compare strings with `std::string_view ==` instead of `std::strcmp`.
+- **`constinit` + `PoolBuf` + `std::variant` under `-fno-exceptions`:**
+  - Any RAII buffer stored inside a `constinit` feature global (such as `PoolBuf<CapacityBytes>` inside `MemfileFeature`) must have a `constexpr` destructor whose non-constexpr `reset()` path is guarded by `if (data_)` so constant initialization succeeds with zero `.init_array`.
+  - Keep every alternative inside a `std::variant` state machine trivially copyable/destructible (store owning `PoolBuf`s as sibling members on the feature rather than inside a variant state). Non-trivial `std::variant` states cause GCC under `-fno-exceptions` to emit `valueless_by_exception` -> `abort()` calls inside `std::visit`, which fail the `lib/imports.txt` allowlist check.
 - **Container safety traps caught by host tests:**
   - `ScratchArena::alloc()` must align the absolute address `base_ + offset_`, not just `offset_`.
   - `FixedString::assign(view)` calls `clear()` before copying, so passing a slice of itself (`text_.assign(text_.view().substr(...))`) self-aliases and truncates to empty — use `FixedString::pop_back()` (and `FixedVec::pop_back()`) instead.
@@ -503,8 +506,11 @@ The following concrete issues and improvements came up while executing Stages 0�
 - **Authentic `master` Native UI look:** Rather than hard-bordered boxes, `src/render/gpu_ui.cpp` uses `MergeShader`'s per-corner vertex colors (`Quad::c[4]`) to reproduce `master`'s smoothstep-feathered warm charcoal `#12100E` `draw_band()` backdrop, `#F5D685` gold title with faded hairline, `#FFF4DC` faded selection band with top/bottom hairlines, warm ivory `#ECE8DE` labels, right-aligned chevrons, and framed toggle checkboxes.
 
 ### 6.3 Game Internals & Feature Architecture Improvements
-- **Auto-merging `MenuBuilder::submenu()`:** Making `MenuBuilder::submenu(title, fn)` merge into an existing submenu with the same title on the current page prevents duplicate top-level menus (e.g., multiple features each adding items to `"link"` or `"scene"`). Pre-registering the 8 canonical `master` root categories (`link`, `warps`, `scene`, `cheats`, `inventory`, `watches`, `debug`, `settings`) in `app/runtime.cpp` guarantees deterministic top-level ordering while keeping features completely decoupled.
-- **`kMaxMenuPages` headroom:** Expanding `inventory` (items, gear, ammo, bottles, quest items, songs, dungeons, masks, trade items, small keys) alongside 80 warp maps and 35 quests reaches ~160 pages — `kMaxMenuPages` was raised to `256`.
-- **`ActorMgr` layout:** Actor world position sits at `actor + 0x31C` (name ptr at `+0x20`, state at `+0x2C`, Life component at `[[actor + 0x270] + 0x2B8]`), and duplicate-key entries chain via `node + 0x30` (`entry + 0x38`).
+- **Auto-merging `MenuBuilder::submenu()` & 10 canonical root categories:** Making `MenuBuilder::submenu(title, fn)` merge into an existing submenu with the same title on the current page prevents duplicate top-level menus (e.g., multiple features each adding items to `"link"`, `"scene"`, `"save / memfile management"`, or `"debug"`). Pre-registering the 10 canonical `master` root categories (`link`, `warps`, `scene`, `cheats`, `inventory`, `watches`, `save / memfile management`, `debug`, `settings`, `about`) in `app/runtime.cpp` guarantees deterministic top-level ordering while keeping features completely decoupled.
+- **Strict layer decoupling via `game::active_env()`, `NvnTraceHooks`, and `Feature` virtual hooks:**
+  - All Layer 5 features access guest memory and build offsets exclusively through `game::active_env()` (zero direct `platform::safe_mem()` calls in `src/features/`), and `BuildOffsets` uses `ReqOff`/`OptOff` so missing offsets are a `consteval` compile error for both `1.0.0` and `1.1.1`.
+  - Layer 3 (`render/nvn_hook`) exposes `NvnTraceHooks` for `features/debug/frametrace`, and Layer 4 (`app/feature`) exposes optional `on_input(InputArbitrator&)`, `wants_world_freeze()`, `on_frame_end()`, and `on_pause_tick()` hooks — eliminating all reverse `L3 -> L5` and `L4 -> L5` dependencies.
+  - `platform::IFileSystem` path joining with Horizon mount prefixes (e.g. `"save:"`) must always insert `'/'` (`"save:/child"`, not `"save:child"`).
+  - Monolithic feature buckets (`world_views`, `debug_tools`) were dissolved into single-responsibility bolt-on `Feature`s (37 total registered in `src/features/registry.cpp`), with `SmallAction<24>` powering zero-heap menu callbacks and dynamic `on_enter` pages.
 - **Dual remote protocol support:** `src/app/remote.cpp` supports both `tools/remote.py`'s `sd:/sloperinaGZ/remote/cmd.txt` -> `out.txt` (`id <tag>`, `<frame> <tag> <line> ok|err ...`, `<frame> <tag> end`) and direct `sd:/sloperinaGZ/remote_cmd.txt` -> `remote_out.txt`.
-- **Generated tables & host test caching:** Generated C tables live in `src/game/generated/` (with `tools/gendata.py` and `tools/actornames.py` updated to emit there directly, and `GD_STR_*` constants in `data.h` to avoid circular header dependencies). Adding `.SECONDARY: $(HOST_LIB_OBJS)` in `Makefile` caches shared host library objects across all 18 test binaries instead of recompiling them on every `make test`.
+- **Generated tables & host test caching:** Generated C tables live in `src/game/generated/` (with `tools/gendata.py` and `tools/actornames.py` updated to emit there directly, and `GD_STR_*` constants in `data.h` to avoid circular header dependencies). Adding `.SECONDARY: $(HOST_LIB_OBJS)` in `Makefile` caches shared host library objects across all feature unit test binaries instead of recompiling them on every `make test`.

@@ -339,7 +339,7 @@ Naive feature-by-feature porting would force repeated rewrites across 15–30 fi
     9. `cuccotest.{hpp,cpp}`: `debug > tests > cucco tests` (`Try to Drown`) `std::variant` state machine: Kakariko well ledge setup via `position`, `A` input injection via `InputArbitrator` at `GRAB_Y = 99.72`, `drownview` state polling (3 tries).
   - **Files:** `src/features/debug/{freecam,placer,actors_menu,memview,flaglog,frametrace,physdump,divetest,cuccotest}.{hpp,cpp}`, `src/features/registry.cpp`, `tests/test_parity6.cpp`.
 
-- [ ] **PT-19J — Build System, Architectural Audit & Dual-Build (`1.0.0` & `1.1.1`) E2E Sign-Off**
+- [x] **PT-19J — Build System, Architectural Audit & Dual-Build (`1.0.0` & `1.1.1`) E2E Sign-Off**
   - **Action:**
     1. Update `Makefile` (`HOST_LIB_SRCS` auto-discovery or complete list of split `game/` & `features/` files, `make nativepreview` target, `make dist` verification).
     2. Audit entire `src/` tree:

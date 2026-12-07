@@ -36,6 +36,11 @@ class FixedString {
     return true;
   }
 
+  constexpr void pop_back() noexcept {
+    if (len_ > 0)
+      buf_[--len_] = '\0';
+  }
+
   constexpr usize append(std::string_view sv) noexcept {
     const usize avail = (Capacity - 1) - len_;
     const usize n = sv.size() < avail ? sv.size() : avail;

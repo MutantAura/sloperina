@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 KINDS = ("Enemy_", "Npc_", "Obj_", "Item_")
 PREFIX = "romfs/Pack/Actor/"
 SUFFIX = ".pack.zs"
-OUT = Path(__file__).resolve().parents[1] / "src" / "ootgz" / "actornames.c"
+OUT = Path(__file__).resolve().parents[1] / "src" / "game" / "generated" / "actornames.c"
 
 
 def names(nup_path):

@@ -119,7 +119,9 @@ $(PATCHES): $(OBJDIR)/host/mkips | $(BINDIR)
 
 HOST_LIB_SRCS         = $(SRCDIR)/app/binds.cpp $(SRCDIR)/app/settings.cpp $(SRCDIR)/app/job_queue.cpp \
                         $(SRCDIR)/app/lang.cpp $(SRCDIR)/app/remote.cpp $(SRCDIR)/app/ui/menu.cpp \
-                        $(SRCDIR)/render/cpu_ui.cpp $(SRCDIR)/render/overlay3d.cpp \
+                        $(SRCDIR)/app/ui/osk.cpp $(SRCDIR)/render/cpu_ui.cpp \
+                        $(SRCDIR)/render/overlay3d.cpp $(SRCDIR)/render/ui_shader.cpp \
+                        $(SRCDIR)/render/game_font.cpp $(SRCDIR)/render/native_ui.cpp \
                         $(SRCDIR)/game/gamedata.cpp $(SRCDIR)/game/astc.cpp \
                         $(SRCDIR)/game/safety_mgr.cpp $(SRCDIR)/features/registry.cpp \
                         $(SRCDIR)/features/debug/debug_tools.cpp \

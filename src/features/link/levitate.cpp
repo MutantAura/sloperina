@@ -18,6 +18,7 @@
 #include "platform/input.hpp"
 #include "platform/log.hpp"
 #include "platform/time.hpp"
+#include "render/cpu_ui.hpp"
 
 namespace gz::features {
 
@@ -823,6 +824,7 @@ void LevitateFeature::handle_toggle(bool menu_open) noexcept {
                                                                                : false;
   if (in_exit_ && active) {
     drop();
+    render::post_notice("levitate off: loading zone");
     return;
   }
   if (changing_map() || !enabled) {
@@ -830,8 +832,12 @@ void LevitateFeature::handle_toggle(bool menu_open) noexcept {
   } else if (!menu_open && pressed_toggle) {
     if (active) {
       drop();
-    } else if (!in_exit_) {
+      render::post_notice("levitate off");
+    } else if (in_exit_) {
+      render::post_notice("levitate: not in a loading zone");
+    } else {
       active = true;
+      render::post_notice("levitate on");
     }
   }
 }
@@ -867,6 +873,8 @@ void LevitateFeature::on_frame(bool menu_open) noexcept {
   const bool moved_away = record_ != 0 && current_ok && current != record_;
   if (record_ && (!mapped || moved_away ||
                   (!hold_frames_ && !record_follows_link() && !(moving_link_ && frozen_frames_)))) {
+    if (active)
+      render::post_notice("levitate off: Link was moved");
     record_ = 0;
     moving_link_ = false;
     active = false;
@@ -884,8 +892,10 @@ void LevitateFeature::on_frame(bool menu_open) noexcept {
     record_has_motion_ = true;
   }
   if (!record_) {
-    if (active)
+    if (active) {
       active = false;
+      render::post_notice("levitate: Link's position not found, try again");
+    }
     speed_known_ = false;
     walls_known_ = false;
     walls_stop();
@@ -953,14 +963,52 @@ std::string_view LevitateFeature::state_text() noexcept {
 }
 
 void LevitateFeature::on_menu(app::MenuBuilder& root) noexcept {
+  static constinit i32 vert_idx = 3;
+  static constinit i32 move_idx = 3;
+  static constexpr std::array<std::string_view, 7> kVertLabels = {"0", "2", "4", "6", "8", "12", "20"};
+  static constexpr std::array<i32, 7> kVertVals = {0, 2, 4, 6, 8, 12, 20};
+  static constexpr std::array<std::string_view, 7> kMoveLabels = {"2", "4", "6", "8", "12", "20", "30"};
+  static constexpr std::array<i32, 7> kMoveVals = {2, 4, 6, 8, 12, 20, 30};
+
+  auto sync_indices = [this]() noexcept {
+    vert_idx = 3;
+    for (usize i = 0; i < kVertVals.size(); ++i)
+      if (kVertVals[i] == speed) vert_idx = static_cast<i32>(i);
+    move_idx = 3;
+    for (usize i = 0; i < kMoveVals.size(); ++i)
+      if (kMoveVals[i] == move_speed) move_idx = static_cast<i32>(i);
+  };
+  sync_indices();
+
   root.submenu("settings", [&](app::MenuBuilder& settings) {
     settings.submenu("levitate", [&](app::MenuBuilder& sub) {
       sub.heading("levitation options")
-          .setting_toggle("enable levitate", enabled)
-          .hint("L3: toggle levitate   X: up   B: down   R3: hold height")
+          .setting_toggle("enabled", enabled)
+          .hint("{bind_levitate}: toggle   {bind_rise}: rise   {bind_sink}: sink   {bind_hover}: hold height")
           .setting_toggle("through walls", no_collision)
-          .setting_int_range("rise speed", speed, 1, 20, 1)
-          .setting_int_range("move speed", move_speed, 1, 30, 1);
+          .indent(2)
+          .hint("disable wall and floor collision while levitating")
+          .choice("vertical speed", vert_idx, kVertLabels,
+                  [this]() noexcept {
+                    speed = kVertVals[static_cast<usize>(vert_idx)];
+                    app::core_settings().dirty = true;
+                  })
+          .indent(2)
+          .hint("how fast Link rises and sinks while levitating")
+          .choice("move speed", move_idx, kMoveLabels,
+                  [this]() noexcept {
+                    move_speed = kMoveVals[static_cast<usize>(move_idx)];
+                    app::core_settings().dirty = true;
+                  })
+          .indent(2)
+          .end_group()
+          .back("return")
+          .dynamic_value("status",
+                         [](void* ctx, StringSink& out) noexcept {
+                           out.append(static_cast<LevitateFeature*>(ctx)->state_text());
+                         },
+                         this, false)
+          .footer_rows(1);
     });
   });
 }

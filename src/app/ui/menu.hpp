@@ -73,7 +73,9 @@ class SmallAction {
   void (*invoke_)(const void*) noexcept = nullptr;
 };
 
-struct LabelData {};
+struct LabelData {
+  bool plain = false;  // true = normal white, false = dim
+};
 struct HeadingData {};
 struct SubmenuData {
   u16 target_page = 0;
@@ -81,16 +83,28 @@ struct SubmenuData {
 struct ToggleData {
   bool* ptr = nullptr;
   SmallAction<> on_change{};
+  bool (*get)(void* ctx) noexcept = nullptr;
+  void (*set)(void* ctx, bool on) noexcept = nullptr;
+  void* ctx = nullptr;
 };
 struct IntRangeData {
   i32* ptr = nullptr;
   i32 min_val = 0;
   i32 max_val = 0;
   i32 step = 1;
+  bool wrap = true;
+  i32 big_step = 10;
   SmallAction<> on_change{};
+  SmallAction<> on_fill{};
+  void (*format)(i32 val, StringSink& out) noexcept = nullptr;
+  i32 (*dynamic_max)(void* ctx) noexcept = nullptr;
+  void* ctx = nullptr;
 };
 struct ActionData {
   SmallAction<> fn{};
+  void (*on_change)(int delta, void* ctx) noexcept = nullptr;
+  void (*format_value)(void* ctx, StringSink& out) noexcept = nullptr;
+  void* ctx = nullptr;
 };
 struct BackData {};
 struct BindData {
@@ -99,13 +113,16 @@ struct BindData {
 struct ChoiceData {
   i32* ptr = nullptr;
   std::span<const std::string_view> options{};
+  std::span<const render::GamePic> choice_icons{};
   SmallAction<> on_change{};
 };
 struct DynamicValueData {
   void (*format)(void* ctx, StringSink& out) noexcept = nullptr;
   void* ctx = nullptr;
   bool selectable = false;
+  bool plain = false;
   SmallAction<> on_activate{};
+  void (*on_change)(int delta, void* ctx) noexcept = nullptr;
 };
 
 using MenuItemPayload = std::variant<LabelData, HeadingData, SubmenuData, ToggleData, IntRangeData,
@@ -115,6 +132,9 @@ struct MenuItem {
   std::string_view label{};
   std::string_view hint{};
   u8 indent = 0;
+  u8 gfx_icon = 0;
+  bool grid = false;
+  u8 squeeze_from = 0;
   render::GamePic icon = render::GamePic::None;
   MenuItemPayload data = LabelData{};
 };
@@ -125,7 +145,18 @@ struct MenuPage {
   SmallAction<> on_enter{};
   usize cursor = 0;
   usize scroll = 0;
+  usize pinned = 0;
+  usize pinned_end = 0;
+  usize footer = 0;
+  i32 inner_first = 0;
+  i32 inner_rows = 0;
+  i32 inner_items = 0;
+  i32 inner_top = 0;
+  std::string_view inner_widest{};
+  bool scroll_text = false;
 };
+
+using MenuEditFn = bool (*)(void* ctx, u32 held, u32 pressed, u32 fired) noexcept;
 
 class MenuSystem {
  public:
@@ -139,6 +170,14 @@ class MenuSystem {
   bool is_open() const noexcept { return open_; }
   void set_open(bool o) noexcept;
   void toggle_open() noexcept { set_open(!open_); }
+
+  void set_visible_rows(usize rows) noexcept;
+  void goto_page(u16 page_id) noexcept;
+  void refresh_page(u16 page_id) noexcept;
+
+  void start_edit(MenuEditFn fn, void* ctx, std::string_view hint, bool alone = false) noexcept;
+  void stop_edit() noexcept;
+  bool is_editing() const noexcept { return edit_fn_ != nullptr; }
 
   void handle_input(u32 fired, bool select_pressed, bool back_pressed) noexcept;
   void handle_binds(BindManager& bm, u32 held, u32 pressed) noexcept;
@@ -159,14 +198,23 @@ class MenuSystem {
   }
 
   void ensure_valid_cursor(MenuPage& p) noexcept;
+  void update_scroll(MenuPage& p) noexcept;
   void move_cursor(int delta) noexcept;
-  void adjust_item(int delta) noexcept;
+  void adjust_item(int delta, bool big = false) noexcept;
   void activate_item() noexcept;
   void go_back() noexcept;
 
   FixedVec<MenuPage, kMaxMenuPages> pages_{};
   FixedVec<u16, kMaxMenuDepth> stack_{};
   bool open_ = false;
+  usize visible_rows_ = 16;
+  mutable i8 nav_dir_ = 0;
+  bool select_held_ = false;
+  bool select_used_as_mod_ = false;
+  MenuEditFn edit_fn_ = nullptr;
+  void* edit_ctx_ = nullptr;
+  std::string_view edit_hint_{};
+  bool edit_alone_ = false;
 };
 
 MenuSystem& menu_system() noexcept;

@@ -86,12 +86,15 @@ void ActorsMenuFeature::rebuild_live_page() noexcept {
   page->items.clear();
 
   app::MenuBuilder b(ms, live_page_id_);
+  static FixedString<48> s_live_names[24]{};
   std::array<game::ActorNear, 32> near{};
   const usize n = game::actors_near(40.0f, near);
   for (usize i = 0; i < n && i < 24; ++i) {
     const uptr ptr = near[i].ptr;
-    b.action(near[i].name.view(), [ptr]() noexcept { (void)game::actor_kill(ptr); });
+    s_live_names[i].assign(near[i].name.view());
+    b.action(s_live_names[i].view(), [ptr]() noexcept { (void)game::actor_kill(ptr); });
   }
+  b.back("return");
 }
 
 void ActorsMenuFeature::rebuild_search_page() noexcept {
@@ -120,6 +123,7 @@ void ActorsMenuFeature::rebuild_search_page() noexcept {
     b.action(nm, [this, raw]() noexcept { (void)spawn_near_link(raw); });
     ++shown;
   }
+  b.back("return");
 }
 
 void ActorsMenuFeature::on_menu(app::MenuBuilder& root) noexcept {

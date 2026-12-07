@@ -10,7 +10,10 @@ namespace gz::features {
 
 namespace {
 
-constexpr u32 kWmTimeOffset = 0x30;
+constexpr u32 kWmClockOffset = 0x578u;
+constexpr u32 kClockGetTimeSlot = 0x30u;
+constexpr u32 kDaySeconds = 86400u;
+constexpr u32 kMainCodeSize = 0x3C80000u;
 
 constinit TimeOfDayFeature g_tod{};
 
@@ -27,7 +30,11 @@ uptr world_manager() noexcept {
   if (!holder.has_value() || *holder < 0x1000u)
     return 0;
   auto wm = env.mem->read_ptr(*holder);
-  return (wm.has_value() && *wm >= 0x1000u) ? *wm : 0;
+  if (!wm.has_value() || *wm < 0x1000u ||
+      !env.mem->is_mapped(*wm + kWmClockOffset, 8u, platform::MemPerm::Read)) {
+    return 0;
+  }
+  return *wm;
 }
 
 }  // namespace
@@ -35,19 +42,31 @@ uptr world_manager() noexcept {
 TimeOfDayFeature& timeofday_feature() noexcept { return g_tod; }
 
 uptr TimeOfDayFeature::time_address() const noexcept {
+  const auto env = game::active_env();
   const uptr wm = world_manager();
-  return wm ? wm + kWmTimeOffset : 0;
+  if (!wm || !env.mem)
+    return 0;
+  auto clock = env.mem->read_ptr(wm + kWmClockOffset);
+  return (clock.has_value() && *clock >= 0x1000u) ? *clock : 0;
 }
 
 std::optional<f32> TimeOfDayFeature::get_seconds() const noexcept {
   const auto env = game::active_env();
-  const uptr addr = time_address();
-  if (!env.mem || !addr)
+  const uptr clock = time_address();
+  if (!env.valid() || !clock || !env.mem->is_mapped(clock, 8u, platform::MemPerm::Read))
     return std::nullopt;
-  auto secs = env.mem->read<f32>(addr);
-  if (!secs.has_value())
+  auto vt = env.mem->read_ptr(clock);
+  if (!vt.has_value() || *vt < 0x1000u ||
+      !env.mem->is_mapped(*vt + kClockGetTimeSlot, 8u, platform::MemPerm::Read)) {
     return std::nullopt;
-  return *secs;
+  }
+  auto fn = env.mem->read_ptr(*vt + kClockGetTimeSlot);
+  if (!fn.has_value() || *fn < env.main_base || (*fn - env.main_base) >= kMainCodeSize)
+    return std::nullopt;
+  const u32 raw = reinterpret_cast<u32 (*)(uptr)>(*fn)(clock);
+  const i32 t = static_cast<i32>(raw) % static_cast<i32>(kDaySeconds);
+  const u32 secs = static_cast<u32>(t < 0 ? t + static_cast<i32>(kDaySeconds) : t);
+  return static_cast<f32>(secs);
 }
 
 bool TimeOfDayFeature::set_seconds(f32 seconds) noexcept {
@@ -62,7 +81,8 @@ bool TimeOfDayFeature::set_seconds(f32 seconds) noexcept {
   const uptr wm = world_manager();
   if (!wm || !env.valid() || !env.build->wm_set_time)
     return false;
-  game::call_game<void(uptr, f32)>(env.main_base, env.build->wm_set_time, wm, seconds);
+  const u32 secs = static_cast<u32>(seconds) % kDaySeconds;
+  game::call_game<void(uptr, u32)>(env.main_base, env.build->wm_set_time, wm, secs);
   return true;
 }
 
@@ -84,38 +104,79 @@ void TimeOfDayFeature::on_frame(bool /*menu_open*/) noexcept {
 void TimeOfDayFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("scene", [&](app::MenuBuilder& scene) {
     scene.submenu("time of day", [&](app::MenuBuilder& sub) {
-      sub.dynamic_value("clock", [](void*, StringSink& out) noexcept {
-           if (auto s = g_tod.get_seconds(); s.has_value()) {
-             const i32 total_min = static_cast<i32>(*s / 60.0f) % 1440;
-             const i32 hh = total_min / 60;
-             const i32 mm = total_min % 60;
-             char buf[16]{};
-             std::snprintf(buf, sizeof(buf), "%02d:%02d", hh, mm);
-             out.append(buf);
-           } else {
-             out.append("N/A");
-           }
-         })
-          .toggle("freeze time", frozen)
-          .action("+1 hour",
-                  []() noexcept {
-                    const f32 cur = g_tod.get_seconds().value_or(0.0f);
-                    (void)g_tod.set_seconds(cur + 3600.0f);
-                  })
-          .action("-1 hour",
-                  []() noexcept {
-                    const f32 cur = g_tod.get_seconds().value_or(0.0f);
-                    (void)g_tod.set_seconds(cur - 3600.0f);
-                  })
-          .action("+15 min",
-                  []() noexcept {
-                    const f32 cur = g_tod.get_seconds().value_or(0.0f);
-                    (void)g_tod.set_seconds(cur + 900.0f);
-                  })
-          .action("dawn (06:00)", act_dawn)
-          .action("noon (12:00)", act_noon)
-          .action("dusk (18:00)", act_dusk)
-          .action("midnight (00:00)", act_midnight);
+      sub.dynamic_value(
+             "now",
+             [](void*, StringSink& out) noexcept {
+               if (auto s = g_tod.get_seconds(); s.has_value()) {
+                 const i32 total_min = (static_cast<i32>(*s / 60.0f) % 1440 + 1440) % 1440;
+                 const i32 hh = total_min / 60;
+                 const i32 mm = total_min % 60;
+                 const bool is_day = (hh >= 6 && hh < 18);
+                 char buf[36]{};
+                 std::snprintf(buf, sizeof(buf), "%02d:%02d (%s)%s", hh, mm,
+                               is_day ? "day" : "night", g_tod.frozen ? " [frozen]" : "");
+                 out.append(buf);
+               } else {
+                 out.append("N/A");
+               }
+             },
+             nullptr, false)
+          .dynamic_value(
+              "hour",
+              [](void*, StringSink& out) noexcept {
+                if (auto s = g_tod.get_seconds(); s.has_value()) {
+                  const i32 hh = ((static_cast<i32>(*s / 60.0f) % 1440 + 1440) % 1440) / 60;
+                  char buf[8]{};
+                  std::snprintf(buf, sizeof(buf), "%02d", hh);
+                  out.append(buf);
+                } else {
+                  out.append("N/A");
+                }
+              },
+              nullptr, true)
+          .hint("d-left/right: change the hour");
+      if (auto* pg = app::menu_system().page(sub.page_id()); pg && !pg->items.empty()) {
+        if (auto* dv = std::get_if<app::DynamicValueData>(&pg->items.back().data)) {
+          dv->on_change = [](int delta, void*) noexcept {
+            const f32 cur = g_tod.get_seconds().value_or(0.0f);
+            (void)g_tod.set_seconds(cur + static_cast<f32>(delta) * 3600.0f);
+          };
+        }
+      }
+      sub.dynamic_value(
+             "minute",
+             [](void*, StringSink& out) noexcept {
+               if (auto s = g_tod.get_seconds(); s.has_value()) {
+                 const i32 mm = ((static_cast<i32>(*s / 60.0f) % 1440 + 1440) % 1440) % 60;
+                 char buf[8]{};
+                 std::snprintf(buf, sizeof(buf), "%02d", mm);
+                 out.append(buf);
+               } else {
+                 out.append("N/A");
+               }
+             },
+             nullptr, true)
+          .hint("d-left/right: change the minute");
+      if (auto* pg = app::menu_system().page(sub.page_id()); pg && !pg->items.empty()) {
+        if (auto* dv = std::get_if<app::DynamicValueData>(&pg->items.back().data)) {
+          dv->on_change = [](int delta, void*) noexcept {
+            const f32 cur = g_tod.get_seconds().value_or(0.0f);
+            (void)g_tod.set_seconds(cur + static_cast<f32>(delta) * 60.0f);
+          };
+        }
+      }
+      sub.toggle("freeze time", frozen)
+          .hint("stop the day/night clock from advancing")
+          .heading("set to")
+          .action("dawn  06:00", act_dawn)
+          .hint("set time of day to 06:00")
+          .action("noon  12:00", act_noon)
+          .hint("set time of day to 12:00")
+          .action("dusk  18:00", act_dusk)
+          .hint("set time of day to 18:00")
+          .action("midnight  00:00", act_midnight)
+          .hint("set time of day to 00:00")
+          .end_group();
     });
   });
 }

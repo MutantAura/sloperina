@@ -50,14 +50,8 @@ void LockFeature::on_frame(bool /*menu_open*/) noexcept {
 void LockFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("link", [&](app::MenuBuilder& link) {
     link.submenu("scene interaction", [&](app::MenuBuilder& sub) {
-      sub.setting_toggle("no void outs", no_void_outs);
-    });
-    link.submenu("position", [&](app::MenuBuilder& sub) {
-      sub.heading("axis locks")
-          .setting_toggle("lock x", lock_x)
-          .setting_toggle("lock y", lock_y)
-          .setting_toggle("lock z", lock_z)
-          .end_group();
+      sub.setting_toggle("no void outs", no_void_outs)
+          .hint("stop Link from voiding out");
     });
   });
 }

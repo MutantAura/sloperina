@@ -95,6 +95,7 @@ class WatchesFeature final : public app::Feature {
   void on_init() noexcept override;
   void on_frame(bool menu_open) noexcept override;
   void on_hud(render::TextPanel& hud) noexcept override;
+  void on_ui_frame(render::CpuUiFrame& ui) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& v) noexcept override;
   bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
@@ -131,12 +132,23 @@ class WatchesFeature final : public app::Feature {
   u32 timer_frames() const noexcept { return timer_frames_; }
 
   bool show_hud = true;
+  bool show_in_freecam = true;
   bool show_timer = false;
   bool timer_running = false;
-  i32 input_display_style = 0;  // InputDisplayStyle
-  i32 input_display_size = 1;   // 0=small, 1=medium, 2=large
-  i32 watches_x = 16;
-  i32 watches_y = 16;
+  i32 watches_corner = 2;       // 0=TL, 1=TR, 2=BL, 3=BR, 4=custom
+  i32 watches_x = 30;
+  i32 watches_y = 600;
+  bool input_display_show = false;
+  bool input_display_bg = true;
+  bool input_display_lstick = true;
+  bool input_display_rstick = true;
+  bool input_display_buttons = true;
+  i32 input_display_style = 1;  // 0=row, 1=controller, 2=minimal (master default: controller)
+  i32 input_display_size = 0;   // 0=small, 1=medium, 2=large (master default: small)
+  i32 input_display_attach = 0; // 0=off, 1=above watches, 2=below watches (master default: off)
+  i32 input_display_corner = 2;
+  i32 input_display_x = 30;
+  i32 input_display_y = 800;
 
  private:
   void ensure_builtins_init() noexcept;

@@ -28,10 +28,101 @@ class MenuBuilder {
     return *this;
   }
 
-  MenuBuilder& label(std::string_view text) noexcept {
+  MenuBuilder& label(std::string_view text, bool plain = false) noexcept {
     if (auto* p = sys_.page(page_id_)) {
-      p->items.push_back(
-          MenuItem{.label = text, .indent = grouping_ ? u8{1} : u8{0}, .data = LabelData{}});
+      p->items.push_back(MenuItem{.label = text,
+                                  .indent = grouping_ ? u8{1} : u8{0},
+                                  .data = LabelData{.plain = plain}});
+    }
+    return *this;
+  }
+
+  MenuBuilder& blank() noexcept { return label("", false); }
+
+  MenuBuilder& indent(u8 level) noexcept {
+    if (auto* p = sys_.page(page_id_); p && !p->items.empty())
+      p->items.back().indent = level;
+    return *this;
+  }
+
+  MenuBuilder& gfx_icon(u8 code) noexcept {
+    if (auto* p = sys_.page(page_id_); p && !p->items.empty())
+      p->items.back().gfx_icon = code;
+    return *this;
+  }
+
+  MenuBuilder& grid(bool g = true, u8 squeeze_from = 0) noexcept {
+    if (auto* p = sys_.page(page_id_); p && !p->items.empty()) {
+      p->items.back().grid = g;
+      p->items.back().squeeze_from = squeeze_from;
+    }
+    return *this;
+  }
+
+  MenuBuilder& choice_icons(std::span<const render::GamePic> icons) noexcept {
+    if (auto* p = sys_.page(page_id_); p && !p->items.empty()) {
+      if (auto* ch = std::get_if<ChoiceData>(&p->items.back().data))
+        ch->choice_icons = icons;
+    }
+    return *this;
+  }
+
+  MenuBuilder& on_fill(SmallAction<> fn) noexcept {
+    if (auto* p = sys_.page(page_id_); p && !p->items.empty()) {
+      if (auto* ir = std::get_if<IntRangeData>(&p->items.back().data))
+        ir->on_fill = fn;
+    }
+    return *this;
+  }
+
+  MenuBuilder& number_format(void (*fmt)(i32 val, StringSink& out) noexcept) noexcept {
+    if (auto* p = sys_.page(page_id_); p && !p->items.empty()) {
+      if (auto* ir = std::get_if<IntRangeData>(&p->items.back().data))
+        ir->format = fmt;
+    }
+    return *this;
+  }
+
+  MenuBuilder& number_max(i32 (*max_fn)(void* ctx) noexcept, void* ctx = nullptr) noexcept {
+    if (auto* p = sys_.page(page_id_); p && !p->items.empty()) {
+      if (auto* ir = std::get_if<IntRangeData>(&p->items.back().data)) {
+        ir->dynamic_max = max_fn;
+        ir->ctx = ctx;
+      }
+    }
+    return *this;
+  }
+
+  MenuBuilder& number_wrap(bool w) noexcept {
+    if (auto* p = sys_.page(page_id_); p && !p->items.empty()) {
+      if (auto* ir = std::get_if<IntRangeData>(&p->items.back().data))
+        ir->wrap = w;
+    }
+    return *this;
+  }
+
+  MenuBuilder& pinned(usize top, usize bottom = 0) noexcept {
+    if (auto* p = sys_.page(page_id_)) {
+      p->pinned = top;
+      p->pinned_end = bottom;
+    }
+    return *this;
+  }
+
+  MenuBuilder& footer_rows(usize n) noexcept {
+    if (auto* p = sys_.page(page_id_))
+      p->footer = n;
+    return *this;
+  }
+
+  MenuBuilder& inner_list(i32 first, i32 rows, i32 total, i32 top,
+                          std::string_view widest = {}) noexcept {
+    if (auto* p = sys_.page(page_id_)) {
+      p->inner_first = first;
+      p->inner_rows = rows;
+      p->inner_items = total;
+      p->inner_top = top;
+      p->inner_widest = widest;
     }
     return *this;
   }
@@ -55,6 +146,18 @@ class MenuBuilder {
   // Convenience toggle that automatically marks settings dirty on change.
   MenuBuilder& setting_toggle(std::string_view text, bool& bound) noexcept {
     return toggle(text, bound, []() noexcept { core_settings().dirty = true; });
+  }
+
+  MenuBuilder& check(std::string_view text, bool (*get)(void*) noexcept,
+                     void (*set)(void*, bool) noexcept, void* ctx = nullptr) noexcept {
+    if (auto* p = sys_.page(page_id_)) {
+      p->items.push_back(MenuItem{
+          .label = text,
+          .indent = grouping_ ? u8{1} : u8{0},
+          .data = ToggleData{.ptr = nullptr, .on_change = {}, .get = get, .set = set, .ctx = ctx},
+      });
+    }
+    return *this;
   }
 
   MenuBuilder& int_range(std::string_view text, i32& bound, i32 min_v, i32 max_v, i32 step = 1,

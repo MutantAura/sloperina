@@ -79,11 +79,12 @@ void DiveTestFeature::on_frame(bool /*menu_open*/) noexcept {
 void DiveTestFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("debug", [this](app::MenuBuilder& d) {
     d.submenu("tests", [this](app::MenuBuilder& t) {
-      t.submenu("dive tests", [this](app::MenuBuilder& m) {
-        m.action("from heights", [this]() noexcept { start_heights(); });
-        m.action("while moving", [this]() noexcept { start_moving(); });
-        m.action("stop", [this]() noexcept { stop(); });
-      });
+      t.heading("dive tests")
+          .action("from heights", [this]() noexcept { start_heights(); })
+          .hint("test diving from increasing heights")
+          .action("while moving", [this]() noexcept { start_moving(); })
+          .hint("test diving while moving forward")
+          .end_group();
     });
   });
 }

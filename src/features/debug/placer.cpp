@@ -125,11 +125,14 @@ void PlacerFeature::on_overlay(render::Overlay3D& ov) noexcept {
 }
 
 void PlacerFeature::on_menu(app::MenuBuilder& root) noexcept {
+  root.submenu("scene", [this](app::MenuBuilder& s) {
+    s.action("explorer", [this]() noexcept { start(PlacerMode::Explore); })
+        .hint("fly around the map and place Link");
+  });
   root.submenu("debug", [this](app::MenuBuilder& d) {
-    d.submenu("explorer / placer", [this](app::MenuBuilder& m) {
-      m.action("explore map", [this]() noexcept { start(PlacerMode::Explore); });
-      m.action("look at actors", [this]() noexcept { start(PlacerMode::Look); });
-      m.toggle("take link when exploring", take_link);
+    d.submenu("actors", [this](app::MenuBuilder& m) {
+      m.action("browse currently loaded actors", [this]() noexcept { start(PlacerMode::Look); })
+          .hint("point the camera beam at loaded actors");
     });
   });
 }

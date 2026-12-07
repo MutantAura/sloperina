@@ -22,7 +22,7 @@ constexpr u32 kFieldSetChildManually = 0x86724737u; // DebugParam.IsSetChildhood
 constexpr u32 kOverrideAfterReserved = 900;
 constexpr u32 kOverrideMaxFrames = 2400;
 
-constexpr std::array<std::string_view, 3> kOverrideLabels = {{"off", "child", "adult"}};
+constexpr std::array<std::string_view, 3> kOverrideLabels = {{"disabled", "child", "adult"}};
 
 constinit AgeFeature g_age{};
 
@@ -93,14 +93,6 @@ bool pick_reload_target(std::string_view map_name, std::string_view last_start,
   return true;
 }
 
-void act_child(void*) noexcept {
-  g_age.want(kAgeChild);
-  g_age.reload_scene();
-}
-void act_adult(void*) noexcept {
-  g_age.want(kAgeAdult);
-  g_age.reload_scene();
-}
 void act_reload(void*) noexcept { g_age.reload_scene(); }
 
 }  // namespace
@@ -331,16 +323,45 @@ void AgeFeature::on_frame(bool menu_open) noexcept {
 }
 
 void AgeFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("link", [](app::MenuBuilder& link) {
+  static constinit i32 age_idx = 0;
+  static constexpr std::array<std::string_view, 2> kAgeChoices = {{"child", "adult"}};
+  root.submenu("link", [&](app::MenuBuilder& link) {
+    link.submenu("status", [&](app::MenuBuilder& st) {
+      st.choice("age", age_idx, kAgeChoices,
+                [this]() noexcept {
+                  want(age_idx == 0 ? kAgeChild : kAgeAdult);
+                  reload_scene();
+                })
+          .hint("change Link's age and reload the map");
+    });
     link.submenu("scene interaction", [](app::MenuBuilder& sub) {
-      sub.action("child + reload", act_child)
-          .action("adult + reload", act_adult)
-          .action("reload map", act_reload);
+      sub.action("reload map", act_reload).hint("reload the current map");
     });
   });
   root.submenu("warps", [&](app::MenuBuilder& warps) {
     warps.choice("override age", override_idx_, kOverrideLabels,
-                 [this]() noexcept { set_override(override_idx_ - 1); });
+                 [this]() noexcept { set_override(override_idx_ - 1); })
+        .hint("force Link's age when warping")
+        .action("cancel warp", []() noexcept { warp_feature().cancel(); })
+        .setting_toggle("arrival cutscenes", warp_feature().arrival_cutscenes)
+        .back("return")
+        .dynamic_value(
+            "current",
+            [](void*, StringSink& out) noexcept {
+              if (auto gd = game::active_gamedata(); gd.has_value()) {
+                if (auto m = gd->get_str(game::field::kCurrentMap); m.has_value() && !m->empty()) {
+                  out.append(m->view());
+                  return;
+                }
+              }
+              out.append("-");
+            },
+            nullptr, false)
+        .dynamic_value(
+            "warp",
+            [](void*, StringSink& out) noexcept { out.append(warp_feature().state_text()); },
+            nullptr, false)
+        .footer_rows(2);
   });
 }
 

@@ -15,7 +15,7 @@ enum class OskResult : u8 {
   Cancelled = 2,
 };
 
-// Pure in-menu on-screen keyboard state machine with cursor movement & swkbd bridge.
+// In-menu on-screen keyboard matching master osk.c layout & navigation + swkbd bridge.
 class OskState {
  public:
   constexpr OskState() noexcept = default;
@@ -26,22 +26,26 @@ class OskState {
   constexpr bool active() const noexcept { return active_; }
 
   OskResult update(u32 fired_buttons) noexcept;
+  OskResult update_binds(BindManager& bm) noexcept;
   void render(render::TextPanel& panel) const noexcept;
 
   constexpr std::string_view text() const noexcept { return text_.view(); }
   constexpr usize cursor() const noexcept { return cursor_; }
 
  private:
-  static constexpr i32 kRows = 4;
-  static constexpr i32 kCols = 10;
+  static constexpr i32 kKeyRows = 4;
+  static constexpr i32 kTotalRows = 7;  // 0=text, 1..4=keys, 5=cmds, 6=return
+  static constexpr i32 kCmdCount = 5;   // shift, space, back, del, ok
 
   void insert_char(char ch) noexcept;
   void erase_before_cursor() noexcept;
+  void erase_at_cursor() noexcept;
 
   bool active_ = false;
   bool shift_ = false;
-  i32 row_ = 0;
-  i32 col_ = 0;
+  i32 nav_row_ = 1;  // 0=text, 1..4=key rows, 5=cmd row, 6=return
+  i32 key_col_ = 0;  // 0..9
+  i32 cmd_col_ = 0;  // 0..4
   usize cursor_ = 0;
   usize max_len_ = 63;
   FixedString<32> title_{};

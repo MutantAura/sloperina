@@ -11,8 +11,10 @@ namespace gz::render {
 
 struct DepthBarProbe {
   uptr id = 0;
-  Vec2 screen_pos{};  // in 1920x1080 or target pixel space
-  f32 ref_depth = 1.0f;
+  f32 x = 0.0f;         // normalized [0..1] across picture
+  f32 y = 0.0f;         // normalized [0..1] down picture
+  f32 ref_depth = 1.0f; // GL-style [0..1] depth (with margin toward camera)
+  f32 distance = 0.0f;  // view-space distance (for nearest-enemy priority)
 };
 
 struct SceneDepthState {

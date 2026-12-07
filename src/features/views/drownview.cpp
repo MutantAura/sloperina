@@ -56,14 +56,8 @@ void DrownViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
   }
 }
 
-void DrownViewFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("scene", [this](app::MenuBuilder& v) {
-    v.submenu("drown view", [this](app::MenuBuilder& m) {
-      m.toggle("show drown view", shown);
-      m.toggle("lock drown state", locked_);
-      m.toggle("draw through walls", xray);
-    });
-  });
+void DrownViewFeature::on_menu(app::MenuBuilder& /*root*/) noexcept {
+  // Master keeps drown view per-actor in the actor browser rather than in the scene menu.
 }
 
 void DrownViewFeature::on_settings(app::SettingsVisitor& s) noexcept {

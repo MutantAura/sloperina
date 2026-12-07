@@ -84,16 +84,24 @@ void VoidMapFeature::on_overlay(render::Overlay3D& ov) noexcept {
 
 void VoidMapFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("scene", [this](app::MenuBuilder& v) {
-    v.submenu("void map", [this](app::MenuBuilder& m) {
-      m.toggle("show void map", shown);
-      m.toggle("mapped ground", show_ground);
-      m.toggle("deadly columns", show_deadly);
-      m.toggle("8-unit ring", show_ring);
-      m.toggle("shift grid", show_shift);
-      m.toggle("void areas", show_areas);
-      m.toggle("outer bounds", show_bounds);
-      m.toggle("draw through walls", xray);
-    });
+    v.submenu("void out", [this](app::MenuBuilder& m) {
+      m.toggle("show", shown)
+          .hint("draw void-out boundaries in the current scene")
+          .toggle("edge of the ground map", show_ground)
+          .indent(2)
+          .toggle("deadly cells", show_deadly)
+          .indent(2)
+          .toggle("8 unit fence", show_ring)
+          .indent(2)
+          .toggle("where the fence moves", show_shift)
+          .indent(2)
+          .toggle("void areas", show_areas)
+          .indent(2)
+          .toggle("map's outer box", show_bounds)
+          .indent(2)
+          .toggle("through the scenery", xray)
+          .indent(2);
+    }).indent(1);
   });
 }
 

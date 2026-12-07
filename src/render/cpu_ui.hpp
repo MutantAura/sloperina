@@ -5,13 +5,36 @@
 
 #include "core/triple_buffer.hpp"
 #include "core/types.hpp"
+#include "render/game_image.hpp"
 
 namespace gz::render {
 
-inline constexpr usize kPanelCols = 52;
-inline constexpr usize kPanelRows = 26;
+inline constexpr usize kPanelCols = 64;
+inline constexpr usize kPanelRows = 28;
 inline constexpr i32 kGlyphPx = 8;
 inline constexpr i32 kPanelPad = 8;
+inline constexpr i32 kScaleOne = 16;  // master NUI_SC_ONE
+
+// Master gz/nativeui inline icon codes (matching master gfx.h).
+namespace gfx_icon {
+inline constexpr u8 kNone = 0;
+inline constexpr u8 kRemove = 0x04;
+inline constexpr u8 kFolder = 0x05;
+inline constexpr u8 kWrench = 0x06;
+inline constexpr u8 kUp = 0x07;
+inline constexpr u8 kDown = 0x08;
+inline constexpr u8 kAdd = 0x09;
+inline constexpr u8 kRight = 0x0B;
+inline constexpr u8 kLeft = 0x0C;
+inline constexpr u8 kFolderAdd = 0x10;
+inline constexpr u8 kFolderRemove = 0x11;
+inline constexpr u8 kFolderUp = 0x12;
+inline constexpr u8 kSave = 0x13;
+inline constexpr u8 kSaveHere = 0x14;
+inline constexpr u8 kSaveAdd = 0x15;
+inline constexpr u8 kLock = 0x80;
+inline constexpr u8 kUnlock = 0x81;
+}  // namespace gfx_icon
 
 struct TextCell {
   u8 ch = 0;
@@ -29,23 +52,43 @@ enum class RowKind : u8 {
   Back,
   Hint,
   Gap,
+  Line,
+  Caption,
+  Watch,
 };
 
 struct RowMeta {
   RowKind kind = RowKind::Normal;
   u8 indent = 0;
   bool selected = false;
-  std::array<char, 40> label{};
-  std::array<char, 32> value{};
+  bool plain = false;       // For Line/Normal: normal white vs dim
+  bool is_choice = false;   // Draws < value > chevrons around value
+  bool grid = false;        // Monospace grid alignment (memory viewer, OSK, watches)
+  u8 squeeze_from = 0;      // Narrower columns from this col onward in grid mode
+  i16 cursor_start = -1;    // Sub-range cursor start char (-1 = whole row)
+  i16 cursor_len = 0;       // Sub-range cursor length
+  i32 item_id = -1;         // Stable item index on page for cursor animation
+  GamePic icon = GamePic::None;
+  u8 gfx_icon = 0;
+  std::array<char, 64> label{};
+  std::array<char, 40> value{};
 };
 
 struct TextPanel {
   bool visible = false;
   bool is_menu = false;
   bool show_controls = false;
+  bool edit_alone = false;
+  bool has_any_hint = false;
+  bool has_any_check = false;
+  u16 page_id = 0;
+  i8 nav_dir = 0;  // +1 enter submenu, -1 back, 0 same/open
+  i32 selected_item_id = -1;
   i32 x = 24;
   i32 y = 24;
-  i32 scale = 2;
+  i32 scale = 2;             // Legacy integer scale (1..3) for CPU fallback
+  i32 scale_units = 0;       // NUI_SC_ONE (16) units: 0=auto, 32=2x, 40=2.5x, 48=3x
+  i32 menu_opacity = 60;     // 0..100 (default 60 -> 84% box density)
   u32 bg_rgb = 0x14161Eu;
   usize cols = 0;
   usize rows = 0;
@@ -53,11 +96,18 @@ struct TextPanel {
   i32 scroll_visible = 0;
   i32 scroll_total = 0;
   i32 scroll_top = 0;
+  i32 inner_first = 0;
+  i32 inner_visible = 0;
+  i32 inner_total = 0;
+  i32 inner_top = 0;
   u32 bind_select = 0xFFFFFFFFu;
   u32 bind_return = 0xFFFFFFFFu;
   u32 bind_menu = 0xFFFFFFFFu;
-  std::array<char, 128> crumb{};
-  std::array<char, 160> hint{};
+  std::array<char, 192> crumb{};
+  std::array<char, 256> hint{};
+  std::array<char, 64> widest_label{};
+  std::array<char, 40> widest_value{};
+  std::array<char, 256> widest_hint{};
   std::array<RowMeta, kPanelRows> row_meta{};
   std::array<TextCell, kPanelCols * kPanelRows> cells{};
 
@@ -67,6 +117,7 @@ struct TextPanel {
                     std::string_view value = {}) noexcept;
   void set_crumb(std::string_view text) noexcept;
   void set_hint(std::string_view text) noexcept;
+  void set_widest(std::string_view label, std::string_view value, std::string_view hint_text) noexcept;
 };
 
 enum class UiStyle : u8 {
@@ -109,6 +160,7 @@ struct WatchRow {
 
 struct WatchFrame {
   bool visible = false;
+  bool show_header = true;
   PanelCorner corner = PanelCorner::BottomLeft;
   i32 x = 24;
   i32 y = 24;
@@ -118,9 +170,9 @@ struct WatchFrame {
 
 struct LogNoticeEntry {
   std::array<char, 96> text{};
-  u32 rgb = 0xF5EFE0u;
+  u32 rgb = 0xCDC8BEu;
   u16 age_frames = 0;
-  u16 max_frames = 180;
+  u16 max_frames = 40;
 };
 
 struct LogFrame {
@@ -130,9 +182,14 @@ struct LogFrame {
 
 struct InputDisplayFrame {
   bool visible = false;
+  bool show_background = true;
+  bool show_lstick = true;
+  bool show_rstick = true;
+  bool show_buttons = true;
   InputDisplayStyle style = InputDisplayStyle::Row;
   InputDisplaySize size = InputDisplaySize::Medium;
   InputDisplayAttach attach = InputDisplayAttach::AboveWatches;
+  PanelCorner corner = PanelCorner::BottomLeft;
   i32 x = 24;
   i32 y = 24;
   u32 buttons = 0;
@@ -140,11 +197,12 @@ struct InputDisplayFrame {
   i32 ly = 0;
   i32 rx = 0;
   i32 ry = 0;
-  u8 controller = 0;
+  u8 controller = 0;  // 0=Pro, 1=Grip, 2=Console
 };
 
 struct GuideFrame {
   bool visible = false;
+  f32 alpha = 1.0f;
   std::array<char, 192> text{};
 };
 
@@ -156,13 +214,16 @@ struct PauseIconState {
 struct SplashState {
   bool visible = false;
   f32 alpha = 1.0f;
-  std::array<char, 48> title{};
-  std::array<char, 64> subtitle{};
+  std::array<char, 64> title{};
+  std::array<char, 64> date{};
+  std::array<char, 64> url{};
+  std::array<char, 96> prompt{};
 };
 
 struct CpuUiFrame {
   UiStyle style = UiStyle::Native;
-  f32 opacity = 0.90f;
+  f32 opacity = 0.60f;
+  i32 scale_units = 0;
   TextPanel menu{};
   TextPanel notice{};
   WatchFrame watches{};
@@ -175,6 +236,12 @@ struct CpuUiFrame {
 
 // Publishes text panels from the game thread to the NVN render thread without locks.
 TripleBuffer<CpuUiFrame>& cpu_ui_channel() noexcept;
+
+// Bottom-right on-screen status notices (master's gfx_notice / gfx_logf).
+void post_notice(std::string_view msg, u32 rgb = 0xCDC8BEu) noexcept;
+void post_noticef(const char* fmt, ...) noexcept;
+void tick_notices(LogFrame& out) noexcept;
+bool has_active_notices() noexcept;
 
 // Rasterizes `panel` into `dst` (sized >= pixel_w * pixel_h * bpp) in the given NVN format.
 // Returns {pixel_w, pixel_h} or {0, 0} if unsupported/empty.

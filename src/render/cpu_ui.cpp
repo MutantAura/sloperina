@@ -1,5 +1,8 @@
 #include "render/cpu_ui.hpp"
 
+#include <cstdarg>
+#include <cstdio>
+
 #include "render/font_bitmap.hpp"
 #include "render/nvn_types.hpp"
 
@@ -72,6 +75,12 @@ void TextPanel::clear(u32 bg) noexcept {
   visible = false;
   is_menu = false;
   show_controls = false;
+  edit_alone = false;
+  has_any_hint = false;
+  has_any_check = false;
+  page_id = 0;
+  nav_dir = 0;
+  selected_item_id = -1;
   bg_rgb = bg;
   cols = 0;
   rows = 0;
@@ -79,12 +88,28 @@ void TextPanel::clear(u32 bg) noexcept {
   scroll_visible = 0;
   scroll_total = 0;
   scroll_top = 0;
+  inner_first = 0;
+  inner_visible = 0;
+  inner_total = 0;
+  inner_top = 0;
   crumb[0] = '\0';
   hint[0] = '\0';
+  widest_label[0] = '\0';
+  widest_value[0] = '\0';
+  widest_hint[0] = '\0';
   for (auto& rm : row_meta) {
     rm.kind = RowKind::Normal;
     rm.indent = 0;
     rm.selected = false;
+    rm.plain = false;
+    rm.is_choice = false;
+    rm.grid = false;
+    rm.squeeze_from = 0;
+    rm.cursor_start = -1;
+    rm.cursor_len = 0;
+    rm.item_id = -1;
+    rm.icon = GamePic::None;
+    rm.gfx_icon = 0;
     rm.label[0] = '\0';
     rm.value[0] = '\0';
   }
@@ -124,6 +149,19 @@ void TextPanel::set_hint(std::string_view text) noexcept {
   for (usize i = 0; i < n; ++i)
     hint[i] = text[i];
   hint[n] = '\0';
+}
+
+void TextPanel::set_widest(std::string_view label, std::string_view value,
+                           std::string_view hint_text) noexcept {
+  auto copy_to = [](auto& dst, std::string_view src) {
+    const usize n = src.size() < dst.size() - 1 ? src.size() : dst.size() - 1;
+    for (usize i = 0; i < n; ++i)
+      dst[i] = src[i];
+    dst[n] = '\0';
+  };
+  copy_to(widest_label, label);
+  copy_to(widest_value, value);
+  copy_to(widest_hint, hint_text);
 }
 
 void TextPanel::put_text(usize col, usize row, std::string_view text, u32 rgb) noexcept {
@@ -203,5 +241,63 @@ RasterSize rasterize_panel(const TextPanel& panel, int nvn_format, u8* dst, usiz
 
   return {w, h};
 }
+
+namespace {
+
+constexpr usize kMaxLogNotices = 4;  // master GFX_LOG_MAX
+constexpr u16 kNoticeTotalFrames = 120;  // 60 solid + 60 fade (master LOG_SOLID + LOG_FADE)
+
+constinit std::array<LogNoticeEntry, kMaxLogNotices> g_notices{};
+constinit bool g_any_notice_posted = false;
+
+}  // namespace
+
+void post_notice(std::string_view msg, u32 rgb) noexcept {
+  if (msg.empty())
+    return;
+  for (usize i = kMaxLogNotices - 1; i > 0; --i)
+    g_notices[i] = g_notices[i - 1];
+  LogNoticeEntry e{};
+  const usize n = msg.size() < e.text.size() - 1 ? msg.size() : e.text.size() - 1;
+  for (usize i = 0; i < n; ++i)
+    e.text[i] = msg[i];
+  e.text[n] = '\0';
+  e.rgb = rgb;
+  e.age_frames = 0;
+  e.max_frames = kNoticeTotalFrames;
+  g_notices[0] = e;
+  g_any_notice_posted = true;
+}
+
+void post_noticef(const char* fmt, ...) noexcept {
+  if (!fmt)
+    return;
+  char buf[96]{};
+  va_list va;
+  va_start(va, fmt);
+  const int n = std::vsnprintf(buf, sizeof(buf), fmt, va);
+  va_end(va);
+  if (n > 0) {
+    const usize len = static_cast<usize>(n) < sizeof(buf) - 1 ? static_cast<usize>(n) : sizeof(buf) - 1;
+    post_notice({buf, len});
+  }
+}
+
+void tick_notices(LogFrame& out) noexcept {
+  out.count = 0;
+  for (usize i = 0; i < kMaxLogNotices; ++i) {
+    auto& e = g_notices[i];
+    if (e.text[0] == '\0')
+      continue;
+    if (++e.age_frames > e.max_frames) {
+      e.text[0] = '\0';
+      continue;
+    }
+    if (out.count < out.entries.size())
+      out.entries[out.count++] = e;
+  }
+}
+
+bool has_active_notices() noexcept { return g_any_notice_posted; }
 
 }  // namespace gz::render

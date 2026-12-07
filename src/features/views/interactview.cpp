@@ -75,9 +75,11 @@ void InteractViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
 
 void InteractViewFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("scene", [this](app::MenuBuilder& v) {
-    v.submenu("interaction ranges", [this](app::MenuBuilder& m) {
-      m.toggle("show interaction ranges", shown);
-      m.toggle("draw through walls", xray);
+    v.submenu("environment", [this](app::MenuBuilder& env) {
+      env.submenu("actors", [this](app::MenuBuilder& m) {
+        m.toggle("interaction ranges", shown)
+            .hint("draw actor talk and interaction radii");
+      });
     });
   });
 }

@@ -202,7 +202,8 @@ void draw_cpu_overlay(NvnQueue* queue, int tex_index) noexcept {
                                         !ov.labels.empty());
   const bool has_ui = frame.menu.visible || frame.notice.visible || frame.watches.visible ||
                       frame.input_display.visible || frame.guide.visible ||
-                      frame.log_notices.count > 0;
+                      frame.log_notices.count > 0 || frame.splash.visible ||
+                      frame.pause_icon.visible;
 
   if (!has_ui && !has_3d)
     return;

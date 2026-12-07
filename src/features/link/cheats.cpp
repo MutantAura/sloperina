@@ -184,20 +184,28 @@ void CheatsFeature::on_frame(bool /*menu_open*/) noexcept {
 }
 
 void CheatsFeature::on_menu(app::MenuBuilder& root) noexcept {
+  constexpr std::array<render::GamePic, 10> kInfIcons = {
+      render::GamePic::Heart,   render::GamePic::Rupee,   render::GamePic::Magic,
+      render::GamePic::Stick,   render::GamePic::Nut,     render::GamePic::Seed,
+      render::GamePic::Bomb,    render::GamePic::Arrow,   render::GamePic::Bombchu,
+      render::GamePic::Bean,
+  };
   root.submenu("cheats", [&](app::MenuBuilder& sub) {
     sub.heading("infinite");
-    for (usize i = 0; i <= static_cast<usize>(Cheat::MagicBeans); ++i)
-      sub.setting_toggle(kCheatMeta[i].label, flags_[i]);
-    sub.heading("player")
+    for (usize i = 0; i <= static_cast<usize>(Cheat::MagicBeans); ++i) {
+      sub.setting_toggle(kCheatMeta[i].label, flags_[i]).icon(kInfIcons[i]);
+    }
+    sub.setting_toggle(kCheatMeta[static_cast<usize>(Cheat::ScrubSeeds)].label,
+                       flags_[static_cast<usize>(Cheat::ScrubSeeds)])
+        .icon(render::GamePic::ScrubSeed)
+        .heading("player")
         .setting_toggle(kCheatMeta[static_cast<usize>(Cheat::Speed2x)].label,
-                flags_[static_cast<usize>(Cheat::Speed2x)])
+                        flags_[static_cast<usize>(Cheat::Speed2x)])
         .setting_toggle(kCheatMeta[static_cast<usize>(Cheat::WalkThroughWalls)].label,
-                flags_[static_cast<usize>(Cheat::WalkThroughWalls)])
+                        flags_[static_cast<usize>(Cheat::WalkThroughWalls)])
         .heading("misc.")
-        .setting_toggle(kCheatMeta[static_cast<usize>(Cheat::ScrubSeeds)].label,
-                flags_[static_cast<usize>(Cheat::ScrubSeeds)])
         .setting_toggle(kCheatMeta[static_cast<usize>(Cheat::MuteBgm)].label,
-                flags_[static_cast<usize>(Cheat::MuteBgm)])
+                        flags_[static_cast<usize>(Cheat::MuteBgm)])
         .end_group();
   });
 }

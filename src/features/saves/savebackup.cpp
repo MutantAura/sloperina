@@ -617,7 +617,7 @@ void SaveBackupFeature::on_frame(bool /*menu_open*/) noexcept {
     if (auto m = gd->get_str(game::field::kCurrentMap); m.has_value())
       loc.assign(m->view());
   }
-  (void)mirror_now(platform::sd_fs(), "save:", loc.view());
+  (void)mirror_now(platform::sd_fs(), "save:/", loc.view());
 }
 
 void SaveBackupFeature::rebuild_browser() noexcept {
@@ -660,13 +660,45 @@ void SaveBackupFeature::rebuild_browser() noexcept {
 void SaveBackupFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("save / memfile management", [&](app::MenuBuilder& saves) {
     saves.submenu("save management", [&](app::MenuBuilder& sub) {
-      sub.heading("automatic save archive")
-          .setting_toggle("auto backup saves", auto_backup)
-          .hint("automatically mirror saves to SD on commit")
-          .setting_toggle("include map in folder name", backup_location)
-          .choice("backup save kinds", backup_kinds, kBackupKindLabels)
-          .setting_toggle("number hard saves", hard_numbered)
-          .action("archive current save now",
+      sub.submenu("automatic save archive",
+                  [&](app::MenuBuilder& aa) {
+                    aa.heading("automatic save archive options")
+                        .setting_toggle("enable", auto_backup)
+                        .hint("automatically mirror saves to SD on commit")
+                        .choice("back up option", backup_kinds, kBackupKindLabels)
+                        .indent(2)
+                        .hint("which saves are backed up automatically")
+                        .setting_toggle("hard saves numbered", hard_numbered)
+                        .indent(2)
+                        .hint("keep numbered copies of hard saves")
+                        .setting_toggle("location in folder name", backup_location)
+                        .indent(2)
+                        .hint("include the map name in backup folder names")
+                        .end_group();
+                  })
+          .heading("save archives")
+          .submenu("manage archives",
+                   [&](app::MenuBuilder& mg) {
+                     mg.submenu("named archives",
+                                [&](app::MenuBuilder& br) {
+                                  browser_page_id_ = br.page_id();
+                                  br.on_enter([]() noexcept {
+                                    g_savebackup.browser_dir_.assign(kArchivesRoot);
+                                    g_savebackup.rebuild_browser();
+                                  });
+                                })
+                         .gfx_icon(render::gfx_icon::kFolder)
+                         .submenu("automatic archives",
+                                  [&](app::MenuBuilder& br) {
+                                    br.on_enter([pid = br.page_id()]() noexcept {
+                                      g_savebackup.browser_page_id_ = pid;
+                                      g_savebackup.browser_dir_.assign(kBackupsRoot);
+                                      g_savebackup.rebuild_browser();
+                                    });
+                                  })
+                         .gfx_icon(render::gfx_icon::kFolder);
+                   })
+          .action("archive now",
                   []() noexcept {
                     app::ui::open_text_input(
                         "archive name", "", 32, app::core_settings().system_keyboard,
@@ -675,14 +707,8 @@ void SaveBackupFeature::on_menu(app::MenuBuilder& root) noexcept {
                                                          app::ui::osk().text());
                         });
                   })
-          .submenu("restore backup / archive", [&](app::MenuBuilder& br) {
-            browser_page_id_ = br.page_id();
-            br.on_enter([]() noexcept { g_savebackup.rebuild_browser(); });
-          })
-          .action("browse archives",
-                  []() noexcept { g_savebackup.browser_dir_.assign(kArchivesRoot); })
-          .action("browse auto backups",
-                  []() noexcept { g_savebackup.browser_dir_.assign(kBackupsRoot); });
+          .hint("save a named archive of the current save file")
+          .end_group();
     });
   });
 }
@@ -700,12 +726,12 @@ bool SaveBackupFeature::on_remote(std::string_view cmd, std::string_view args,
   if (!iequals(cmd, "savebackup"))
     return false;
   if (iequals(args, "mirror")) {
-    const bool ok = mirror_now(platform::sd_fs(), "save:", "remote");
+    const bool ok = mirror_now(platform::sd_fs(), "save:/", "remote");
     out.append(ok ? "savebackup mirror ok\n" : "savebackup mirror failed\n");
     return true;
   }
   if (iequals(args, "archive")) {
-    const bool ok = archive_now(platform::sd_fs(), "remote", "save:");
+    const bool ok = archive_now(platform::sd_fs(), "remote", "save:/");
     out.append(ok ? "savebackup archive ok\n" : "savebackup archive failed\n");
     return true;
   }

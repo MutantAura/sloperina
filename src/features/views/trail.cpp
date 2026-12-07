@@ -68,14 +68,8 @@ void TrailFeature::on_overlay(render::Overlay3D& ov) noexcept {
   }
 }
 
-void TrailFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("scene", [this](app::MenuBuilder& v) {
-    v.submenu("cucco trail", [this](app::MenuBuilder& m) {
-      m.toggle("show trail", shown);
-      m.toggle("draw through walls", xray);
-      m.action("clear trail", [this]() noexcept { clear(); });
-    });
-  });
+void TrailFeature::on_menu(app::MenuBuilder& /*root*/) noexcept {
+  // Master keeps cucco trail per-actor in the actor browser rather than in the scene menu.
 }
 
 void TrailFeature::on_settings(app::SettingsVisitor& s) noexcept {

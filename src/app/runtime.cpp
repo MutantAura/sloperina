@@ -3,6 +3,7 @@
 #include "app/binds.hpp"
 #include "app/feature.hpp"
 #include "app/job_queue.hpp"
+#include "app/lang.hpp"
 #include "app/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
@@ -93,30 +94,57 @@ const char* verify_patch(uptr main_base, const game::BuildOffsets& build) noexce
   return nullptr;
 }
 
-void action_save_settings(void*) noexcept {
-  auto res = save_settings(platform::sd_fs());
-  platform::log_raw(res.has_value() ? "settings saved" : "settings save failed");
-}
-
 void action_reset_binds(void*) noexcept {
   binds().reset_defaults();
   core_settings().dirty = true;
   platform::log_raw("binds reset to defaults");
 }
 
+constinit i32 g_size_idx = 0;
+constinit i32 g_opacity_idx = 6;
+constinit FixedString<64> g_about_heading{};
+constinit FixedString<64> g_about_date{};
+
+constexpr std::array<std::string_view, 4> kSizeOptions = {
+    "auto", "small (2x)", "medium (2.5x)", "large (3x)",
+};
+constexpr std::array<i32, 4> kSizeValues = {0, 32, 40, 48};
+
+constexpr std::array<std::string_view, 11> kOpacityOptions = {
+    "0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%",
+};
+
+void sync_menu_setting_indices() noexcept {
+  const i32 sc = core_settings().menu_scale;
+  g_size_idx = (sc == 32 || sc == 2) ? 1 : (sc == 40 ? 2 : ((sc == 48 || sc == 3) ? 3 : 0));
+  i32 op = core_settings().menu_opacity / 10;
+  if (op < 0) op = 0;
+  if (op > 10) op = 10;
+  g_opacity_idx = op;
+}
+
 void build_menu_tree() noexcept {
+  sync_menu_setting_indices();
+  g_about_heading.assign("sloperinaGZ - ");
+  g_about_heading.append(kBuildVersion);
+  g_about_date.assign("Build Date: ");
+  g_about_date.append(kBuildWhen);
+
   auto& ms = menu_system();
   ms.reset();
   MenuBuilder root(ms, ms.root_page());
 
-  // Pre-register the 10 canonical master root categories in exact master order.
+  // Pre-register the 10 canonical master root categories and their exact master submenu order.
   auto noop = [](MenuBuilder&) {};
   root.submenu("link",
                [](MenuBuilder& link) {
                  auto n = [](MenuBuilder&) {};
-                 link.submenu("scene interaction", n)
+                 link.submenu("status", n)
+                     .submenu("scene interaction", n)
                      .submenu("position", n)
-                     .submenu("actions", n);
+                     .submenu("actions", n)
+                     .submenu("equips", n)
+                     .submenu("lank / lonk mode (beta)", n);
                })
       .submenu("warps", noop)
       .submenu("scene", noop)
@@ -133,6 +161,7 @@ void build_menu_tree() noexcept {
                [](MenuBuilder& settings) {
                  auto n = [](MenuBuilder&) {};
                  settings.submenu("menu settings", n)
+                     .submenu("input display", n)
                      .submenu("levitate", n)
                      .submenu("frame advance", n)
                      .submenu("rebind commands", n);
@@ -146,17 +175,47 @@ void build_menu_tree() noexcept {
 
   root.submenu("settings", [](MenuBuilder& sub) {
     sub.submenu("menu settings", [](MenuBuilder& ms_sub) {
-      ms_sub.setting_int_range("menu scale", core_settings().menu_scale, 1, 3, 1)
-          .hint("d-left/right: resize the menu")
-          .setting_toggle("remote control", core_settings().remote_control)
-          .hint("allow scripts via sd:/sloperinaGZ/remote/")
-          .action("save settings", action_save_settings)
-          .hint("L: write settings.ini to SD");
+      ms_sub.choice("language", core_settings().lang_index, kLangCodes,
+                    []() noexcept { core_settings().dirty = true; })
+          .hint("language for the menu")
+          .choice("size", g_size_idx, kSizeOptions,
+                  []() noexcept {
+                    core_settings().menu_scale = kSizeValues[static_cast<usize>(g_size_idx)];
+                    core_settings().dirty = true;
+                  })
+          .hint("size of the menu and watches")
+          .choice("background opacity", g_opacity_idx, kOpacityOptions,
+                  []() noexcept {
+                    core_settings().menu_opacity = g_opacity_idx * 10;
+                    core_settings().dirty = true;
+                  })
+          .hint("how dark the menu and watch backgrounds are")
+          .setting_toggle("hide in game menus", core_settings().hide_in_game_menus)
+          .hint("hide watches and overlays while the game's menus are open")
+          .setting_toggle("hide over item wheel", core_settings().hide_over_item_wheel)
+          .hint("hide watches while the item wheel is open")
+          .setting_toggle("hide world overlays over item wheel",
+                          core_settings().hide_world_over_item_wheel)
+          .hint("hide 3D overlays while the item wheel is open")
+          .setting_toggle("watches while exploring", core_settings().watches_while_exploring)
+          .hint("keep watches visible in free camera / explorer")
+          .setting_toggle("input display while exploring",
+                          core_settings().input_display_while_exploring)
+          .hint("keep the input display visible in free camera / explorer")
+          .setting_toggle("switch keyboard", core_settings().system_keyboard)
+          .hint("use the Switch system keyboard when entering text")
+          .setting_toggle("watch box header", core_settings().watch_box_header)
+          .hint("show the 'watches' title above the watches box");
     });
     sub.submenu("frame advance", [](MenuBuilder& fa) {
       fa.heading("frame advance options")
-          .setting_toggle("enable frame advance", core_settings().frame_advance)
-          .hint("L: pause / step 1 frame   L + L3: run again");
+          .setting_toggle("enabled", core_settings().frame_advance)
+          .hint("{bind_fa}: pause / step 1 frame   {bind_fa_run}: run again")
+          .setting_toggle("in pause screen", core_settings().frame_advance_in_pause)
+          .hint("allow frame advance while the game's pause screen is open")
+          .setting_toggle("pause icon", core_settings().pause_display)
+          .hint("show the pause icon in the top-left while paused")
+          .end_group();
     });
     sub.submenu("rebind commands", [](MenuBuilder& rb) {
       for (usize g = 0; g < kCommandGroupCount; ++g) {
@@ -167,17 +226,21 @@ void build_menu_tree() noexcept {
         }
       }
       rb.end_group()
-          .action("reset to defaults", action_reset_binds)
-          .hint("L: restore all default hotkeys");
+          .action("restore defaults", action_reset_binds)
+          .hint("{bind_select}: restore all default bindings");
     });
+    sub.setting_toggle("remote control", core_settings().remote_control)
+        .hint("allow scripts via sd:/sloperinaGZ/remote/");
   });
 
   root.submenu("about", [](MenuBuilder& about) {
-    about.heading("sloperinaGZ")
-        .label(kBuildVersion)
-        .label(kBuildWhen)
+    about.heading(g_about_heading.view())
+        .label(g_about_date.view())
+        .indent(0)
         .end_group()
-        .label("practicerom.com/oothd");
+        .blank()
+        .label("practicerom.com/oothd")
+        .blank();
   });
 
   root.back("close");
@@ -213,12 +276,22 @@ void on_frame() noexcept {
 
   auto& ms = menu_system();
   auto& bm = binds();
-  bm.set_enabled(Command::FrameAdvance, core_settings().frame_advance && !ms.is_open());
-  bm.set_enabled(Command::FrameRun, core_settings().frame_advance && !ms.is_open());
+  const bool menu_open_now = ms.is_open() || ui::osk().active();
+  for (usize ci = 0; ci < kCommandCount; ++ci) {
+    const auto cmd = static_cast<Command>(ci);
+    const bool is_menu_cmd = kCommandMeta[ci].group == CommandGroup::Menu;
+    bm.set_enabled(cmd, is_menu_cmd ? menu_open_now : !menu_open_now);
+  }
+  bm.set_enabled(Command::MenuOpen, true);
+  bm.set_enabled(Command::FrameAdvance, core_settings().frame_advance && !menu_open_now);
+  bm.set_enabled(Command::FrameRun, core_settings().frame_advance && !menu_open_now);
   bm.update(inp.held());
 
-  if (!bm.is_recording() && bm.triggered(Command::MenuOpen))
+  bool menu_toggled_this_frame = false;
+  if (!bm.is_recording() && bm.triggered(Command::MenuOpen)) {
     ms.toggle_open();
+    menu_toggled_this_frame = true;
+  }
 
   // Frame advance: when enabled and menu is closed, L pauses & steps one frame at a time;
   // L + L3 resumes normal play.
@@ -273,10 +346,10 @@ void on_frame() noexcept {
   }
 
   if (ui::osk().active()) {
-    (void)ui::osk().update(inp.fired());
-  } else if (ms.is_open()) {
+    (void)ui::osk().update_binds(bm);
+  } else if (ms.is_open() && !menu_toggled_this_frame) {
     ms.handle_binds(bm, inp.held(), inp.pressed());
-  } else if (core_settings().dirty) {
+  } else if (!ms.is_open() && core_settings().dirty) {
     (void)save_settings(platform::sd_fs());
   }
 
@@ -303,11 +376,15 @@ void on_frame() noexcept {
   render::scene_depth_set_keep_last(wheel_open && !core_settings().hide_world_over_item_wheel);
 
   auto& ui_buf = render::cpu_ui_channel().write_buf();
+  ui_buf.opacity = static_cast<f32>(core_settings().menu_opacity) / 100.0f;
+  ui_buf.scale_units = core_settings().menu_scale;
   ui_buf.pause_icon.visible = false;
   ui_buf.watches.visible = false;
+  ui_buf.watches.show_header = core_settings().watch_box_header;
   ui_buf.watches.count = 0;
   ui_buf.input_display.visible = false;
   ui_buf.guide.visible = false;
+  ui_buf.splash.visible = false;
   if (ui::osk().active()) {
     ui::osk().render(ui_buf.menu);
   } else {
@@ -322,13 +399,21 @@ void on_frame() noexcept {
       }
     }
   }
-  // Master startup splash (first 8 seconds when menu is closed and HUD is free).
+  render::tick_notices(ui_buf.log_notices);
+  // Master startup splash: bottom-right, no background, 8s duration with 30-frame fade-out.
   constexpr u64 kSplashFrames = 8u * 60u;
-  if (!ui_buf.notice.visible && !ms.is_open() && g_runtime.frames_run <= kSplashFrames) {
-    ui_buf.notice.visible = true;
-    ui_buf.notice.x = 24;
-    ui_buf.notice.y = 24;
-    ui_buf.notice.scale = core_settings().menu_scale;
+  constexpr u64 kSplashFade = 30u;
+  if (!ms.is_open() && !render::has_active_notices() && g_runtime.frames_run <= kSplashFrames) {
+    ui_buf.splash.visible = true;
+    const u64 rem = kSplashFrames - g_runtime.frames_run;
+    ui_buf.splash.alpha =
+        (rem < kSplashFade) ? (static_cast<f32>(rem) / static_cast<f32>(kSplashFade)) : 1.0f;
+    auto copy_str = [](auto& dst, std::string_view src) {
+      const usize n = src.size() < dst.size() - 1 ? src.size() : dst.size() - 1;
+      for (usize i = 0; i < n; ++i)
+        dst[i] = src[i];
+      dst[n] = '\0';
+    };
     FixedString<64> title;
     title.append("sloperinaGZ - ");
     title.append(kBuildVersion);
@@ -339,10 +424,10 @@ void on_frame() noexcept {
     const auto bname = format_bind(bm.bind(Command::MenuOpen));
     prompt.append(bname.view());
     prompt.append(": open the menu");
-    ui_buf.notice.put_text(0, 0, title.view(), 0xF5D685u);
-    ui_buf.notice.put_text(0, 1, date.view(), 0x969187u);
-    ui_buf.notice.put_text(0, 2, "practicerom.com/oothd", 0x969187u);
-    ui_buf.notice.put_text(0, 4, prompt.view(), 0xECE8DEu);
+    copy_str(ui_buf.splash.title, title.view());
+    copy_str(ui_buf.splash.date, date.view());
+    copy_str(ui_buf.splash.url, "practicerom.com/oothd");
+    copy_str(ui_buf.splash.prompt, prompt.view());
   }
   render::cpu_ui_channel().publish();
 

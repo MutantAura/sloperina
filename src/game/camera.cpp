@@ -8,10 +8,23 @@
 
 extern "C" float sinf(float x);
 extern "C" float cosf(float x);
+extern "C" float tanf(float x);
 
 namespace gz::game {
 
 namespace {
+
+f32 fast_sqrtf(f32 v) noexcept {
+  if (v <= 0.0f)
+    return 0.0f;
+#if defined(__aarch64__)
+  f32 r;
+  __asm__("fsqrt %s0, %s1" : "=w"(r) : "w"(v));
+  return r;
+#else
+  return __builtin_sqrtf(v);
+#endif
+}
 
 constexpr u32 kCameraManagerCamera = 0x68;
 constexpr u32 kCameraMatrixOff = 0x08;
@@ -21,7 +34,12 @@ constexpr u32 kCameraUpFOff = 0x50;
 constexpr u32 kCameraEyeDOff = 0x60;
 constexpr u32 kCameraAtDOff = 0x78;
 constexpr u32 kCameraSpan = 0x90;
-constexpr u32 kCameraViewProjOff = 0xC0;
+constexpr u32 kCameraNearOff = 0x128;
+constexpr u32 kCameraFarOff = 0x12C;
+constexpr u32 kCameraFovYOff = 0x130;
+constexpr u32 kCameraAspectOff = 0x140;
+constexpr f32 kDefaultNear = 0.1f;
+constexpr f32 kDefaultFar = 25000.0f;
 
 constexpr usize kVtMatrixA = 4;
 constexpr usize kVtMatrixB = 11;
@@ -62,7 +80,77 @@ std::optional<Mat44> camera_view_proj() noexcept {
   const uptr cam = active_camera();
   if (!cam || !env)
     return std::nullopt;
-  return to_optional(env.ptr(cam).read_at<Mat44>(kCameraViewProjOff));
+  if (!env.mem->is_mapped(cam + kCameraEyeFOff, kCameraAspectOff - kCameraEyeFOff + 4u,
+                          platform::MemPerm::Read)) {
+    return std::nullopt;
+  }
+  auto cp = env.ptr(cam);
+  auto pos = cp.read_at<Vec3>(kCameraEyeFOff);
+  auto look = cp.read_at<Vec3>(kCameraAtFOff);
+  auto fov = cp.read_at<f32>(kCameraFovYOff);
+  auto aspect = cp.read_at<f32>(kCameraAspectOff);
+  if (!pos.has_value() || !look.has_value() || !fov.has_value() || !aspect.has_value())
+    return std::nullopt;
+  if (!(*fov > 0.1f && *fov < 3.0f) || !(*aspect > 0.5f && *aspect < 4.0f))
+    return std::nullopt;
+
+  const Vec3 df{look->x - pos->x, look->y - pos->y, look->z - pos->z};
+  const f32 flen = fast_sqrtf(df.x * df.x + df.y * df.y + df.z * df.z);
+  if (flen < 1e-4f)
+    return std::nullopt;
+  const Vec3 fwd{df.x / flen, df.y / flen, df.z / flen};
+
+  // right = normalize(forward x world_up), matching master view.c
+  const f32 rlen = fast_sqrtf(fwd.z * fwd.z + fwd.x * fwd.x);
+  if (rlen < 1e-4f)
+    return std::nullopt;
+  const Vec3 right{-fwd.z / rlen, 0.0f, fwd.x / rlen};
+  // up = right x forward
+  const Vec3 up{
+      right.y * fwd.z - right.z * fwd.y,
+      right.z * fwd.x - right.x * fwd.z,
+      right.x * fwd.y - right.y * fwd.x,
+  };
+
+  const f32 tan_y = tanf(*fov * 0.5f);
+  const f32 tan_x = tan_y * (*aspect);
+  if (!(tan_x > 1e-4f) || !(tan_y > 1e-4f))
+    return std::nullopt;
+
+  const f32 near_raw = cp.read_at<f32>(kCameraNearOff).value_or(kDefaultNear);
+  const f32 far_raw = cp.read_at<f32>(kCameraFarOff).value_or(kDefaultFar);
+  const bool sane =
+      near_raw > 0.001f && near_raw < 10.0f && far_raw > near_raw * 10.0f && far_raw < 1e7f;
+  const f32 near_p = sane ? near_raw : kDefaultNear;
+  const f32 far_p = sane ? far_raw : kDefaultFar;
+  const f32 span = far_p / (far_p - near_p);
+
+  const f32 inv_tx = 1.0f / tan_x;
+  const f32 inv_ty = 1.0f / tan_y;
+  const f32 rx = right.x * inv_tx, ry = right.y * inv_tx, rz = right.z * inv_tx;
+  const f32 ux = up.x * inv_ty, uy = up.y * inv_ty, uz = up.z * inv_ty;
+  const f32 dot_r = rx * pos->x + ry * pos->y + rz * pos->z;
+  const f32 dot_u = ux * pos->x + uy * pos->y + uz * pos->z;
+  const f32 dot_f = fwd.x * pos->x + fwd.y * pos->y + fwd.z * pos->z;
+
+  Mat44 vp{};
+  vp.m[0][0] = rx;
+  vp.m[0][1] = ry;
+  vp.m[0][2] = rz;
+  vp.m[0][3] = -dot_r;
+  vp.m[1][0] = ux;
+  vp.m[1][1] = uy;
+  vp.m[1][2] = uz;
+  vp.m[1][3] = -dot_u;
+  vp.m[2][0] = span * fwd.x;
+  vp.m[2][1] = span * fwd.y;
+  vp.m[2][2] = span * fwd.z;
+  vp.m[2][3] = -span * (dot_f + near_p);
+  vp.m[3][0] = fwd.x;
+  vp.m[3][1] = fwd.y;
+  vp.m[3][2] = fwd.z;
+  vp.m[3][3] = -dot_f;
+  return vp;
 }
 
 CameraSteer& camera_steer() noexcept { return g_camera_steer; }

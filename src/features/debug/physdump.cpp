@@ -63,10 +63,8 @@ bool PhysDumpFeature::dump(std::string_view name) noexcept {
   return fs.write_file(path.view(), {reinterpret_cast<const u8*>(buf.data()), pos}).has_value();
 }
 
-void PhysDumpFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("debug", [this](app::MenuBuilder& d) {
-    d.action("dump physics (.phd)", [this]() noexcept { (void)dump("scene"); });
-  });
+void PhysDumpFeature::on_menu(app::MenuBuilder& /*root*/) noexcept {
+  // Master exposes physics dump via remote control rather than as a debug menu item.
 }
 
 bool PhysDumpFeature::on_remote(std::string_view cmd, std::string_view args,

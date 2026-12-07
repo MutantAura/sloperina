@@ -454,6 +454,7 @@ class MemfileFeature final : public app::Feature {
   void finish_camera_restore(usize idx, bool fast) noexcept;
   void build_sd_path(FixedString<256>& out, std::string_view name, std::string_view ext) const noexcept;
   void rebuild_browser_page() noexcept;
+  void rebuild_delete_page() noexcept;
   void rebuild_slot_page() noexcept;
 
   std::array<MemfileSlot, kMemfileSlots> slots_{};
@@ -474,7 +475,12 @@ class MemfileFeature final : public app::Feature {
   i32 file_count_ = 0;
   i32 folder_count_ = 0;
   u16 browser_page_id_ = 0xFFFFu;
+  u16 delete_page_id_ = 0xFFFFu;
   u16 slot_page_id_ = 0xFFFFu;
+  i32 armed_import_ = -1;
+  i32 armed_delete_ = -1;
+  i32 file_part_idx_ = -1;
+  i32 file_part_ = 0;  // 0 = import, 1 = delete
 };
 
 MemfileFeature& memfile_feature() noexcept;

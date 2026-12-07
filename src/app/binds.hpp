@@ -253,7 +253,7 @@ inline constexpr std::array<CommandMeta, kCommandCount> kCommandMeta = {{
      pack_bind(btn_idx::R, btn_idx::B, btn_idx::DLeft)},
     {Command::ResetLag, "bind_reset_lag", "reset lag counter", CommandGroup::Watches, false, false,
      pack_bind(btn_idx::R, btn_idx::B, btn_idx::DRight)},
-    {Command::ResetJs, "bind_reset_jump", "reset jump counter", CommandGroup::Watches, false, false,
+    {Command::ResetJs, "bind_reset_jump", "reset jump height", CommandGroup::Watches, false, false,
      pack_bind(btn_idx::R, btn_idx::A, btn_idx::DRight)},
     {Command::Title, "bind_title", "return to title screen", CommandGroup::Debug, false, false,
      kBindNone},

@@ -160,9 +160,13 @@ void HsStoreFeature::on_overlay(render::Overlay3D& ov) noexcept {
 
 void HsStoreFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("link", [&](app::MenuBuilder& link) {
+    link.submenu("scene interaction", [&](app::MenuBuilder& sub) {
+      sub.setting_toggle("show hookshot hook", show_overlay)
+          .hint("draw the hookshot hook position and tether in 3D");
+    });
     link.submenu("actions", [&](app::MenuBuilder& sub) {
-      sub.setting_toggle("hookshot overlay", show_overlay)
-          .setting_toggle("force hs storage (1.0)", force_storage);
+      sub.setting_toggle("force hookshot storage", force_storage)
+          .hint("force hookshot storage state (1.0.0)");
     });
   });
 }

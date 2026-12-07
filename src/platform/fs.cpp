@@ -45,6 +45,9 @@ void normalize_sdk_path(std::string_view path, FixedString<0x301>& out) noexcept
   } else {
     out.append(path);
   }
+  // nn::fs::OpenDirectory aborts with 2002-6005 (InvalidPath) on bare mount roots like "save:".
+  if (!out.empty() && out.view().back() == ':')
+    out.push_back('/');
 }
 
 u32 path_call(u32 session, u32 command, const char path[0x301], const void* input, usize size,

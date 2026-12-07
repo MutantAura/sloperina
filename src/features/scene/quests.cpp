@@ -90,7 +90,8 @@ bool QuestsFeature::sync_on_load() noexcept {
 void QuestsFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("debug", [](app::MenuBuilder& dbg) {
     dbg.submenu("story", [](app::MenuBuilder& sub) {
-      sub.action("mark tutorials as seen", act_mark_tutorials_seen);
+      sub.action("all tutorials seen", act_mark_tutorials_seen)
+          .hint("mark all tutorial flags as seen");
       for (int i = 0; i < data_n_quests; ++i) {
         const auto& q = data_quests[i];
         sub.submenu(q.label, [&, i](app::MenuBuilder& qm) {

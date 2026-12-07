@@ -12,6 +12,7 @@
 #include "game/link.hpp"
 #include "platform/input.hpp"
 #include "platform/log.hpp"
+#include "render/cpu_ui.hpp"
 
 namespace gz::features {
 
@@ -99,6 +100,7 @@ void PositionFeature::save_now() noexcept {
   auto p = game::link_drawn_pos();
   if (!p.has_value()) {
     platform::log_raw("save position: Link not found");
+    render::post_notice("save position: Link not found");
     return;
   }
   slot_.x = p->x;
@@ -118,6 +120,7 @@ void PositionFeature::save_now() noexcept {
   saved_ = true;
   active_ = slot_;
   platform::log_raw("position saved");
+  render::post_notice("position saved");
 }
 
 void PositionFeature::set_saved(f64 x, f64 y, f64 z, f64 facing_degrees) noexcept {
@@ -170,10 +173,12 @@ bool PositionFeature::load_now() noexcept {
   active_ = slot_;
   if (!in_saved_map()) {
     platform::log_raw("position load: saved position is in another map");
+    render::post_notice("load position: saved position is in another map");
     return false;
   }
   if (levitate_feature().record_status() != LinkRecordStatus::Ready) {
     platform::log_raw("position load: Link not found");
+    render::post_notice("load position: Link not found");
     return false;
   }
   quiet_ = false;
@@ -220,16 +225,20 @@ void PositionFeature::settle_step() noexcept {
   }
   if (link_there()) {
     face_saved();
-    if (!quiet_)
+    if (!quiet_) {
       platform::log_raw("position loaded");
+      render::post_notice("position loaded");
+    }
     settle_done();
     return;
   }
   if (--settle_ == 0) {
     lock_feature().hold_set(false);
     levitate_feature().record_resync();
-    if (!quiet_)
+    if (!quiet_) {
       platform::log_raw("position load failed after retries");
+      render::post_notice("load position didn't work, try again");
+    }
     return;
   }
   if (writes_ < kMaxWrites && ((kSettleFrames - settle_) % kRetryEvery) == 0)
@@ -260,50 +269,54 @@ void PositionFeature::on_frame(bool menu_open) noexcept {
 }
 
 void PositionFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("link", [](app::MenuBuilder& link) {
-    link.submenu("position", [](app::MenuBuilder& sub) {
-      sub.action("save position", act_save)
-          .hint("R + d-up: save Link's position")
-          .action("load position", act_load)
-          .hint("R + d-down: restore saved position")
-          .heading("coordinates")
-          .dynamic_value(
-              "x (+1)",
-              [](void*, StringSink& out) noexcept {
-                if (auto p = game::link_drawn_pos(); p.has_value()) {
-                  char buf[24]{};
-                  std::snprintf(buf, sizeof(buf), "%.2f", p->x);
-                  out.append(buf);
-                } else {
-                  out.append("N/A");
-                }
-              },
-              nullptr, true, []() noexcept { nudge_link_axis(0, 1.0); })
-          .dynamic_value(
-              "y (+1)",
-              [](void*, StringSink& out) noexcept {
-                if (auto p = game::link_drawn_pos(); p.has_value()) {
-                  char buf[24]{};
-                  std::snprintf(buf, sizeof(buf), "%.2f", p->y);
-                  out.append(buf);
-                } else {
-                  out.append("N/A");
-                }
-              },
-              nullptr, true, []() noexcept { nudge_link_axis(1, 1.0); })
-          .dynamic_value(
-              "z (+1)",
-              [](void*, StringSink& out) noexcept {
-                if (auto p = game::link_drawn_pos(); p.has_value()) {
-                  char buf[24]{};
-                  std::snprintf(buf, sizeof(buf), "%.2f", p->z);
-                  out.append(buf);
-                } else {
-                  out.append("N/A");
-                }
-              },
-              nullptr, true, []() noexcept { nudge_link_axis(2, 1.0); })
-          .end_group();
+  static constinit i32 step_idx = 2;  // default 1m
+  static constexpr std::array<std::string_view, 4> kStepLabels = {"0.01", "0.1", "1", "10"};
+  static constexpr std::array<double, 4> kStepVals = {0.01, 0.1, 1.0, 10.0};
+
+  auto add_axis = [](app::MenuBuilder& sub, std::string_view lbl, int axis) {
+    sub.dynamic_value(
+           lbl,
+           [](void* ctx, StringSink& out) noexcept {
+             const int ax = static_cast<int>(reinterpret_cast<intptr_t>(ctx));
+             if (auto p = game::link_drawn_pos(); p.has_value()) {
+               const double v = (ax == 0) ? p->x : (ax == 1 ? p->y : p->z);
+               char buf[24]{};
+               std::snprintf(buf, sizeof(buf), "%.2f", v);
+               out.append(buf);
+             } else {
+               out.append("N/A");
+             }
+           },
+           reinterpret_cast<void*>(static_cast<intptr_t>(axis)), true,
+           [axis]() noexcept { nudge_link_axis(axis, kStepVals[static_cast<usize>(step_idx)]); })
+        .hint("d-left/right: move Link by step");
+    if (auto* p = app::menu_system().page(sub.page_id()); p && !p->items.empty()) {
+      if (auto* dv = std::get_if<app::DynamicValueData>(&p->items.back().data)) {
+        dv->on_change = [](int delta, void* ctx) noexcept {
+          const int ax = static_cast<int>(reinterpret_cast<intptr_t>(ctx));
+          nudge_link_axis(ax, static_cast<double>(delta) * kStepVals[static_cast<usize>(step_idx)]);
+        };
+      }
+    }
+  };
+
+  root.submenu("link", [&](app::MenuBuilder& link) {
+    link.submenu("position", [&](app::MenuBuilder& sub) {
+      add_axis(sub, "x", 0);
+      add_axis(sub, "y", 1);
+      add_axis(sub, "z", 2);
+      sub.choice("step (m)", step_idx, kStepLabels)
+          .hint("distance moved per d-left/right press")
+          .setting_toggle("lock X", lock_feature().lock_x)
+          .hint("hold Link's X coordinate")
+          .setting_toggle("lock Y", lock_feature().lock_y)
+          .hint("hold Link's Y coordinate")
+          .setting_toggle("lock Z", lock_feature().lock_z)
+          .hint("hold Link's Z coordinate")
+          .action("save position ({bind_save_pos})", act_save)
+          .hint("{bind_save_pos}: save Link's position")
+          .action("load position ({bind_load_pos})", act_load)
+          .hint("{bind_load_pos}: restore saved position");
     });
   });
 }

@@ -9,6 +9,7 @@
 #include "game/camera.hpp"
 #include "game/link.hpp"
 #include "platform/input.hpp"
+#include "render/cpu_ui.hpp"
 
 namespace gz::features {
 
@@ -53,11 +54,13 @@ void FreecamFeature::set_enabled(bool on) noexcept {
     const f32 horiz = __builtin_sqrtf(dx * dx + dz * dz);
     pitch_ = std::atan2(dy, horiz > 1e-4f ? horiz : 1e-4f);
     (void)game::camera_steer().attach(cur);
+    render::post_notice("free camera on");
   } else {
     control_link = false;
     follow_link = false;
     hide_ui = false;
     game::camera_steer().detach();
+    render::post_notice("free camera off");
   }
 }
 
@@ -151,12 +154,8 @@ void FreecamFeature::on_frame(bool menu_open) noexcept {
 
 void FreecamFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("debug", [this](app::MenuBuilder& d) {
-    d.submenu("free camera", [this](app::MenuBuilder& m) {
-      m.action("toggle free camera", [this]() noexcept { set_enabled(!enabled); });
-      m.toggle("control link", control_link);
-      m.toggle("follow link", follow_link);
-      m.toggle("show watches in free camera", show_watches);
-    });
+    d.toggle("free camera", enabled, [this]() noexcept { set_enabled(enabled); })
+        .hint("{bind_freecam}: toggle free camera");
   });
 }
 

@@ -107,12 +107,12 @@ class SaveBackupFeature final : public app::Feature {
   void note_commit() noexcept { commits_.fetch_add(1u, std::memory_order_relaxed); }
 
   // Core filesystem operations (host-testable with FakeFileSystem).
-  bool mirror_now(platform::IFileSystem& fs, std::string_view src_root = "save:",
+  bool mirror_now(platform::IFileSystem& fs, std::string_view src_root = "save:/",
                   std::string_view location_label = {}) noexcept;
   bool archive_now(platform::IFileSystem& fs, std::string_view custom_name = {},
-                   std::string_view src_root = "save:") noexcept;
+                   std::string_view src_root = "save:/") noexcept;
   bool restore_from(platform::IFileSystem& fs, std::string_view src_dir,
-                    std::string_view dst_root = "save:") noexcept;
+                    std::string_view dst_root = "save:/") noexcept;
   void prune_backups(platform::IFileSystem& fs, usize keep = kSaveBackupsKept) noexcept;
 
   CaptionReloader& caption_reloader() noexcept { return reloader_; }

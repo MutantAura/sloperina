@@ -85,6 +85,8 @@ inline constexpr GdField<FixedString<64>> kEquipWeapon{0xA95A3521u};
 inline constexpr GdField<FixedString<64>> kEquipShield{0xEE463235u};
 inline constexpr GdField<FixedString<64>> kEquipTunic{0x008D7F0Cu};
 inline constexpr GdField<FixedString<64>> kEquipBoots{0xD107A85Du};
+inline constexpr GdField<FixedString<64>> kEquipArrow{0x3615E379u};
+inline constexpr GdField<FixedString<64>> kEquipOcarina{0xB72CD3FCu};
 }  // namespace field
 
 struct GdTypeEntry {

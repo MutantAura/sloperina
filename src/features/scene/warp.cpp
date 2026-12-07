@@ -8,6 +8,7 @@
 #include "game/events.hpp"
 #include "game/gamedata.hpp"
 #include "game/generated/data.h"
+#include "render/cpu_ui.hpp"
 
 namespace gz::features {
 
@@ -95,12 +96,18 @@ void WarpFeature::start_warp(std::string_view map, std::string_view spawn, bool 
     a.silent = silent;
     a.timeout.start(kArmedTimeoutFrames);
     state_ = a;
+    if (!silent)
+      render::post_notice("warp ready: walk through any exit or loading zone");
   }
 }
 
 void WarpFeature::cancel() noexcept {
-  if (pending())
+  if (pending()) {
     last_abandoned_ = true;
+    render::post_notice("warp cancelled");
+  } else {
+    render::post_notice("no warp armed");
+  }
   state_ = Idle{};
 }
 
@@ -159,6 +166,8 @@ void WarpFeature::on_frame(bool /*menu_open*/) noexcept {
             if (armed.timeout.tick()) {
               last_abandoned_ = true;
               state_ = Idle{};
+              if (!armed.silent)
+                render::post_notice("warp timed out");
             }
           },
       },
@@ -167,19 +176,13 @@ void WarpFeature::on_frame(bool /*menu_open*/) noexcept {
 
 void WarpFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("warps", [&](app::MenuBuilder& sub) {
-    sub.dynamic_value("status", [](void*, StringSink& out) noexcept {
-      out.append(g_warp.state_text());
-    });
-    for (int cat = 0; cat < WC_COUNT; ++cat) {
-      sub.submenu(data_warp_categories[cat], [&](app::MenuBuilder& cat_menu) {
-        for (int m = 0; m < data_n_warp_maps; ++m) {
-          if (data_warp_maps[m].category != cat)
-            continue;
-          const auto& wm = data_warp_maps[m];
-          if (wm.n == 1) {
-            const int si = wm.first;
-            cat_menu.action(wm.label, [m, si]() noexcept { trigger_spawn_warp(m, si); });
-          } else {
+    sub.submenu("places", [&](app::MenuBuilder& places) {
+      for (int cat = 0; cat < WC_COUNT; ++cat) {
+        places.submenu(data_warp_categories[cat], [&](app::MenuBuilder& cat_menu) {
+          for (int m = 0; m < data_n_warp_maps; ++m) {
+            if (data_warp_maps[m].category != cat)
+              continue;
+            const auto& wm = data_warp_maps[m];
             cat_menu.submenu(wm.label, [&](app::MenuBuilder& sp_menu) {
               for (int k = 0; k < wm.n; ++k) {
                 const int si = wm.first + k;
@@ -188,11 +191,9 @@ void WarpFeature::on_menu(app::MenuBuilder& root) noexcept {
               }
             });
           }
-        }
-      });
-    }
-    sub.setting_toggle("arrival cutscenes", arrival_cutscenes)
-        .action("cancel warp", []() noexcept { g_warp.cancel(); });
+        });
+      }
+    });
   });
 }
 

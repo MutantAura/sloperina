@@ -75,10 +75,8 @@ void FrameTraceFeature::on_frame(bool /*menu_open*/) noexcept {
   }
 }
 
-void FrameTraceFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("debug", [this](app::MenuBuilder& d) {
-    d.action("frame trace (dump)", [this]() noexcept { capture_one_frame(); });
-  });
+void FrameTraceFeature::on_menu(app::MenuBuilder& /*root*/) noexcept {
+  // Master exposes frame trace via remote control rather than as a debug menu item.
 }
 
 bool FrameTraceFeature::on_remote(std::string_view cmd, std::string_view args,

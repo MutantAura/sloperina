@@ -4,6 +4,7 @@
 #include "app/ui/builder.hpp"
 #include "core/containers.hpp"
 #include "game/actors.hpp"
+#include "game/gamedata.hpp"
 #include "game/link.hpp"
 #include "platform/log.hpp"
 #include "render/overlay3d.hpp"
@@ -33,10 +34,16 @@ void EnemyHpFeature::on_frame(bool /*menu_open*/) noexcept {
 void EnemyHpFeature::on_overlay(render::Overlay3D& ov) noexcept {
   if (!shown)
     return;
+  if (auto gd = game::active_gamedata();
+      gd.has_value() && (gd->game_paused() || gd->game_menu_screen())) {
+    return;
+  }
 
   FixedVec<game::ActorInfo, 128> actors{};
   (void)game::collect_actors(actors);
   const uptr link = game::link_actor();
+  const auto link_pos = game::link_drawn_pos();
+  constexpr f32 kRangeSq = 30.0f * 30.0f;
 
   i32 probe_slot = 0;
   for (usize i = 0; i < actors.size(); ++i) {
@@ -45,6 +52,13 @@ void EnemyHpFeature::on_overlay(render::Overlay3D& ov) noexcept {
       continue;
     if (!is_enemy_actor(a.name.view()))
       continue;
+    if (link_pos.has_value()) {
+      const f32 dx = a.pos.x - link_pos->x;
+      const f32 dy = a.pos.y - link_pos->y;
+      const f32 dz = a.pos.z - link_pos->z;
+      if (dx * dx + dy * dy + dz * dz > kRangeSq)
+        continue;
+    }
 
     const f32 frac =
         a.hp >= a.max_hp ? 1.0f : (a.hp <= 0 ? 0.0f : static_cast<f32>(a.hp) / static_cast<f32>(a.max_hp));
@@ -86,11 +100,15 @@ void EnemyHpFeature::on_overlay(render::Overlay3D& ov) noexcept {
     }
 
     render::OverlayBar bar{};
-    bar.world_pos = {a.pos.x, a.pos.y + 2.2f, a.pos.z};
+    bar.id = a.ptr;
+    bar.base_pos = a.pos;
+    bar.world_pos = {a.pos.x, a.pos.y + 2.0f, a.pos.z};
+    bar.hp = a.hp;
+    bar.max_hp = a.max_hp;
     bar.hp_frac = frac;
     bar.trail_frac = trail_frac;
-    bar.fill_rgba = a.invincible ? 0xFF8080FFu : 0xFF30D050u;
-    bar.trail_rgba = 0xFFFFC030u;
+    bar.fill_rgba = 0xD02B21FFu;
+    bar.trail_rgba = 0xF5DB9EFFu;
     bar.probe_slot = xray ? -1 : (probe_slot < 32 ? probe_slot++ : -1);
     bar.xray = xray;
     bar.label.append_int(a.hp);
@@ -102,10 +120,12 @@ void EnemyHpFeature::on_overlay(render::Overlay3D& ov) noexcept {
 
 void EnemyHpFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("scene", [this](app::MenuBuilder& v) {
-    v.submenu("enemy hp", [this](app::MenuBuilder& m) {
-      m.toggle("show enemy hp", shown);
-      m.toggle("draw through walls", xray);
-    });
+    v.heading("enemies")
+        .toggle("display enemy health", shown)
+        .hint("show health bars above nearby enemies")
+        .toggle("display through walls", xray)
+        .indent(2)
+        .hint("draw enemy health bars even when behind walls");
   });
 }
 

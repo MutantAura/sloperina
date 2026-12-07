@@ -254,11 +254,17 @@ void LankFeature::on_menu(app::MenuBuilder& root) noexcept {
                  [this]() noexcept { mode_choose(chosen_); })
           .hint("lank: a tall child; lonk: a small adult; nothing: link as the game has him")
           .action("apply and reload", on_apply_action)
-          .dynamic_value("applied", [](void*, StringSink& out) noexcept {
-            out.append(kModeNames[static_cast<usize>(g_lank.mode_applied())]);
-            if (remake_feature().pending())
-              out.append(", reloading");
-          });
+          .hint("apply the chosen mode and reload the map")
+          .back("return")
+          .dynamic_value(
+              "applied",
+              [](void*, StringSink& out) noexcept {
+                out.append(kModeNames[static_cast<usize>(g_lank.mode_applied())]);
+                if (remake_feature().pending())
+                  out.append(", reloading");
+              },
+              nullptr, false)
+          .footer_rows(1);
     });
   });
 }

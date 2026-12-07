@@ -84,9 +84,8 @@ void RagdollFeature::on_frame(bool menu_open) noexcept {
 void RagdollFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("link", [&](app::MenuBuilder& link) {
     link.submenu("actions", [&](app::MenuBuilder& sub) {
-      sub.action("ragdoll now", on_trigger_action)
-          .setting_toggle("ragdoll on R3", r3_shortcut)
-          .hint("R3: trigger ragdoll while in play");
+      sub.action("ragdoll ({bind_ragdoll})", on_trigger_action)
+          .hint("{bind_ragdoll}: trigger ragdoll while in play");
     });
   });
 }

@@ -209,13 +209,22 @@ void AirwallFeature::on_overlay(render::Overlay3D& ov) noexcept {
 
 void AirwallFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("scene", [this](app::MenuBuilder& v) {
-    v.submenu("airwalls", [this](app::MenuBuilder& m) {
-      m.toggle("show airwalls", shown);
-      m.toggle("push walls", show_push);
-      m.toggle("block walls", show_block);
-      m.toggle("all walls", show_all);
-      m.toggle("draw through walls", xray);
-    });
+    v.heading("collision")
+        .submenu("environment", [this](app::MenuBuilder& env) {
+          env.submenu("air walls", [this](app::MenuBuilder& m) {
+            m.toggle("show", shown)
+                .hint("draw invisible walls in the current scene")
+                .toggle("that push link back", show_push)
+                .indent(2)
+                .toggle("that stop link", show_block)
+                .indent(2)
+                .toggle("other kinds", show_all)
+                .indent(2)
+                .toggle("through link", xray)
+                .indent(2);
+          });
+        })
+        .end_group();
   });
 }
 

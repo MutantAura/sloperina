@@ -108,10 +108,13 @@ void GuardViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
 
 void GuardViewFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("scene", [this](app::MenuBuilder& v) {
-    v.submenu("guard vision", [this](app::MenuBuilder& m) {
-      m.toggle("show guard vision", shown);
-      m.toggle("patrol paths", show_rails);
-      m.toggle("draw through walls", xray);
+    v.submenu("environment", [this](app::MenuBuilder& env) {
+      env.submenu("guards", [this](app::MenuBuilder& m) {
+        m.toggle("guard vision", shown)
+            .hint("draw guard vision cones")
+            .toggle("patrol paths", show_rails)
+            .indent(2);
+      });
     });
   });
 }

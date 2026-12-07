@@ -125,6 +125,8 @@ class SaveVisitor final : public SettingsVisitor {
 void visit_all_settings(SettingsVisitor& v) noexcept {
   v.visit("settings_version", g_core_settings.settings_version);
   v.visit("menu_scale", g_core_settings.menu_scale);
+  v.visit("menu_opacity", g_core_settings.menu_opacity);
+  v.visit("lang_index", g_core_settings.lang_index);
   v.visit("frame_advance", g_core_settings.frame_advance);
   v.visit("frame_advance_in_pause", g_core_settings.frame_advance_in_pause);
   v.visit("pause_display", g_core_settings.pause_display);
@@ -134,6 +136,9 @@ void visit_all_settings(SettingsVisitor& v) noexcept {
   v.visit("hide_in_game_menus", g_core_settings.hide_in_game_menus);
   v.visit("hide_over_item_wheel", g_core_settings.hide_over_item_wheel);
   v.visit("hide_world_over_item_wheel", g_core_settings.hide_world_over_item_wheel);
+  v.visit("watches_while_exploring", g_core_settings.watches_while_exploring);
+  v.visit("input_display_while_exploring", g_core_settings.input_display_while_exploring);
+  v.visit("watch_box_header", g_core_settings.watch_box_header);
   for (usize i = 0; i < kCommandCount; ++i) {
     u32 b = binds().bind(kCommandMeta[i].id);
     v.visit_bind(kCommandMeta[i].key, b);

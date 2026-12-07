@@ -57,6 +57,8 @@ int main() {
   WatchesFeature wf;
   wf.on_init();
   assert(wf.builtin_enabled(BuiltinWatch::X));
+  assert(wf.builtin_enabled(BuiltinWatch::JsHeight));
+  wf.set_builtin_enabled(BuiltinWatch::JsHeight, false);
   assert(!wf.builtin_enabled(BuiltinWatch::JsHeight));
   wf.set_builtin_enabled(BuiltinWatch::JsHeight, true);
   assert(wf.builtin_enabled(BuiltinWatch::JsHeight));

@@ -87,10 +87,10 @@ void CuccoTestFeature::on_frame(bool /*menu_open*/) noexcept {
 void CuccoTestFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("debug", [this](app::MenuBuilder& d) {
     d.submenu("tests", [this](app::MenuBuilder& t) {
-      t.submenu("cucco tests", [this](app::MenuBuilder& m) {
-        m.action("Try to Drown", [this]() noexcept { start(); });
-        m.action("stop", [this]() noexcept { stop(); });
-      });
+      t.heading("cucco tests")
+          .action("Try to Drown", [this]() noexcept { start(); })
+          .hint("run the cucco drowning test")
+          .end_group();
     });
   });
 }

@@ -60,10 +60,15 @@ void HitViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
 
 void HitViewFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("scene", [this](app::MenuBuilder& v) {
-    v.submenu("hitboxes", [this](app::MenuBuilder& m) {
-      m.choice("mode", mode, kHitModes, {});
-      m.toggle("link only", link_only);
-      m.toggle("draw through walls", xray);
+    v.submenu("environment", [this](app::MenuBuilder& env) {
+      env.submenu("hitboxes", [this](app::MenuBuilder& m) {
+        m.choice("show", mode, kHitModes, {})
+            .hint("draw actor collision and attack hitboxes")
+            .toggle("only link's", link_only)
+            .indent(2)
+            .toggle("through walls", xray)
+            .indent(2);
+      });
     });
   });
 }

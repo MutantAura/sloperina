@@ -302,11 +302,14 @@ void MarkersFeature::rebuild_list_page() noexcept {
   auto* page = ms.page(list_page_id_);
   if (!page)
     return;
+  const usize saved_cursor = page->cursor;
   page->items.clear();
 
   app::MenuBuilder b(ms, list_page_id_);
-  b.toggle("show markers", show_markers);
-  b.toggle("show beams", show_beams);
+  b.toggle("show markers", show_markers)
+      .hint("draw placed markers in the world")
+      .toggle("show beams", show_beams)
+      .hint("draw tall vertical beams at each marker");
   b.action("mark link", [this]() noexcept {
     auto pos = game::link_drawn_pos();
     if (!pos.has_value())
@@ -323,7 +326,7 @@ void MarkersFeature::rebuild_list_page() noexcept {
       auto_save();
       rebuild_list_page();
     }
-  });
+  }).hint("place a marker at Link's current position");
   b.action("mark hookshot", [this]() noexcept {
     auto hpos = hsstore_feature().hook_pos();
     if (!hpos.has_value())
@@ -337,7 +340,7 @@ void MarkersFeature::rebuild_list_page() noexcept {
       auto_save();
       rebuild_list_page();
     }
-  });
+  }).hint("place a marker at the hookshot hook");
   b.action("mark camera", [this]() noexcept {
     auto pose = game::CameraSteer::read_pose();
     if (!pose.has_value())
@@ -353,19 +356,26 @@ void MarkersFeature::rebuild_list_page() noexcept {
       auto_save();
       rebuild_list_page();
     }
-  });
+  }).hint("place a marker at the camera focus");
 
-  for (usize i = 0; i < markers_.size(); ++i) {
-    FixedString<48> lbl{};
-    lbl.append(markers_[i].shown ? "* " : "  ");
-    lbl.append(markers_[i].name.empty() ? std::string_view{"(unnamed)"} : markers_[i].name.view());
-    b.action(lbl.view(), [this, i]() noexcept { (void)goto_marker(i); });
+  static FixedString<48> s_marker_labels[32]{};
+  b.heading("markers");
+  for (usize i = 0; i < markers_.size() && i < 32; ++i) {
+    s_marker_labels[i].clear();
+    s_marker_labels[i].append(markers_[i].shown ? "* " : "  ");
+    s_marker_labels[i].append(markers_[i].name.empty() ? std::string_view{"(unnamed)"}
+                                                       : markers_[i].name.view());
+    b.action(s_marker_labels[i].view(), [this, i]() noexcept { (void)goto_marker(i); })
+        .hint("{bind_select}: warp Link to this marker");
   }
+  b.end_group().back("return");
+  if (!page->items.empty())
+    page->cursor = saved_cursor < page->items.size() ? saved_cursor : (page->items.size() - 1);
 }
 
 void MarkersFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("scene", [this](app::MenuBuilder& s) {
-    s.submenu("markers", [this](app::MenuBuilder& m) {
+  root.submenu("debug", [this](app::MenuBuilder& d) {
+    d.submenu("mark coordinates", [this](app::MenuBuilder& m) {
       list_page_id_ = m.page_id();
       edit_page_id_ = app::menu_system().create_page("edit marker");
       if (auto* p = app::menu_system().page(list_page_id_)) {

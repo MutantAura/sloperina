@@ -30,11 +30,15 @@ struct OverlayTri {
 };
 
 struct OverlayBar {
+  uptr id = 0;
+  Vec3 base_pos{};
   Vec3 world_pos{};
+  i32 hp = 0;
+  i32 max_hp = 0;
   f32 hp_frac = 1.0f;
   f32 trail_frac = 1.0f;
-  u32 fill_rgba = 0xFF30D050u;
-  u32 trail_rgba = 0xFFFFC030u;
+  u32 fill_rgba = 0xD02B21FFu;
+  u32 trail_rgba = 0xF5DB9EFFu;
   i32 probe_slot = -1;
   bool xray = false;
   FixedString<32> label{};

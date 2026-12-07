@@ -62,10 +62,13 @@ void FlagLogFeature::on_frame_end() noexcept { diff_and_log("sloperinaGZ"); }
 
 void FlagLogFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("debug", [this](app::MenuBuilder& d) {
-    d.submenu("flag logger", [this](app::MenuBuilder& m) {
-      m.toggle("log flag changes", enabled);
-      m.toggle("log player status", log_player_status);
-      m.toggle("log story events", log_story);
+    d.submenu("flag logging", [this](app::MenuBuilder& m) {
+      m.toggle("record flag changes", enabled)
+          .hint("log GameData flag changes to the SD card")
+          .toggle("record player status", log_player_status)
+          .hint("log player status changes")
+          .toggle("record story events", log_story)
+          .hint("log story event flag changes");
     });
   });
 }

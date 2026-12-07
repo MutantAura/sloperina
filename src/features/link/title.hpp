@@ -18,9 +18,19 @@ class TitleFeature final : public app::Feature {
   bool active() const noexcept { return going_; }
 
  private:
+  void stop(bool ok, std::string_view reason) noexcept;
+
   bool going_ = false;
-  bool requested_ = false;
+  bool ended_one_ = false;
+  bool loaded_ = false;
+  bool set_game_over_ = false;
   u32 frames_ = 0;
+  u32 event_frames_ = 0;
+  u32 idle_frames_ = 0;
+  u32 requests_ = 0;
+  u32 menu_frames_ = 0;
+  u32 gone_frames_ = 0;
+  u32 reserved_frames_ = 0;
 };
 
 TitleFeature& title_feature() noexcept;

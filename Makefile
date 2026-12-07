@@ -123,9 +123,10 @@ HOST_LIB_SRCS         = $(SRCDIR)/app/binds.cpp $(SRCDIR)/app/settings.cpp $(SRC
                         $(SRCDIR)/game/gamedata.cpp $(SRCDIR)/game/astc.cpp \
                         $(SRCDIR)/game/safety_mgr.cpp $(SRCDIR)/features/registry.cpp \
                         $(SRCDIR)/features/debug/debug_tools.cpp \
-                        $(SRCDIR)/features/link/cheats.cpp $(SRCDIR)/features/link/lock.cpp \
-                        $(SRCDIR)/features/link/position.cpp $(SRCDIR)/features/link/levitate.cpp \
-                        $(SRCDIR)/features/link/age.cpp \
+                        $(SRCDIR)/features/link/cheats.cpp $(SRCDIR)/features/link/link_menu.cpp \
+                        $(SRCDIR)/features/link/lock.cpp $(SRCDIR)/features/link/position.cpp \
+                        $(SRCDIR)/features/link/levitate.cpp $(SRCDIR)/features/link/age.cpp \
+                        $(SRCDIR)/features/link/tpose.cpp $(SRCDIR)/features/link/title.cpp \
                         $(SRCDIR)/features/saves/memfile.cpp $(SRCDIR)/features/saves/memfile_szm.cpp \
                         $(SRCDIR)/features/saves/savebackup.cpp \
                         $(SRCDIR)/features/scene/warp.cpp $(SRCDIR)/features/scene/quests.cpp \

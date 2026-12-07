@@ -5,6 +5,7 @@
 #include "game/events.hpp"
 #include "game/link.hpp"
 #include "game/phive.hpp"
+#include "game/pouch.hpp"
 #include "platform/fs.hpp"
 #include "platform/input.hpp"
 #include "platform/memory.hpp"
@@ -64,4 +65,8 @@ bool cct_set_position(const CctHandles&, Vec3) noexcept { return false; }
 bool cct_set_velocity(const CctHandles&, Vec3) noexcept { return false; }
 bool cct_force_no_hit(const CctHandles&, bool) noexcept { return false; }
 usize collect_actors(FixedVec<ActorInfo, 128>& out) noexcept { out.clear(); return 0; }
+bool pouch_add_now(std::string_view, bool) noexcept { return false; }
+bool pouch_remove_now(std::string_view) noexcept { return false; }
+i32 pouch_stock(std::string_view) noexcept { return -1; }
+void pouch_refresh_ui() noexcept {}
 }  // namespace gz::game

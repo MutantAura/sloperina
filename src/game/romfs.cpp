@@ -2,7 +2,9 @@
 
 #include "core/binary.hpp"
 #include "core/string.hpp"
+#include "game/zstd.hpp"
 #include "platform/libc_imports.hpp"
+#include "platform/log.hpp"
 #include "platform/nn_sdk.hpp"
 
 namespace gz::game {
@@ -92,6 +94,48 @@ u8* romfs_read(std::string_view path, usize* out_size) noexcept {
   if (data && out_size)
     *out_size = static_cast<usize>(size);
   return data;
+}
+
+namespace {
+
+constinit u8* g_zsdic_pack = nullptr;
+constinit usize g_zsdic_pack_size = 0;
+constinit bool g_zsdic_tried = false;
+
+std::span<const u8> get_zs_dict() noexcept {
+  if (!g_zsdic_tried) {
+    g_zsdic_tried = true;
+    usize raw_sz = 0;
+    u8* raw = romfs_read("content:/Pack/ZsDic.pack.zs", &raw_sz);
+    if (raw) {
+      g_zsdic_pack = zstd_decompress({raw, raw_sz}, &g_zsdic_pack_size);
+      free(raw);
+    }
+  }
+  if (!g_zsdic_pack || g_zsdic_pack_size == 0)
+    return {};
+  return sarc_find_member({g_zsdic_pack, g_zsdic_pack_size}, "zs.zsdic");
+}
+
+}  // namespace
+
+u8* romfs_read_zs(std::string_view path, usize* out_size) noexcept {
+  usize raw_sz = 0;
+  u8* raw = romfs_read(path, &raw_sz);
+  if (!raw)
+    return nullptr;
+
+  // Try plain zstd first; if it needs a dictionary (FHD dict_id_flag != 0), pass zs.zsdic.
+  std::span<const u8> dict{};
+  if (raw_sz >= 5 && (raw[4] & 0x03u) != 0)
+    dict = get_zs_dict();
+
+  usize dec_sz = 0;
+  u8* dec = zstd_decompress({raw, raw_sz}, &dec_sz, dict);
+  free(raw);
+  if (dec && out_size)
+    *out_size = dec_sz;
+  return dec;
 }
 
 }  // namespace gz::game

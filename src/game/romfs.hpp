@@ -14,4 +14,8 @@ std::span<const u8> sarc_find_member(std::span<const u8> sarc, std::string_view 
 // Caller owns the returned pointer and must release it via `free()`.
 u8* romfs_read(std::string_view path, usize* out_size) noexcept;
 
+// Reads and Zstd-decompresses a ".zs" RomFS file (automatically loading ZsDic.pack.zs's zs.zsdic
+// when the frame references a dictionary). Caller owns the returned buffer (`free()`).
+u8* romfs_read_zs(std::string_view path, usize* out_size) noexcept;
+
 }  // namespace gz::game

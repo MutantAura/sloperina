@@ -19,8 +19,10 @@
 #include "platform/nn_sdk.hpp"
 #include "platform/svc.hpp"
 #include "render/cpu_ui.hpp"
+#include "render/game_font.hpp"
 #include "render/nvn_hook.hpp"
 #include "render/overlay3d.hpp"
+#include "render/ui_shader.hpp"
 
 namespace gz::app {
 
@@ -132,6 +134,8 @@ void first_frame() noexcept {
                        static_cast<unsigned long long>(g_runtime.main_base));
 
   (void)load_settings(platform::sd_fs());
+  (void)render::ui_shader_load();
+  (void)render::game_font_load();
   for (Feature* f : feature_registry()) {
     if (f)
       f->on_init();

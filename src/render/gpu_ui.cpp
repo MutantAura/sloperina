@@ -1,0 +1,738 @@
+#include "render/gpu_ui.hpp"
+
+#include <array>
+#include <cstring>
+
+#include "platform/libc_imports.hpp"
+#include "platform/log.hpp"
+#include "render/game_font.hpp"
+#include "render/ui_shader.hpp"
+
+namespace gz::render {
+
+namespace {
+
+constexpr usize kPage = 0x1000;
+constexpr usize kSlots = 2;
+constexpr usize kMaxQuads = 2048;
+constexpr usize kElementSize = 0x100;
+constexpr usize kElementWords = 46;
+constexpr usize kUniformSize = 0x100;
+constexpr int kPoolEntries = 512;
+constexpr i32 kAtlasW = 1024;
+constexpr i32 kAtlasH = 1024;
+constexpr usize kAtlasBpp = 2;  // RG8: luminance, alpha
+constexpr usize kAtlasStride = static_cast<usize>(kAtlasW) * kAtlasBpp;
+constexpr usize kCodeAlign = 0x100;
+constexpr usize kCodePadding = 0x800;
+constexpr usize kCmdReserve = 0x2000;
+
+enum : int {
+  kPoolCpuUncached = 0x02,
+  kPoolGpuCached = 0x20,
+  kPoolShaderCode = 0x40,
+  kStageVertex = 0,
+  kStageFragment = 1,
+  kStagesGraphics = 0xFF,
+  kBlendSrcAlpha = 5,
+  kBlendOneMinusSrcAlpha = 6,
+  kBlendAdd = 1,
+  kFaceNone = 0,
+  kPrimTriangleStrip = 5,
+  kFmtRg8 = 0x0D,
+  kFmtRg32f = 0x16,
+  kTarget2D = 1,
+  kSwizzleR = 2,
+  kSwizzleG = 3,
+  kFilterLinear = 1,
+  kWrapClampToEdge = 7,
+  kBarrierOrderPrimitives = 1,
+  kBarrierOrderFragments = 2,
+  kBarrierInvalidateTexture = 0x10,
+  kBarrierInvalidateTextureDescriptor = 0x40,
+  kInfoTexDescSize = 0xF,
+  kInfoSmpDescSize = 0x10,
+  kInfoReservedTex = 0x11,
+  kInfoReservedSmp = 0x12,
+};
+
+struct ShaderData {
+  u64 data;
+  const void* control;
+};
+
+struct GpuNvn {
+  void (*pool_builder_defaults)(NvnObj*) = nullptr;
+  void (*pool_builder_device)(NvnObj*, NvnDevice*) = nullptr;
+  void (*pool_builder_flags)(NvnObj*, int) = nullptr;
+  void (*pool_builder_storage)(NvnObj*, void*, usize) = nullptr;
+  bool (*pool_init)(NvnObj*, const NvnObj*) = nullptr;
+  NvnAddr (*pool_address)(const NvnObj*) = nullptr;
+  void (*device_get_int)(const NvnDevice*, int, int*) = nullptr;
+  int (*device_origin)(const NvnDevice*) = nullptr;
+  bool (*program_init)(NvnObj*, NvnDevice*) = nullptr;
+  bool (*program_set_shaders)(NvnObj*, int, const ShaderData*) = nullptr;
+  void (*blend_defaults)(void*) = nullptr;
+  void (*blend_target)(void*, int) = nullptr;
+  void (*blend_func)(void*, int, int, int, int) = nullptr;
+  void (*blend_equation)(void*, int, int) = nullptr;
+  void (*colour_defaults)(void*) = nullptr;
+  void (*colour_blend_enable)(void*, int, bool) = nullptr;
+  void (*channel_defaults)(void*) = nullptr;
+  void (*multisample_defaults)(void*) = nullptr;
+  void (*polygon_defaults)(void*) = nullptr;
+  void (*polygon_cull)(void*, int) = nullptr;
+  void (*depth_defaults)(void*) = nullptr;
+  void (*depth_test)(void*, bool) = nullptr;
+  void (*depth_write)(void*, bool) = nullptr;
+  void (*attrib_defaults)(void*) = nullptr;
+  void (*attrib_format)(void*, int, isize) = nullptr;
+  void (*attrib_stream)(void*, int) = nullptr;
+  void (*stream_defaults)(void*) = nullptr;
+  void (*stream_stride)(void*, isize) = nullptr;
+  void (*tb_device)(void*, NvnDevice*) = nullptr;
+  void (*tb_defaults)(void*) = nullptr;
+  void (*tb_target)(void*, int) = nullptr;
+  void (*tb_format)(void*, int) = nullptr;
+  void (*tb_size)(void*, int, int) = nullptr;
+  void (*tb_levels)(void*, int) = nullptr;
+  void (*tb_flags)(void*, int) = nullptr;
+  void (*tb_swizzle)(void*, int, int, int, int) = nullptr;
+  usize (*tb_storage_size)(const void*) = nullptr;
+  usize (*tb_storage_align)(const void*) = nullptr;
+  void (*tb_storage)(void*, const NvnObj*, isize) = nullptr;
+  bool (*texture_init)(void*, const void*) = nullptr;
+  void (*sb_device)(void*, NvnDevice*) = nullptr;
+  void (*sb_defaults)(void*) = nullptr;
+  void (*sb_filter)(void*, int, int) = nullptr;
+  void (*sb_wrap)(void*, int, int, int) = nullptr;
+  bool (*sampler_init)(void*, const void*) = nullptr;
+  bool (*texture_pool_init)(void*, const NvnObj*, isize, int) = nullptr;
+  bool (*sampler_pool_init)(void*, const NvnObj*, isize, int) = nullptr;
+  void (*texture_pool_register)(const void*, int, const void*, const void*) = nullptr;
+  void (*sampler_pool_register)(const void*, int, const void*) = nullptr;
+  NvnHandle (*texture_handle)(const NvnDevice*, int, int) = nullptr;
+  void (*cmd_render_enable)(NvnObj*, bool) = nullptr;
+  void (*cmd_targets)(NvnObj*, int, NvnTexture* const*, const void* const*, const void*,
+                      const void*) = nullptr;
+  void (*cmd_viewport)(NvnObj*, int, int, int, int) = nullptr;
+  void (*cmd_scissor)(NvnObj*, int, int, int, int) = nullptr;
+  void (*cmd_program)(NvnObj*, const NvnObj*, int) = nullptr;
+  void (*cmd_blend)(NvnObj*, const void*) = nullptr;
+  void (*cmd_colour)(NvnObj*, const void*) = nullptr;
+  void (*cmd_channels)(NvnObj*, const void*) = nullptr;
+  void (*cmd_multisample)(NvnObj*, const void*) = nullptr;
+  void (*cmd_polygon)(NvnObj*, const void*) = nullptr;
+  void (*cmd_depth)(NvnObj*, const void*) = nullptr;
+  void (*cmd_attribs)(NvnObj*, int, const void*) = nullptr;
+  void (*cmd_streams)(NvnObj*, int, const void*) = nullptr;
+  void (*cmd_vertex_buffer)(NvnObj*, int, NvnAddr, usize) = nullptr;
+  void (*cmd_uniform)(NvnObj*, int, int, NvnAddr, usize) = nullptr;
+  void (*cmd_storage)(NvnObj*, int, int, NvnAddr, usize) = nullptr;
+  void (*cmd_texture_pool)(NvnObj*, const void*) = nullptr;
+  void (*cmd_sampler_pool)(NvnObj*, const void*) = nullptr;
+  void (*cmd_texture)(NvnObj*, int, int, NvnHandle) = nullptr;
+  void (*cmd_draw)(NvnObj*, int, int, int) = nullptr;
+  void (*cmd_copy_to_texture)(NvnObj*, NvnAddr, const void*, const void*, const NvnRegion*,
+                              int) = nullptr;
+  void (*cmd_barrier)(NvnObj*, int) = nullptr;
+  void (*cmd_copy_stride)(NvnObj*, isize) = nullptr;
+  usize (*cmd_free)(const NvnObj*) = nullptr;
+};
+
+struct AtlasEntry {
+  u32 key = 0;
+  i32 x = 0;
+  i32 y = 0;
+  i32 w = 0;
+  i32 h = 0;
+};
+
+struct Quad {
+  f32 x = 0.0f;
+  f32 y = 0.0f;
+  f32 w = 0.0f;
+  f32 h = 0.0f;
+  GpuColor c{};
+  f32 u0 = 0.0f, v0 = 0.0f, u1 = 0.0f, v1 = 0.0f;
+  bool textured = false;
+};
+
+constinit GpuNvn g{};
+constinit NvnDevice* g_dev = nullptr;
+constinit bool g_ready = false;
+constinit bool g_failed = false;
+
+constinit NvnObj g_code_pool{};
+constinit u8* g_code_mem = nullptr;
+constinit NvnObj g_programs[2]{};
+
+constinit NvnObj g_data_pool{};
+constinit u8* g_data_mem = nullptr;
+constinit NvnAddr g_data_gpu = 0;
+
+constinit usize g_off_vertices = 0;
+constinit usize g_off_shadow = 0;
+constinit usize g_off_material = 0;
+constinit usize g_off_view = 0;
+constinit usize g_off_textures = 0;
+constinit usize g_off_samplers = 0;
+constinit usize g_off_elements = 0;
+constinit usize g_off_staging = 0;
+constinit usize g_off_atlas = 0;
+
+constinit NvnObj g_atlas{};
+constinit NvnObj g_sampler{};
+constinit NvnObj g_texture_pool{};
+constinit NvnObj g_sampler_pool{};
+constinit NvnHandle g_atlas_handle = 0;
+constinit bool g_descriptors_dirty = true;
+
+constinit NvnObj g_blend{};
+constinit NvnObj g_colour{};
+constinit NvnObj g_channels{};
+constinit NvnObj g_multisample{};
+constinit NvnObj g_polygon{};
+constinit NvnObj g_depth{};
+alignas(16) constinit u8 g_attribs[2][4]{};  // NVNvertexAttribState is 4 bytes
+alignas(16) constinit u8 g_streams[1][8]{};  // NVNvertexStreamState is 8 bytes
+
+constinit std::array<AtlasEntry, 512> g_atlas_map{};
+constinit usize g_atlas_count = 0;
+constinit i32 g_atlas_cx = 1;
+constinit i32 g_atlas_cy = 1;
+constinit i32 g_atlas_row_h = 0;
+constinit i32 g_dirty_y0 = kAtlasH;
+constinit i32 g_dirty_y1 = 0;
+
+constinit std::array<Quad, kMaxQuads> g_quads{};
+constinit usize g_n_quads = 0;
+
+constexpr usize round_up(usize v, usize a) noexcept { return (v + a - 1u) & ~(a - 1u); }
+
+GpuColor rgb_to_gpu(u32 rgb, f32 alpha = 1.0f) noexcept {
+  return {
+      static_cast<f32>((rgb >> 16) & 0xFFu) / 255.0f,
+      static_cast<f32>((rgb >> 8) & 0xFFu) / 255.0f,
+      static_cast<f32>(rgb & 0xFFu) / 255.0f,
+      alpha,
+  };
+}
+
+bool load_procs(NvnDevice* dev, NvnGetProcFn get_proc) noexcept {
+  auto L = [&]<typename Fn>(Fn& dst, const char* name) -> bool {
+    dst = reinterpret_cast<Fn>(get_proc(dev, name));
+    return dst != nullptr;
+  };
+  const bool ok =
+      L(g.pool_builder_defaults, "nvnMemoryPoolBuilderSetDefaults") &&
+      L(g.pool_builder_device, "nvnMemoryPoolBuilderSetDevice") &&
+      L(g.pool_builder_flags, "nvnMemoryPoolBuilderSetFlags") &&
+      L(g.pool_builder_storage, "nvnMemoryPoolBuilderSetStorage") &&
+      L(g.pool_init, "nvnMemoryPoolInitialize") &&
+      L(g.pool_address, "nvnMemoryPoolGetBufferAddress") &&
+      L(g.program_init, "nvnProgramInitialize") &&
+      L(g.program_set_shaders, "nvnProgramSetShaders") &&
+      L(g.blend_defaults, "nvnBlendStateSetDefaults") &&
+      L(g.blend_target, "nvnBlendStateSetBlendTarget") &&
+      L(g.blend_func, "nvnBlendStateSetBlendFunc") &&
+      L(g.blend_equation, "nvnBlendStateSetBlendEquation") &&
+      L(g.colour_defaults, "nvnColorStateSetDefaults") &&
+      L(g.colour_blend_enable, "nvnColorStateSetBlendEnable") &&
+      L(g.channel_defaults, "nvnChannelMaskStateSetDefaults") &&
+      L(g.multisample_defaults, "nvnMultisampleStateSetDefaults") &&
+      L(g.polygon_defaults, "nvnPolygonStateSetDefaults") &&
+      L(g.polygon_cull, "nvnPolygonStateSetCullFace") &&
+      L(g.depth_defaults, "nvnDepthStencilStateSetDefaults") &&
+      L(g.depth_test, "nvnDepthStencilStateSetDepthTestEnable") &&
+      L(g.depth_write, "nvnDepthStencilStateSetDepthWriteEnable") &&
+      L(g.attrib_defaults, "nvnVertexAttribStateSetDefaults") &&
+      L(g.attrib_format, "nvnVertexAttribStateSetFormat") &&
+      L(g.attrib_stream, "nvnVertexAttribStateSetStreamIndex") &&
+      L(g.stream_defaults, "nvnVertexStreamStateSetDefaults") &&
+      L(g.stream_stride, "nvnVertexStreamStateSetStride") &&
+      L(g.tb_device, "nvnTextureBuilderSetDevice") &&
+      L(g.tb_defaults, "nvnTextureBuilderSetDefaults") &&
+      L(g.tb_target, "nvnTextureBuilderSetTarget") &&
+      L(g.tb_format, "nvnTextureBuilderSetFormat") &&
+      L(g.tb_size, "nvnTextureBuilderSetSize2D") &&
+      L(g.tb_levels, "nvnTextureBuilderSetLevels") &&
+      L(g.tb_flags, "nvnTextureBuilderSetFlags") &&
+      L(g.tb_swizzle, "nvnTextureBuilderSetSwizzle") &&
+      L(g.tb_storage_size, "nvnTextureBuilderGetStorageSize") &&
+      L(g.tb_storage_align, "nvnTextureBuilderGetStorageAlignment") &&
+      L(g.tb_storage, "nvnTextureBuilderSetStorage") &&
+      L(g.texture_init, "nvnTextureInitialize") &&
+      L(g.sb_device, "nvnSamplerBuilderSetDevice") &&
+      L(g.sb_defaults, "nvnSamplerBuilderSetDefaults") &&
+      L(g.sb_filter, "nvnSamplerBuilderSetMinMagFilter") &&
+      L(g.sb_wrap, "nvnSamplerBuilderSetWrapMode") &&
+      L(g.sampler_init, "nvnSamplerInitialize") &&
+      L(g.texture_pool_init, "nvnTexturePoolInitialize") &&
+      L(g.sampler_pool_init, "nvnSamplerPoolInitialize") &&
+      L(g.texture_pool_register, "nvnTexturePoolRegisterTexture") &&
+      L(g.sampler_pool_register, "nvnSamplerPoolRegisterSampler") &&
+      L(g.texture_handle, "nvnDeviceGetTextureHandle") &&
+      L(g.cmd_render_enable, "nvnCommandBufferSetRenderEnable") &&
+      L(g.cmd_targets, "nvnCommandBufferSetRenderTargets") &&
+      L(g.cmd_viewport, "nvnCommandBufferSetViewport") &&
+      L(g.cmd_scissor, "nvnCommandBufferSetScissor") &&
+      L(g.cmd_program, "nvnCommandBufferBindProgram") &&
+      L(g.cmd_blend, "nvnCommandBufferBindBlendState") &&
+      L(g.cmd_colour, "nvnCommandBufferBindColorState") &&
+      L(g.cmd_channels, "nvnCommandBufferBindChannelMaskState") &&
+      L(g.cmd_multisample, "nvnCommandBufferBindMultisampleState") &&
+      L(g.cmd_polygon, "nvnCommandBufferBindPolygonState") &&
+      L(g.cmd_depth, "nvnCommandBufferBindDepthStencilState") &&
+      L(g.cmd_attribs, "nvnCommandBufferBindVertexAttribState") &&
+      L(g.cmd_streams, "nvnCommandBufferBindVertexStreamState") &&
+      L(g.cmd_vertex_buffer, "nvnCommandBufferBindVertexBuffer") &&
+      L(g.cmd_uniform, "nvnCommandBufferBindUniformBuffer") &&
+      L(g.cmd_storage, "nvnCommandBufferBindStorageBuffer") &&
+      L(g.cmd_texture_pool, "nvnCommandBufferSetTexturePool") &&
+      L(g.cmd_sampler_pool, "nvnCommandBufferSetSamplerPool") &&
+      L(g.cmd_texture, "nvnCommandBufferBindTexture") &&
+      L(g.cmd_draw, "nvnCommandBufferDrawArrays") &&
+      L(g.cmd_copy_to_texture, "nvnCommandBufferCopyBufferToTexture") &&
+      L(g.cmd_barrier, "nvnCommandBufferBarrier");
+  if (ok) {
+    (void)L(g.device_get_int, "nvnDeviceGetInteger");
+    (void)L(g.device_origin, "nvnDeviceGetWindowOriginMode");
+    (void)L(g.cmd_copy_stride, "nvnCommandBufferSetCopyRowStride");
+    (void)L(g.cmd_free, "nvnCommandBufferGetCommandMemoryFree");
+  }
+  return ok;
+}
+
+int dev_info(int key, int fallback) noexcept {
+  int val = fallback;
+  if (g.device_get_int)
+    g.device_get_int(g_dev, key, &val);
+  return val > 0 ? val : fallback;
+}
+
+bool make_pool(NvnObj* pool, void* mem, usize size, int flags) noexcept {
+  NvnObj pb{};
+  g.pool_builder_defaults(&pb);
+  g.pool_builder_device(&pb, g_dev);
+  g.pool_builder_flags(&pb, flags);
+  g.pool_builder_storage(&pb, mem, size);
+  return g.pool_init(pool, &pb);
+}
+
+void push_rect(f32 x, f32 y, f32 w, f32 h, GpuColor c) noexcept {
+  if (w <= 0.0f || h <= 0.0f || g_n_quads >= kMaxQuads)
+    return;
+  g_quads[g_n_quads++] = Quad{x, y, w, h, c, 0, 0, 0, 0, false};
+}
+
+const AtlasEntry* get_atlas_glyph(const RasterGlyph& rg) noexcept {
+  for (usize i = 0; i < g_atlas_count; ++i) {
+    if (g_atlas_map[i].key == rg.key)
+      return &g_atlas_map[i];
+  }
+  if (!rg.bitmap || rg.w <= 0 || rg.h <= 0)
+    return nullptr;
+
+  const i32 pw = rg.w + 2;  // +1px drop shadow & padding
+  const i32 ph = rg.h + 2;
+  if (g_atlas_count >= g_atlas_map.size()) {
+    g_atlas_count = 0;
+    g_atlas_cx = 1;
+    g_atlas_cy = 1;
+    g_atlas_row_h = 0;
+  }
+  if (g_atlas_cx + pw + 1 >= kAtlasW) {
+    g_atlas_cx = 1;
+    g_atlas_cy += g_atlas_row_h + 1;
+    g_atlas_row_h = 0;
+  }
+  if (g_atlas_cy + ph + 1 >= kAtlasH) {
+    g_atlas_count = 0;
+    g_atlas_cx = 1;
+    g_atlas_cy = 1;
+    g_atlas_row_h = 0;
+  }
+
+  const i32 ax = g_atlas_cx;
+  const i32 ay = g_atlas_cy;
+  g_atlas_cx += pw + 1;
+  if (ph > g_atlas_row_h)
+    g_atlas_row_h = ph;
+
+  // Bake glyph + 1px dark drop shadow into RG8 staging buffer (R = luminance, G = alpha).
+  u8* staging = g_data_mem + g_off_staging;
+  for (i32 y = 0; y < ph; ++y) {
+    u8* row = staging + static_cast<usize>(ay + y) * kAtlasStride + static_cast<usize>(ax) * 2u;
+    for (i32 x = 0; x < pw; ++x) {
+      const u8 fg = (x < rg.w && y < rg.h)
+                        ? rg.bitmap[static_cast<usize>(y) * static_cast<usize>(rg.w) +
+                                    static_cast<usize>(x)]
+                        : 0u;
+      const u8 sh = (x >= 1 && y >= 1 && (x - 1) < rg.w && (y - 1) < rg.h)
+                        ? static_cast<u8>(
+                              (rg.bitmap[static_cast<usize>(y - 1) * static_cast<usize>(rg.w) +
+                                         static_cast<usize>(x - 1)] *
+                               190u) /
+                              255u)
+                        : 0u;
+      const u32 out_a = fg + ((sh * (255u - fg)) / 255u);
+      const u8 lum = out_a > 0 ? static_cast<u8>((fg * 255u) / out_a) : 0u;
+      row[static_cast<usize>(x) * 2u + 0u] = lum;
+      row[static_cast<usize>(x) * 2u + 1u] = static_cast<u8>(out_a > 255u ? 255u : out_a);
+    }
+  }
+  if (ay < g_dirty_y0) g_dirty_y0 = ay;
+  if (ay + ph > g_dirty_y1) g_dirty_y1 = ay + ph;
+
+  AtlasEntry& e = g_atlas_map[g_atlas_count++];
+  e = AtlasEntry{rg.key, ax, ay, pw, ph};
+  return &e;
+}
+
+void push_text(f32 x, f32 y, std::string_view text, FontFace face, i32 px_h, GpuColor c) noexcept {
+  const i32 asc = game_font_ascent(face, px_h);
+  f32 cx = x;
+  for (char ch : text) {
+    const u32 cp = static_cast<u8>(ch);
+    const auto* rg = game_font_glyph(face, cp, px_h);
+    if (!rg)
+      continue;
+    if (const auto* ae = get_atlas_glyph(*rg); ae && g_n_quads < kMaxQuads) {
+      g_quads[g_n_quads++] = Quad{
+          cx + static_cast<f32>(rg->xoff),
+          y + static_cast<f32>(asc + rg->yoff),
+          static_cast<f32>(ae->w),
+          static_cast<f32>(ae->h),
+          c,
+          static_cast<f32>(ae->x) / static_cast<f32>(kAtlasW),
+          static_cast<f32>(ae->y) / static_cast<f32>(kAtlasH),
+          static_cast<f32>(ae->x + ae->w) / static_cast<f32>(kAtlasW),
+          static_cast<f32>(ae->y + ae->h) / static_cast<f32>(kAtlasH),
+          true,
+      };
+    }
+    cx += static_cast<f32>(rg->advance);
+  }
+}
+
+void emit_panel_gpu(const TextPanel& panel) noexcept {
+  if (!panel.visible || panel.cols == 0 || panel.rows == 0)
+    return;
+
+  const i32 font_px = 18 + (panel.scale - 1) * 5;
+  const f32 row_h = static_cast<f32>(font_px + 8);
+  const f32 pad_x = 18.0f;
+  const f32 pad_y = 14.0f;
+  const f32 panel_w = static_cast<f32>(panel.cols) * (static_cast<f32>(font_px) * 0.56f) + pad_x * 2.0f;
+  const f32 panel_h = static_cast<f32>(panel.rows) * row_h + pad_y * 2.0f;
+  const f32 px = static_cast<f32>(panel.x);
+  const f32 py = static_cast<f32>(panel.y);
+
+  // Translucent dark Zelda-style card + crisp gold/cyan accent border.
+  push_rect(px - 2.0f, py - 2.0f, panel_w + 4.0f, panel_h + 4.0f, {0.78f, 0.68f, 0.34f, 0.80f});
+  push_rect(px, py, panel_w, panel_h, {0.06f, 0.08f, 0.12f, 0.86f});
+  // Header separator bar.
+  push_rect(px + pad_x, py + pad_y + row_h - 3.0f, panel_w - pad_x * 2.0f, 1.5f,
+            {0.78f, 0.68f, 0.34f, 0.45f});
+
+  for (usize r = 0; r < panel.rows && r < kPanelRows; ++r) {
+    // Reconstruct trimmed row string + primary row color from TextPanel cells.
+    char line[kPanelCols + 1]{};
+    usize len = 0;
+    u32 row_rgb = 0xFFFFFFu;
+    bool got_color = false;
+    bool selected = false;
+    for (usize c = 0; c < panel.cols && c < kPanelCols; ++c) {
+      const auto& cell = panel.cells[r * kPanelCols + c];
+      const char ch = cell.ch ? static_cast<char>(cell.ch) : ' ';
+      line[c] = ch;
+      if (ch != ' ') {
+        len = c + 1;
+        if (!got_color) {
+          row_rgb = cell.rgb;
+          got_color = true;
+          if (ch == '>')
+            selected = true;
+        }
+      }
+    }
+    line[len] = '\0';
+    if (len == 0)
+      continue;
+
+    const f32 ry = py + pad_y + static_cast<f32>(r) * row_h;
+    if (selected) {
+      push_rect(px + 8.0f, ry - 2.0f, panel_w - 16.0f, row_h, {0.22f, 0.74f, 0.97f, 0.22f});
+    }
+    const FontFace face = (r == 0 || selected) ? FontFace::Bold : FontFace::Regular;
+    push_text(px + pad_x, ry, std::string_view(line, len), face, font_px, rgb_to_gpu(row_rgb, 1.0f));
+  }
+}
+
+void write_element(u8* dst, const Quad& q) noexcept {
+  f32 e[kElementWords]{};
+  e[0] = 1.0f;
+  e[3] = q.x;
+  e[5] = 1.0f;
+  e[7] = q.y;
+  for (int i = 0; i < 4; ++i) {
+    e[12 + 4 * i] = q.c.r;
+    e[13 + 4 * i] = q.c.g;
+    e[14 + 4 * i] = q.c.b;
+    e[15 + 4 * i] = q.c.a;
+  }
+  e[28] = q.w;
+  e[29] = q.h;
+  if (q.textured) {
+    e[32] = q.u0; e[33] = q.v0;
+    e[34] = q.u1; e[35] = q.v0;
+    e[36] = q.u0; e[37] = q.v1;
+    e[38] = q.u1; e[39] = q.v1;
+  }
+  e[40] = 1.0f;
+  e[43] = 1.0f;
+  std::memcpy(dst, e, sizeof(e));
+}
+
+}  // namespace
+
+bool gpu_ui_init(NvnDevice* device, NvnGetProcFn get_proc) noexcept {
+  if (g_ready)
+    return true;
+  if (g_failed || !device || !get_proc)
+    return false;
+
+  const auto* p_solid = ui_shader_program(UiProgram::Solid);
+  const auto* p_tex = ui_shader_program(UiProgram::Texture);
+  if (!p_solid || !p_tex || !game_font_ready())
+    return false;
+
+  g_dev = device;
+  if (!load_procs(device, get_proc)) {
+    g_failed = true;
+    platform::log_raw("gpu_ui: missing NVN procs");
+    return false;
+  }
+
+  // 1. Shader code pool + NVN programs.
+  const UiShaderProgram* progs[2] = {p_solid, p_tex};
+  usize code_off[2][2]{};
+  usize code_total = 0;
+  for (int i = 0; i < 2; ++i) {
+    code_total = round_up(code_total, kCodeAlign);
+    code_off[i][0] = code_total;
+    code_total += progs[i]->vertex.code_size;
+    code_total = round_up(code_total, kCodeAlign);
+    code_off[i][1] = code_total;
+    code_total += progs[i]->fragment.code_size;
+  }
+  code_total = round_up(code_total + kCodePadding, kPage);
+  g_code_mem = static_cast<u8*>(aligned_alloc(kPage, code_total));
+  if (!g_code_mem || !make_pool(&g_code_pool, g_code_mem, code_total,
+                                kPoolCpuUncached | kPoolGpuCached | kPoolShaderCode)) {
+    g_failed = true;
+    platform::log_raw("gpu_ui: failed to create shader code pool");
+    return false;
+  }
+  const NvnAddr code_gpu = g.pool_address(&g_code_pool);
+  for (int i = 0; i < 2; ++i) {
+    std::memcpy(g_code_mem + code_off[i][0], progs[i]->vertex.code, progs[i]->vertex.code_size);
+    std::memcpy(g_code_mem + code_off[i][1], progs[i]->fragment.code,
+                progs[i]->fragment.code_size);
+    const ShaderData sd[2] = {
+        {code_gpu + code_off[i][0], progs[i]->vertex.control},
+        {code_gpu + code_off[i][1], progs[i]->fragment.control},
+    };
+    if (!g.program_init(&g_programs[i], device) || !g.program_set_shaders(&g_programs[i], 2, sd)) {
+      g_failed = true;
+      platform::log_raw("gpu_ui: nvnProgramSetShaders failed");
+      return false;
+    }
+  }
+
+  // 2. Atlas texture builder to measure size/alignment.
+  NvnObj tb{};
+  g.tb_device(&tb, device);
+  g.tb_defaults(&tb);
+  g.tb_target(&tb, kTarget2D);
+  g.tb_format(&tb, kFmtRg8);
+  g.tb_size(&tb, kAtlasW, kAtlasH);
+  g.tb_levels(&tb, 1);
+  g.tb_flags(&tb, 0);
+  g.tb_swizzle(&tb, kSwizzleR, kSwizzleR, kSwizzleR, kSwizzleG);
+  const usize atlas_size = g.tb_storage_size(&tb);
+  const usize atlas_align = g.tb_storage_align(&tb);
+
+  // 3. Layout unified GPU data pool.
+  usize at = 0;
+  g_off_vertices = at; at += kUniformSize;
+  g_off_shadow = at; at += kUniformSize;
+  g_off_material = at; at += kUniformSize;
+  g_off_view = at; at += kSlots * kUniformSize;
+  at = round_up(at, kPage);
+  const usize tex_desc = static_cast<usize>(dev_info(kInfoTexDescSize, 32));
+  const usize smp_desc = static_cast<usize>(dev_info(kInfoSmpDescSize, 32));
+  const int our_tex_id = dev_info(kInfoReservedTex, 256);
+  const int our_smp_id = dev_info(kInfoReservedSmp, 256);
+  g_off_textures = at; at += static_cast<usize>(kPoolEntries) * tex_desc;
+  at = round_up(at, kPage);
+  g_off_samplers = at; at += static_cast<usize>(kPoolEntries) * smp_desc;
+  at = round_up(at, kPage);
+  g_off_elements = at; at += kSlots * kMaxQuads * kElementSize;
+  g_off_staging = at; at += kAtlasStride * static_cast<usize>(kAtlasH);
+  at = round_up(at, atlas_align > kPage ? atlas_align : kPage);
+  g_off_atlas = at; at += atlas_size;
+  const usize data_size = round_up(at, kPage);
+
+  g_data_mem = static_cast<u8*>(aligned_alloc(kPage, data_size));
+  if (!g_data_mem ||
+      !make_pool(&g_data_pool, g_data_mem, data_size, kPoolCpuUncached | kPoolGpuCached)) {
+    g_failed = true;
+    platform::log_raw("gpu_ui: failed to allocate GPU data pool");
+    return false;
+  }
+  std::memset(g_data_mem, 0, g_off_elements);
+  std::memset(g_data_mem + g_off_staging, 0, kAtlasStride * static_cast<usize>(kAtlasH));
+  g_data_gpu = g.pool_address(&g_data_pool);
+
+  static constexpr f32 kCorners[8] = {0, 0, 1, 0, 0, 1, 1, 1};
+  std::memcpy(g_data_mem + g_off_vertices, kCorners, sizeof(kCorners));
+  f32 mat[16] = {1, 1, 1, 1, 0, 0, 0, 0, 1, 1};
+  const u32 discard_clear = 0x2u;
+  std::memcpy(&mat[10], &discard_clear, 4);
+  std::memcpy(g_data_mem + g_off_material, mat, sizeof(mat));
+
+  g.tb_storage(&tb, &g_data_pool, static_cast<isize>(g_off_atlas));
+  NvnObj sb{};
+  g.sb_device(&sb, device);
+  g.sb_defaults(&sb);
+  g.sb_filter(&sb, kFilterLinear, kFilterLinear);
+  g.sb_wrap(&sb, kWrapClampToEdge, kWrapClampToEdge, kWrapClampToEdge);
+
+  if (!g.texture_init(&g_atlas, &tb) || !g.sampler_init(&g_sampler, &sb) ||
+      !g.texture_pool_init(&g_texture_pool, &g_data_pool, static_cast<isize>(g_off_textures),
+                           kPoolEntries) ||
+      !g.sampler_pool_init(&g_sampler_pool, &g_data_pool, static_cast<isize>(g_off_samplers),
+                           kPoolEntries)) {
+    g_failed = true;
+    platform::log_raw("gpu_ui: failed to init atlas/sampler/descriptor pools");
+    return false;
+  }
+  g.texture_pool_register(&g_texture_pool, our_tex_id, &g_atlas, nullptr);
+  g.sampler_pool_register(&g_sampler_pool, our_smp_id, &g_sampler);
+  g_atlas_handle = g.texture_handle(device, our_tex_id, our_smp_id);
+
+  // 4. Static pipeline states.
+  g.blend_defaults(&g_blend);
+  g.blend_target(&g_blend, 0);
+  g.blend_func(&g_blend, kBlendSrcAlpha, kBlendOneMinusSrcAlpha, kBlendSrcAlpha,
+               kBlendOneMinusSrcAlpha);
+  g.blend_equation(&g_blend, kBlendAdd, kBlendAdd);
+
+  g.colour_defaults(&g_colour);
+  g.colour_blend_enable(&g_colour, 0, true);
+  g.channel_defaults(&g_channels);
+  g.multisample_defaults(&g_multisample);
+  g.polygon_defaults(&g_polygon);
+  g.polygon_cull(&g_polygon, kFaceNone);
+  g.depth_defaults(&g_depth);
+  g.depth_test(&g_depth, false);
+  g.depth_write(&g_depth, false);
+
+  for (int a = 0; a < 2; ++a) {
+    g.attrib_defaults(g_attribs[a]);
+    g.attrib_format(g_attribs[a], kFmtRg32f, 0);
+    g.attrib_stream(g_attribs[a], 0);
+  }
+  g.stream_defaults(g_streams[0]);
+  g.stream_stride(g_streams[0], 8);
+
+  g_ready = true;
+  platform::log_raw("gpu_ui: NVN MergeShader + ClarimoUDPE Native UI ready");
+  return true;
+}
+
+bool gpu_ui_ready() noexcept { return g_ready; }
+
+bool gpu_ui_render(NvnObj* cmd, NvnTexture* target, i32 tex_w, i32 tex_h, usize slot_idx,
+                   const CpuUiFrame& frame) noexcept {
+  if (!g_ready || !cmd || !target || tex_w <= 0 || tex_h <= 0)
+    return false;
+  if (!frame.menu.visible && !frame.notice.visible)
+    return false;
+
+  g_n_quads = 0;
+  emit_panel_gpu(frame.menu);
+  emit_panel_gpu(frame.notice);
+  if (g_n_quads == 0)
+    return false;
+
+  if (g_descriptors_dirty) {
+    g.cmd_barrier(cmd, kBarrierInvalidateTextureDescriptor);
+    g_descriptors_dirty = false;
+  }
+
+  // Upload any newly rasterized glyph rows to the GPU atlas.
+  if (g_dirty_y0 < g_dirty_y1) {
+    const i32 dh = g_dirty_y1 - g_dirty_y0;
+    if (g.cmd_copy_stride)
+      g.cmd_copy_stride(cmd, 0);
+    const NvnRegion reg{0, g_dirty_y0, 0, kAtlasW, dh, 1};
+    const NvnAddr src = g_data_gpu + g_off_staging +
+                        static_cast<usize>(g_dirty_y0) * kAtlasStride;
+    g.cmd_copy_to_texture(cmd, src, &g_atlas, nullptr, &reg, 0);
+    g.cmd_barrier(cmd, kBarrierOrderPrimitives | kBarrierOrderFragments | kBarrierInvalidateTexture);
+    g_dirty_y0 = kAtlasH;
+    g_dirty_y1 = 0;
+  }
+
+  const usize slot = slot_idx % kSlots;
+  const f32 sw = static_cast<f32>(tex_w);
+  const f32 sh = static_cast<f32>(tex_h);
+  const f32 view[16] = {2.0f / sw, 0, 0, 0, 0, -2.0f / sh, 0, 0, 0, 0, 1, 0, -1, 1, 0, 1};
+  const usize view_at = g_off_view + slot * kUniformSize;
+  std::memcpy(g_data_mem + view_at, view, sizeof(view));
+
+  const usize elems_base = g_off_elements + slot * kMaxQuads * kElementSize;
+  for (usize i = 0; i < g_n_quads; ++i)
+    write_element(g_data_mem + elems_base + i * kElementSize, g_quads[i]);
+
+  NvnTexture* rt = target;
+  g.cmd_render_enable(cmd, true);
+  g.cmd_targets(cmd, 1, &rt, nullptr, nullptr, nullptr);
+  g.cmd_viewport(cmd, 0, 0, tex_w, tex_h);
+  g.cmd_scissor(cmd, 0, 0, tex_w, tex_h);
+  g.cmd_blend(cmd, &g_blend);
+  g.cmd_colour(cmd, &g_colour);
+  g.cmd_channels(cmd, &g_channels);
+  g.cmd_multisample(cmd, &g_multisample);
+  g.cmd_polygon(cmd, &g_polygon);
+  g.cmd_depth(cmd, &g_depth);
+  g.cmd_attribs(cmd, 2, g_attribs);
+  g.cmd_streams(cmd, 1, g_streams);
+  g.cmd_vertex_buffer(cmd, 0, g_data_gpu + g_off_vertices, 32);
+  g.cmd_uniform(cmd, kStageVertex, 1, g_data_gpu + view_at, kUniformSize);
+  g.cmd_uniform(cmd, kStageVertex, 2, g_data_gpu + g_off_shadow, 64);
+  g.cmd_uniform(cmd, kStageFragment, 4, g_data_gpu + g_off_material, 64);
+  g.cmd_texture_pool(cmd, &g_texture_pool);
+  g.cmd_sampler_pool(cmd, &g_sampler_pool);
+  g.cmd_texture(cmd, kStageFragment, 8, g_atlas_handle);
+
+  int bound_prog = -1;
+  for (usize i = 0; i < g_n_quads; ++i) {
+    if (g.cmd_free && g.cmd_free(cmd) < kCmdReserve)
+      break;
+    const int want_prog = g_quads[i].textured ? 1 : 0;
+    if (want_prog != bound_prog) {
+      g.cmd_program(cmd, &g_programs[want_prog], kStagesGraphics);
+      bound_prog = want_prog;
+    }
+    const NvnAddr elem_addr = g_data_gpu + elems_base + i * kElementSize;
+    g.cmd_storage(cmd, kStageVertex, 6, elem_addr, kElementSize);
+    g.cmd_draw(cmd, kPrimTriangleStrip, 0, 4);
+  }
+  return true;
+}
+
+}  // namespace gz::render

@@ -9,6 +9,7 @@
 #include "platform/log.hpp"
 #include "platform/svc.hpp"
 #include "render/cpu_ui.hpp"
+#include "render/gpu_ui.hpp"
 #include "render/nvn_types.hpp"
 #include "render/overlay3d.hpp"
 
@@ -26,9 +27,9 @@ using DeviceInitFn = bool (*)(NvnDevice*, const void*);
 constexpr usize kMaxTextures = 8;
 constexpr usize kSlots = 2;
 constexpr usize kPage = 0x1000;
-constexpr usize kCmdMemSize = 0x10000;
-constexpr usize kCtrlMemSize = 0x4000;
-constexpr usize kPixelBufSize = 0x180000;  // 1.5 MiB per slot (fits 848x432 RGBA8/RGB10A2)
+constexpr usize kCmdMemSize = 0x40000;
+constexpr usize kCtrlMemSize = 0x8000;
+constexpr usize kPixelBufSize = 0x180000;  // 1.5 MiB per slot (CPU fallback)
 constexpr usize kSlotPoolSize = kCmdMemSize + kPixelBufSize;
 constexpr u64 kSlotWaitNs = 100'000'000ull;
 
@@ -245,23 +246,31 @@ void draw_cpu_overlay(NvnQueue* queue, int tex_index) noexcept {
       g_fn.cmd_set_scissor(&slot.cmd, 0, 0, 65535, 65535);
   }
 
-  auto emit_panel = [&](const TextPanel& panel) {
-    if (!panel.visible || buf_off >= kSlotPoolSize)
-      return;
-    buf_off = (buf_off + 255u) & ~usize{255u};
-    if (buf_off >= kSlotPoolSize)
-      return;
-    const auto sz = rasterize_panel(panel, fmt, slot.pool_mem + buf_off, kSlotPoolSize - buf_off);
-    if (sz.w <= 0 || sz.h <= 0 || panel.x < 0 || panel.y < 0 || panel.x + sz.w > tw || panel.y + sz.h > th)
-      return;
-    const NvnRegion region{panel.x, panel.y, 0, sz.w, sz.h, 1};
-    g_fn.cmd_copy_to_texture(&slot.cmd, slot.pool_gpu_addr + buf_off, tex, nullptr, &region, 0);
-    buf_off += static_cast<usize>(sz.w) * static_cast<usize>(sz.h) * bpp;
-    drew_any = true;
-  };
+  if (!gpu_ui_ready())
+    (void)gpu_ui_init(g_device, g_real_getproc);
 
-  emit_panel(frame.menu);
-  emit_panel(frame.notice);
+  if (gpu_ui_ready()) {
+    if (gpu_ui_render(&slot.cmd, tex, tw, th, g_cur_slot, frame))
+      drew_any = true;
+  } else {
+    auto emit_panel = [&](const TextPanel& panel) {
+      if (!panel.visible || buf_off >= kSlotPoolSize)
+        return;
+      buf_off = (buf_off + 255u) & ~usize{255u};
+      if (buf_off >= kSlotPoolSize)
+        return;
+      const auto sz = rasterize_panel(panel, fmt, slot.pool_mem + buf_off, kSlotPoolSize - buf_off);
+      if (sz.w <= 0 || sz.h <= 0 || panel.x < 0 || panel.y < 0 || panel.x + sz.w > tw || panel.y + sz.h > th)
+        return;
+      const NvnRegion region{panel.x, panel.y, 0, sz.w, sz.h, 1};
+      g_fn.cmd_copy_to_texture(&slot.cmd, slot.pool_gpu_addr + buf_off, tex, nullptr, &region, 0);
+      buf_off += static_cast<usize>(sz.w) * static_cast<usize>(sz.h) * bpp;
+      drew_any = true;
+    };
+
+    emit_panel(frame.menu);
+    emit_panel(frame.notice);
+  }
 
   const NvnHandle handle = g_fn.cmd_end(&slot.cmd);
   if (drew_any) {

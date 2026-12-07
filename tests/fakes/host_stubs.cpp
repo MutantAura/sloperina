@@ -6,6 +6,7 @@
 #include "game/link.hpp"
 #include "game/phive.hpp"
 #include "game/pouch.hpp"
+#include "game/romfs.hpp"
 #include "platform/fs.hpp"
 #include "platform/got.hpp"
 #include "platform/input.hpp"
@@ -50,6 +51,7 @@ const char* got_hook(uptr, std::string_view, void*, void*, void**) noexcept { re
 void* got_export(uptr, std::string_view) noexcept { return nullptr; }
 uptr got_module_of(uptr) noexcept { return 0; }
 void log_raw(std::string_view) noexcept {}
+void log_printf(const char*, ...) noexcept {}
 
 }  // namespace gz::platform
 
@@ -77,4 +79,5 @@ bool pouch_add_now(std::string_view, bool) noexcept { return false; }
 bool pouch_remove_now(std::string_view) noexcept { return false; }
 i32 pouch_stock(std::string_view) noexcept { return -1; }
 void pouch_refresh_ui() noexcept {}
+u8* romfs_read_zs(std::string_view, usize*) noexcept { return nullptr; }
 }  // namespace gz::game

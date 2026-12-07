@@ -7,10 +7,28 @@
 
 namespace gz::render {
 
-struct ShaderStageBlob {
-  std::span<const u8> control{};
-  std::span<const u8> code{};
+enum class UiProgram : int {
+  Solid = 0,
+  Texture = 1,
+  Count = 2,
 };
+
+struct UiShaderStage {
+  const u8* control = nullptr;
+  u32 control_size = 0;
+  const u8* code = nullptr;
+  u32 code_size = 0;
+};
+
+struct UiShaderProgram {
+  UiShaderStage vertex{};
+  UiShaderStage fragment{};
+};
+
+// Loads the game's MergeShader BFSHA9 from RomFS ("content:/Layout2Shader/...") and extracts
+// the solid and textured UI NVN shader programs. Safe to call on the game thread.
+bool ui_shader_load() noexcept;
+const UiShaderProgram* ui_shader_program(UiProgram which) noexcept;
 
 struct BnshShaderInfo {
   u32 version = 0;
@@ -19,7 +37,7 @@ struct BnshShaderInfo {
   usize code_offset = 0;
 };
 
-// Parses the header of a Nintendo Switch BNSH binary shader container (used by Layout2 MergeShader).
+// Parses the header of a Nintendo Switch BNSH binary shader container (host-testable).
 std::optional<BnshShaderInfo> parse_bnsh_header(std::span<const u8> data) noexcept;
 
 }  // namespace gz::render

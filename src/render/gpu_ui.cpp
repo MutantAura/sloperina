@@ -3,6 +3,7 @@
 #include <array>
 #include <cstring>
 
+#include "core/string.hpp"
 #include "platform/libc_imports.hpp"
 #include "platform/log.hpp"
 #include "render/game_font.hpp"
@@ -26,6 +27,15 @@ constexpr usize kAtlasStride = static_cast<usize>(kAtlasW) * kAtlasBpp;
 constexpr usize kCodeAlign = 0x100;
 constexpr usize kCodePadding = 0x800;
 constexpr usize kCmdReserve = 0x2000;
+
+// Authentic master nativeui.c warm Zelda palette.
+constexpr u32 kBandDarkRgb = 0x12100Eu;
+constexpr u32 kBandLightRgb = 0xFFF4DCu;
+constexpr u32 kTitleRgb = 0xF5D685u;
+constexpr u32 kNormalRgb = 0xECE8DEu;
+constexpr u32 kSelectedRgb = 0xFFFFFFu;
+constexpr u32 kDimRgb = 0x969187u;
+constexpr u32 kCheckOnRgb = 0xF5D685u;
 
 enum : int {
   kPoolCpuUncached = 0x02,
@@ -153,7 +163,7 @@ struct Quad {
   f32 y = 0.0f;
   f32 w = 0.0f;
   f32 h = 0.0f;
-  GpuColor c{};
+  GpuColor c[4]{};
   f32 u0 = 0.0f, v0 = 0.0f, u1 = 0.0f, v1 = 0.0f;
   bool textured = false;
 };
@@ -209,6 +219,7 @@ constinit std::array<Quad, kMaxQuads> g_quads{};
 constinit usize g_n_quads = 0;
 
 constexpr usize round_up(usize v, usize a) noexcept { return (v + a - 1u) & ~(a - 1u); }
+constexpr f32 smooth(f32 t) noexcept { return t * t * (3.0f - 2.0f * t); }
 
 GpuColor rgb_to_gpu(u32 rgb, f32 alpha = 1.0f) noexcept {
   return {
@@ -320,10 +331,98 @@ bool make_pool(NvnObj* pool, void* mem, usize size, int flags) noexcept {
   return g.pool_init(pool, &pb);
 }
 
-void push_rect(f32 x, f32 y, f32 w, f32 h, GpuColor c) noexcept {
+void push_rect_corners(f32 x, f32 y, f32 w, f32 h, const GpuColor c[4]) noexcept {
   if (w <= 0.0f || h <= 0.0f || g_n_quads >= kMaxQuads)
     return;
-  g_quads[g_n_quads++] = Quad{x, y, w, h, c, 0, 0, 0, 0, false};
+  Quad& q = g_quads[g_n_quads++];
+  q = {};
+  q.x = x;
+  q.y = y;
+  q.w = w;
+  q.h = h;
+  for (int i = 0; i < 4; ++i)
+    q.c[i] = c[i];
+  q.textured = false;
+}
+
+void push_rect(f32 x, f32 y, f32 w, f32 h, GpuColor c) noexcept {
+  const GpuColor corners[4] = {c, c, c, c};
+  push_rect_corners(x, y, w, h, corners);
+}
+
+// Soft-edged dark band matching master nativeui.c's draw_band() (smoothstep fade on all sides).
+void draw_band(f32 x, f32 y, f32 w, f32 h, f32 fl, f32 fr, f32 ft, f32 fb, f32 alpha) noexcept {
+  constexpr int kSteps = 3;
+  constexpr int kN = 2 * (kSteps + 1);
+  f32 xs[kN]{}, ax[kN]{}, ys[kN]{}, ay[kN]{};
+  for (int i = 0; i <= kSteps; ++i) {
+    const f32 t = static_cast<f32>(i) / static_cast<f32>(kSteps);
+    const f32 s = smooth(t);
+    xs[i] = x + fl * t;
+    ax[i] = s;
+    xs[kN - 1 - i] = x + w - fr * t;
+    ax[kN - 1 - i] = s;
+    ys[i] = y + ft * t;
+    ay[i] = s;
+    ys[kN - 1 - i] = y + h - fb * t;
+    ay[kN - 1 - i] = s;
+  }
+  for (int j = 0; j + 1 < kN; ++j) {
+    for (int i = 0; i + 1 < kN; ++i) {
+      if (xs[i + 1] <= xs[i] || ys[j + 1] <= ys[j])
+        continue;
+      const GpuColor c[4] = {
+          rgb_to_gpu(kBandDarkRgb, alpha * ax[i] * ay[j]),
+          rgb_to_gpu(kBandDarkRgb, alpha * ax[i + 1] * ay[j]),
+          rgb_to_gpu(kBandDarkRgb, alpha * ax[i] * ay[j + 1]),
+          rgb_to_gpu(kBandDarkRgb, alpha * ax[i + 1] * ay[j + 1]),
+      };
+      if (c[0].a + c[1].a + c[2].a + c[3].a > 0.001f)
+        push_rect_corners(xs[i], ys[j], xs[i + 1] - xs[i], ys[j + 1] - ys[j], c);
+    }
+  }
+}
+
+// Horizontal strip that fades smoothly to 0 at its left (`fl_frac`) and right (`fr_frac`) ends.
+void draw_faded_strip(f32 x0, f32 x1, f32 y, f32 h, f32 fl_frac, f32 fr_frac, u32 rgb,
+                      f32 alpha) noexcept {
+  const f32 w = x1 - x0;
+  if (w <= 0.0f || h <= 0.0f)
+    return;
+  const f32 fl = w * fl_frac;
+  const f32 fr = w * fr_frac;
+  constexpr int kSteps = 3;
+  constexpr int kN = 2 * (kSteps + 1);
+  f32 xs[kN]{}, ax[kN]{};
+  for (int i = 0; i <= kSteps; ++i) {
+    const f32 t = static_cast<f32>(i) / static_cast<f32>(kSteps);
+    const f32 s = smooth(t);
+    xs[i] = x0 + fl * t;
+    ax[i] = s;
+    xs[kN - 1 - i] = x1 - fr * t;
+    ax[kN - 1 - i] = s;
+  }
+  for (int i = 0; i + 1 < kN; ++i) {
+    if (xs[i + 1] <= xs[i])
+      continue;
+    const GpuColor c0 = rgb_to_gpu(rgb, alpha * ax[i]);
+    const GpuColor c1 = rgb_to_gpu(rgb, alpha * ax[i + 1]);
+    const GpuColor corners[4] = {c0, c1, c0, c1};
+    push_rect_corners(xs[i], y, xs[i + 1] - xs[i], h, corners);
+  }
+}
+
+void draw_checkbox(f32 x, f32 y, f32 sz, bool on, u32 rgb) noexcept {
+  const GpuColor frame = rgb_to_gpu(rgb, on ? 0.90f : 0.55f);
+  const f32 t = 1.5f;
+  push_rect(x, y, sz, t, frame);
+  push_rect(x, y + sz - t, sz, t, frame);
+  push_rect(x, y, t, sz, frame);
+  push_rect(x + sz - t, y, t, sz, frame);
+  if (on) {
+    const f32 pad = 3.5f;
+    push_rect(x + pad, y + pad, sz - pad * 2.0f, sz - pad * 2.0f, rgb_to_gpu(kCheckOnRgb, 0.95f));
+  }
 }
 
 const AtlasEntry* get_atlas_glyph(const RasterGlyph& rg) noexcept {
@@ -334,7 +433,7 @@ const AtlasEntry* get_atlas_glyph(const RasterGlyph& rg) noexcept {
   if (!rg.bitmap || rg.w <= 0 || rg.h <= 0)
     return nullptr;
 
-  const i32 pw = rg.w + 2;  // +1px drop shadow & padding
+  const i32 pw = rg.w + 2;
   const i32 ph = rg.h + 2;
   if (g_atlas_count >= g_atlas_map.size()) {
     g_atlas_count = 0;
@@ -390,6 +489,16 @@ const AtlasEntry* get_atlas_glyph(const RasterGlyph& rg) noexcept {
   return &e;
 }
 
+f32 measure_text(std::string_view text, FontFace face, i32 px_h) noexcept {
+  f32 w = 0.0f;
+  for (char ch : text) {
+    const auto* rg = game_font_glyph(face, static_cast<u8>(ch), px_h);
+    if (rg)
+      w += static_cast<f32>(rg->advance);
+  }
+  return w;
+}
+
 void push_text(f32 x, f32 y, std::string_view text, FontFace face, i32 px_h, GpuColor c) noexcept {
   const i32 asc = game_font_ascent(face, px_h);
   f32 cx = x;
@@ -399,74 +508,189 @@ void push_text(f32 x, f32 y, std::string_view text, FontFace face, i32 px_h, Gpu
     if (!rg)
       continue;
     if (const auto* ae = get_atlas_glyph(*rg); ae && g_n_quads < kMaxQuads) {
-      g_quads[g_n_quads++] = Quad{
-          cx + static_cast<f32>(rg->xoff),
-          y + static_cast<f32>(asc + rg->yoff),
-          static_cast<f32>(ae->w),
-          static_cast<f32>(ae->h),
-          c,
-          static_cast<f32>(ae->x) / static_cast<f32>(kAtlasW),
-          static_cast<f32>(ae->y) / static_cast<f32>(kAtlasH),
-          static_cast<f32>(ae->x + ae->w) / static_cast<f32>(kAtlasW),
-          static_cast<f32>(ae->y + ae->h) / static_cast<f32>(kAtlasH),
-          true,
-      };
+      Quad& q = g_quads[g_n_quads++];
+      q = {};
+      q.x = cx + static_cast<f32>(rg->xoff);
+      q.y = y + static_cast<f32>(asc + rg->yoff);
+      q.w = static_cast<f32>(ae->w);
+      q.h = static_cast<f32>(ae->h);
+      for (int i = 0; i < 4; ++i)
+        q.c[i] = c;
+      q.u0 = static_cast<f32>(ae->x) / static_cast<f32>(kAtlasW);
+      q.v0 = static_cast<f32>(ae->y) / static_cast<f32>(kAtlasH);
+      q.u1 = static_cast<f32>(ae->x + ae->w) / static_cast<f32>(kAtlasW);
+      q.v1 = static_cast<f32>(ae->y + ae->h) / static_cast<f32>(kAtlasH);
+      q.textured = true;
     }
     cx += static_cast<f32>(rg->advance);
   }
 }
 
-void emit_panel_gpu(const TextPanel& panel) noexcept {
+void emit_menu_panel_gpu(const TextPanel& panel) noexcept {
   if (!panel.visible || panel.cols == 0 || panel.rows == 0)
     return;
 
-  const i32 font_px = 18 + (panel.scale - 1) * 5;
-  const f32 row_h = static_cast<f32>(font_px + 8);
-  const f32 pad_x = 18.0f;
-  const f32 pad_y = 14.0f;
-  const f32 panel_w = static_cast<f32>(panel.cols) * (static_cast<f32>(font_px) * 0.56f) + pad_x * 2.0f;
-  const f32 panel_h = static_cast<f32>(panel.rows) * row_h + pad_y * 2.0f;
+  const i32 font_px = 18 + (panel.scale - 1) * 4;
+  const f32 row_h = static_cast<f32>(font_px + 10);
+  const f32 pad_x = 26.0f;
+  const f32 pad_y = 20.0f;
+  const f32 panel_w = 340.0f + static_cast<f32>(panel.scale - 1) * 56.0f;
+
+  // Count actual non-separator rows to size the feathered band tightly.
+  usize visible_rows = 0;
+  for (usize r = 0; r < panel.rows && r < kPanelRows; ++r) {
+    char ch0 = panel.cells[r * kPanelCols].ch ? static_cast<char>(panel.cells[r * kPanelCols].ch) : ' ';
+    if (r == 1 && ch0 == '-')
+      continue;
+    visible_rows = r + 1;
+  }
+  if (visible_rows > 1)
+    --visible_rows;  // row 1 was the ASCII dash separator
+
+  const f32 panel_h = static_cast<f32>(visible_rows) * row_h + pad_y * 2.0f + 10.0f;
   const f32 px = static_cast<f32>(panel.x);
   const f32 py = static_cast<f32>(panel.y);
 
-  // Translucent dark Zelda-style card + crisp gold/cyan accent border.
-  push_rect(px - 2.0f, py - 2.0f, panel_w + 4.0f, panel_h + 4.0f, {0.78f, 0.68f, 0.34f, 0.80f});
-  push_rect(px, py, panel_w, panel_h, {0.06f, 0.08f, 0.12f, 0.86f});
-  // Header separator bar.
-  push_rect(px + pad_x, py + pad_y + row_h - 3.0f, panel_w - pad_x * 2.0f, 1.5f,
-            {0.78f, 0.68f, 0.34f, 0.45f});
+  // Soft-feathered warm charcoal backdrop (master nativeui.c draw_band style, no hard box border).
+  draw_band(px - 14.0f, py - 12.0f, panel_w + 48.0f, panel_h + 24.0f, 18.0f, 44.0f, 14.0f, 14.0f,
+            0.78f);
 
+  usize out_row = 0;
   for (usize r = 0; r < panel.rows && r < kPanelRows; ++r) {
-    // Reconstruct trimmed row string + primary row color from TextPanel cells.
-    char line[kPanelCols + 1]{};
+    char raw[kPanelCols + 1]{};
     usize len = 0;
-    u32 row_rgb = 0xFFFFFFu;
-    bool got_color = false;
-    bool selected = false;
     for (usize c = 0; c < panel.cols && c < kPanelCols; ++c) {
-      const auto& cell = panel.cells[r * kPanelCols + c];
-      const char ch = cell.ch ? static_cast<char>(cell.ch) : ' ';
-      line[c] = ch;
-      if (ch != ' ') {
+      const char ch = panel.cells[r * kPanelCols + c].ch
+                          ? static_cast<char>(panel.cells[r * kPanelCols + c].ch)
+                          : ' ';
+      raw[c] = ch;
+      if (ch != ' ')
         len = c + 1;
-        if (!got_color) {
-          row_rgb = cell.rgb;
-          got_color = true;
-          if (ch == '>')
-            selected = true;
-        }
+    }
+    raw[len] = '\0';
+    std::string_view line(raw, len);
+    if (r == 1 && !line.empty() && line.front() == '-')
+      continue;
+    if (line.empty()) {
+      ++out_row;
+      continue;
+    }
+
+    const f32 ry = py + pad_y + static_cast<f32>(out_row) * row_h;
+    if (r == 0) {
+      // Gold DemiBold title + faded warm cream hairline extending to the right (master style).
+      const f32 tw = measure_text(line, FontFace::Bold, font_px + 2);
+      push_text(px + pad_x, ry - 2.0f, line, FontFace::Bold, font_px + 2,
+                rgb_to_gpu(kTitleRgb, 1.0f));
+      draw_faded_strip(px + pad_x + tw + 14.0f, px + panel_w - 8.0f,
+                       ry + static_cast<f32>(font_px) * 0.55f, 1.5f, 0.05f, 0.55f, kBandLightRgb,
+                       0.30f);
+      ++out_row;
+      continue;
+    }
+
+    const bool selected = (line.size() >= 2 && line[0] == '>' && line[1] == ' ');
+    if (selected)
+      line.remove_prefix(2);
+    else if (line.size() >= 2 && line[0] == ' ' && line[1] == ' ')
+      line.remove_prefix(2);
+
+    // Split left label and right value (separated by >= 2 spaces in TextPanel).
+    std::string_view label = line;
+    std::string_view value{};
+    if (const usize gap = line.find("  "); gap != std::string_view::npos) {
+      label = trim_ascii(line.substr(0, gap));
+      value = trim_ascii(line.substr(gap + 2));
+    } else {
+      label = trim_ascii(line);
+    }
+
+    if (selected) {
+      // Master nativeui.c warm cream selection band + faded top & bottom hairlines.
+      draw_faded_strip(px + 6.0f, px + panel_w + 10.0f, ry - 3.0f, row_h - 1.0f, 0.08f, 0.35f,
+                       kBandLightRgb, 0.16f);
+      draw_faded_strip(px + 6.0f, px + panel_w + 10.0f, ry - 3.0f, 1.5f, 0.08f, 0.35f,
+                       kBandLightRgb, 0.45f);
+      draw_faded_strip(px + 6.0f, px + panel_w + 10.0f, ry + row_h - 5.5f, 1.5f, 0.08f, 0.35f,
+                       kBandLightRgb, 0.45f);
+    }
+
+    const FontFace face = selected ? FontFace::Bold : FontFace::Regular;
+    const u32 text_rgb = selected ? kSelectedRgb : kNormalRgb;
+    push_text(px + pad_x, ry, label, face, font_px, rgb_to_gpu(text_rgb, 1.0f));
+
+    if (!value.empty()) {
+      const f32 right_x = px + panel_w - 18.0f;
+      if (value == "[on]" || value == "[off]") {
+        const f32 csz = static_cast<f32>(font_px) * 0.72f;
+        draw_checkbox(right_x - csz, ry + (row_h - csz) * 0.32f, csz, value == "[on]", text_rgb);
+      } else {
+        const f32 vw = measure_text(value, face, font_px);
+        const u32 val_rgb = (value == ">") ? (selected ? kTitleRgb : kDimRgb) : text_rgb;
+        push_text(right_x - vw, ry, value, face, font_px, rgb_to_gpu(val_rgb, 1.0f));
       }
     }
-    line[len] = '\0';
+    ++out_row;
+  }
+}
+
+void emit_watch_panel_gpu(const TextPanel& panel) noexcept {
+  if (!panel.visible || panel.cols == 0 || panel.rows == 0)
+    return;
+
+  const i32 font_px = 16 + (panel.scale - 1) * 3;
+  const f32 row_h = static_cast<f32>(font_px + 7);
+  const f32 pad_x = 18.0f;
+  const f32 pad_y = 12.0f;
+
+  f32 max_w = 140.0f;
+  usize used_rows = 0;
+  for (usize r = 0; r < panel.rows && r < kPanelRows; ++r) {
+    char raw[kPanelCols + 1]{};
+    usize len = 0;
+    for (usize c = 0; c < panel.cols && c < kPanelCols; ++c) {
+      const char ch = panel.cells[r * kPanelCols + c].ch
+                          ? static_cast<char>(panel.cells[r * kPanelCols + c].ch)
+                          : ' ';
+      raw[c] = ch;
+      if (ch != ' ')
+        len = c + 1;
+    }
+    if (len > 0) {
+      used_rows = r + 1;
+      const f32 w = measure_text(std::string_view(raw, len), FontFace::Regular, font_px);
+      if (w > max_w)
+        max_w = w;
+    }
+  }
+  if (used_rows == 0)
+    return;
+
+  const f32 panel_w = max_w + pad_x * 2.0f;
+  const f32 panel_h = static_cast<f32>(used_rows) * row_h + pad_y * 2.0f;
+  const f32 px = static_cast<f32>(panel.x);
+  const f32 py = static_cast<f32>(panel.y);
+
+  // Soft-feathered watch guide band matching master nativeui.c.
+  draw_band(px - 10.0f, py - 8.0f, panel_w + 34.0f, panel_h + 16.0f, 14.0f, 32.0f, 10.0f, 10.0f,
+            0.70f);
+
+  for (usize r = 0; r < used_rows; ++r) {
+    char raw[kPanelCols + 1]{};
+    usize len = 0;
+    for (usize c = 0; c < panel.cols && c < kPanelCols; ++c) {
+      const char ch = panel.cells[r * kPanelCols + c].ch
+                          ? static_cast<char>(panel.cells[r * kPanelCols + c].ch)
+                          : ' ';
+      raw[c] = ch;
+      if (ch != ' ')
+        len = c + 1;
+    }
     if (len == 0)
       continue;
-
     const f32 ry = py + pad_y + static_cast<f32>(r) * row_h;
-    if (selected) {
-      push_rect(px + 8.0f, ry - 2.0f, panel_w - 16.0f, row_h, {0.22f, 0.74f, 0.97f, 0.22f});
-    }
-    const FontFace face = (r == 0 || selected) ? FontFace::Bold : FontFace::Regular;
-    push_text(px + pad_x, ry, std::string_view(line, len), face, font_px, rgb_to_gpu(row_rgb, 1.0f));
+    push_text(px + pad_x, ry, std::string_view(raw, len), FontFace::Regular, font_px,
+              rgb_to_gpu(r == 0 ? kTitleRgb : kNormalRgb, 1.0f));
   }
 }
 
@@ -477,10 +701,10 @@ void write_element(u8* dst, const Quad& q) noexcept {
   e[5] = 1.0f;
   e[7] = q.y;
   for (int i = 0; i < 4; ++i) {
-    e[12 + 4 * i] = q.c.r;
-    e[13 + 4 * i] = q.c.g;
-    e[14 + 4 * i] = q.c.b;
-    e[15 + 4 * i] = q.c.a;
+    e[12 + 4 * i] = q.c[i].r;
+    e[13 + 4 * i] = q.c[i].g;
+    e[14 + 4 * i] = q.c[i].b;
+    e[15 + 4 * i] = q.c[i].a;
   }
   e[28] = q.w;
   e[29] = q.h;
@@ -663,8 +887,8 @@ bool gpu_ui_render(NvnObj* cmd, NvnTexture* target, i32 tex_w, i32 tex_h, usize 
     return false;
 
   g_n_quads = 0;
-  emit_panel_gpu(frame.menu);
-  emit_panel_gpu(frame.notice);
+  emit_menu_panel_gpu(frame.menu);
+  emit_watch_panel_gpu(frame.notice);
   if (g_n_quads == 0)
     return false;
 

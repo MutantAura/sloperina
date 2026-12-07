@@ -473,3 +473,38 @@ Each group plugs into `src/features/registry.cpp` without modifying `app/runtime
   - *Checkpoint:* Host `test_markers` + Lichii 3D overlay check across views.
 - **Stage 9 (Debug & Remaining Features + Dual-Build Sign-Off):** `game/{pause_mgr,safety_mgr,game_patch,generated/{flagnames,actornames}}`, `features/debug/*`, `features/link/{hsstore,ragdoll,tpose,lank,remake,title}`.
   - *Checkpoint:* Host tests (`test_safety`, `test_gamepatch`) + Lichii smoke test on both `1.0.0` and `1.1.1`.
+
+
+---
+
+## 6. Implementation Notes, Gotchas & Improvements Discovered During the Port
+
+The following concrete issues and improvements came up while executing Stages 0–9 and Parity 1–10 on `cpp_eh` and should be kept in mind for future maintenance:
+
+### 6.1 Freestanding C++23 Runtime & Linker Contract
+- **Deleting destructors (`_ZdlPvm` / `_ZdlPv`) & `std::string_view::substr` (`_ZSt24__throw_out_of_range_fmtPKcz`):** Even with `-fno-exceptions -fno-rtti`, virtual destructors on interface base classes (`IMemory`, `IInput`, `IFileSystem`, `Feature`, `IUiCanvas`) emit deleting destructors that reference `operator delete(void*)` / `operator delete(void*, size_t)`, and `std::string_view::substr()` pulls in `std::__throw_out_of_range_fmt`. Providing trap implementations in `src/platform/runtime.cpp` satisfies the linker cleanly while keeping `lib/imports.txt` minimal.
+- **GCC 13 host vs GCC 15 cross-compiler:** Host WSL ships `g++ 13.3.0` while `devkitpro/devkita64` ships `aarch64-none-elf-g++ 15.2.0`. Helper lambdas inside `consteval` functions (`validate_build`) must be `constexpr` rather than `consteval` to satisfy GCC 13, and `BitFlags::operator==` needs an explicit `const BitFlags&` parameter for `= default`.
+- **Safe `sdk` libc imports:** Both `1.0.0` and `1.1.1` export pure musl symbols (`memchr`, `memcmp`, etc.) from `sdk`, which were added to `lib/imports.txt`. Struct/macro-dependent libc APIs (`FILE*`, `stat`, `errno`, `<ctype.h>`) remain strictly forbidden.
+- **Container safety traps caught by host tests:**
+  - `ScratchArena::alloc()` must align the absolute address `base_ + offset_`, not just `offset_`.
+  - `FixedString::assign(view)` calls `clear()` before copying, so passing a slice of itself (`text_.assign(text_.view().substr(...))`) self-aliases and truncates to empty — use `FixedString::pop_back()` (and `FixedVec::pop_back()`) instead.
+  - `GamePtr<void>::read`/`write` must template on `U = T` to avoid forming `const void&` during class instantiation.
+
+### 6.2 NVN 2 GPU Native UI & Swapchain Rendering
+- **`NVNvertexAttribState` is 4 bytes (not 16) and `NVNvertexStreamState` is 8 bytes:** Allocating `g_attribs[2][16]` caused attribute 0 (`_p0` position) to work while attribute 1 (`_u0` texture UV) read zeros from bytes `4..7`, making solid `MergeShader` quads render while textured glyph quads rendered invisibly. Using `alignas(16) u8 g_attribs[2][4]` and `alignas(16) u8 g_streams[1][8]` fixed textured glyph rendering immediately.
+- **Texture upload & descriptor barriers:** Uploading newly rasterized `ClarimoUDPE` glyph rows to the `1024x1024` `RG8` atlas requires:
+  1. `nvnTextureBuilderSetFlags(&tb, 0)` (block-linear layout).
+  2. `nvnCommandBufferSetCopyRowStride(cmd, 0)` (tightly packed staging rows).
+  3. `BARRIER_INVALIDATE_TEXTURE_DESCRIPTOR` (`0x40`) once after registering the atlas/sampler descriptors.
+  4. `BARRIER_ORDER_PRIMITIVES | BARRIER_ORDER_FRAGMENTS | BARRIER_INVALIDATE_TEXTURE` (`0x13`) after `CopyBufferToTexture`.
+  5. Binding `kElementSize` (`0x100`) bytes for VS storage buffer 6 per quad.
+- **Capture `g_device` in `hook_getproc` too:** Because `subsdk9` hooks `nvnBootstrapLoader` after `nvnDeviceInitialize` may already have run, capturing `if (dev && !g_device) g_device = dev;` in `hook_getproc` avoids `nvn_failed=1`.
+- **Memory & command buffer sizing:** Keep per-slot CPU pixel fallback buffers modest (`0x180000` / 1.5 MiB) so `aligned_alloc` succeeds on the game's constrained heap, while giving command memory `0x40000` (256 KiB) + control memory `0x8000` (32 KiB) so 1,000+ GPU glyph draw calls never exhaust command space.
+- **Authentic `master` Native UI look:** Rather than hard-bordered boxes, `src/render/gpu_ui.cpp` uses `MergeShader`'s per-corner vertex colors (`Quad::c[4]`) to reproduce `master`'s smoothstep-feathered warm charcoal `#12100E` `draw_band()` backdrop, `#F5D685` gold title with faded hairline, `#FFF4DC` faded selection band with top/bottom hairlines, warm ivory `#ECE8DE` labels, right-aligned chevrons, and framed toggle checkboxes.
+
+### 6.3 Game Internals & Feature Architecture Improvements
+- **Auto-merging `MenuBuilder::submenu()`:** Making `MenuBuilder::submenu(title, fn)` merge into an existing submenu with the same title on the current page prevents duplicate top-level menus (e.g., multiple features each adding items to `"link"` or `"scene"`). Pre-registering the 8 canonical `master` root categories (`link`, `warps`, `scene`, `cheats`, `inventory`, `watches`, `debug`, `settings`) in `app/runtime.cpp` guarantees deterministic top-level ordering while keeping features completely decoupled.
+- **`kMaxMenuPages` headroom:** Expanding `inventory` (items, gear, ammo, bottles, quest items, songs, dungeons, masks, trade items, small keys) alongside 80 warp maps and 35 quests reaches ~160 pages — `kMaxMenuPages` was raised to `256`.
+- **`ActorMgr` layout:** Actor world position sits at `actor + 0x31C` (name ptr at `+0x20`, state at `+0x2C`, Life component at `[[actor + 0x270] + 0x2B8]`), and duplicate-key entries chain via `node + 0x30` (`entry + 0x38`).
+- **Dual remote protocol support:** `src/app/remote.cpp` supports both `tools/remote.py`'s `sd:/sloperinaGZ/remote/cmd.txt` -> `out.txt` (`id <tag>`, `<frame> <tag> <line> ok|err ...`, `<frame> <tag> end`) and direct `sd:/sloperinaGZ/remote_cmd.txt` -> `remote_out.txt`.
+- **Generated tables & host test caching:** Generated C tables live in `src/game/generated/` (with `tools/gendata.py` and `tools/actornames.py` updated to emit there directly, and `GD_STR_*` constants in `data.h` to avoid circular header dependencies). Adding `.SECONDARY: $(HOST_LIB_OBJS)` in `Makefile` caches shared host library objects across all 18 test binaries instead of recompiling them on every `make test`.

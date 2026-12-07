@@ -2,7 +2,12 @@
 
 #include <array>
 
+#include "features/link/age.hpp"
 #include "features/link/cheats.hpp"
+#include "features/link/levitate.hpp"
+#include "features/link/lock.hpp"
+#include "features/link/position.hpp"
+#include "features/scene/timeofday.hpp"
 #include "features/scene/warp.hpp"
 #include "features/views/watches.hpp"
 
@@ -10,12 +15,17 @@ namespace gz::app {
 
 // Single central bolt-on feature registry (zero .init_array, zero heap allocation).
 std::span<Feature* const> feature_registry() noexcept {
-  static constinit std::array<Feature*, 3> list{};
+  static constinit std::array<Feature*, 8> list{};
   static constinit bool init = false;
   if (!init) {
     list[0] = &features::cheats_feature();
     list[1] = &features::watches_feature();
     list[2] = &features::warp_feature();
+    list[3] = &features::lock_feature();
+    list[4] = &features::position_feature();
+    list[5] = &features::levitate_feature();
+    list[6] = &features::age_feature();
+    list[7] = &features::timeofday_feature();
     init = true;
   }
   return list;

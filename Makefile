@@ -113,11 +113,15 @@ $(PATCHES): $(OBJDIR)/host/mkips | $(BINDIR)
 	$(OBJDIR)/host/mkips $@
 
 HOST_LIB_SRCS         = $(SRCDIR)/app/binds.cpp $(SRCDIR)/app/settings.cpp $(SRCDIR)/app/job_queue.cpp \
-                        $(SRCDIR)/app/remote.cpp $(SRCDIR)/app/ui/menu.cpp $(SRCDIR)/render/cpu_ui.cpp \
-                        $(SRCDIR)/render/overlay3d.cpp $(SRCDIR)/game/gamedata.cpp $(SRCDIR)/game/astc.cpp \
+                        $(SRCDIR)/app/lang.cpp $(SRCDIR)/app/remote.cpp $(SRCDIR)/app/ui/menu.cpp \
+                        $(SRCDIR)/render/cpu_ui.cpp $(SRCDIR)/render/overlay3d.cpp \
+                        $(SRCDIR)/game/gamedata.cpp $(SRCDIR)/game/astc.cpp \
                         $(SRCDIR)/features/registry.cpp \
-                        $(SRCDIR)/features/link/cheats.cpp $(SRCDIR)/features/views/watches.cpp \
-                        $(SRCDIR)/features/scene/warp.cpp $(TESTDIR)/fakes/host_stubs.cpp
+                        $(SRCDIR)/features/link/cheats.cpp $(SRCDIR)/features/link/lock.cpp \
+                        $(SRCDIR)/features/link/position.cpp $(SRCDIR)/features/link/levitate.cpp \
+                        $(SRCDIR)/features/link/age.cpp \
+                        $(SRCDIR)/features/scene/warp.cpp $(SRCDIR)/features/scene/timeofday.cpp \
+                        $(SRCDIR)/features/views/watches.cpp $(TESTDIR)/fakes/host_stubs.cpp
 
 $(OBJDIR)/tests/%: $(TESTDIR)/%.cpp $(HOST_LIB_SRCS) $(HDRS)
 	@mkdir -p $(@D)

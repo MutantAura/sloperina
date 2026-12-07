@@ -8,6 +8,7 @@
 #include "app/ui/builder.hpp"
 #include "app/ui/menu.hpp"
 #include "build_info.hpp"
+#include "features/saves/savebackup.hpp"
 #include "game/builds.hpp"
 #include "game/camera.hpp"
 #include "game/patch_abi.hpp"
@@ -230,6 +231,9 @@ __attribute__((used)) void ootgz_module_init() {
   gz::platform::log_raw(input_err ? "input hook failed" : "input hook installed");
   if (input_err)
     gz::platform::log_raw(input_err);
+
+  const char* save_err = gz::features::savebackup_feature().hook_game(main_base);
+  gz::platform::log_raw(save_err ? "save hook skipped" : "save hook installed");
 }
 
 }  // extern "C"

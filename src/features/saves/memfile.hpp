@@ -25,6 +25,7 @@ struct MemfileSlot {
   Vec3 pos{};
   i32 hp_cur = 0;
   i32 hp_max = 0;
+  u32 time_sec = 0;
   bool is_child = true;
   u8* gd_blob = nullptr;
   usize gd_blob_size = 0;
@@ -55,14 +56,25 @@ class MemfileFeature final : public app::Feature {
 
  private:
   struct Idle {};
-  struct Loading {
+  struct SavingGd {
+    usize slot_idx = 0;
+    u8* staging = nullptr;
+    usize staging_cap = 0;
+    FrameTimer timeout;
+  };
+  struct LoadingGd {
+    usize slot_idx = 0;
+    bool fast_reload = false;
+    FrameTimer timeout;
+  };
+  struct Settling {
     usize slot_idx = 0;
     FrameTimer settle;
   };
 
   std::array<MemfileSlot, kMemfileSlots> slots_{};
   FixedPool<4u << 20> pool_{};
-  std::variant<Idle, Loading> state_{Idle{}};
+  std::variant<Idle, SavingGd, LoadingGd, Settling> state_{Idle{}};
 };
 
 MemfileFeature& memfile_feature() noexcept;

@@ -7,6 +7,7 @@
 #include "game/phive.hpp"
 #include "game/pouch.hpp"
 #include "platform/fs.hpp"
+#include "platform/got.hpp"
 #include "platform/input.hpp"
 #include "platform/memory.hpp"
 
@@ -42,6 +43,11 @@ Result<usize, FsError> SdFs::read_file(std::string_view, std::span<u8>) noexcept
 Result<void, FsError> SdFs::write_file(std::string_view, std::span<const u8>) noexcept { return Err(FsError::NotMounted); }
 Result<void, FsError> SdFs::delete_file(std::string_view) noexcept { return Err(FsError::NotMounted); }
 SdFs& sd_fs() noexcept { return g_dummy_sdfs; }
+
+uptr* got_slot(uptr, std::string_view) noexcept { return nullptr; }
+const char* got_hook(uptr, std::string_view, void*, void*, void**) noexcept { return "host stub"; }
+void* got_export(uptr, std::string_view) noexcept { return nullptr; }
+uptr got_module_of(uptr) noexcept { return 0; }
 
 }  // namespace gz::platform
 

@@ -9,6 +9,7 @@
 #include "app/ui/menu.hpp"
 #include "build_info.hpp"
 #include "game/builds.hpp"
+#include "game/camera.hpp"
 #include "game/patch_abi.hpp"
 #include "platform/fs.hpp"
 #include "platform/input.hpp"
@@ -171,6 +172,8 @@ void on_frame() noexcept {
   auto& ov_list = render::overlay3d_channel().write_buf();
   ov_list.clear();
   render::Overlay3D ov(ov_list);
+  if (auto vp = game::camera_view_proj(); vp.has_value())
+    ov.set_camera(*vp);
   for (Feature* f : feature_registry()) {
     if (f)
       f->on_overlay(ov);

@@ -123,7 +123,8 @@ HOST_LIB_SRCS         = $(SRCDIR)/app/binds.cpp $(SRCDIR)/app/settings.cpp $(SRC
                         $(SRCDIR)/features/saves/memfile.cpp $(SRCDIR)/features/saves/memfile_szm.cpp \
                         $(SRCDIR)/features/saves/savebackup.cpp \
                         $(SRCDIR)/features/scene/warp.cpp $(SRCDIR)/features/scene/timeofday.cpp \
-                        $(SRCDIR)/features/views/watches.cpp $(TESTDIR)/fakes/host_stubs.cpp
+                        $(SRCDIR)/features/views/watches.cpp $(SRCDIR)/features/views/markers.cpp \
+                        $(SRCDIR)/features/views/world_views.cpp $(TESTDIR)/fakes/host_stubs.cpp
 HOST_LIB_OBJS         = $(patsubst %.cpp,$(OBJDIR)/host_lib/%.o,$(HOST_LIB_SRCS))
 
 $(OBJDIR)/host_lib/%.o: %.cpp $(HDRS)

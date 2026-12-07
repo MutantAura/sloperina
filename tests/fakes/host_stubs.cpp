@@ -1,9 +1,11 @@
 // Minimal host-only stubs for Switch-2-only symbols referenced by app/ & features/
 // when linking real .cpp files into host unit tests.
 #include "app/runtime.hpp"
+#include "game/actors.hpp"
 #include "game/events.hpp"
 #include "game/link.hpp"
 #include "game/phive.hpp"
+#include "platform/fs.hpp"
 #include "platform/input.hpp"
 #include "platform/memory.hpp"
 
@@ -19,6 +21,7 @@ class NullMemory final : public IMemory {
 };
 constinit SafeMem g_dummy_safe_mem{};
 constinit NpadInput g_dummy_input{};
+constinit SdFs g_dummy_sdfs{};
 }  // namespace
 
 void SafeMem::begin_frame() noexcept {}
@@ -31,6 +34,13 @@ void NpadInput::update() noexcept {}
 const char* NpadInput::hook_game(uptr) noexcept { return nullptr; }
 void NpadInput::filter_game_states(void*, int) const noexcept {}
 NpadInput& npad_input() noexcept { return g_dummy_input; }
+
+bool SdFs::mount() noexcept { return false; }
+Result<void, FsError> SdFs::create_dir(std::string_view) noexcept { return Err(FsError::NotMounted); }
+Result<usize, FsError> SdFs::read_file(std::string_view, std::span<u8>) noexcept { return Err(FsError::NotMounted); }
+Result<void, FsError> SdFs::write_file(std::string_view, std::span<const u8>) noexcept { return Err(FsError::NotMounted); }
+Result<void, FsError> SdFs::delete_file(std::string_view) noexcept { return Err(FsError::NotMounted); }
+SdFs& sd_fs() noexcept { return g_dummy_sdfs; }
 
 }  // namespace gz::platform
 
@@ -53,4 +63,5 @@ std::optional<CctHandles> link_cct() noexcept { return std::nullopt; }
 bool cct_set_position(const CctHandles&, Vec3) noexcept { return false; }
 bool cct_set_velocity(const CctHandles&, Vec3) noexcept { return false; }
 bool cct_force_no_hit(const CctHandles&, bool) noexcept { return false; }
+usize collect_actors(FixedVec<ActorInfo, 128>& out) noexcept { out.clear(); return 0; }
 }  // namespace gz::game

@@ -11,13 +11,15 @@
 #include "features/saves/savebackup.hpp"
 #include "features/scene/timeofday.hpp"
 #include "features/scene/warp.hpp"
+#include "features/views/markers.hpp"
 #include "features/views/watches.hpp"
+#include "features/views/world_views.hpp"
 
 namespace gz::app {
 
 // Single central bolt-on feature registry (zero .init_array, zero heap allocation).
 std::span<Feature* const> feature_registry() noexcept {
-  static constinit std::array<Feature*, 10> list{};
+  static constinit std::array<Feature*, 12> list{};
   static constinit bool init = false;
   if (!init) {
     list[0] = &features::cheats_feature();
@@ -30,6 +32,8 @@ std::span<Feature* const> feature_registry() noexcept {
     list[7] = &features::timeofday_feature();
     list[8] = &features::memfile_feature();
     list[9] = &features::savebackup_feature();
+    list[10] = &features::markers_feature();
+    list[11] = &features::world_views_feature();
     init = true;
   }
   return list;

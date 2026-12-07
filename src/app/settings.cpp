@@ -122,6 +122,7 @@ class SaveVisitor final : public SettingsVisitor {
 void visit_all_settings(SettingsVisitor& v) noexcept {
   v.visit_i32("menu_scale", g_core_settings.menu_scale);
   v.visit_bool("frame_advance", g_core_settings.frame_advance);
+  v.visit_bool("remote_control", g_core_settings.remote_control);
   for (usize i = 0; i < kCommandCount; ++i) {
     u32 m = binds().mask(kCommandMeta[i].id);
     v.visit_u32(kCommandMeta[i].key, m);

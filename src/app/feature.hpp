@@ -3,7 +3,12 @@
 #include <span>
 #include <string_view>
 
+#include "core/string.hpp"
 #include "core/types.hpp"
+
+namespace gz::render {
+struct TextPanel;
+}
 
 namespace gz::app {
 
@@ -19,8 +24,16 @@ class Feature {
 
   virtual void on_init() noexcept {}
   virtual void on_frame(bool menu_open) noexcept { (void)menu_open; }
+  virtual void on_hud(render::TextPanel& hud) noexcept { (void)hud; }
   virtual void on_menu(MenuBuilder& root) noexcept { (void)root; }
   virtual void on_settings(SettingsVisitor& v) noexcept { (void)v; }
+  virtual bool on_remote(std::string_view cmd, std::string_view args,
+                         FixedString<512>& out) noexcept {
+    (void)cmd;
+    (void)args;
+    (void)out;
+    return false;
+  }
 };
 
 // Provided by src/features/registry.cpp (or empty default in minimal builds).

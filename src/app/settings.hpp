@@ -22,6 +22,7 @@ class SettingsVisitor {
 struct CoreSettings {
   i32 menu_scale = 2;
   bool frame_advance = false;
+  bool remote_control = false;
   bool dirty = false;
 };
 

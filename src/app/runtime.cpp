@@ -3,6 +3,7 @@
 #include "app/binds.hpp"
 #include "app/feature.hpp"
 #include "app/job_queue.hpp"
+#include "app/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "app/ui/menu.hpp"
@@ -100,6 +101,7 @@ void build_menu_tree() noexcept {
   root.submenu("settings", [](MenuBuilder& sub) {
     sub.int_range("menu scale", core_settings().menu_scale, 1, 3, 1, mark_settings_dirty)
         .toggle("frame advance", core_settings().frame_advance, mark_settings_dirty)
+        .toggle("remote control", core_settings().remote_control, mark_settings_dirty)
         .action("save settings", action_save_settings);
   });
 
@@ -153,11 +155,16 @@ void on_frame() noexcept {
     if (f)
       f->on_frame(ms.is_open());
   }
+  remote_controller().tick(platform::sd_fs());
   job_queue().tick();
 
   auto& ui_buf = render::cpu_ui_channel().write_buf();
   ms.render(ui_buf.menu, core_settings().menu_scale);
-  ui_buf.notice.visible = false;
+  ui_buf.notice.clear();
+  for (Feature* f : feature_registry()) {
+    if (f)
+      f->on_hud(ui_buf.notice);
+  }
   render::cpu_ui_channel().publish();
 }
 

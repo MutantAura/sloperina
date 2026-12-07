@@ -120,12 +120,19 @@ HOST_LIB_SRCS         = $(SRCDIR)/app/binds.cpp $(SRCDIR)/app/settings.cpp $(SRC
                         $(SRCDIR)/features/link/cheats.cpp $(SRCDIR)/features/link/lock.cpp \
                         $(SRCDIR)/features/link/position.cpp $(SRCDIR)/features/link/levitate.cpp \
                         $(SRCDIR)/features/link/age.cpp \
+                        $(SRCDIR)/features/saves/memfile.cpp $(SRCDIR)/features/saves/memfile_szm.cpp \
+                        $(SRCDIR)/features/saves/savebackup.cpp \
                         $(SRCDIR)/features/scene/warp.cpp $(SRCDIR)/features/scene/timeofday.cpp \
                         $(SRCDIR)/features/views/watches.cpp $(TESTDIR)/fakes/host_stubs.cpp
+HOST_LIB_OBJS         = $(patsubst %.cpp,$(OBJDIR)/host_lib/%.o,$(HOST_LIB_SRCS))
 
-$(OBJDIR)/tests/%: $(TESTDIR)/%.cpp $(HOST_LIB_SRCS) $(HDRS)
+$(OBJDIR)/host_lib/%.o: %.cpp $(HDRS)
 	@mkdir -p $(@D)
-	$(HOSTCXX) $(HOST_CXXFLAGS) -I$(TESTDIR) -o $@ $< $(HOST_LIB_SRCS)
+	$(HOSTCXX) $(HOST_CXXFLAGS) -I$(TESTDIR) -c $< -o $@
+
+$(OBJDIR)/tests/%: $(TESTDIR)/%.cpp $(HOST_LIB_OBJS) $(HDRS)
+	@mkdir -p $(@D)
+	$(HOSTCXX) $(HOST_CXXFLAGS) -I$(TESTDIR) -o $@ $< $(HOST_LIB_OBJS)
 
 test: $(TEST_BINS)
 	@for t in $(TEST_BINS); do echo "=== $$t ==="; $$t || exit 1; done

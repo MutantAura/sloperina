@@ -19,6 +19,10 @@ class FixedVec {
   constexpr usize capacity() const noexcept { return Capacity; }
 
   constexpr void clear() noexcept { count_ = 0; }
+  constexpr void pop_back() noexcept {
+    if (count_ > 0)
+      --count_;
+  }
 
   constexpr bool push_back(const T& v) noexcept {
     if (count_ >= Capacity)

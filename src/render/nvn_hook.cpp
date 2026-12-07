@@ -10,6 +10,7 @@
 #include "platform/svc.hpp"
 #include "render/cpu_ui.hpp"
 #include "render/nvn_types.hpp"
+#include "render/overlay3d.hpp"
 
 extern "C" void* nvnBootstrapLoader(const char* name);
 
@@ -51,6 +52,12 @@ struct NvnFns {
   int (*tex_width)(const NvnTexture*) = nullptr;
   int (*tex_height)(const NvnTexture*) = nullptr;
   int (*tex_format)(const NvnTexture*) = nullptr;
+  // Optional 3D overlay ClearColor procs.
+  void (*cmd_set_render_targets)(NvnObj*, int, NvnTexture* const*, const void* const*,
+                                 const NvnTexture*, const void*) = nullptr;
+  void (*cmd_set_scissor)(NvnObj*, int, int, int, int) = nullptr;
+  void (*cmd_clear_color)(NvnObj*, int, const float*, int) = nullptr;
+  usize (*cmd_free)(const NvnObj*) = nullptr;
 };
 
 struct RenderSlot {
@@ -86,7 +93,8 @@ bool load_nvn_procs() noexcept {
     dst = reinterpret_cast<Fn>(g_real_getproc(g_device, name));
     return dst != nullptr;
   };
-  return load(g_fn.pool_builder_defaults, "nvnMemoryPoolBuilderSetDefaults") &&
+  const bool ok =
+         load(g_fn.pool_builder_defaults, "nvnMemoryPoolBuilderSetDefaults") &&
          load(g_fn.pool_builder_device, "nvnMemoryPoolBuilderSetDevice") &&
          load(g_fn.pool_builder_flags, "nvnMemoryPoolBuilderSetFlags") &&
          load(g_fn.pool_builder_storage, "nvnMemoryPoolBuilderSetStorage") &&
@@ -105,6 +113,13 @@ bool load_nvn_procs() noexcept {
          load(g_fn.tex_width, "nvnTextureGetWidth") &&
          load(g_fn.tex_height, "nvnTextureGetHeight") &&
          load(g_fn.tex_format, "nvnTextureGetFormat");
+  if (ok) {
+    (void)load(g_fn.cmd_set_render_targets, "nvnCommandBufferSetRenderTargets");
+    (void)load(g_fn.cmd_set_scissor, "nvnCommandBufferSetScissor");
+    (void)load(g_fn.cmd_clear_color, "nvnCommandBufferClearColor");
+    (void)load(g_fn.cmd_free, "nvnCommandBufferGetCommandMemoryFree");
+  }
+  return ok;
 }
 
 bool init_render_slots() noexcept {
@@ -158,7 +173,14 @@ void draw_cpu_overlay(NvnQueue* queue, int tex_index) noexcept {
   auto& ch = cpu_ui_channel();
   ch.acquire();
   const auto& frame = ch.read_buf();
-  if (!frame.menu.visible && !frame.notice.visible)
+
+  auto& ov_ch = overlay3d_channel();
+  ov_ch.acquire();
+  const auto& ov = ov_ch.read_buf();
+  const bool has_3d = ov.has_camera && !ov.lines.empty() && g_fn.cmd_set_render_targets &&
+                      g_fn.cmd_set_scissor && g_fn.cmd_clear_color;
+
+  if (!frame.menu.visible && !frame.notice.visible && !has_3d)
     return;
 
   if (!init_render_slots())
@@ -185,6 +207,43 @@ void draw_cpu_overlay(NvnQueue* queue, int tex_index) noexcept {
 
   usize buf_off = kCmdMemSize;
   bool drew_any = false;
+
+  if (has_3d) {
+    NvnTexture* rt_tex = tex;
+    g_fn.cmd_set_render_targets(&slot.cmd, 1, &rt_tex, nullptr, nullptr, nullptr);
+    u32 dots_drawn = 0;
+    for (const auto& ln : ov.lines) {
+      if (dots_drawn >= 512u || (g_fn.cmd_free && g_fn.cmd_free(&slot.cmd) < 4096u))
+        break;
+      auto p0 = project_world_point(ov.view_proj, ln.a, tw, th);
+      auto p1 = project_world_point(ov.view_proj, ln.b, tw, th);
+      if (!p0.has_value() || !p1.has_value())
+        continue;
+      const float rgba[4] = {
+          static_cast<float>((ln.rgba >> 16) & 0xFFu) / 255.0f,
+          static_cast<float>((ln.rgba >> 8) & 0xFFu) / 255.0f,
+          static_cast<float>(ln.rgba & 0xFFu) / 255.0f,
+          1.0f,
+      };
+      const float dx = p1->x - p0->x;
+      const float dy = p1->y - p0->y;
+      const float span = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
+      const int steps = span < 12.0f ? 2 : (span > 120.0f ? 12 : static_cast<int>(span / 10.0f));
+      for (int s = 0; s <= steps && dots_drawn < 512u; ++s) {
+        const float t = static_cast<float>(s) / static_cast<float>(steps);
+        const int px = static_cast<int>(p0->x + dx * t);
+        const int py = static_cast<int>(p0->y + dy * t);
+        if (px < 0 || py < 0 || px + 3 > tw || py + 3 > th)
+          continue;
+        g_fn.cmd_set_scissor(&slot.cmd, px, py, 3, 3);
+        g_fn.cmd_clear_color(&slot.cmd, 0, rgba, 0xF);
+        ++dots_drawn;
+        drew_any = true;
+      }
+    }
+    if (dots_drawn > 0)
+      g_fn.cmd_set_scissor(&slot.cmd, 0, 0, 65535, 65535);
+  }
 
   auto emit_panel = [&](const TextPanel& panel) {
     if (!panel.visible || buf_off >= kSlotPoolSize)

@@ -45,7 +45,10 @@ void PositionFeature::on_frame(bool menu_open) noexcept {
 void PositionFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("link", [](app::MenuBuilder& link) {
     link.submenu("position", [](app::MenuBuilder& sub) {
-      sub.action("save position", act_save).action("load position", act_load);
+      sub.action("save position", act_save)
+          .hint("R + d-up: save Link's position")
+          .action("load position", act_load)
+          .hint("R + d-down: restore saved position");
     });
   });
 }

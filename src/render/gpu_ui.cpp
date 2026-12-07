@@ -3,6 +3,7 @@
 #include <array>
 #include <cstring>
 
+#include "app/binds.hpp"
 #include "core/string.hpp"
 #include "platform/libc_imports.hpp"
 #include "platform/log.hpp"
@@ -32,6 +33,7 @@ constexpr usize kCmdReserve = 0x2000;
 constexpr u32 kBandDarkRgb = 0x12100Eu;
 constexpr u32 kBandLightRgb = 0xFFF4DCu;
 constexpr u32 kTitleRgb = 0xF5D685u;
+constexpr u32 kCrumbRgb = 0xC4B284u;
 constexpr u32 kNormalRgb = 0xECE8DEu;
 constexpr u32 kSelectedRgb = 0xFFFFFFu;
 constexpr u32 kDimRgb = 0x969187u;
@@ -526,87 +528,312 @@ void push_text(f32 x, f32 y, std::string_view text, FontFace face, i32 px_h, Gpu
   }
 }
 
+f32 draw_or_measure_glyph(u32 cp, f32 x, f32 y, i32 px_h, GpuColor c, bool draw) noexcept {
+  const i32 gem = static_cast<i32>(static_cast<f32>(px_h) * 1.15f + 0.5f);
+  const auto* rg = game_font_glyph(FontFace::Glyphs, cp, gem);
+  if (!rg || rg->w <= 0)
+    return 0.0f;
+  if (draw) {
+    if (const auto* ae = get_atlas_glyph(*rg); ae && g_n_quads < kMaxQuads) {
+      Quad& q = g_quads[g_n_quads++];
+      q = {};
+      q.x = x;
+      q.y = y + (static_cast<f32>(px_h) - static_cast<f32>(ae->h)) * 0.5f;
+      q.w = static_cast<f32>(ae->w);
+      q.h = static_cast<f32>(ae->h);
+      for (int i = 0; i < 4; ++i)
+        q.c[i] = c;
+      q.u0 = static_cast<f32>(ae->x) / static_cast<f32>(kAtlasW);
+      q.v0 = static_cast<f32>(ae->y) / static_cast<f32>(kAtlasH);
+      q.u1 = static_cast<f32>(ae->x + ae->w) / static_cast<f32>(kAtlasW);
+      q.v1 = static_cast<f32>(ae->y + ae->h) / static_cast<f32>(kAtlasH);
+      q.textured = true;
+    }
+  }
+  return static_cast<f32>(rg->w) + 2.0f;
+}
+
+struct ButtonWord {
+  std::string_view word;
+  u32 glyph1;
+  u32 glyph2;
+};
+
+constexpr std::array<ButtonWord, 29> kButtonWords = {{
+    {"L/R", glyph::kBtnL, glyph::kBtnR},
+    {"ZL/ZR", glyph::kBtnZL, glyph::kBtnZR},
+    {"d-left/right", glyph::kDpadLeftRight, 0},
+    {"d-l/r", glyph::kDpadLeftRight, 0},
+    {"d-up/down", glyph::kDpadUpDown, 0},
+    {"d-u/d", glyph::kDpadUpDown, 0},
+    {"d-left", glyph::kDpadLeft, 0},
+    {"d-right", glyph::kDpadRight, 0},
+    {"d-up", glyph::kDpadUp, 0},
+    {"d-down", glyph::kDpadDown, 0},
+    {"d-pad", glyph::kDpad, 0},
+    {"L3", glyph::kLStickPress, 0},
+    {"R3", glyph::kRStickPress, 0},
+    {"ZL", glyph::kBtnZL, 0},
+    {"ZR", glyph::kBtnZR, 0},
+    {"L", glyph::kBtnL, 0},
+    {"R", glyph::kBtnR, 0},
+    {"A", glyph::kBtnA, 0},
+    {"B", glyph::kBtnB, 0},
+    {"X", glyph::kBtnX, 0},
+    {"Y", glyph::kBtnY, 0},
+    {"plus", glyph::kPlus, 0},
+    {"minus", glyph::kMinus, 0},
+    {"rs-down", glyph::kRStickDown, 0},
+    {"ls-down", glyph::kLStickDown, 0},
+    {"rs-up", glyph::kRStick, 0},
+    {"rs-left", glyph::kRStick, 0},
+    {"rs-right", glyph::kRStick, 0},
+    {"ls-up", glyph::kLStick, 0},
+}};
+
+// Draws or measures text where Switch button tokens (e.g. "L:", "R + rs-down", "d-left/right")
+// are rendered as authentic External button glyphs, matching master nativeui.c.
+f32 draw_or_measure_rich_text(f32 x, f32 y, std::string_view text, FontFace face, i32 px_h,
+                              GpuColor text_col, GpuColor btn_col, bool draw) noexcept {
+  f32 cx = x;
+  usize pos = 0;
+  const f32 sp_w = measure_text(" ", face, px_h);
+  while (pos < text.size()) {
+    if (text[pos] == ' ') {
+      cx += sp_w;
+      ++pos;
+      continue;
+    }
+    const usize start = pos;
+    while (pos < text.size() && text[pos] != ' ')
+      ++pos;
+    std::string_view tok = text.substr(start, pos - start);
+
+    // Strip leading '(' and trailing punctuation (':', ',', ')', '.').
+    std::string_view pre{};
+    std::string_view post{};
+    if (!tok.empty() && tok.front() == '(') {
+      pre = tok.substr(0, 1);
+      tok.remove_prefix(1);
+    }
+    while (!tok.empty() &&
+           (tok.back() == ':' || tok.back() == ',' || tok.back() == ')' || tok.back() == '.')) {
+      post = text.substr(start + pre.size() + tok.size() - 1,
+                         pos - (start + pre.size() + tok.size() - 1));
+      tok.remove_suffix(1);
+    }
+
+    u32 g1 = 0, g2 = 0;
+    for (const auto& bw : kButtonWords) {
+      if (tok == bw.word) {
+        g1 = bw.glyph1;
+        g2 = bw.glyph2;
+        break;
+      }
+    }
+
+    if (g1 != 0) {
+      const f32 w1 = draw_or_measure_glyph(g1, cx, y, px_h, btn_col, false);
+      if (w1 > 0.0f) {
+        if (!pre.empty()) {
+          if (draw) push_text(cx, y, pre, face, px_h, text_col);
+          cx += measure_text(pre, face, px_h);
+        }
+        cx += draw_or_measure_glyph(g1, cx, y, px_h, btn_col, draw);
+        if (g2 != 0) {
+          cx += draw_or_measure_glyph(g2, cx, y, px_h, btn_col, draw);
+        }
+        if (!post.empty()) {
+          if (draw) push_text(cx, y, post, face, px_h, text_col);
+          cx += measure_text(post, face, px_h);
+        }
+        continue;
+      }
+    }
+
+    const std::string_view full = text.substr(start, pos - start);
+    if (draw)
+      push_text(cx, y, full, face, px_h, text_col);
+    cx += measure_text(full, face, px_h);
+  }
+  return cx - x;
+}
+
+f32 draw_or_measure_bind_glyphs(f32 x, f32 y, u32 bind, i32 px_h, GpuColor dim_col,
+                                GpuColor bright_col, bool draw) noexcept {
+  const int n = app::bind_length(bind);
+  if (n == 0) {
+    if (draw)
+      push_text(x, y, "unbound", FontFace::Regular, px_h, dim_col);
+    return measure_text("unbound", FontFace::Regular, px_h);
+  }
+  f32 cx = x;
+  const f32 gap = static_cast<f32>(px_h) * 0.25f;
+  for (int b = 0; b < n; ++b) {
+    if (b > 0) {
+      cx += gap;
+      if (draw)
+        push_text(cx, y, "+", FontFace::Regular, px_h, dim_col);
+      cx += measure_text("+", FontFace::Regular, px_h) + gap;
+    }
+    const int bi = app::bind_button(bind, b);
+    const u32 cp = button_index_to_glyph(bi);
+    const f32 gw = cp != 0 ? draw_or_measure_glyph(cp, cx, y, px_h, bright_col, false) : 0.0f;
+    if (gw > 0.0f) {
+      cx += draw_or_measure_glyph(cp, cx, y, px_h, bright_col, draw);
+    } else {
+      const std::string_view bname = app::button_name(bi);
+      if (draw)
+        push_text(cx, y, bname, FontFace::Regular, px_h, bright_col);
+      cx += measure_text(bname, FontFace::Regular, px_h);
+    }
+  }
+  return cx - x;
+}
+
+f32 draw_or_measure_controls(f32 x, f32 y, i32 px_h, const TextPanel& panel, bool draw) noexcept {
+  struct Ctrl {
+    std::string_view what;
+    u32 bind;
+  };
+  const Ctrl ctrls[3] = {
+      {"select", panel.bind_select},
+      {"return", panel.bind_return},
+      {"close", panel.bind_menu},
+  };
+  const GpuColor dim_col = rgb_to_gpu(kDimRgb, 1.0f);
+  const GpuColor bright_col = rgb_to_gpu(kNormalRgb, 1.0f);
+  const f32 gap = static_cast<f32>(px_h) * 0.30f;
+  f32 cx = x;
+  for (int i = 0; i < 3; ++i) {
+    if (i > 0)
+      cx += static_cast<f32>(px_h) * 1.25f;
+    if (draw)
+      push_text(cx, y, ctrls[i].what, FontFace::Regular, px_h, dim_col);
+    cx += measure_text(ctrls[i].what, FontFace::Regular, px_h) + gap;
+    cx += draw_or_measure_bind_glyphs(cx, y, ctrls[i].bind, px_h, dim_col, bright_col, draw);
+  }
+  return cx - x;
+}
+
 void emit_menu_panel_gpu(const TextPanel& panel) noexcept {
   if (!panel.visible || panel.cols == 0 || panel.rows == 0)
     return;
 
   const i32 font_px = 18 + (panel.scale - 1) * 4;
+  const i32 hint_px = font_px - 3;
   const f32 row_h = static_cast<f32>(font_px + 10);
-  const f32 pad_x = 26.0f;
-  const f32 pad_y = 20.0f;
-  const f32 panel_w = 340.0f + static_cast<f32>(panel.scale - 1) * 56.0f;
+  const f32 pad_x = 28.0f;
+  const f32 pad_y = 18.0f;
+  const f32 indent_px = 18.0f;
 
-  // Count actual non-separator rows to size the feathered band tightly.
-  usize visible_rows = 0;
-  for (usize r = 0; r < panel.rows && r < kPanelRows; ++r) {
-    char ch0 = panel.cells[r * kPanelCols].ch ? static_cast<char>(panel.cells[r * kPanelCols].ch) : ' ';
-    if (r == 1 && ch0 == '-')
-      continue;
-    visible_rows = r + 1;
+  // Measure required panel width across title, items, hint, and bottom controls.
+  f32 panel_w = 340.0f + static_cast<f32>(panel.scale - 1) * 56.0f;
+  const std::string_view crumb(panel.crumb.data());
+  if (!crumb.empty()) {
+    const f32 cw = measure_text(crumb, FontFace::Bold, font_px + 2) + pad_x * 2.0f + 40.0f;
+    if (cw > panel_w)
+      panel_w = cw;
   }
-  if (visible_rows > 1)
-    --visible_rows;  // row 1 was the ASCII dash separator
 
-  const f32 panel_h = static_cast<f32>(visible_rows) * row_h + pad_y * 2.0f + 10.0f;
+  usize item_rows = 0;
+  for (usize r = 2; r < panel.rows && r < kPanelRows; ++r) {
+    const auto& rm = panel.row_meta[r];
+    if (rm.label[0] == '\0')
+      continue;
+    item_rows = r - 1;
+    const f32 lw = measure_text(rm.label.data(), FontFace::Bold, font_px);
+    const f32 vw = rm.value[0] ? measure_text(rm.value.data(), FontFace::Bold, font_px) : 0.0f;
+    const f32 need = pad_x + static_cast<f32>(rm.indent) * indent_px + lw +
+                     (vw > 0.0f ? (36.0f + vw) : 0.0f) + 28.0f;
+    if (need > panel_w)
+      panel_w = need;
+  }
+
+  const std::string_view hint(panel.hint.data());
+  if (!hint.empty()) {
+    const f32 hw = draw_or_measure_rich_text(0.0f, 0.0f, hint, FontFace::Regular, hint_px,
+                                             rgb_to_gpu(kDimRgb), rgb_to_gpu(kNormalRgb), false) +
+                   pad_x * 2.0f;
+    if (hw > panel_w)
+      panel_w = hw;
+  }
+
+  if (panel.show_controls) {
+    const f32 ctrl_w = draw_or_measure_controls(0.0f, 0.0f, hint_px, panel, false) + pad_x * 2.0f;
+    if (ctrl_w > panel_w)
+      panel_w = ctrl_w;
+  }
+
+  const f32 title_h = row_h + 6.0f;
+  const f32 list_h = static_cast<f32>(item_rows) * row_h;
+  const f32 hint_h = !hint.empty() ? static_cast<f32>(hint_px + 12) : 0.0f;
+  const f32 ctrl_h = panel.show_controls ? static_cast<f32>(hint_px + 14) : 0.0f;
+  const f32 panel_h = pad_y * 2.0f + title_h + list_h + hint_h + ctrl_h;
   const f32 px = static_cast<f32>(panel.x);
   const f32 py = static_cast<f32>(panel.y);
 
-  // Soft-feathered warm charcoal backdrop (master nativeui.c draw_band style, no hard box border).
+  // Soft-feathered warm charcoal backdrop (master nativeui.c draw_band style).
   draw_band(px - 14.0f, py - 12.0f, panel_w + 48.0f, panel_h + 24.0f, 18.0f, 44.0f, 14.0f, 14.0f,
-            0.78f);
+            0.80f);
 
-  usize out_row = 0;
-  for (usize r = 0; r < panel.rows && r < kPanelRows; ++r) {
-    char raw[kPanelCols + 1]{};
-    usize len = 0;
-    for (usize c = 0; c < panel.cols && c < kPanelCols; ++c) {
-      const char ch = panel.cells[r * kPanelCols + c].ch
-                          ? static_cast<char>(panel.cells[r * kPanelCols + c].ch)
-                          : ' ';
-      raw[c] = ch;
-      if (ch != ' ')
-        len = c + 1;
-    }
-    raw[len] = '\0';
-    std::string_view line(raw, len);
-    if (r == 1 && !line.empty() && line.front() == '-')
-      continue;
-    if (line.empty()) {
-      ++out_row;
-      continue;
-    }
-
-    const f32 ry = py + pad_y + static_cast<f32>(out_row) * row_h;
-    if (r == 0) {
-      // Gold DemiBold title + faded warm cream hairline extending to the right (master style).
-      const f32 tw = measure_text(line, FontFace::Bold, font_px + 2);
-      push_text(px + pad_x, ry - 2.0f, line, FontFace::Bold, font_px + 2,
+  // 1. Breadcrumb title row (warm crumb prefix + gold current title + faded hairline).
+  f32 cur_y = py + pad_y;
+  {
+    const std::string_view title_str = !crumb.empty() ? crumb : std::string_view(panel.row_meta[0].label.data());
+    const usize last_sep = title_str.rfind(" > ");
+    f32 tx = px + pad_x;
+    if (last_sep != std::string_view::npos) {
+      const std::string_view prefix = title_str.substr(0, last_sep + 3);
+      const std::string_view cur_name = title_str.substr(last_sep + 3);
+      push_text(tx, cur_y, prefix, FontFace::Regular, font_px, rgb_to_gpu(kCrumbRgb, 1.0f));
+      tx += measure_text(prefix, FontFace::Regular, font_px);
+      push_text(tx, cur_y - 1.0f, cur_name, FontFace::Bold, font_px + 2,
                 rgb_to_gpu(kTitleRgb, 1.0f));
-      draw_faded_strip(px + pad_x + tw + 14.0f, px + panel_w - 8.0f,
-                       ry + static_cast<f32>(font_px) * 0.55f, 1.5f, 0.05f, 0.55f, kBandLightRgb,
-                       0.30f);
-      ++out_row;
+      tx += measure_text(cur_name, FontFace::Bold, font_px + 2);
+    } else {
+      push_text(tx, cur_y - 1.0f, title_str, FontFace::Bold, font_px + 2,
+                rgb_to_gpu(kTitleRgb, 1.0f));
+      tx += measure_text(title_str, FontFace::Bold, font_px + 2);
+    }
+    draw_faded_strip(tx + 14.0f, px + panel_w - 8.0f, cur_y + static_cast<f32>(font_px) * 0.55f,
+                     1.5f, 0.05f, 0.55f, kBandLightRgb, 0.30f);
+  }
+  cur_y += title_h;
+
+  // 2. Scroll bar on the left when list overflows visible rows.
+  const f32 list_top_y = cur_y;
+  if (panel.scroll_total > panel.scroll_visible && panel.scroll_visible > 0 && item_rows > 0) {
+    const f32 track_h = static_cast<f32>(item_rows) * row_h - 6.0f;
+    const f32 track_x = px + 11.0f;
+    push_rect(track_x, list_top_y + 2.0f, 3.0f, track_h, rgb_to_gpu(kBandLightRgb, 0.14f));
+    const f32 frac_h = static_cast<f32>(panel.scroll_visible) / static_cast<f32>(panel.scroll_total);
+    const f32 frac_y = static_cast<f32>(panel.scroll_top) / static_cast<f32>(panel.scroll_total);
+    const f32 thumb_h = (track_h * frac_h < 14.0f) ? 14.0f : (track_h * frac_h);
+    const f32 thumb_y = list_top_y + 2.0f + (track_h - thumb_h) * (frac_y / (1.0f - frac_h + 0.0001f));
+    push_rect(track_x, thumb_y, 3.0f, thumb_h, rgb_to_gpu(kTitleRgb, 0.72f));
+  }
+
+  // 3. Item rows (headings, submenus, toggles, values, binds, return/close).
+  for (usize r = 2; r < panel.rows && r < kPanelRows; ++r) {
+    const auto& rm = panel.row_meta[r];
+    if (rm.label[0] == '\0')
+      continue;
+    const f32 ry = cur_y;
+    cur_y += row_h;
+
+    if (rm.kind == RowKind::Heading) {
+      const std::string_view hlbl(rm.label.data());
+      push_text(px + pad_x, ry + 1.0f, hlbl, FontFace::Bold, font_px - 2,
+                rgb_to_gpu(kCrumbRgb, 0.95f));
+      const f32 hw = measure_text(hlbl, FontFace::Bold, font_px - 2);
+      draw_faded_strip(px + pad_x + hw + 10.0f, px + panel_w - 14.0f,
+                       ry + static_cast<f32>(font_px) * 0.52f, 1.0f, 0.05f, 0.50f, kBandLightRgb,
+                       0.20f);
       continue;
     }
 
-    const bool selected = (line.size() >= 2 && line[0] == '>' && line[1] == ' ');
-    if (selected)
-      line.remove_prefix(2);
-    else if (line.size() >= 2 && line[0] == ' ' && line[1] == ' ')
-      line.remove_prefix(2);
-
-    // Split left label and right value (separated by >= 2 spaces in TextPanel).
-    std::string_view label = line;
-    std::string_view value{};
-    if (const usize gap = line.find("  "); gap != std::string_view::npos) {
-      label = trim_ascii(line.substr(0, gap));
-      value = trim_ascii(line.substr(gap + 2));
-    } else {
-      label = trim_ascii(line);
-    }
-
-    if (selected) {
-      // Master nativeui.c warm cream selection band + faded top & bottom hairlines.
+    if (rm.selected) {
       draw_faded_strip(px + 6.0f, px + panel_w + 10.0f, ry - 3.0f, row_h - 1.0f, 0.08f, 0.35f,
                        kBandLightRgb, 0.16f);
       draw_faded_strip(px + 6.0f, px + panel_w + 10.0f, ry - 3.0f, 1.5f, 0.08f, 0.35f,
@@ -615,22 +842,46 @@ void emit_menu_panel_gpu(const TextPanel& panel) noexcept {
                        kBandLightRgb, 0.45f);
     }
 
-    const FontFace face = selected ? FontFace::Bold : FontFace::Regular;
-    const u32 text_rgb = selected ? kSelectedRgb : kNormalRgb;
-    push_text(px + pad_x, ry, label, face, font_px, rgb_to_gpu(text_rgb, 1.0f));
+    const FontFace face = rm.selected ? FontFace::Bold : FontFace::Regular;
+    const u32 text_rgb = (rm.kind == RowKind::Normal)
+                             ? kDimRgb
+                             : (rm.selected ? kSelectedRgb : kNormalRgb);
+    const f32 lx = px + pad_x + static_cast<f32>(rm.indent) * indent_px;
+    push_text(lx, ry, rm.label.data(), face, font_px, rgb_to_gpu(text_rgb, 1.0f));
 
-    if (!value.empty()) {
-      const f32 right_x = px + panel_w - 18.0f;
-      if (value == "[on]" || value == "[off]") {
-        const f32 csz = static_cast<f32>(font_px) * 0.72f;
-        draw_checkbox(right_x - csz, ry + (row_h - csz) * 0.32f, csz, value == "[on]", text_rgb);
-      } else {
-        const f32 vw = measure_text(value, face, font_px);
-        const u32 val_rgb = (value == ">") ? (selected ? kTitleRgb : kDimRgb) : text_rgb;
-        push_text(right_x - vw, ry, value, face, font_px, rgb_to_gpu(val_rgb, 1.0f));
-      }
+    const f32 right_x = px + panel_w - 18.0f;
+    if (rm.kind == RowKind::ToggleOn || rm.kind == RowKind::ToggleOff) {
+      const f32 csz = static_cast<f32>(font_px) * 0.72f;
+      draw_checkbox(right_x - csz, ry + (row_h - csz) * 0.32f, csz, rm.kind == RowKind::ToggleOn,
+                    text_rgb);
+    } else if (rm.kind == RowKind::Submenu) {
+      const f32 vw = measure_text(">", face, font_px);
+      push_text(right_x - vw, ry, ">", face, font_px,
+                rgb_to_gpu(rm.selected ? kTitleRgb : kDimRgb, 1.0f));
+    } else if (rm.value[0] != '\0') {
+      const std::string_view val(rm.value.data());
+      const f32 vw = draw_or_measure_rich_text(0.0f, ry, val, face, font_px,
+                                               rgb_to_gpu(text_rgb, 1.0f),
+                                               rgb_to_gpu(text_rgb, 1.0f), false);
+      draw_or_measure_rich_text(right_x - vw, ry, val, face, font_px, rgb_to_gpu(text_rgb, 1.0f),
+                                rgb_to_gpu(text_rgb, 1.0f), true);
     }
-    ++out_row;
+  }
+
+  // 4. Selected item hint with inline Switch button glyphs.
+  if (!hint.empty()) {
+    cur_y += 6.0f;
+    draw_or_measure_rich_text(px + pad_x, cur_y, hint, FontFace::Regular, hint_px,
+                              rgb_to_gpu(kDimRgb, 1.0f), rgb_to_gpu(kNormalRgb, 1.0f), true);
+    cur_y += static_cast<f32>(hint_px + 6);
+  }
+
+  // 5. Bottom controls bar: "select [L]   return [R]+[d-left]   close [R]+[rs-down]"
+  if (panel.show_controls) {
+    cur_y += 6.0f;
+    draw_faded_strip(px + 14.0f, px + panel_w - 8.0f, cur_y - 4.0f, 1.0f, 0.08f, 0.45f,
+                     kBandLightRgb, 0.18f);
+    (void)draw_or_measure_controls(px + pad_x, cur_y + 2.0f, hint_px, panel, true);
   }
 }
 
@@ -689,8 +940,10 @@ void emit_watch_panel_gpu(const TextPanel& panel) noexcept {
     if (len == 0)
       continue;
     const f32 ry = py + pad_y + static_cast<f32>(r) * row_h;
-    push_text(px + pad_x, ry, std::string_view(raw, len), FontFace::Regular, font_px,
-              rgb_to_gpu(r == 0 ? kTitleRgb : kNormalRgb, 1.0f));
+    const u32 col = r == 0 ? kTitleRgb : kNormalRgb;
+    (void)draw_or_measure_rich_text(px + pad_x, ry, std::string_view(raw, len), FontFace::Regular,
+                                    font_px, rgb_to_gpu(col, 1.0f), rgb_to_gpu(kSelectedRgb, 1.0f),
+                                    true);
   }
 }
 

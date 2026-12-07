@@ -316,9 +316,10 @@ void MemfileFeature::on_frame(bool /*menu_open*/) noexcept {
 }
 
 void MemfileFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("scene", [](app::MenuBuilder& scene) {
-    scene.submenu("memfiles", [](app::MenuBuilder& sub) {
-      sub.action("save slot 0", act_save, reinterpret_cast<void*>(0))
+  root.submenu("save / memfile management", [](app::MenuBuilder& saves) {
+    saves.submenu("memfiles", [](app::MenuBuilder& sub) {
+      sub.heading("slots")
+          .action("save slot 0", act_save, reinterpret_cast<void*>(0))
           .action("load slot 0", act_load, reinterpret_cast<void*>(0))
           .action("save slot 1", act_save, reinterpret_cast<void*>(1))
           .action("load slot 1", act_load, reinterpret_cast<void*>(1))

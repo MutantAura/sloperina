@@ -60,8 +60,9 @@ void TitleFeature::on_frame(bool /*menu_open*/) noexcept {
 }
 
 void TitleFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("scene", [](app::MenuBuilder& sub) {
-    sub.action("return to title", act_title);
+  root.submenu("debug", [](app::MenuBuilder& sub) {
+    sub.action("return to title screen", act_title)
+        .hint("L: leave play and return to the title screen");
   });
 }
 

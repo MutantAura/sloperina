@@ -33,9 +33,11 @@ const char* SaveBackupFeature::hook_game(uptr main_base) noexcept {
 }
 
 void SaveBackupFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("scene", [&](app::MenuBuilder& scene) {
-    scene.submenu("saves", [&](app::MenuBuilder& sub) {
-      sub.toggle("auto backup saves", auto_backup, mark_dirty);
+  root.submenu("save / memfile management", [&](app::MenuBuilder& saves) {
+    saves.submenu("save management", [&](app::MenuBuilder& sub) {
+      sub.heading("automatic save archive")
+          .toggle("auto backup saves", auto_backup, mark_dirty)
+          .hint("automatically mirror saves to SD on commit");
     });
   });
 }

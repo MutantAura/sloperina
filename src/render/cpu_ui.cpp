@@ -70,13 +70,60 @@ TripleBuffer<CpuUiFrame>& cpu_ui_channel() noexcept { return g_cpu_ui; }
 
 void TextPanel::clear(u32 bg) noexcept {
   visible = false;
+  is_menu = false;
+  show_controls = false;
   bg_rgb = bg;
   cols = 0;
   rows = 0;
+  scroll_first = 0;
+  scroll_visible = 0;
+  scroll_total = 0;
+  scroll_top = 0;
+  crumb[0] = '\0';
+  hint[0] = '\0';
+  for (auto& rm : row_meta) {
+    rm.kind = RowKind::Normal;
+    rm.indent = 0;
+    rm.selected = false;
+    rm.label[0] = '\0';
+    rm.value[0] = '\0';
+  }
   for (auto& c : cells) {
     c.ch = 0;
     c.rgb = 0xFFFFFFu;
   }
+}
+
+void TextPanel::set_row_meta(usize row, RowKind kind, u8 indent, bool selected,
+                             std::string_view label, std::string_view value) noexcept {
+  if (row >= kPanelRows)
+    return;
+  auto& rm = row_meta[row];
+  rm.kind = kind;
+  rm.indent = indent;
+  rm.selected = selected;
+  usize n = label.size() < rm.label.size() - 1 ? label.size() : rm.label.size() - 1;
+  for (usize i = 0; i < n; ++i)
+    rm.label[i] = label[i];
+  rm.label[n] = '\0';
+  n = value.size() < rm.value.size() - 1 ? value.size() : rm.value.size() - 1;
+  for (usize i = 0; i < n; ++i)
+    rm.value[i] = value[i];
+  rm.value[n] = '\0';
+}
+
+void TextPanel::set_crumb(std::string_view text) noexcept {
+  const usize n = text.size() < crumb.size() - 1 ? text.size() : crumb.size() - 1;
+  for (usize i = 0; i < n; ++i)
+    crumb[i] = text[i];
+  crumb[n] = '\0';
+}
+
+void TextPanel::set_hint(std::string_view text) noexcept {
+  const usize n = text.size() < hint.size() - 1 ? text.size() : hint.size() - 1;
+  for (usize i = 0; i < n; ++i)
+    hint[i] = text[i];
+  hint[n] = '\0';
 }
 
 void TextPanel::put_text(usize col, usize row, std::string_view text, u32 rgb) noexcept {

@@ -66,10 +66,12 @@ LankFeature& lank_feature() noexcept { return g_lank; }
 void LankFeature::on_frame(bool /*menu_open*/) noexcept {}
 
 void LankFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("link", [&](app::MenuBuilder& sub) {
-    sub.toggle("lank (child anims)", lank_enabled, mark_dirty)
-        .toggle("lonk (adult anims)", lonk_enabled, mark_dirty)
-        .action("remake link", on_remake_link);
+  root.submenu("link", [&](app::MenuBuilder& link) {
+    link.submenu("actions", [&](app::MenuBuilder& sub) {
+      sub.toggle("lank (child anims)", lank_enabled, mark_dirty)
+          .toggle("lonk (adult anims)", lonk_enabled, mark_dirty)
+          .action("remake link", on_remake_link);
+    });
   });
 }
 

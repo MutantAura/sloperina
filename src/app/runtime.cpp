@@ -93,21 +93,46 @@ void action_save_settings(void*) noexcept {
   platform::log_raw(res.has_value() ? "settings saved" : "settings save failed");
 }
 
+void action_reset_binds(void*) noexcept {
+  binds().reset_defaults();
+  core_settings().dirty = true;
+  platform::log_raw("binds reset to defaults");
+}
+
 void build_menu_tree() noexcept {
   auto& ms = menu_system();
   ms.reset();
   MenuBuilder root(ms, ms.root_page());
 
-  // Pre-register the 8 top-level categories in master order so features merge cleanly.
+  // Pre-register the 10 canonical master root categories in exact master order.
   auto noop = [](MenuBuilder&) {};
-  root.submenu("link", noop)
+  root.submenu("link",
+               [](MenuBuilder& link) {
+                 auto n = [](MenuBuilder&) {};
+                 link.submenu("scene interaction", n)
+                     .submenu("position", n)
+                     .submenu("actions", n);
+               })
       .submenu("warps", noop)
       .submenu("scene", noop)
       .submenu("cheats", noop)
       .submenu("inventory", noop)
       .submenu("watches", noop)
+      .submenu("save / memfile management",
+               [](MenuBuilder& saves) {
+                 auto n = [](MenuBuilder&) {};
+                 saves.submenu("save management", n).submenu("memfiles", n);
+               })
       .submenu("debug", noop)
-      .submenu("settings", noop);
+      .submenu("settings",
+               [](MenuBuilder& settings) {
+                 auto n = [](MenuBuilder&) {};
+                 settings.submenu("menu settings", n)
+                     .submenu("levitate", n)
+                     .submenu("frame advance", n)
+                     .submenu("rebind commands", n);
+               })
+      .submenu("about", noop);
 
   for (Feature* f : feature_registry()) {
     if (f)
@@ -115,16 +140,43 @@ void build_menu_tree() noexcept {
   }
 
   root.submenu("settings", [](MenuBuilder& sub) {
-    sub.int_range("menu scale", core_settings().menu_scale, 1, 3, 1, mark_settings_dirty)
-        .toggle("frame advance", core_settings().frame_advance, mark_settings_dirty)
-        .toggle("remote control", core_settings().remote_control, mark_settings_dirty)
-        .action("save settings", action_save_settings)
-        .submenu("about", [](MenuBuilder& about) {
-          about.label("sloperinaGZ (C++23)")
-              .label(kBuildVersion)
-              .label(kBuildWhen);
-        });
+    sub.submenu("menu settings", [](MenuBuilder& ms_sub) {
+      ms_sub.int_range("menu scale", core_settings().menu_scale, 1, 3, 1, mark_settings_dirty)
+          .hint("d-left/right: resize the menu")
+          .toggle("remote control", core_settings().remote_control, mark_settings_dirty)
+          .hint("allow scripts via sd:/sloperinaGZ/remote/")
+          .action("save settings", action_save_settings)
+          .hint("L: write settings.ini to SD");
+    });
+    sub.submenu("frame advance", [](MenuBuilder& fa) {
+      fa.heading("frame advance options")
+          .toggle("enable frame advance", core_settings().frame_advance, mark_settings_dirty)
+          .hint("L: pause / step 1 frame   L + L3: run again");
+    });
+    sub.submenu("rebind commands", [](MenuBuilder& rb) {
+      for (usize g = 0; g < kCommandGroupCount; ++g) {
+        rb.heading(kCommandGroupNames[g]);
+        for (usize i = 0; i < kCommandCount; ++i) {
+          if (static_cast<usize>(kCommandMeta[i].group) == g)
+            rb.bind_item(kCommandMeta[i].id);
+        }
+      }
+      rb.end_group()
+          .action("reset to defaults", action_reset_binds)
+          .hint("L: restore all default hotkeys");
+    });
   });
+
+  root.submenu("about", [](MenuBuilder& about) {
+    about.heading("sloperinaGZ")
+        .label(kBuildVersion)
+        .label(kBuildWhen)
+        .end_group()
+        .label("practicerom.com/oothd");
+  });
+
+  root.back("close");
+  ms.finalize_pages();
 }
 
 void first_frame() noexcept {
@@ -154,11 +206,13 @@ void on_frame() noexcept {
   auto& inp = platform::npad_input();
   inp.update();
 
+  auto& ms = menu_system();
   auto& bm = binds();
+  bm.set_enabled(Command::FrameAdvance, core_settings().frame_advance && !ms.is_open());
+  bm.set_enabled(Command::FrameRun, core_settings().frame_advance && !ms.is_open());
   bm.update(inp.held());
 
-  auto& ms = menu_system();
-  if (bm.triggered(Command::MenuOpen))
+  if (!bm.is_recording() && bm.triggered(Command::MenuOpen))
     ms.toggle_open();
 
   // Frame advance: when enabled and menu is closed, L pauses & steps one frame at a time;
@@ -177,13 +231,14 @@ void on_frame() noexcept {
   while (fa_paused && core_settings().frame_advance) {
     platform::svc::sleep_ns(8'000'000);  // ~8 ms poll while holding game thread
     inp.update();
+    bm.set_enabled(Command::FrameAdvance, !ms.is_open());
+    bm.set_enabled(Command::FrameRun, !ms.is_open());
     bm.update(inp.held());
-    if (bm.triggered(Command::MenuOpen))
+    if (!bm.is_recording() && bm.triggered(Command::MenuOpen))
       ms.toggle_open();
     inp.set_block_game(true);
     if (ms.is_open()) {
-      ms.handle_input(inp.fired(), bm.triggered(Command::MenuSelect),
-                      bm.triggered(Command::MenuBack));
+      ms.handle_binds(bm, inp.held(), inp.pressed());
     } else {
       if (bm.triggered(Command::FrameRun)) {
         fa_paused = false;
@@ -200,7 +255,7 @@ void on_frame() noexcept {
 
   inp.set_block_game(ms.is_open());
   if (ms.is_open()) {
-    ms.handle_input(inp.fired(), bm.triggered(Command::MenuSelect), bm.triggered(Command::MenuBack));
+    ms.handle_binds(bm, inp.held(), inp.pressed());
   } else if (core_settings().dirty) {
     (void)save_settings(platform::sd_fs());
   }
@@ -218,6 +273,28 @@ void on_frame() noexcept {
   for (Feature* f : feature_registry()) {
     if (f)
       f->on_hud(ui_buf.notice);
+  }
+  // Master startup splash (first 8 seconds when menu is closed and HUD is free).
+  constexpr u64 kSplashFrames = 8u * 60u;
+  if (!ui_buf.notice.visible && !ms.is_open() && g_runtime.frames_run <= kSplashFrames) {
+    ui_buf.notice.visible = true;
+    ui_buf.notice.x = 24;
+    ui_buf.notice.y = 24;
+    ui_buf.notice.scale = core_settings().menu_scale;
+    FixedString<64> title;
+    title.append("sloperinaGZ - ");
+    title.append(kBuildVersion);
+    FixedString<64> date;
+    date.append("Build Date: ");
+    date.append(kBuildWhen);
+    FixedString<96> prompt;
+    const auto bname = format_bind(bm.bind(Command::MenuOpen));
+    prompt.append(bname.view());
+    prompt.append(": open the menu");
+    ui_buf.notice.put_text(0, 0, title.view(), 0xF5D685u);
+    ui_buf.notice.put_text(0, 1, date.view(), 0x969187u);
+    ui_buf.notice.put_text(0, 2, "practicerom.com/oothd", 0x969187u);
+    ui_buf.notice.put_text(0, 4, prompt.view(), 0xECE8DEu);
   }
   render::cpu_ui_channel().publish();
 

@@ -58,7 +58,7 @@ int main() {
   assert(font.measure_glyph('A', gm));
   assert(gm.advance > 0 && gm.y1 == 24);
 
-  // 4. MenuBuilder::submenu deduplication & 8-category root structure.
+  // 4. MenuBuilder::submenu deduplication & master 10-category root structure + close.
   auto& ms = app::menu_system();
   ms.reset();
   app::MenuBuilder root(ms, ms.root_page());
@@ -69,15 +69,23 @@ int main() {
       .submenu("cheats", noop)
       .submenu("inventory", noop)
       .submenu("watches", noop)
+      .submenu("save / memfile management", noop)
       .submenu("debug", noop)
-      .submenu("settings", noop);
+      .submenu("settings", noop)
+      .submenu("about", noop);
   for (app::Feature* f : app::feature_registry()) {
     if (f)
       f->on_menu(root);
   }
+  root.back("close");
+  ms.finalize_pages();
+
   auto* rp = ms.page(ms.root_page());
   assert(rp != nullptr);
-  assert(rp->items.size() == 8u);
+  assert(rp->items.size() == 11u);  // 10 master categories + close
+  assert(rp->items[6].label == "save / memfile management");
+  assert(rp->items[9].label == "about");
+  assert(rp->items[10].kind == app::ItemKind::Back && rp->items[10].label == "close");
   int link_count = 0;
   for (const auto& it : rp->items) {
     if (it.label == "link")
@@ -85,6 +93,11 @@ int main() {
   }
   assert(link_count == 1);
 
-  std::printf("test_parity7: all checks passed (OSK + BNSH + GameFont + 8-category merged menu)\n");
+  // 5. Button glyph mapping for External font.
+  assert(render::button_index_to_glyph(app::btn_idx::R) == render::glyph::kBtnR);
+  assert(render::button_index_to_glyph(app::btn_idx::RsDown) == render::glyph::kRStickDown);
+  assert(render::button_index_to_glyph(app::btn_idx::L) == render::glyph::kBtnL);
+
+  std::printf("test_parity7: all checks passed (OSK + BNSH + GameFont + master 10-category menu)\n");
   return 0;
 }

@@ -79,13 +79,15 @@ namespace gz::render {
 
 namespace {
 
-constexpr const char* kFaceFiles[2] = {
+constexpr const char* kFaceFiles[3] = {
     "content:/Font2/Scalable/ClarimoUDPE-Regular.Nin_Ounce_NVN2.bfotf.zs",
     "content:/Font2/Scalable/ClarimoUDPE-DemiBold.Nin_Ounce_NVN2.bfotf.zs",
+    "content:/Font2/Scalable/External.Nin_Ounce_NVN2.bfotf.zs",
 };
 
-constinit stbtt_fontinfo g_faces[2]{};
-constinit u8* g_face_data[2]{};
+constinit stbtt_fontinfo g_faces[3]{};
+constinit u8* g_face_data[3]{};
+constinit bool g_face_loaded[3]{};
 constinit u8* g_arena = nullptr;
 constinit usize g_arena_used = 0;
 constinit std::array<RasterGlyph, kMaxCachedGlyphs> g_cache{};
@@ -125,37 +127,62 @@ bool game_font_load() noexcept {
   if (!g_scratch || !g_arena)
     return false;
 
-  for (int i = 0; i < 2; ++i) {
+  for (int i = 0; i < 3; ++i) {
     usize sz = 0;
     u8* d = game::romfs_read_zs(kFaceFiles[i], &sz);
     if (!d || !unscramble_bfotf(d, sz)) {
       if (d)
         free(d);
-      platform::log_raw("game_font: failed to load ClarimoUDPE BFOTF");
-      return false;
+      if (i < 2) {
+        platform::log_raw("game_font: failed to load ClarimoUDPE BFOTF");
+        return false;
+      }
+      platform::log_raw("game_font: External button glyph font unavailable (continuing)");
+      continue;
     }
     g_scratch_used = 0;
     if (!stbtt_InitFont(&g_faces[i], d + 8, 0)) {
       free(d);
-      platform::log_raw("game_font: stbtt_InitFont failed");
-      return false;
+      if (i < 2) {
+        platform::log_raw("game_font: stbtt_InitFont failed");
+        return false;
+      }
+      continue;
     }
     g_face_data[i] = d;
+    g_face_loaded[i] = true;
   }
 
   g_arena_used = 0;
   g_cache_count = 0;
   g_ready.store(true, std::memory_order_release);
-  platform::log_raw("game_font: loaded ClarimoUDPE Regular + DemiBold");
+  platform::log_raw(g_face_loaded[2] ? "game_font: loaded ClarimoUDPE + External button glyphs"
+                                     : "game_font: loaded ClarimoUDPE Regular + DemiBold");
   return true;
 }
 
 bool game_font_ready() noexcept { return g_ready.load(std::memory_order_acquire); }
 
+u32 button_index_to_glyph(int button_index) noexcept {
+  static constexpr std::array<u32, 24> kGlyphs = {{
+      glyph::kBtnA,        glyph::kBtnB,        glyph::kBtnX,         glyph::kBtnY,
+      glyph::kLStickPress, glyph::kRStickPress, glyph::kBtnL,         glyph::kBtnR,
+      glyph::kBtnZL,       glyph::kBtnZR,       glyph::kPlus,         glyph::kMinus,
+      glyph::kDpadLeft,    glyph::kDpadUp,      glyph::kDpadRight,    glyph::kDpadDown,
+      glyph::kLStick,      glyph::kLStick,      glyph::kLStick,       glyph::kLStickDown,
+      glyph::kRStick,      glyph::kRStick,      glyph::kRStick,       glyph::kRStickDown,
+  }};
+  if (button_index < 0 || button_index >= static_cast<int>(kGlyphs.size()))
+    return 0u;
+  return kGlyphs[static_cast<usize>(button_index)];
+}
+
 i32 game_font_ascent(FontFace face, i32 pixel_height) noexcept {
   if (!game_font_ready())
     return pixel_height;
-  const int fi = static_cast<int>(face) & 1;
+  const int fi = static_cast<int>(face);
+  if (fi < 0 || fi >= 3 || !g_face_loaded[fi])
+    return pixel_height;
   const f32 scale = stbtt_ScaleForPixelHeight(&g_faces[fi], static_cast<f32>(pixel_height));
   int asc = 0, desc = 0, gap = 0;
   stbtt_GetFontVMetrics(&g_faces[fi], &asc, &desc, &gap);
@@ -165,7 +192,9 @@ i32 game_font_ascent(FontFace face, i32 pixel_height) noexcept {
 const RasterGlyph* game_font_glyph(FontFace face, u32 codepoint, i32 pixel_height) noexcept {
   if (!game_font_ready() || pixel_height <= 0)
     return nullptr;
-  const int fi = static_cast<int>(face) & 1;
+  const int fi = static_cast<int>(face);
+  if (fi < 0 || fi >= 3 || !g_face_loaded[fi])
+    return nullptr;
   const u32 key = (static_cast<u32>(fi) << 28) |
                   ((static_cast<u32>(pixel_height) & 0xFFu) << 20) |
                   (codepoint & 0xFFFFFu);

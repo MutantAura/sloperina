@@ -188,8 +188,20 @@ void CheatsFeature::on_frame(bool /*menu_open*/) noexcept {
 
 void CheatsFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("cheats", [&](app::MenuBuilder& sub) {
-    for (usize i = 0; i < kCheatCount; ++i)
+    sub.heading("infinite");
+    for (usize i = 0; i <= static_cast<usize>(Cheat::MagicBeans); ++i)
       sub.toggle(kCheatMeta[i].label, flags_[i], mark_dirty);
+    sub.heading("player")
+        .toggle(kCheatMeta[static_cast<usize>(Cheat::Speed2x)].label,
+                flags_[static_cast<usize>(Cheat::Speed2x)], mark_dirty)
+        .toggle(kCheatMeta[static_cast<usize>(Cheat::WalkThroughWalls)].label,
+                flags_[static_cast<usize>(Cheat::WalkThroughWalls)], mark_dirty)
+        .heading("misc.")
+        .toggle(kCheatMeta[static_cast<usize>(Cheat::ScrubSeeds)].label,
+                flags_[static_cast<usize>(Cheat::ScrubSeeds)], mark_dirty)
+        .toggle(kCheatMeta[static_cast<usize>(Cheat::MuteBgm)].label,
+                flags_[static_cast<usize>(Cheat::MuteBgm)], mark_dirty)
+        .end_group();
   });
 }
 

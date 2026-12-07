@@ -41,6 +41,13 @@ class LoadVisitor final : public SettingsVisitor {
       value = static_cast<u32>(*parsed);
   }
 
+  void visit_bind(std::string_view key, u32& bind_value) noexcept override {
+    if (key != key_)
+      return;
+    if (auto parsed = parse_bind(val_); parsed.has_value())
+      bind_value = *parsed;
+  }
+
  private:
   std::string_view key_;
   std::string_view val_;
@@ -69,6 +76,14 @@ class SaveVisitor final : public SettingsVisitor {
     append(key);
     append("=0x");
     append_hex32(value);
+    append("\n");
+  }
+
+  void visit_bind(std::string_view key, u32& bind_value) noexcept override {
+    append(key);
+    append("=");
+    const auto formatted = format_bind(bind_value);
+    append(formatted.view());
     append("\n");
   }
 
@@ -124,10 +139,10 @@ void visit_all_settings(SettingsVisitor& v) noexcept {
   v.visit_bool("frame_advance", g_core_settings.frame_advance);
   v.visit_bool("remote_control", g_core_settings.remote_control);
   for (usize i = 0; i < kCommandCount; ++i) {
-    u32 m = binds().mask(kCommandMeta[i].id);
-    v.visit_u32(kCommandMeta[i].key, m);
+    u32 b = binds().bind(kCommandMeta[i].id);
+    v.visit_bind(kCommandMeta[i].key, b);
     if (v.is_loading())
-      binds().set_mask(kCommandMeta[i].id, m);
+      binds().set_bind(kCommandMeta[i].id, b);
   }
   for (Feature* f : feature_registry()) {
     if (f)

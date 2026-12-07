@@ -24,11 +24,15 @@ void LockFeature::on_frame(bool /*menu_open*/) noexcept {
 
 void LockFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("link", [&](app::MenuBuilder& link) {
-    link.submenu("locks", [&](app::MenuBuilder& sub) {
-      sub.toggle("lock x", lock_x, mark_dirty)
+    link.submenu("scene interaction", [&](app::MenuBuilder& sub) {
+      sub.toggle("no void outs", no_void_outs, mark_dirty);
+    });
+    link.submenu("position", [&](app::MenuBuilder& sub) {
+      sub.heading("axis locks")
+          .toggle("lock x", lock_x, mark_dirty)
           .toggle("lock y", lock_y, mark_dirty)
           .toggle("lock z", lock_z, mark_dirty)
-          .toggle("no void outs", no_void_outs, mark_dirty);
+          .end_group();
     });
   });
 }

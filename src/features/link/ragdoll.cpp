@@ -52,7 +52,7 @@ bool RagdollFeature::trigger() noexcept {
 
 void RagdollFeature::on_frame(bool menu_open) noexcept {
   if (r3_shortcut && !menu_open && !levitate_feature().active &&
-      (platform::npad_input().pressed() & app::btn::R3) != 0) {
+      app::binds().triggered(app::Command::Ragdoll)) {
     (void)trigger();
   }
 
@@ -72,9 +72,12 @@ void RagdollFeature::on_frame(bool menu_open) noexcept {
 }
 
 void RagdollFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("link", [&](app::MenuBuilder& sub) {
-    sub.action("ragdoll now", on_trigger_action)
-        .toggle("ragdoll on R3", r3_shortcut, mark_dirty);
+  root.submenu("link", [&](app::MenuBuilder& link) {
+    link.submenu("actions", [&](app::MenuBuilder& sub) {
+      sub.action("ragdoll now", on_trigger_action)
+          .toggle("ragdoll on R3", r3_shortcut, mark_dirty)
+          .hint("R3: trigger ragdoll while in play");
+    });
   });
 }
 

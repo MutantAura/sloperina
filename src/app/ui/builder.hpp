@@ -2,6 +2,7 @@
 
 #include <string_view>
 
+#include "app/binds.hpp"
 #include "app/ui/menu.hpp"
 
 namespace gz::app {
@@ -11,9 +12,24 @@ class MenuBuilder {
  public:
   constexpr MenuBuilder(MenuSystem& sys, u16 page_id) noexcept : sys_(sys), page_id_(page_id) {}
 
+  MenuBuilder& heading(std::string_view text) noexcept {
+    if (auto* p = sys_.page(page_id_)) {
+      p->items.push_back(MenuItem{.kind = ItemKind::Heading, .label = text, .indent = 0});
+      grouping_ = true;
+    }
+    return *this;
+  }
+
+  MenuBuilder& end_group() noexcept {
+    grouping_ = false;
+    return *this;
+  }
+
   MenuBuilder& label(std::string_view text) noexcept {
-    if (auto* p = sys_.page(page_id_))
-      p->items.push_back(MenuItem{.kind = ItemKind::Label, .label = text});
+    if (auto* p = sys_.page(page_id_)) {
+      p->items.push_back(
+          MenuItem{.kind = ItemKind::Label, .label = text, .indent = grouping_ ? u8{1} : u8{0}});
+    }
     return *this;
   }
 
@@ -24,6 +40,7 @@ class MenuBuilder {
       p->items.push_back(MenuItem{
           .kind = ItemKind::Toggle,
           .label = text,
+          .indent = grouping_ ? u8{1} : u8{0},
           .toggle_ptr = &bound,
           .on_change = on_change,
           .change_ctx = ctx,
@@ -39,6 +56,7 @@ class MenuBuilder {
       p->items.push_back(MenuItem{
           .kind = ItemKind::IntRange,
           .label = text,
+          .indent = grouping_ ? u8{1} : u8{0},
           .int_ptr = &bound,
           .min_val = min_v,
           .max_val = max_v,
@@ -56,10 +74,39 @@ class MenuBuilder {
       p->items.push_back(MenuItem{
           .kind = ItemKind::Action,
           .label = text,
+          .indent = grouping_ ? u8{1} : u8{0},
           .action_fn = fn,
           .action_ctx = ctx,
       });
     }
+    return *this;
+  }
+
+  MenuBuilder& bind_item(Command cmd) noexcept {
+    if (auto* p = sys_.page(page_id_)) {
+      const auto& meta = kCommandMeta[static_cast<usize>(cmd)];
+      p->items.push_back(MenuItem{
+          .kind = ItemKind::Bind,
+          .label = meta.label,
+          .hint = "L: rebind   L held: unbind",
+          .indent = grouping_ ? u8{1} : u8{0},
+          .bind_cmd = cmd,
+      });
+    }
+    return *this;
+  }
+
+  MenuBuilder& back(std::string_view text = "return") noexcept {
+    grouping_ = false;
+    if (auto* p = sys_.page(page_id_)) {
+      p->items.push_back(MenuItem{.kind = ItemKind::Back, .label = text, .indent = 0});
+    }
+    return *this;
+  }
+
+  MenuBuilder& hint(std::string_view text) noexcept {
+    if (auto* p = sys_.page(page_id_); p && !p->items.empty())
+      p->items[p->items.size() - 1].hint = text;
     return *this;
   }
 
@@ -79,6 +126,7 @@ class MenuBuilder {
       p->items.push_back(MenuItem{
           .kind = ItemKind::Submenu,
           .label = title,
+          .indent = grouping_ ? u8{1} : u8{0},
           .target_page = sub_id,
       });
     }
@@ -90,6 +138,7 @@ class MenuBuilder {
  private:
   MenuSystem& sys_;
   u16 page_id_;
+  bool grouping_ = false;
 };
 
 }  // namespace gz::app

@@ -121,9 +121,11 @@ void HsStoreFeature::on_overlay(render::Overlay3D& ov) noexcept {
 }
 
 void HsStoreFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("link", [&](app::MenuBuilder& sub) {
-    sub.toggle("hookshot overlay", show_overlay, mark_dirty)
-        .toggle("force hs storage (1.0)", force_storage, mark_dirty);
+  root.submenu("link", [&](app::MenuBuilder& link) {
+    link.submenu("actions", [&](app::MenuBuilder& sub) {
+      sub.toggle("hookshot overlay", show_overlay, mark_dirty)
+          .toggle("force hs storage (1.0)", force_storage, mark_dirty);
+    });
   });
 }
 

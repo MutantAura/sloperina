@@ -17,6 +17,7 @@ class SettingsVisitor {
   virtual void visit_bool(std::string_view key, bool& value) noexcept = 0;
   virtual void visit_i32(std::string_view key, i32& value) noexcept = 0;
   virtual void visit_u32(std::string_view key, u32& value) noexcept = 0;
+  virtual void visit_bind(std::string_view key, u32& bind_value) noexcept = 0;
 };
 
 struct CoreSettings {

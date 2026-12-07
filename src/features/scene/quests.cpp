@@ -79,8 +79,8 @@ bool QuestsFeature::sync_on_load() noexcept {
 }
 
 void QuestsFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("scene", [](app::MenuBuilder& scene) {
-    scene.submenu("story / quests", [](app::MenuBuilder& sub) {
+  root.submenu("debug", [](app::MenuBuilder& dbg) {
+    dbg.submenu("story", [](app::MenuBuilder& sub) {
       for (int i = 0; i < data_n_quests && i < 48; ++i) {
         const auto& q = data_quests[i];
         sub.submenu(q.label, [&, i](app::MenuBuilder& qm) {

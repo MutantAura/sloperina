@@ -21,15 +21,22 @@
 #include "features/scene/quests.hpp"
 #include "features/scene/timeofday.hpp"
 #include "features/scene/warp.hpp"
+#include "features/views/airwall.hpp"
+#include "features/views/drownview.hpp"
+#include "features/views/enemyhp.hpp"
+#include "features/views/guardview.hpp"
+#include "features/views/hitview.hpp"
+#include "features/views/interactview.hpp"
 #include "features/views/markers.hpp"
+#include "features/views/trail.hpp"
+#include "features/views/voidmap.hpp"
 #include "features/views/watches.hpp"
-#include "features/views/world_views.hpp"
 
 namespace gz::app {
 
 // Single central bolt-on feature registry (zero .init_array, zero heap allocation).
 std::span<Feature* const> feature_registry() noexcept {
-  static constinit std::array<Feature*, 22> list{};
+  static constinit std::array<Feature*, 29> list{};
   static constinit bool init = false;
   if (!init) {
     list[0] = &features::cheats_feature();
@@ -52,8 +59,15 @@ std::span<Feature* const> feature_registry() noexcept {
     list[17] = &features::memfile_feature();
     list[18] = &features::savebackup_feature();
     list[19] = &features::markers_feature();
-    list[20] = &features::world_views_feature();
-    list[21] = &features::debug_tools_feature();
+    list[20] = &features::enemyhp_feature();
+    list[21] = &features::airwall_feature();
+    list[22] = &features::voidmap_feature();
+    list[23] = &features::hitview_feature();
+    list[24] = &features::interactview_feature();
+    list[25] = &features::guardview_feature();
+    list[26] = &features::drownview_feature();
+    list[27] = &features::trail_feature();
+    list[28] = &features::debug_tools_feature();
     init = true;
   }
   return list;

@@ -152,7 +152,11 @@ HOST_LIB_SRCS         = $(SRCDIR)/platform/sd_ipc.cpp $(SRCDIR)/app/binds.cpp $(
                         $(SRCDIR)/features/scene/warp.cpp $(SRCDIR)/features/scene/quests.cpp \
                         $(SRCDIR)/features/scene/eventskip.cpp $(SRCDIR)/features/scene/timeofday.cpp \
                         $(SRCDIR)/features/views/watches.cpp $(SRCDIR)/features/views/markers.cpp \
-                        $(SRCDIR)/features/views/world_views.cpp $(TESTDIR)/fakes/host_stubs.cpp
+                        $(SRCDIR)/features/views/enemyhp.cpp $(SRCDIR)/features/views/airwall.cpp \
+                        $(SRCDIR)/features/views/voidmap.cpp $(SRCDIR)/features/views/hitview.cpp \
+                        $(SRCDIR)/features/views/interactview.cpp $(SRCDIR)/features/views/guardview.cpp \
+                        $(SRCDIR)/features/views/drownview.cpp $(SRCDIR)/features/views/trail.cpp \
+                        $(TESTDIR)/fakes/host_stubs.cpp
 HOST_GEN_SRCS         = $(wildcard $(SRCDIR)/game/generated/*.c)
 HOST_LIB_OBJS         = $(patsubst %.cpp,$(OBJDIR)/host_lib/%.o,$(HOST_LIB_SRCS)) \
                         $(patsubst %.c,$(OBJDIR)/host_lib/%.o,$(HOST_GEN_SRCS))

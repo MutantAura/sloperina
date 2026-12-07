@@ -306,7 +306,7 @@ Naive feature-by-feature porting would force repeated rewrites across 15–30 fi
     5. **Host tests:** Expand `tests/test_memfile.cpp` to match `master:tests/memfile.c` coverage (CRC-32, all 10 TLV sections, version guards, async staging, fast vs full reload, actor/BB/Cucco/held/camera/RNG/cutscene cases).
   - **Files:** `src/core/alloc.hpp`, `src/features/saves/{memfile.hpp,memfile.cpp,memfile_szm.cpp,memfile_actors.cpp}`, `tests/test_memfile.cpp`.
 
-- [ ] **PT-19H — Layer 5 (`features/views/`) Full `watches`, `markers` & Dissolving `world_views.cpp` into 8 Bolt-On Features**
+- [x] **PT-19H — Layer 5 (`features/views/`) Full `watches`, `markers` & Dissolving `world_views.cpp` into 8 Bolt-On Features**
   - **Why:** `watches.cpp` (235L vs 1,183L) and `markers.cpp` (incompatible format) are incomplete, and `world_views.cpp` (325L monolith) violates `ARCHITECTURE.md §2, §4.5` while drawing placeholder boxes/rings instead of real Havok/voxel/LOS geometry.
   - **How to implement:**
     1. **`src/features/views/watches.{hpp,cpp}`:**

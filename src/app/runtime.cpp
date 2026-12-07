@@ -147,6 +147,43 @@ void on_frame() noexcept {
   if (bm.triggered(Command::MenuOpen))
     ms.toggle_open();
 
+  // Frame advance: when enabled and menu is closed, L pauses & steps one frame at a time;
+  // L + L3 resumes normal play.
+  static constinit bool fa_paused = false;
+  if (!core_settings().frame_advance) {
+    fa_paused = false;
+  } else if (!ms.is_open()) {
+    if (bm.triggered(Command::FrameRun)) {
+      fa_paused = false;
+    } else if (bm.triggered(Command::FrameAdvance)) {
+      fa_paused = true;
+    }
+  }
+
+  while (fa_paused && core_settings().frame_advance) {
+    platform::svc::sleep_ns(8'000'000);  // ~8 ms poll while holding game thread
+    inp.update();
+    bm.update(inp.held());
+    if (bm.triggered(Command::MenuOpen))
+      ms.toggle_open();
+    inp.set_block_game(true);
+    if (ms.is_open()) {
+      ms.handle_input(inp.fired(), bm.triggered(Command::MenuSelect),
+                      bm.triggered(Command::MenuBack));
+    } else {
+      if (bm.triggered(Command::FrameRun)) {
+        fa_paused = false;
+        break;
+      }
+      if (bm.triggered(Command::FrameAdvance))
+        break;  // release for exactly 1 game frame
+    }
+    remote_controller().tick(platform::sd_fs());
+    auto& ui_buf = render::cpu_ui_channel().write_buf();
+    ms.render(ui_buf.menu, core_settings().menu_scale);
+    render::cpu_ui_channel().publish();
+  }
+
   inp.set_block_game(ms.is_open());
   if (ms.is_open()) {
     ms.handle_input(inp.fired(), bm.triggered(Command::MenuSelect), bm.triggered(Command::MenuBack));

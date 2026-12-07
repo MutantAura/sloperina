@@ -142,6 +142,7 @@ HOST_LIB_SRCS         = $(SRCDIR)/platform/sd_ipc.cpp $(SRCDIR)/app/binds.cpp $(
                         $(SRCDIR)/features/link/cheats.cpp $(SRCDIR)/features/link/link_menu.cpp \
                         $(SRCDIR)/features/link/lock.cpp $(SRCDIR)/features/link/position.cpp \
                         $(SRCDIR)/features/link/levitate.cpp $(SRCDIR)/features/link/age.cpp \
+                        $(SRCDIR)/features/link/remake.cpp \
                         $(SRCDIR)/features/link/tpose.cpp $(SRCDIR)/features/link/title.cpp \
                         $(SRCDIR)/features/link/ragdoll.cpp $(SRCDIR)/features/link/hsstore.cpp \
                         $(SRCDIR)/features/link/lank.cpp \

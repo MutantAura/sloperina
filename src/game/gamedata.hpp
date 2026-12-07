@@ -81,6 +81,10 @@ inline constexpr GdField<FixedString<64>> kReservedNextMap{0xEE27BF71u};
 inline constexpr GdField<FixedString<64>> kReservedSpawn{0x0B570AB2u};
 inline constexpr GdField<bool> kIsLoadingBanc{"Sequence_IsLoadingBanc"};
 inline constexpr GdField<bool> kIsChildhood{"Sequence_IsChildhood"};
+inline constexpr GdField<FixedString<64>> kEquipWeapon{0xA95A3521u};
+inline constexpr GdField<FixedString<64>> kEquipShield{0xEE463235u};
+inline constexpr GdField<FixedString<64>> kEquipTunic{0x008D7F0Cu};
+inline constexpr GdField<FixedString<64>> kEquipBoots{0xD107A85Du};
 }  // namespace field
 
 struct GdTypeEntry {

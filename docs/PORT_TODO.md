@@ -254,7 +254,7 @@ Naive feature-by-feature porting would force repeated rewrites across 15–30 fi
     8. **Host tests:** Expand `tests/test_remote.cpp` (multi-frame scripts, input/stick injection, menu/OSK driving), `tests/test_binds.cpp` (recording, persistence, context masking), and `tests/test_settings.cpp` (migration & full key round-trip).
   - **Files:** `src/app/{feature,runtime,job_queue,binds,settings,lang,remote}.{hpp,cpp}`, `src/app/ui/{menu,builder,osk}.{hpp,cpp}`, `tests/test_{remote,binds,settings}.cpp`.
 
-- [ ] **PT-19E — Layer 5 (`features/link/` & `features/scene/`) Full Feature Parity + Add `remake`**
+- [x] **PT-19E — Layer 5 (`features/link/` & `features/scene/`) Full Feature Parity + Add `remake`**
   - **Why:** Brings all core Link, Inventory, and Scene features to 100% `master` parity on top of the Layer 2 (`phive`, `pouch`, `events`, `game_patch`) and Layer 4 (`MenuBuilder`, `JobQueue`, `Binds`) foundations.
   - **How to implement:**
     1. **Add `src/features/link/remake.{hpp,cpp}`** and register in `src/features/registry.cpp`: two-load Link remake state machine (`std::variant`) restoring clothes and position.

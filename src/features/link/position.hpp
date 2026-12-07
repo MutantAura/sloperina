@@ -1,7 +1,10 @@
 #pragma once
 
+#include <string_view>
+
 #include "app/feature.hpp"
 #include "core/math.hpp"
+#include "core/string.hpp"
 
 namespace gz::features {
 
@@ -16,12 +19,40 @@ class PositionFeature final : public app::Feature {
 
   void save_now() noexcept;
   bool load_now() noexcept;
+  void set_saved(f64 x, f64 y, f64 z, f64 facing_degrees) noexcept;
+  bool goto_pos(f64 x, f64 y, f64 z) noexcept;
+  bool goto_pos_quiet(f64 x, f64 y, f64 z) noexcept;
+
+  bool busy() const noexcept { return pending_ || settle_ > 0; }
   bool has_saved() const noexcept { return saved_; }
-  Vec3 saved_pos() const noexcept { return saved_pos_; }
+  Vec3 saved_pos() const noexcept {
+    return {static_cast<f32>(slot_.x), static_cast<f32>(slot_.y), static_cast<f32>(slot_.z)};
+  }
 
  private:
-  Vec3 saved_pos_{};
+  struct Slot {
+    f64 x = 0.0;
+    f64 y = 0.0;
+    f64 z = 0.0;
+    f64 fx = 0.0;
+    f64 fz = 0.0;
+    FixedString<64> map{};
+  };
+
+  bool in_saved_map() const noexcept;
+  bool write_saved() noexcept;
+  bool link_there() const noexcept;
+  void face_saved() noexcept;
+  void settle_done() noexcept;
+  void settle_step() noexcept;
+
+  Slot slot_{};
+  Slot active_{};
   bool saved_ = false;
+  bool pending_ = false;
+  bool quiet_ = false;
+  i32 settle_ = 0;
+  i32 writes_ = 0;
 };
 
 PositionFeature& position_feature() noexcept;

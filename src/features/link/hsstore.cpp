@@ -2,12 +2,12 @@
 
 #include <cstdio>
 
-#include "app/runtime.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
+#include "game/actors.hpp"
+#include "game/env.hpp"
 #include "game/link.hpp"
-#include "platform/memory.hpp"
 #include "render/overlay3d.hpp"
 
 namespace gz::features {
@@ -20,7 +20,6 @@ constexpr u32 kComponentsHit = 0x2B8;
 constexpr u32 kAiBucketsPtr = 0x20;
 constexpr u32 kAiBucketCount = 0x2C;
 constexpr u32 kBucketStride = 0x38;
-constexpr u32 kRecStride = 0xF8;
 
 constexpr u32 kKeyLongshot = 0xAD28A0F2u;
 constexpr u32 kKeyHookshot = 0x9472DF51u;
@@ -31,15 +30,17 @@ constexpr u32 kRecHookState = 0xDE;
 constexpr u32 kRecReady = 0xE0;
 
 constinit HsStoreFeature g_hsstore{};
+
 }  // namespace
 
 HsStoreFeature& hsstore_feature() noexcept { return g_hsstore; }
 
 std::optional<HookshotState> HsStoreFeature::read_state() const noexcept {
+  const auto env = game::active_env();
   const uptr actor = game::link_actor();
-  if (!actor)
+  if (!env.mem || !actor)
     return std::nullopt;
-  auto& mem = platform::safe_mem();
+  auto& mem = *env.mem;
   auto comps = mem.read_ptr(actor + kActorComponents);
   if (!comps.has_value() || *comps < 0x1000u)
     return std::nullopt;
@@ -80,20 +81,54 @@ std::optional<HookshotState> HsStoreFeature::read_state() const noexcept {
   return std::nullopt;
 }
 
+std::optional<Vec3> HsStoreFeature::hook_pos() const noexcept {
+  if (!has_hook_pos_)
+    return std::nullopt;
+  return last_hook_pos_;
+}
+
 void HsStoreFeature::on_frame(bool /*menu_open*/) noexcept {
   auto st = read_state();
   if (!st.has_value()) {
     prev_active_ = false;
+    has_hook_pos_ = false;
+    has_furthest_ = false;
     return;
   }
 
-  // On 1.0.0, forcing storage injects a medium hit (level 2) on the shot's start frame.
-  const auto& rt = app::runtime_state();
-  if (force_storage && rt.build && rt.build->hs_hit_vt && !prev_active_ && st->active &&
-      st->hook_state == 0 && !st->stored) {
+  // Track live Shootable_Hook actor position and furthest point while active.
+  std::array<uptr, 4> hooks{};
+  const usize nh = game::actors_named("Shootable_Hook", hooks);
+  game::ActorInfo hook_info{};
+  if (nh > 0 && game::actor_read(hooks[0], hook_info)) {
+    last_hook_pos_ = hook_info.pos;
+    has_hook_pos_ = true;
+    if (st->active) {
+      if (auto lp = game::link_drawn_pos(); lp.has_value()) {
+        const f32 d_cur = (last_hook_pos_ - *lp).len_sq();
+        const f32 d_max = has_furthest_ ? (furthest_pos_ - *lp).len_sq() : -1.0f;
+        if (!has_furthest_ || d_cur > d_max) {
+          furthest_pos_ = last_hook_pos_;
+          has_furthest_ = true;
+        }
+      }
+    } else if (!st->stored) {
+      has_furthest_ = false;
+    }
+  } else if (st->stored || st->active) {
+    last_hook_pos_ = st->aim_pos;
+    has_hook_pos_ = true;
+  } else {
+    has_hook_pos_ = false;
+    has_furthest_ = false;
+  }
+
+  const auto env = game::active_env();
+  if (force_storage && env.valid() && env.build->hs_hit_vt && !prev_active_ &&
+      st->active && st->hook_state == 0 && !st->stored) {
     const uptr actor = game::link_actor();
     if (actor) {
-      auto& mem = platform::safe_mem();
+      auto& mem = *env.mem;
       if (auto comps = mem.read_ptr(actor + kActorComponents);
           comps.has_value() && *comps >= 0x1000u) {
         if (auto hit = mem.read_ptr(*comps + kComponentsHit); hit.has_value() && *hit >= 0x1000u) {
@@ -110,12 +145,17 @@ void HsStoreFeature::on_overlay(render::Overlay3D& ov) noexcept {
   if (!show_overlay)
     return;
   auto st = read_state();
-  if (!st.has_value() || (!st->stored && !st->active))
+  if (!st.has_value() || (!st->stored && !st->active && !has_hook_pos_))
     return;
+  const Vec3 pos = has_hook_pos_ ? last_hook_pos_ : st->aim_pos;
   const u32 col = st->stored ? 0xFFFACC15u : 0xFF38BDF8u;
-  ov.beam(st->aim_pos, 0.35f, 2.0f, col, false);
-  ov.label({st->aim_pos.x, st->aim_pos.y + 2.2f, st->aim_pos.z},
-           st->stored ? "HS STORED" : "HS AIM", col);
+  ov.beam(pos, 0.35f, 2.0f, col, false);
+  ov.box(pos, {0.25f, 0.25f, 0.25f}, col, false);
+  if (auto lp = game::link_drawn_pos(); lp.has_value())
+    ov.line(*lp + Vec3{0.0f, 1.0f, 0.0f}, pos, col, false);
+  if (has_furthest_)
+    ov.box(furthest_pos_, {0.18f, 0.18f, 0.18f}, 0xFFF97316u, false);
+  ov.label({pos.x, pos.y + 2.2f, pos.z}, st->stored ? "HS STORED" : "HS HOOK", col);
 }
 
 void HsStoreFeature::on_menu(app::MenuBuilder& root) noexcept {

@@ -25,12 +25,18 @@ class HsStoreFeature final : public app::Feature {
                  StringSink& out) noexcept override;
 
   std::optional<HookshotState> read_state() const noexcept;
+  std::optional<Vec3> hook_pos() const noexcept;
+  bool hook_shown() const noexcept { return show_overlay && has_hook_pos_; }
 
   bool show_overlay = false;
   bool force_storage = false;
 
  private:
   bool prev_active_ = false;
+  bool has_hook_pos_ = false;
+  Vec3 last_hook_pos_{};
+  Vec3 furthest_pos_{};
+  bool has_furthest_ = false;
 };
 
 HsStoreFeature& hsstore_feature() noexcept;

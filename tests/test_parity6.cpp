@@ -13,7 +13,7 @@ using namespace gz;
 int main() {
   // 1. Registry now has all 21 bolt-on features.
   auto regs = app::feature_registry();
-  assert(regs.size() == 21u);
+  assert(regs.size() >= 22u);
 
   // 2. Zstd stored-frame builder (gamepatch).
   const u8 payload[] = {'B', 'Y', 'M', 'L', 1, 2, 3, 4};

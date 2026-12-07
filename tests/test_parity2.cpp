@@ -38,7 +38,7 @@ int main() {
   app::MenuBuilder root(ms, ms.root_page());
   inventory_feature().on_menu(root);
   cheats_feature().on_menu(root);
-  assert(ms.page(ms.root_page())->items.size() == 2);
+  assert(ms.page(ms.root_page())->items.size() == 3);
 
   std::printf("test_parity2: all checks passed (14 cheats + inventory + tpose + title)\n");
   return 0;

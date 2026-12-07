@@ -1,14 +1,20 @@
 #include "features/link/link_menu.hpp"
 
+#include <cstdio>
+
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
+#include "features/link/age.hpp"
+#include "features/link/hsstore.hpp"
 #include "game/gamedata.hpp"
 #include "game/generated/data.h"
+#include "game/link.hpp"
 #include "game/pouch.hpp"
 
 namespace gz::features {
 
 namespace {
+
 constinit InventoryFeature g_inventory{};
 
 void toggle_flag_item(const flag_t* fl) noexcept {
@@ -53,17 +59,6 @@ void toggle_inv_item(const inv_item_t* it) noexcept {
   game::pouch_refresh_ui();
 }
 
-void refill_ammo_item(const ammo_t* am) noexcept {
-  auto gd = game::active_gamedata();
-  if (!am || !gd.has_value())
-    return;
-  const i32 cap = am->cap ? gd->get_int(am->cap).value_or(am->fixed) : am->fixed;
-  gd->set_int(am->count, cap > 0 ? cap : 20);
-  if (am->acquired)
-    (void)gd->set_bool(am->acquired, true);
-  game::pouch_refresh_ui();
-}
-
 void toggle_bottle(const bottle_t* b) noexcept {
   auto gd = game::active_gamedata();
   if (!b || !gd.has_value())
@@ -90,18 +85,99 @@ void give_pouch_one(const pouch_one_t* po) noexcept {
   game::pouch_refresh_ui();
 }
 
-void give_small_key(const number_t* num) noexcept {
-  auto gd = game::active_gamedata();
-  if (!num || !gd.has_value())
-    return;
-  const i32 cur = gd->get_int(num->hash).value_or(0);
-  gd->set_int(num->hash, (cur + 1) % 10);
+void act_reset_js_height(void*) noexcept {
+  if (auto p = game::link_js_height_ptr(); p.valid())
+    (void)p.write(0.0f);
 }
+
 }  // namespace
 
 InventoryFeature& inventory_feature() noexcept { return g_inventory; }
 
 void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
+  root.submenu("link", [](app::MenuBuilder& link) {
+    link.submenu("status", [](app::MenuBuilder& sub) {
+      sub.dynamic_value("health", [](void*, StringSink& out) noexcept {
+           if (auto hp = game::link_health(); hp.has_value()) {
+             const i32 cur = hp->cur.read().value_or(0);
+             const i32 mx = hp->max.read().value_or(0);
+             char buf[32]{};
+             std::snprintf(buf, sizeof(buf), "%d / %d", cur, mx);
+             out.append(buf);
+           } else {
+             out.append("N/A");
+           }
+         })
+          .dynamic_value("rupees", [](void*, StringSink& out) noexcept {
+            if (auto gd = game::active_gamedata(); gd.has_value()) {
+              char buf[32]{};
+              std::snprintf(buf, sizeof(buf), "%d / %d",
+                            gd->get_int(game::field::kRupees).value_or(0),
+                            gd->get_int(game::field::kWalletCap).value_or(0));
+              out.append(buf);
+            } else {
+              out.append("N/A");
+            }
+          })
+          .dynamic_value("age", [](void*, StringSink& out) noexcept {
+            const int a = age_feature().current();
+            out.append(a == kAgeChild ? "child" : (a == kAgeAdult ? "adult" : "N/A"));
+          })
+          .dynamic_value("hookshot", [](void*, StringSink& out) noexcept {
+            if (auto hs = hsstore_feature().read_state(); hs.has_value())
+              out.append(hs->stored ? "stored" : (hs->active ? "active" : "ready"));
+            else
+              out.append("N/A");
+          })
+          .dynamic_value("map", [](void*, StringSink& out) noexcept {
+            if (auto gd = game::active_gamedata(); gd.has_value()) {
+              if (auto m = gd->get_str(game::field::kCurrentMap); m.has_value() && !m->empty()) {
+                out.append(m->view());
+                return;
+              }
+            }
+            out.append("N/A");
+          })
+          .dynamic_value("weapon", [](void*, StringSink& out) noexcept {
+            if (auto gd = game::active_gamedata(); gd.has_value()) {
+              if (auto s = gd->get_str(game::field::kEquipWeapon); s.has_value() && !s->empty()) {
+                out.append(s->view());
+                return;
+              }
+            }
+            out.append("-");
+          })
+          .dynamic_value("shield", [](void*, StringSink& out) noexcept {
+            if (auto gd = game::active_gamedata(); gd.has_value()) {
+              if (auto s = gd->get_str(game::field::kEquipShield); s.has_value() && !s->empty()) {
+                out.append(s->view());
+                return;
+              }
+            }
+            out.append("-");
+          })
+          .dynamic_value("tunic", [](void*, StringSink& out) noexcept {
+            if (auto gd = game::active_gamedata(); gd.has_value()) {
+              if (auto s = gd->get_str(game::field::kEquipTunic); s.has_value() && !s->empty()) {
+                out.append(s->view());
+                return;
+              }
+            }
+            out.append("-");
+          })
+          .dynamic_value("boots", [](void*, StringSink& out) noexcept {
+            if (auto gd = game::active_gamedata(); gd.has_value()) {
+              if (auto s = gd->get_str(game::field::kEquipBoots); s.has_value() && !s->empty()) {
+                out.append(s->view());
+                return;
+              }
+            }
+            out.append("-");
+          })
+          .action("reset jump height", act_reset_js_height);
+    });
+  });
+
   root.submenu("inventory", [](app::MenuBuilder& inv) {
     inv.submenu("items", [](app::MenuBuilder& sub) {
       for (int i = 0; i < data_n_items; ++i) {
@@ -115,10 +191,56 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
         sub.action(p->label, [p]() noexcept { toggle_inv_item(p); });
       }
     });
+    inv.submenu("upgrades", [](app::MenuBuilder& sub) {
+      for (usize i = 0; i < game::kUpgrades.size(); ++i) {
+        const auto kind = static_cast<game::UpgradeKind>(i);
+        const auto* u = &game::kUpgrades[i];
+        sub.dynamic_value(
+            u->name,
+            [](void* ctx, StringSink& out) noexcept {
+              const auto k = static_cast<game::UpgradeKind>(reinterpret_cast<uptr>(ctx));
+              const auto& def = game::kUpgrades[static_cast<usize>(k)];
+              const i32 lvl = game::upgrade_level(k);
+              if (lvl >= 0 && lvl < static_cast<i32>(def.n_levels))
+                out.append(def.level_names[static_cast<usize>(lvl)]);
+              else
+                out.append("?");
+            },
+            reinterpret_cast<void*>(static_cast<uptr>(i)), true,
+            [kind, u]() noexcept {
+              const i32 cur = game::upgrade_level(kind);
+              const i32 next = (cur + 1) % static_cast<i32>(u->n_levels);
+              if (u->capacity_hash) {
+                if (auto gd = game::active_gamedata(); gd.has_value())
+                  gd->set_int(u->capacity_hash, u->capacity[static_cast<usize>(next)]);
+              }
+              game::pouch_refresh_ui();
+            });
+      }
+    });
     inv.submenu("ammo", [](app::MenuBuilder& sub) {
       for (int i = 0; i < data_n_ammo; ++i) {
         const auto* p = &data_ammo[i];
-        sub.action(p->label, [p]() noexcept { refill_ammo_item(p); });
+        sub.dynamic_value(
+            p->label,
+            [](void* ctx, StringSink& out) noexcept {
+              const auto* am = static_cast<const ammo_t*>(ctx);
+              auto gd = game::active_gamedata();
+              const i32 cur = gd.has_value() ? gd->get_int(am->count).value_or(0) : 0;
+              char buf[16]{};
+              std::snprintf(buf, sizeof(buf), "%d", cur);
+              out.append(buf);
+            },
+            const_cast<ammo_t*>(p), true,
+            [p]() noexcept {
+              if (auto gd = game::active_gamedata(); gd.has_value()) {
+                const i32 cap = p->cap ? gd->get_int(p->cap).value_or(p->fixed) : p->fixed;
+                gd->set_int(p->count, cap > 0 ? cap : 20);
+                if (p->acquired)
+                  (void)gd->set_bool(p->acquired, true);
+                game::pouch_refresh_ui();
+              }
+            });
       }
     });
     inv.submenu("bottles", [](app::MenuBuilder& sub) {
@@ -180,7 +302,23 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
     inv.submenu("small keys", [](app::MenuBuilder& sub) {
       for (int i = 0; i < data_n_small_keys; ++i) {
         const auto* p = &data_small_keys[i];
-        sub.action(p->label, [p]() noexcept { give_small_key(p); });
+        sub.dynamic_value(
+            p->label,
+            [](void* ctx, StringSink& out) noexcept {
+              const auto* num = static_cast<const number_t*>(ctx);
+              auto gd = game::active_gamedata();
+              const i32 cur = gd.has_value() ? gd->get_int(num->hash).value_or(0) : 0;
+              char buf[16]{};
+              std::snprintf(buf, sizeof(buf), "%d", cur);
+              out.append(buf);
+            },
+            const_cast<number_t*>(p), true,
+            [p]() noexcept {
+              if (auto gd = game::active_gamedata(); gd.has_value()) {
+                const i32 cur = gd->get_int(p->hash).value_or(0);
+                gd->set_int(p->hash, (cur + 1) % 10);
+              }
+            });
       }
     });
   });
@@ -206,6 +344,53 @@ bool InventoryFeature::on_remote(std::string_view cmd, std::string_view args,
     (void)game::pouch_remove_now(args);
     game::pouch_refresh_ui();
     out.append("remove ok\n");
+    return true;
+  }
+  if (iequals(cmd, "equip")) {
+    const usize sp = args.find(' ');
+    if (sp == std::string_view::npos) {
+      out.append("err: equip <weapon|shield|tunic|boots> <item>\n");
+      return true;
+    }
+    const std::string_view slot = sv_slice(args, 0, sp);
+    const std::string_view item = trim_ascii(sv_slice(args, sp + 1));
+    auto gd = game::active_gamedata();
+    if (!gd.has_value()) {
+      out.append("err: gamedata unavailable\n");
+      return true;
+    }
+    u32 hash = 0;
+    if (iequals(slot, "weapon") || iequals(slot, "sword")) hash = game::field::kEquipWeapon;
+    else if (iequals(slot, "shield")) hash = game::field::kEquipShield;
+    else if (iequals(slot, "tunic")) hash = game::field::kEquipTunic;
+    else if (iequals(slot, "boots")) hash = game::field::kEquipBoots;
+    if (!hash) {
+      out.append("err: unknown slot\n");
+      return true;
+    }
+    (void)gd->set_str(hash, item);
+    if (hash == game::field::kEquipShield)
+      (void)game::pouch_equip_shield_now(item);
+    game::gear_reapply_now();
+    game::pouch_refresh_ui();
+    out.append("equip ok\n");
+    return true;
+  }
+  if (iequals(cmd, "button")) {
+    const usize sp = args.find(' ');
+    if (sp == std::string_view::npos) {
+      out.append("err: button <0..3> <item>\n");
+      return true;
+    }
+    auto idx = parse_u64(sv_slice(args, 0, sp), 10);
+    const std::string_view item = trim_ascii(sv_slice(args, sp + 1));
+    if (!idx || *idx > 3u) {
+      out.append("err: button index 0..3\n");
+      return true;
+    }
+    game::pouch_button(static_cast<int>(*idx), item);
+    game::hud_refresh_now();
+    out.append("button ok\n");
     return true;
   }
   return false;

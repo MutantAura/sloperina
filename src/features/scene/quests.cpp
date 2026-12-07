@@ -2,13 +2,12 @@
 
 #include <array>
 
-#include "app/runtime.hpp"
 #include "app/ui/builder.hpp"
 #include "core/hash.hpp"
 #include "core/string.hpp"
+#include "game/env.hpp"
 #include "game/gamedata.hpp"
-#include "platform/memory.hpp"
-#include "platform/svc.hpp"
+#include "game/generated/data.h"
 
 namespace gz::features {
 
@@ -22,10 +21,11 @@ constexpr u32 kMgrNoResync = 0x75;
 constinit QuestsFeature g_quests{};
 
 uptr challenge_mgr() noexcept {
-  const auto& rt = app::runtime_state();
-  if (!rt.build || !rt.main_base || !rt.build->challenge_mgr_ptr || !rt.build->challenge_set_step)
+  const auto env = game::active_env();
+  if (!env.valid() || !env.build->challenge_mgr_ptr || !env.build->challenge_set_step) {
     return 0;
-  auto mgr = platform::safe_mem().read_ptr(rt.main_base + rt.build->challenge_mgr_ptr);
+  }
+  auto mgr = env.main_ptr<uptr>(env.build->challenge_mgr_ptr).read();
   return (mgr.has_value() && *mgr >= 0x1000u) ? *mgr : 0;
 }
 
@@ -39,16 +39,25 @@ void set_quest_stage_action(void* ctx) noexcept {
   (void)g_quests.set_stage(q, murmur3(q.stages[si]));
 }
 
+void act_mark_tutorials_seen(void*) noexcept {
+  auto gd = game::active_gamedata();
+  if (!gd.has_value())
+    return;
+  for (u32 hash : game::data::action_guides())
+    (void)gd->set_bool(hash, true);
+}
+
 }  // namespace
 
 QuestsFeature& quests_feature() noexcept { return g_quests; }
 
 bool QuestsFeature::set_stage(const quest_t& quest, u32 stage_hash) noexcept {
-  const auto& rt = app::runtime_state();
+  const auto env = game::active_env();
   if (const uptr mgr = challenge_mgr()) {
-    using SetStepFn = bool (*)(void*, u32, u32, bool, bool, bool);
-    auto fn = reinterpret_cast<SetStepFn>(rt.main_base + rt.build->challenge_set_step);
-    if (fn(reinterpret_cast<void*>(mgr), quest.key, stage_hash, false, true, true))
+    const bool ok = game::call_game<bool(void*, u32, u32, bool, bool, bool)>(
+        env.main_base, env.build->challenge_set_step, reinterpret_cast<void*>(mgr),
+        quest.key, stage_hash, false, true, true);
+    if (ok)
       return true;
   }
   if (auto gd = game::active_gamedata(); gd.has_value())
@@ -57,31 +66,32 @@ bool QuestsFeature::set_stage(const quest_t& quest, u32 stage_hash) noexcept {
 }
 
 bool QuestsFeature::sync_on_load() noexcept {
-  const auto& rt = app::runtime_state();
+  const auto env = game::active_env();
   const uptr mgr = challenge_mgr();
-  if (!mgr || !platform::safe_mem().is_mapped(mgr, kMgrNoResync + 1,
-                                              platform::MemPerm::ReadWrite)) {
+  if (!env.mem || !mgr ||
+      !env.mem->is_mapped(mgr, kMgrNoResync + 1, platform::MemPerm::ReadWrite)) {
     return false;
   }
-  auto* m = reinterpret_cast<u8*>(mgr);
-  if (m[kMgrReady] != 1)
+  auto ready = env.mem->read<u8>(mgr + kMgrReady);
+  if (!ready.has_value() || *ready != 1u)
     return false;
-  if (rt.build->challenge_select_saved) {
+  if (env.build->challenge_select_saved) {
     std::array<u64, 8> node{};
-    using SelectSavedFn = void (*)(void*);
-    reinterpret_cast<SelectSavedFn>(rt.main_base + rt.build->challenge_select_saved)(node.data());
+    game::call_game<void(void*)>(env.main_base, env.build->challenge_select_saved, node.data());
   }
-  m[kMgrSaveLoading] = 1;
-  if (m[kMgrNoResync] & 1u)
+  (void)env.mem->write<u8>(mgr + kMgrSaveLoading, 1u);
+  auto no_resync = env.mem->read<u8>(mgr + kMgrNoResync);
+  if (!no_resync.has_value() || (*no_resync & 1u) != 0)
     return false;
-  m[kMgrResync] = 1;
+  (void)env.mem->write<u8>(mgr + kMgrResync, 1u);
   return true;
 }
 
 void QuestsFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("debug", [](app::MenuBuilder& dbg) {
     dbg.submenu("story", [](app::MenuBuilder& sub) {
-      for (int i = 0; i < data_n_quests && i < 48; ++i) {
+      sub.action("mark tutorials as seen", act_mark_tutorials_seen);
+      for (int i = 0; i < data_n_quests; ++i) {
         const auto& q = data_quests[i];
         sub.submenu(q.label, [&, i](app::MenuBuilder& qm) {
           for (int s = 0; s < q.n_stages; ++s) {
@@ -98,6 +108,11 @@ bool QuestsFeature::on_remote(std::string_view cmd, std::string_view args,
                               StringSink& out) noexcept {
   if (!iequals(cmd, "quest"))
     return false;
+  if (iequals(args, "tutorials")) {
+    act_mark_tutorials_seen(nullptr);
+    out.append("tutorials marked seen\n");
+    return true;
+  }
   const usize sp = args.find(' ');
   if (sp == std::string_view::npos) {
     out.append("err: quest <index> <stage>\n");

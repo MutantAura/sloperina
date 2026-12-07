@@ -1,6 +1,9 @@
 #pragma once
 
+#include <string_view>
+
 #include "app/feature.hpp"
+#include "core/string.hpp"
 
 namespace gz::features {
 
@@ -14,6 +17,8 @@ class EventSkipFeature final : public app::Feature {
   bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
 
   bool skip_now() noexcept;
+  bool end_now() noexcept { return skip_now(); }
+  FixedString<64> flow_name() const noexcept;
 
  private:
   bool waiting_ = false;

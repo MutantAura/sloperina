@@ -2,14 +2,14 @@
 
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
+#include "game/env.hpp"
 #include "game/gamedata.hpp"
 #include "game/link.hpp"
-#include "platform/memory.hpp"
-#include "platform/svc.hpp"
 
 namespace gz::features {
 
 namespace {
+
 constexpr u32 kActorComponents = 0x270;
 constexpr u32 kComponentsAs = 0x40;
 constexpr u32 kAsNext = 0x18;
@@ -26,21 +26,30 @@ constexpr u16 kSpine2Child = 0x0B;
 constexpr u16 kSpine2Adult = 0x06;
 
 constinit TPoseFeature g_tpose{};
+
 }  // namespace
 
 TPoseFeature& tpose_feature() noexcept { return g_tpose; }
 
 void TPoseFeature::on_frame(bool /*menu_open*/) noexcept {
-  if (!enabled)
+  const auto env = game::active_env();
+  if (!env.mem)
     return;
   const uptr actor = game::link_actor();
   if (!actor)
     return;
-  auto& mem = platform::safe_mem();
+
+  auto& mem = *env.mem;
   auto comps = mem.read_ptr(actor + kActorComponents);
-  auto as = comps ? mem.read_ptr(*comps + kComponentsAs) : Result<uptr, platform::MemError>(Err(platform::MemError::NullOrLow));
-  auto n1 = as ? mem.read_ptr(*as + kAsNext) : Result<uptr, platform::MemError>(Err(platform::MemError::NullOrLow));
-  auto slots = n1 ? mem.read_ptr(*n1 + kAsNext) : Result<uptr, platform::MemError>(Err(platform::MemError::NullOrLow));
+  if (!comps || *comps < 0x1000u)
+    return;
+  auto as = mem.read_ptr(*comps + kComponentsAs);
+  if (!as || *as < 0x1000u)
+    return;
+  auto n1 = mem.read_ptr(*as + kAsNext);
+  if (!n1 || *n1 < 0x1000u)
+    return;
+  auto slots = mem.read_ptr(*n1 + kAsNext);
   if (!slots || *slots < 0x1000u)
     return;
 
@@ -52,6 +61,7 @@ void TPoseFeature::on_frame(bool /*menu_open*/) noexcept {
   if (auto gd = game::active_gamedata(); gd.has_value())
     is_child = gd->get_bool(game::field::kIsChildhood).value_or(true);
   const u16 spine2 = is_child ? kSpine2Child : kSpine2Adult;
+  const u16 want = enabled ? spine2 : kFaceRoot;
 
   for (i32 i = 0; i < *count; ++i) {
     auto obj = mem.read_ptr(*slots + kSlotsEntries + static_cast<usize>(i) * kSlotStride);
@@ -71,8 +81,10 @@ void TPoseFeature::on_frame(bool /*menu_open*/) noexcept {
     auto f0 = mem.read<u8>(*flags);
     auto f1 = mem.read<u8>(*flags + 1);
     auto b1 = mem.read<u16>(*bones + 4 + 2);
-    if (f0 && f1 && b1 && *f0 == 0x83 && *f1 == 0x80 && (*b1 == kFaceRoot || *b1 == spine2)) {
-      (void)mem.write<u16>(*bones + 4 + 2, spine2);
+    if (f0 && f1 && b1 && *f0 == 0x83 && *f1 == 0x80 &&
+        (*b1 == kFaceRoot || *b1 == kSpine2Child || *b1 == kSpine2Adult)) {
+      if (*b1 != want)
+        (void)mem.write<u16>(*bones + 4 + 2, want);
       return;
     }
   }

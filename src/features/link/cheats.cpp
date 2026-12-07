@@ -2,15 +2,12 @@
 
 #include <array>
 
-#include "app/runtime.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
+#include "game/env.hpp"
 #include "game/gamedata.hpp"
 #include "game/link.hpp"
-#include "game/phive.hpp"
-#include "platform/memory.hpp"
-#include "platform/svc.hpp"
 
 namespace gz::features {
 
@@ -92,11 +89,11 @@ void CheatsFeature::apply_bgm_mute() noexcept {
     return;
   }
 
-  const auto& rt = app::runtime_state();
-  if (!rt.build || !rt.main_base || !rt.build->aal_system_ptr)
+  const auto env = game::active_env();
+  if (!env.valid() || !env.build->aal_system_ptr)
     return;
-  auto& mem = platform::safe_mem();
-  auto aal_sys = mem.read_ptr(rt.main_base + rt.build->aal_system_ptr);
+  auto& mem = *env.mem;
+  auto aal_sys = env.main_ptr<uptr>(env.build->aal_system_ptr).read();
   if (!aal_sys || *aal_sys < 0x1000u)
     return;
   auto group_mgr = mem.read_ptr(*aal_sys + kAalSysGroupMgr);
@@ -130,10 +127,8 @@ void CheatsFeature::apply_bgm_mute() noexcept {
 void CheatsFeature::on_frame(bool /*menu_open*/) noexcept {
   apply_bgm_mute();
 
-  if (enabled(Cheat::WalkThroughWalls)) {
-    if (auto cct = game::link_cct(); cct.has_value())
-      (void)game::cct_force_no_hit(*cct, true);
-  }
+  // Note: Cheat::Speed2x and Cheat::WalkThroughWalls are executed by LevitateFeature
+  // on the shared hknpMotion record so they coordinate cleanly with levitation & exit zones.
 
   auto gd = game::active_gamedata();
   if (!gd.has_value() || !gd->ready())

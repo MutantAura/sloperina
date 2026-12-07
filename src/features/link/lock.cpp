@@ -1,10 +1,10 @@
 #include "features/link/lock.hpp"
 
-#include "app/runtime.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
-#include "platform/memory.hpp"
+#include "game/env.hpp"
+#include "game/gamedata.hpp"
 
 namespace gz::features {
 
@@ -14,11 +14,37 @@ constinit LockFeature g_lock{};
 
 LockFeature& lock_feature() noexcept { return g_lock; }
 
-void LockFeature::on_frame(bool /*menu_open*/) noexcept {
-  const auto& rt = app::runtime_state();
-  if (!rt.build || !rt.main_base || !rt.build->lock_slot)
+bool LockFeature::available() const noexcept {
+  const auto env = game::active_env();
+  return env.valid() && env.build->lock_slot != 0;
+}
+
+void LockFeature::sync_slot() noexcept {
+  const auto env = game::active_env();
+  if (!env.valid() || !env.build->lock_slot)
     return;
-  (void)platform::safe_mem().write<u64>(rt.main_base + rt.build->lock_slot, compute_mask());
+  (void)env.main_ptr<u64>(env.build->lock_slot).write(compute_mask());
+}
+
+void LockFeature::hold_set(bool on) noexcept {
+  hold_ = on;
+  sync_slot();
+}
+
+void LockFeature::on_frame(bool /*menu_open*/) noexcept {
+  // Auto-unlock manual axis locks on map change so Link isn't pinned in a new scene.
+  if (auto gd = game::active_gamedata(); gd.has_value()) {
+    if (auto cur_map = gd->get_str(game::field::kCurrentMap);
+        cur_map.has_value() && !cur_map->empty()) {
+      if (!last_map_.empty() && last_map_.view() != cur_map->view()) {
+        lock_x = false;
+        lock_y = false;
+        lock_z = false;
+      }
+      last_map_.assign(cur_map->view());
+    }
+  }
+  sync_slot();
 }
 
 void LockFeature::on_menu(app::MenuBuilder& root) noexcept {
@@ -53,6 +79,7 @@ bool LockFeature::on_remote(std::string_view cmd, std::string_view args,
     out.append("err: lock <x|y|z|novoid|clear>\n");
     return true;
   }
+  sync_slot();
   out.append("lock ok\n");
   return true;
 }

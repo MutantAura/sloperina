@@ -1,10 +1,9 @@
 #include "features/scene/eventskip.hpp"
 
-#include "app/runtime.hpp"
+#include "app/binds.hpp"
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
-#include "platform/memory.hpp"
-#include "platform/svc.hpp"
+#include "game/env.hpp"
 
 namespace gz::features {
 
@@ -15,6 +14,7 @@ constexpr u32 kMgrFlags = 0xB8;
 constexpr u32 kMgrBusy = 1u << 14;
 constexpr isize kFlowCountOff = -8;
 constexpr u32 kFlowIndexOff = 0x60;
+constexpr u32 kFlowNameOff = 0x28;
 constexpr u32 kFlowPlayer = 0x220;
 constexpr u32 kFlowFlags = 0x3B8;
 constexpr u64 kFlowTimeline = 1ull << 25;
@@ -32,14 +32,14 @@ constinit EventSkipFeature g_eventskip{};
 void act_skip(void*) noexcept { (void)g_eventskip.skip_now(); }
 
 uptr event_manager() noexcept {
-  const auto& rt = app::runtime_state();
-  if (!rt.build || !rt.main_base || !rt.build->event_mgr_ptr || !rt.build->event_flows)
+  const auto env = game::active_env();
+  if (!env.valid() || !env.build->event_mgr_ptr || !env.build->event_flows) {
     return 0;
-  auto& mem = platform::safe_mem();
-  auto holder = mem.read_ptr(rt.main_base + rt.build->event_mgr_ptr);
+  }
+  auto holder = env.main_ptr<uptr>(env.build->event_mgr_ptr).read();
   if (!holder.has_value() || *holder < 0x1000u)
     return 0;
-  auto mgr = mem.read_ptr(*holder);
+  auto mgr = env.mem->read_ptr(*holder);
   return (mgr.has_value() && *mgr >= 0x1000u) ? *mgr : 0;
 }
 
@@ -47,17 +47,49 @@ uptr event_manager() noexcept {
 
 EventSkipFeature& eventskip_feature() noexcept { return g_eventskip; }
 
-bool EventSkipFeature::skip_now() noexcept {
-  const auto& rt = app::runtime_state();
+FixedString<64> EventSkipFeature::flow_name() const noexcept {
+  FixedString<64> out{};
+  const auto env = game::active_env();
   const uptr mgr = event_manager();
-  if (!mgr)
+  if (!env.mem || !mgr)
+    return out;
+  auto& mem = *env.mem;
+  auto ev = mem.read_ptr(mgr + kMgrEvent);
+  if (!ev.has_value() || *ev < 0x1000u)
+    return out;
+  const uptr flows_at = *ev + env.build->event_flows;
+  auto flows = mem.read_ptr(flows_at);
+  auto count = mem.read<i32>(static_cast<uptr>(static_cast<isize>(flows_at) + kFlowCountOff));
+  auto cur = mem.read<u32>(flows_at + kFlowIndexOff);
+  if (!flows || *flows < 0x1000u || !count || *count < 1 || *count > 64 || !cur ||
+      *cur >= static_cast<u32>(*count)) {
+    return out;
+  }
+  auto cur_flow = mem.read_ptr(*flows + static_cast<usize>(*cur) * 8u);
+  if (!cur_flow || *cur_flow < 0x1000u)
+    return out;
+  auto name_ptr = mem.read_ptr(*cur_flow + kFlowNameOff);
+  if (!name_ptr || *name_ptr < 0x1000u)
+    return out;
+  u8 buf[64]{};
+  if (mem.read_bytes(*name_ptr, {buf, 63}).has_value()) {
+    buf[63] = 0;
+    out.assign(reinterpret_cast<const char*>(buf));
+  }
+  return out;
+}
+
+bool EventSkipFeature::skip_now() noexcept {
+  const auto env = game::active_env();
+  const uptr mgr = event_manager();
+  if (!env.mem || !mgr)
     return false;
-  auto& mem = platform::safe_mem();
+  auto& mem = *env.mem;
   auto ev = mem.read_ptr(mgr + kMgrEvent);
   if (!ev.has_value() || *ev < 0x1000u)
     return false;
 
-  const uptr flows_at = *ev + rt.build->event_flows;
+  const uptr flows_at = *ev + env.build->event_flows;
   auto flows = mem.read_ptr(flows_at);
   auto count = mem.read<i32>(static_cast<uptr>(static_cast<isize>(flows_at) + kFlowCountOff));
   auto cur = mem.read<u32>(flows_at + kFlowIndexOff);
@@ -99,7 +131,6 @@ bool EventSkipFeature::skip_now() noexcept {
     return true;
   }
 
-  // Flowchart fallback: mark current flow stopped + event end requested.
   auto cur_flow = mem.read_ptr(*flows + static_cast<usize>(*cur) * 8u);
   if (cur_flow && *cur_flow >= 0x1000u) {
     if (auto flags = mem.read<u64>(*cur_flow + kFlowFlags); flags.has_value())
@@ -113,11 +144,18 @@ bool EventSkipFeature::skip_now() noexcept {
   return false;
 }
 
-void EventSkipFeature::on_frame(bool /*menu_open*/) noexcept {
+void EventSkipFeature::on_frame(bool menu_open) noexcept {
+  if (!menu_open && app::binds().triggered(app::Command::EndCutscene))
+    (void)skip_now();
   if (!waiting_)
     return;
+  const auto env = game::active_env();
   const uptr mgr = event_manager();
-  auto& mem = platform::safe_mem();
+  if (!env.mem) {
+    waiting_ = false;
+    return;
+  }
+  auto& mem = *env.mem;
   const bool running = mgr && mem.read_ptr(mgr + kMgrEvent).value_or(0) != 0;
   const bool busy = mgr && (mem.read<u32>(mgr + kMgrFlags).value_or(0) & kMgrBusy) != 0;
   if (!running && !busy) {

@@ -1,6 +1,9 @@
 #pragma once
 
+#include <optional>
+
 #include "app/feature.hpp"
+#include "core/types.hpp"
 
 namespace gz::features {
 
@@ -9,10 +12,19 @@ class TimeOfDayFeature final : public app::Feature {
   constexpr TimeOfDayFeature() noexcept = default;
 
   std::string_view name() const noexcept override { return "time"; }
+  void on_frame(bool menu_open) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
 
+  uptr time_address() const noexcept;
+  std::optional<f32> get_seconds() const noexcept;
   bool set_seconds(f32 seconds) noexcept;
+
+  bool frozen = false;
+
+ private:
+  f32 frozen_seconds_ = 12.0f * 3600.0f;
+  bool has_frozen_ = false;
 };
 
 TimeOfDayFeature& timeofday_feature() noexcept;

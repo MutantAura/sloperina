@@ -3,14 +3,17 @@
 #include <array>
 #include <concepts>
 #include <cstring>
+#include <span>
 #include <string_view>
 #include <type_traits>
 #include <variant>
 
 #include "app/binds.hpp"
 #include "core/containers.hpp"
+#include "core/string.hpp"
 #include "core/types.hpp"
 #include "render/cpu_ui.hpp"
+#include "render/game_image.hpp"
 
 namespace gz::app {
 
@@ -19,7 +22,7 @@ inline constexpr usize kMaxItemsPerPage = 64;
 inline constexpr usize kMaxMenuDepth = 8;
 
 // Zero-heap, trivially-copyable small-buffer callable for MenuBuilder actions & callbacks.
-template <usize MaxSize = 16>
+template <usize MaxSize = 24>
 class SmallAction {
  public:
   constexpr SmallAction() noexcept = default;
@@ -93,20 +96,33 @@ struct BackData {};
 struct BindData {
   Command cmd = Command::Count;
 };
+struct ChoiceData {
+  i32* ptr = nullptr;
+  std::span<const std::string_view> options{};
+  SmallAction<> on_change{};
+};
+struct DynamicValueData {
+  void (*format)(void* ctx, StringSink& out) noexcept = nullptr;
+  void* ctx = nullptr;
+  bool selectable = false;
+  SmallAction<> on_activate{};
+};
 
 using MenuItemPayload = std::variant<LabelData, HeadingData, SubmenuData, ToggleData, IntRangeData,
-                                     ActionData, BackData, BindData>;
+                                     ActionData, BackData, BindData, ChoiceData, DynamicValueData>;
 
 struct MenuItem {
   std::string_view label{};
   std::string_view hint{};
   u8 indent = 0;
+  render::GamePic icon = render::GamePic::None;
   MenuItemPayload data = LabelData{};
 };
 
 struct MenuPage {
   std::string_view title{};
   FixedVec<MenuItem, kMaxItemsPerPage> items{};
+  SmallAction<> on_enter{};
   usize cursor = 0;
   usize scroll = 0;
 };
@@ -133,8 +149,13 @@ class MenuSystem {
 
  private:
   static bool is_selectable(const MenuItem& it) noexcept {
-    return !std::holds_alternative<LabelData>(it.data) &&
-           !std::holds_alternative<HeadingData>(it.data);
+    if (std::holds_alternative<LabelData>(it.data) ||
+        std::holds_alternative<HeadingData>(it.data)) {
+      return false;
+    }
+    if (const auto* dv = std::get_if<DynamicValueData>(&it.data))
+      return dv->selectable;
+    return true;
   }
 
   void ensure_valid_cursor(MenuPage& p) noexcept;

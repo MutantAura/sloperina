@@ -124,3 +124,10 @@ namespace gz::game {
 std::span<const u8> sarc_find_member(std::span<const u8>, std::string_view) noexcept { return {}; }
 GameBuf romfs_read_zs(std::string_view) noexcept { return {}; }
 }  // namespace gz::game
+
+namespace gz::render {
+void nvn_request_texdump() noexcept {}
+void nvn_freeze(bool) noexcept {}
+bool nvn_is_frozen() noexcept { return false; }
+void nvn_present_held() noexcept {}
+}  // namespace gz::render

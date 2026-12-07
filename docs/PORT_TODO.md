@@ -226,7 +226,7 @@ Naive feature-by-feature porting would force repeated rewrites across 15–30 fi
     7. **Host tests:** Expand `tests/test_render_format.cpp` to cover `master`'s 25-pair/20-unsupported format cache invalidation and `clean_target_matches` held-frame guards; add `make nativepreview` target and verify host panel rendering.
   - **Files:** `src/render/{scene_depth,game_image,game_font,gpu_ui,overlay3d,nvn_hook,cpu_ui,native_ui}.{hpp,cpp}`, `src/host/{nativepreview,gpu_ui_stub}.cpp`, `tests/test_render_format.cpp`, `Makefile`.
 
-- [ ] **PT-19D — Layer 4 (`app/`) Rich Dynamic UI, Wired OSK/`swkbd`, Keyed `JobQueue`, `Lang`, `Settings`/`Binds` Parity & `Remote` Engine**
+- [x] **PT-19D — Layer 4 (`app/`) Rich Dynamic UI, Wired OSK/`swkbd`, Keyed `JobQueue`, `Lang`, `Settings`/`Binds` Parity & `Remote` Engine**
   - **Why fourth:** `link_menu`, `memfile`, `savebackup`, `watches`, `markers`, `actors_menu`, `memview`, and per-actor view browsers all require dynamic pages, `Choice`/`Number`/multi-part widgets, OSK text input, keyed jobs, and menu-reflected remote commands. Upgrading Layer 4 once means every Layer 5 feature lands cleanly in one pass.
   - **How to implement:**
     1. **Declarative & Dynamic `MenuSystem` / `MenuBuilder` (`src/app/ui/{menu,builder}.{hpp,cpp}`):**

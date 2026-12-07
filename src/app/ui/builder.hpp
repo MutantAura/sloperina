@@ -125,6 +125,46 @@ class MenuBuilder {
     return *this;
   }
 
+  MenuBuilder& icon(render::GamePic pic) noexcept {
+    if (auto* p = sys_.page(page_id_); p && !p->items.empty())
+      p->items.back().icon = pic;
+    return *this;
+  }
+
+  MenuBuilder& on_enter(SmallAction<> fn) noexcept {
+    if (auto* p = sys_.page(page_id_))
+      p->on_enter = fn;
+    return *this;
+  }
+
+  MenuBuilder& choice(std::string_view text, i32& bound,
+                      std::span<const std::string_view> options,
+                      SmallAction<> on_change = {}) noexcept {
+    if (auto* p = sys_.page(page_id_)) {
+      p->items.push_back(MenuItem{
+          .label = text,
+          .indent = grouping_ ? u8{1} : u8{0},
+          .data = ChoiceData{.ptr = &bound, .options = options, .on_change = on_change},
+      });
+    }
+    return *this;
+  }
+
+  MenuBuilder& dynamic_value(std::string_view text,
+                             void (*format)(void* ctx, StringSink& out) noexcept,
+                             void* ctx = nullptr, bool selectable = false,
+                             SmallAction<> on_activate = {}) noexcept {
+    if (auto* p = sys_.page(page_id_)) {
+      p->items.push_back(MenuItem{
+          .label = text,
+          .indent = grouping_ ? u8{1} : u8{0},
+          .data = DynamicValueData{
+              .format = format, .ctx = ctx, .selectable = selectable, .on_activate = on_activate},
+      });
+    }
+    return *this;
+  }
+
   template <typename BuildFn>
   MenuBuilder& submenu(std::string_view title, BuildFn&& build_sub) noexcept {
     if (auto* p = sys_.page(page_id_)) {

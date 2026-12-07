@@ -99,8 +99,11 @@ void MenuSystem::set_open(bool o) noexcept {
   if (open_ && stack_.empty() && !pages_.empty())
     stack_.push_back(0);
   if (open_) {
-    if (auto* p = page(current_page()))
+    if (auto* p = page(current_page())) {
+      if (p->on_enter)
+        p->on_enter();
       ensure_valid_cursor(*p);
+    }
   }
 }
 
@@ -147,6 +150,16 @@ void MenuSystem::adjust_item(int delta) noexcept {
                      ir.on_change();
                    }
                  },
+                 [delta](ChoiceData& ch) noexcept {
+                   if (!ch.ptr || ch.options.empty())
+                     return;
+                   const i32 n = static_cast<i32>(ch.options.size());
+                   const i32 next = ((*ch.ptr + delta) % n + n) % n;
+                   if (next != *ch.ptr) {
+                     *ch.ptr = next;
+                     ch.on_change();
+                   }
+                 },
                  [](auto&) noexcept {},
              },
              it.data);
@@ -161,11 +174,16 @@ void MenuSystem::activate_item() noexcept {
                  [this](const SubmenuData& sm) noexcept {
                    if (sm.target_page < pages_.size() && !stack_.full()) {
                      stack_.push_back(sm.target_page);
-                     if (auto* sub = page(sm.target_page))
+                     if (auto* sub = page(sm.target_page)) {
+                       if (sub->on_enter)
+                         sub->on_enter();
                        ensure_valid_cursor(*sub);
+                     }
                    }
                  },
                  [this](const ToggleData&) noexcept { adjust_item(1); },
+                 [this](const ChoiceData&) noexcept { adjust_item(1); },
+                 [](const DynamicValueData& dv) noexcept { dv.on_activate(); },
                  [](const ActionData& act) noexcept { act.fn(); },
                  [this](const BackData&) noexcept { go_back(); },
                  [](const BindData& bd) noexcept {
@@ -329,6 +347,27 @@ void MenuSystem::render(render::TextPanel& out, i32 scale) const noexcept {
                   bm.is_recording(bd.cmd) ? bm.record_text() : format_bind(bm.bind(bd.cmd));
               out.put_text(28, row, btxt.view(), fg);
               out.set_row_meta(row, render::RowKind::Item, it.indent, sel, it.label, btxt.view());
+            },
+            [&](const ChoiceData& ch) noexcept {
+              std::string_view val = "?";
+              if (ch.ptr && !ch.options.empty()) {
+                const i32 idx = *ch.ptr;
+                if (idx >= 0 && static_cast<usize>(idx) < ch.options.size())
+                  val = ch.options[static_cast<usize>(idx)];
+              }
+              out.put_text(28, row, val, fg);
+              out.set_row_meta(row, render::RowKind::Item, it.indent, sel, it.label, val);
+            },
+            [&](const DynamicValueData& dv) noexcept {
+              FixedString<32> val;
+              if (dv.format) {
+                auto sink = val.sink();
+                dv.format(dv.ctx, sink);
+              }
+              if (!val.empty())
+                out.put_text(28, row, val.view(), fg);
+              out.set_row_meta(row, dv.selectable ? render::RowKind::Item : render::RowKind::Normal,
+                               it.indent, sel, it.label, val.view());
             },
             [&](const BackData&) noexcept {
               out.set_row_meta(row, render::RowKind::Back, 0, sel, it.label);

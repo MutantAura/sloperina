@@ -43,6 +43,14 @@ int main() {
   u8 tmp[4]{};
   assert(!fs.read_file(kRemoteCmdPath, tmp).has_value());
 
+  // Test new core verbs: echo, fire, texdump.
+  FixedString<256> direct;
+  assert(remote_controller().dispatch_line("echo hello hyrule", direct));
+  assert(direct.view().find("hello hyrule\n") != std::string_view::npos);
+  assert(remote_controller().dispatch_line("fire bind_menu", direct));
+  assert(remote_controller().dispatch_line("texdump", direct));
+  assert(direct.view().find("texdump queued\n") != std::string_view::npos);
+
   std::printf("test_remote: all checks passed\n");
   return 0;
 }

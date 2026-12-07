@@ -7,11 +7,16 @@
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "app/ui/menu.hpp"
+#include "app/ui/osk.hpp"
 #include "build_info.hpp"
 #include "game/builds.hpp"
 #include "game/camera.hpp"
 #include "game/env.hpp"
+#include "game/game_patch.hpp"
+#include "game/gamedata.hpp"
+#include "game/nav_state.hpp"
 #include "game/patch_abi.hpp"
+#include "game/save_pos.hpp"
 #include "platform/fs.hpp"
 #include "platform/input.hpp"
 #include "platform/log.hpp"
@@ -20,8 +25,10 @@
 #include "platform/svc.hpp"
 #include "render/cpu_ui.hpp"
 #include "render/game_font.hpp"
+#include "render/game_image.hpp"
 #include "render/nvn_hook.hpp"
 #include "render/overlay3d.hpp"
+#include "render/scene_depth.hpp"
 #include "render/ui_shader.hpp"
 
 namespace gz::app {
@@ -245,18 +252,38 @@ void on_frame() noexcept {
       if (bm.triggered(Command::FrameAdvance))
         break;  // release for exactly 1 game frame
     }
+    for (Feature* f : feature_registry()) {
+      if (f)
+        f->on_pause_tick();
+    }
     remote_controller().tick(platform::sd_fs());
     auto& ui_buf = render::cpu_ui_channel().write_buf();
+    ui_buf.pause_icon.visible = core_settings().pause_display;
+    ui_buf.pause_icon.stepping = false;
     ms.render(ui_buf.menu, core_settings().menu_scale);
     render::cpu_ui_channel().publish();
   }
 
-  inp.set_block_game(ms.is_open());
-  if (ms.is_open()) {
+  auto& arb = inp.arbitrator();
+  arb.block_game = ms.is_open() || ui::osk().active();
+  arb.hide_from_game = 0;
+  for (Feature* f : feature_registry()) {
+    if (f)
+      f->on_input(arb);
+  }
+
+  if (ui::osk().active()) {
+    (void)ui::osk().update(inp.fired());
+  } else if (ms.is_open()) {
     ms.handle_binds(bm, inp.held(), inp.pressed());
   } else if (core_settings().dirty) {
     (void)save_settings(platform::sd_fs());
   }
+
+  game::save_pos_frame();
+  game::game_patch_frame();
+  render::game_image_frame();
+  settings_log_frame(platform::sd_fs());
 
   for (Feature* f : feature_registry()) {
     if (f)
@@ -265,12 +292,35 @@ void on_frame() noexcept {
   remote_controller().tick(platform::sd_fs());
   job_queue().tick();
 
+  const bool wheel_open = game::wheel_phase() > 0;
+  const bool game_menu_up = [&]() noexcept {
+    if (auto gd = game::active_gamedata(); gd.has_value())
+      return gd->game_menu_screen();
+    return false;
+  }();
+  const bool hide_hud = (core_settings().hide_in_game_menus && game_menu_up) ||
+                        (core_settings().hide_over_item_wheel && wheel_open);
+  render::scene_depth_set_keep_last(wheel_open && !core_settings().hide_world_over_item_wheel);
+
   auto& ui_buf = render::cpu_ui_channel().write_buf();
-  ms.render(ui_buf.menu, core_settings().menu_scale);
+  ui_buf.pause_icon.visible = false;
+  ui_buf.watches.visible = false;
+  ui_buf.watches.count = 0;
+  ui_buf.input_display.visible = false;
+  ui_buf.guide.visible = false;
+  if (ui::osk().active()) {
+    ui::osk().render(ui_buf.menu);
+  } else {
+    ms.render(ui_buf.menu, core_settings().menu_scale);
+  }
   ui_buf.notice.clear();
-  for (Feature* f : feature_registry()) {
-    if (f)
-      f->on_hud(ui_buf.notice);
+  if (!hide_hud) {
+    for (Feature* f : feature_registry()) {
+      if (f) {
+        f->on_hud(ui_buf.notice);
+        f->on_ui_frame(ui_buf);
+      }
+    }
   }
   // Master startup splash (first 8 seconds when menu is closed and HUD is free).
   constexpr u64 kSplashFrames = 8u * 60u;
@@ -306,6 +356,11 @@ void on_frame() noexcept {
       f->on_overlay(ov);
   }
   render::overlay3d_channel().publish();
+
+  for (Feature* f : feature_registry()) {
+    if (f)
+      f->on_frame_end();
+  }
 }
 
 }  // namespace

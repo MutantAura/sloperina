@@ -309,6 +309,28 @@ class BindManager {
     return binds_enabled_ && !disabled_[static_cast<usize>(cmd)] && m != 0 && (cur_held & m) == m;
   }
 
+  // Programmatically triggers/cancels a command (for remote "fire" and context cancellation).
+  void fire(Command cmd, u32 hold_frames = 1) noexcept {
+    const auto idx = static_cast<usize>(cmd);
+    if (idx >= kCommandCount)
+      return;
+    pressed_now_[idx] = true;
+    repeat_now_[idx] = true;
+    if (active_frames_[idx] < static_cast<i32>(hold_frames))
+      active_frames_[idx] = static_cast<i32>(hold_frames);
+  }
+  void cancel(Command cmd) noexcept {
+    const auto idx = static_cast<usize>(cmd);
+    if (idx >= kCommandCount)
+      return;
+    pressed_now_[idx] = false;
+    repeat_now_[idx] = false;
+    active_frames_[idx] = 0;
+  }
+
+  // Expands "{key}" command placeholders in hints/guides using the current bind labels.
+  void expand(std::string_view text, StringSink& out) const noexcept;
+
   // Interactive bind recorder for `settings > rebind commands`.
   void start_record(Command cmd) noexcept;
   bool is_recording() const noexcept { return recording_ >= 0; }

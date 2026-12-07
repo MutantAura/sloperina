@@ -9,6 +9,7 @@
 #include "core/containers.hpp"
 #include "core/string.hpp"
 #include "core/text_formats.hpp"
+#include "platform/log.hpp"
 
 namespace gz::app {
 
@@ -110,9 +111,17 @@ class SaveVisitor final : public SettingsVisitor {
 };
 
 void visit_all_settings(SettingsVisitor& v) noexcept {
+  v.visit("settings_version", g_core_settings.settings_version);
   v.visit("menu_scale", g_core_settings.menu_scale);
   v.visit("frame_advance", g_core_settings.frame_advance);
+  v.visit("frame_advance_in_pause", g_core_settings.frame_advance_in_pause);
+  v.visit("pause_display", g_core_settings.pause_display);
+  v.visit("fa_buffer_input", g_core_settings.fa_buffer_input);
   v.visit("remote_control", g_core_settings.remote_control);
+  v.visit("system_keyboard", g_core_settings.system_keyboard);
+  v.visit("hide_in_game_menus", g_core_settings.hide_in_game_menus);
+  v.visit("hide_over_item_wheel", g_core_settings.hide_over_item_wheel);
+  v.visit("hide_world_over_item_wheel", g_core_settings.hide_world_over_item_wheel);
   for (usize i = 0; i < kCommandCount; ++i) {
     u32 b = binds().bind(kCommandMeta[i].id);
     v.visit_bind(kCommandMeta[i].key, b);
@@ -125,15 +134,24 @@ void visit_all_settings(SettingsVisitor& v) noexcept {
   }
 }
 
+constinit u32 g_log_flush_countdown = 0;
+constinit i64 g_log_file_offset = 0;
+constinit bool g_log_file_created = false;
+
 }  // namespace
 
 CoreSettings& core_settings() noexcept { return g_core_settings; }
 
 Result<void, platform::FsError> load_settings(platform::IFileSystem& fs) noexcept {
   std::array<u8, 8192> buf{};
+  bool migrated = false;
   auto n = fs.read_file(kSettingsPath, buf);
-  if (!n.has_value())
-    return Err(n.error());
+  if (!n.has_value()) {
+    n = fs.read_file(kLegacySettingsPath, buf);
+    if (!n.has_value())
+      return Err(n.error());
+    migrated = true;
+  }
 
   const std::string_view text(reinterpret_cast<const char*>(buf.data()), *n);
   FixedVec<IniEntry, 192> entries{};
@@ -144,7 +162,7 @@ Result<void, platform::FsError> load_settings(platform::IFileSystem& fs) noexcep
   }
   LoadVisitor lv(entries.span());
   visit_all_settings(lv);
-  g_core_settings.dirty = false;
+  g_core_settings.dirty = migrated;
   return {};
 }
 
@@ -164,6 +182,35 @@ Result<void, platform::FsError> save_settings(platform::IFileSystem& fs) noexcep
     return Err(wr.error());
   g_core_settings.dirty = false;
   return {};
+}
+
+void settings_log_frame(platform::IFileSystem& fs) noexcept {
+  if (g_log_flush_countdown > 0) {
+    --g_log_flush_countdown;
+    return;
+  }
+  g_log_flush_countdown = 30;  // flush ~2x/sec
+  std::array<char, 2048> chunk{};
+  const usize n = platform::log_take_pending(chunk);
+  if (n == 0)
+    return;
+  if (!fs.is_mounted() && !fs.mount())
+    return;
+  if (!g_log_file_created) {
+    (void)fs.create_dir(kSettingsDir);
+    (void)fs.delete_file(kLogFilePath);
+    if (!fs.create_file(kLogFilePath, 0).has_value())
+      return;
+    g_log_file_created = true;
+    g_log_file_offset = 0;
+  }
+  auto sf = fs.open_scoped_file(kLogFilePath,
+                                platform::OpenMode::Write | platform::OpenMode::AllowAppend);
+  if (!sf.has_value())
+    return;
+  const std::span<const u8> bytes(reinterpret_cast<const u8*>(chunk.data()), n);
+  if (sf->write_at(g_log_file_offset, bytes, true).has_value())
+    g_log_file_offset += static_cast<i64>(n);
 }
 
 }  // namespace gz::app

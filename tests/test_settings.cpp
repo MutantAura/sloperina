@@ -3,9 +3,12 @@
 #include <cstring>
 
 #include "app/binds.hpp"
+#include "app/job_queue.hpp"
+#include "app/lang.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "app/ui/menu.hpp"
+#include "app/ui/osk.hpp"
 #include "fakes/fake_fs.hpp"
 #include "render/cpu_ui.hpp"
 #include "render/nvn_types.hpp"
@@ -61,6 +64,58 @@ int main() {
   // Unsupported format rejected cleanly.
   auto bad = render::rasterize_panel(panel, 999, pixels.data(), pixels.size());
   assert(bad.w == 0 && bad.h == 0);
+
+  // 3. Keyed JobQueue deduplication, multi-step execution & cancellation.
+  JobQueue jq;
+  const JobKey k1 = make_job_key(1, 0x42);
+  const JobKey k2 = make_job_key(1, 0x99);
+  static int ran_arg = 0;
+  ran_arg = 0;
+  auto step_fn = [](JobState& st) noexcept -> JobStatus {
+    ran_arg = static_cast<int>(st.args[0]);
+    return st.step >= 1 ? JobStatus::Done : JobStatus::Continue;
+  };
+  assert(jq.submit(k1, step_fn, {10, 0, 0, 0}));
+  assert(jq.submit(k1, step_fn, {20, 0, 0, 0}));  // replaces k1
+  assert(jq.size() == 1 && jq.is_pending(k1));
+  assert(jq.submit(k2, step_fn, {30, 0, 0, 0}));
+  assert(jq.cancel(k2) && !jq.is_pending(k2));
+  jq.tick();
+  assert(ran_arg == 20 && jq.is_pending(k1));
+  jq.tick();
+  assert(jq.empty());
+
+  // 4. LangTable JSON loading, Latin-1 folding & format-specifier safety.
+  LangTable lt;
+  assert(lt.load_json(R"({"hello":"caf\u00e9","fmt %d":"val %d","bad %d":"val %s"})"));
+  assert(lt.translate("hello") == "cafe");
+  assert(lt.translate_fmt("fmt %d") == "val %d");
+  assert(lt.translate_fmt("bad %d") == "bad %d");  // rejected unsafe format mismatch
+
+  // 5. Legacy settings.ini migration from sd:/ootgz/settings.ini.
+  test::FakeFileSystem fs2;
+  const std::string_view legacy_ini = "menu_scale=3\n";
+  assert(fs2.write_file(kLegacySettingsPath,
+                        {reinterpret_cast<const u8*>(legacy_ini.data()), legacy_ini.size()})
+             .has_value());
+  core_settings().menu_scale = 1;
+  assert(load_settings(fs2).has_value());
+  assert(core_settings().menu_scale == 3 && core_settings().dirty);
+
+  // 6. BindManager::expand & OskState cursor insert/erase.
+  FixedString<64> expanded;
+  auto exp_sink = expanded.sink();
+  binds().reset_defaults();
+  binds().expand("press {bind_menu} to open", exp_sink);
+  assert(expanded.view().find("press ") == 0 && expanded.view().find('{') == std::string_view::npos);
+
+  ui::OskState osk;
+  osk.open("name", "ab", 16);
+  assert(osk.cursor() == 2);
+  (void)osk.update(btn::L);  // cursor -> 1
+  assert(osk.cursor() == 1);
+  (void)osk.update(btn::X);  // erase 'a' -> "b", cursor -> 0
+  assert(osk.text() == "b" && osk.cursor() == 0);
 
   std::printf("test_settings: all checks passed\n");
   return 0;

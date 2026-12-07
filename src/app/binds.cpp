@@ -264,4 +264,30 @@ std::string_view BindManager::record_hint() const noexcept {
   }
 }
 
+void BindManager::expand(std::string_view text, StringSink& out) const noexcept {
+  usize i = 0;
+  while (i < text.size()) {
+    if (text[i] == '{') {
+      const usize end = text.find('}', i + 1);
+      if (end != std::string_view::npos) {
+        const std::string_view key = sv_slice(text, i + 1, end - (i + 1));
+        bool matched = false;
+        for (usize c = 0; c < kCommandCount; ++c) {
+          if (kCommandMeta[c].key == key) {
+            const auto fmt = format_bind(binds_[c]);
+            out.append(fmt.view());
+            matched = true;
+            break;
+          }
+        }
+        if (matched) {
+          i = end + 1;
+          continue;
+        }
+      }
+    }
+    out.push_back(text[i++]);
+  }
+}
+
 }  // namespace gz::app

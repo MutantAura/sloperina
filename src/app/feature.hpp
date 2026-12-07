@@ -6,7 +6,12 @@
 #include "core/string.hpp"
 #include "core/types.hpp"
 
+namespace gz::platform {
+struct InputArbitrator;
+}
+
 namespace gz::render {
+struct CpuUiFrame;
 struct TextPanel;
 class Overlay3D;
 }
@@ -30,8 +35,13 @@ class Feature {
     return nullptr;
   }
   virtual void on_init() noexcept {}
+  virtual void on_input(platform::InputArbitrator& arb) noexcept { (void)arb; }
+  virtual bool wants_world_freeze() const noexcept { return false; }
   virtual void on_frame(bool menu_open) noexcept { (void)menu_open; }
+  virtual void on_frame_end() noexcept {}
+  virtual void on_pause_tick() noexcept {}
   virtual void on_hud(render::TextPanel& hud) noexcept { (void)hud; }
+  virtual void on_ui_frame(render::CpuUiFrame& frame) noexcept { (void)frame; }
   virtual void on_overlay(render::Overlay3D& ov) noexcept { (void)ov; }
   virtual void on_menu(MenuBuilder& root) noexcept { (void)root; }
   virtual void on_settings(SettingsVisitor& v) noexcept { (void)v; }

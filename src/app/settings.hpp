@@ -24,8 +24,16 @@ class SettingsVisitor {
 
 struct CoreSettings {
   i32 menu_scale = 2;
+  i32 settings_version = 1;
   bool frame_advance = false;
+  bool frame_advance_in_pause = false;
+  bool pause_display = true;
+  bool fa_buffer_input = true;
   bool remote_control = false;
+  bool system_keyboard = true;
+  bool hide_in_game_menus = true;
+  bool hide_over_item_wheel = true;
+  bool hide_world_over_item_wheel = false;
   bool dirty = false;
 };
 
@@ -33,8 +41,13 @@ CoreSettings& core_settings() noexcept;
 
 inline constexpr std::string_view kSettingsDir = "sd:/sloperinaGZ";
 inline constexpr std::string_view kSettingsPath = "sd:/sloperinaGZ/settings.ini";
+inline constexpr std::string_view kLegacySettingsPath = "sd:/ootgz/settings.ini";
+inline constexpr std::string_view kLogFilePath = "sd:/sloperinaGZ/log.txt";
 
 Result<void, platform::FsError> load_settings(platform::IFileSystem& fs) noexcept;
 Result<void, platform::FsError> save_settings(platform::IFileSystem& fs) noexcept;
+
+// Periodically flushes platform::log_take_pending() to sd:/sloperinaGZ/log.txt.
+void settings_log_frame(platform::IFileSystem& fs) noexcept;
 
 }  // namespace gz::app

@@ -52,10 +52,12 @@ HOST_CXXFLAGS         = -std=c++23 -O2 -Wall -Wextra -Werror -Wno-unused-paramet
 
 NSO_DIRS              = platform game render app features
 CXXSRC                = $(foreach d,$(NSO_DIRS),$(wildcard $(SRCDIR)/$(d)/*.cpp) $(wildcard $(SRCDIR)/$(d)/*/*.cpp))
+CSRC                  = $(SRCDIR)/third_party/zstd_decompress.c
 SSRC                  = $(wildcard $(SRCDIR)/platform/*.S)
 HDRS                  = $(wildcard $(SRCDIR)/*/*.hpp) $(wildcard $(SRCDIR)/*/*/*.hpp)
 
 OBJS                  = $(patsubst $(SRCDIR)/%.S,$(OBJDIR)/%.o,$(SSRC)) \
+                        $(patsubst $(SRCDIR)/%.c,$(OBJDIR)/%.o,$(CSRC)) \
                         $(patsubst $(SRCDIR)/%.cpp,$(OBJDIR)/%.o,$(CXXSRC))
 
 PATCHES               = $(addprefix $(BINDIR)/,$(addsuffix .ips,$(BUILD_IDS)))
@@ -79,6 +81,10 @@ FORCE:
 $(OBJDIR)/%.o: $(SRCDIR)/%.cpp $(HDRS) $(OBJDIR)/build_info.hpp
 	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+$(OBJDIR)/%.o: $(SRCDIR)/%.c
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -I$(SRCDIR)/third_party -include $(SRCDIR)/third_party/zstd_shim.h -c $< -o $@
 
 $(OBJDIR)/%.o: $(SRCDIR)/%.S
 	@mkdir -p $(@D)
@@ -108,7 +114,8 @@ $(PATCHES): $(OBJDIR)/host/mkips | $(BINDIR)
 
 HOST_LIB_SRCS         = $(SRCDIR)/app/binds.cpp $(SRCDIR)/app/settings.cpp $(SRCDIR)/app/job_queue.cpp \
                         $(SRCDIR)/app/remote.cpp $(SRCDIR)/app/ui/menu.cpp $(SRCDIR)/render/cpu_ui.cpp \
-                        $(SRCDIR)/game/gamedata.cpp $(SRCDIR)/features/registry.cpp \
+                        $(SRCDIR)/render/overlay3d.cpp $(SRCDIR)/game/gamedata.cpp $(SRCDIR)/game/astc.cpp \
+                        $(SRCDIR)/features/registry.cpp \
                         $(SRCDIR)/features/link/cheats.cpp $(SRCDIR)/features/views/watches.cpp \
                         $(SRCDIR)/features/scene/warp.cpp $(TESTDIR)/fakes/host_stubs.cpp
 

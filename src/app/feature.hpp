@@ -8,6 +8,7 @@
 
 namespace gz::render {
 struct TextPanel;
+class Overlay3D;
 }
 
 namespace gz::app {
@@ -25,6 +26,7 @@ class Feature {
   virtual void on_init() noexcept {}
   virtual void on_frame(bool menu_open) noexcept { (void)menu_open; }
   virtual void on_hud(render::TextPanel& hud) noexcept { (void)hud; }
+  virtual void on_overlay(render::Overlay3D& ov) noexcept { (void)ov; }
   virtual void on_menu(MenuBuilder& root) noexcept { (void)root; }
   virtual void on_settings(SettingsVisitor& v) noexcept { (void)v; }
   virtual bool on_remote(std::string_view cmd, std::string_view args,

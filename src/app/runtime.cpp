@@ -18,6 +18,7 @@
 #include "platform/svc.hpp"
 #include "render/cpu_ui.hpp"
 #include "render/nvn_hook.hpp"
+#include "render/overlay3d.hpp"
 
 namespace gz::app {
 
@@ -166,6 +167,15 @@ void on_frame() noexcept {
       f->on_hud(ui_buf.notice);
   }
   render::cpu_ui_channel().publish();
+
+  auto& ov_list = render::overlay3d_channel().write_buf();
+  ov_list.clear();
+  render::Overlay3D ov(ov_list);
+  for (Feature* f : feature_registry()) {
+    if (f)
+      f->on_overlay(ov);
+  }
+  render::overlay3d_channel().publish();
 }
 
 }  // namespace

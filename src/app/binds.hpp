@@ -4,40 +4,75 @@
 #include <optional>
 #include <string_view>
 
+#include "core/containers.hpp"
 #include "core/string.hpp"
 #include "core/types.hpp"
 
 namespace gz::app {
 
 // Nintendo Switch NpadButton bit positions (matching nn::hid::NpadButton & master input.h).
-// TODO(PORT_TODO PT-07): Convert to a scoped enum + BitFlags<Button> instead of raw u32 masks.
+enum class Button : u32 {
+  A = 1u << 0,
+  B = 1u << 1,
+  X = 1u << 2,
+  Y = 1u << 3,
+  L3 = 1u << 4,
+  R3 = 1u << 5,
+  L = 1u << 6,
+  R = 1u << 7,
+  ZL = 1u << 8,
+  ZR = 1u << 9,
+  Plus = 1u << 10,
+  Minus = 1u << 11,
+  DLeft = 1u << 12,
+  DUp = 1u << 13,
+  DRight = 1u << 14,
+  DDown = 1u << 15,
+  LsLeft = 1u << 16,
+  LsUp = 1u << 17,
+  LsRight = 1u << 18,
+  LsDown = 1u << 19,
+  RsLeft = 1u << 20,
+  RsUp = 1u << 21,
+  RsRight = 1u << 22,
+  RsDown = 1u << 23,
+  SL = 1u << 24,
+  SR = 1u << 25,
+};
+
+using Buttons = BitFlags<Button>;
+
+constexpr Buttons operator|(Button a, Button b) noexcept {
+  return Buttons(a) | Buttons(b);
+}
+
 namespace btn {
-inline constexpr u32 A = 1u << 0;
-inline constexpr u32 B = 1u << 1;
-inline constexpr u32 X = 1u << 2;
-inline constexpr u32 Y = 1u << 3;
-inline constexpr u32 L3 = 1u << 4;
-inline constexpr u32 R3 = 1u << 5;
-inline constexpr u32 L = 1u << 6;
-inline constexpr u32 R = 1u << 7;
-inline constexpr u32 ZL = 1u << 8;
-inline constexpr u32 ZR = 1u << 9;
-inline constexpr u32 Plus = 1u << 10;
-inline constexpr u32 Minus = 1u << 11;
-inline constexpr u32 DLeft = 1u << 12;
-inline constexpr u32 DUp = 1u << 13;
-inline constexpr u32 DRight = 1u << 14;
-inline constexpr u32 DDown = 1u << 15;
-inline constexpr u32 LsLeft = 1u << 16;
-inline constexpr u32 LsUp = 1u << 17;
-inline constexpr u32 LsRight = 1u << 18;
-inline constexpr u32 LsDown = 1u << 19;
-inline constexpr u32 RsLeft = 1u << 20;
-inline constexpr u32 RsUp = 1u << 21;
-inline constexpr u32 RsRight = 1u << 22;
-inline constexpr u32 RsDown = 1u << 23;
-inline constexpr u32 SL = 1u << 24;
-inline constexpr u32 SR = 1u << 25;
+inline constexpr u32 A = std::to_underlying(Button::A);
+inline constexpr u32 B = std::to_underlying(Button::B);
+inline constexpr u32 X = std::to_underlying(Button::X);
+inline constexpr u32 Y = std::to_underlying(Button::Y);
+inline constexpr u32 L3 = std::to_underlying(Button::L3);
+inline constexpr u32 R3 = std::to_underlying(Button::R3);
+inline constexpr u32 L = std::to_underlying(Button::L);
+inline constexpr u32 R = std::to_underlying(Button::R);
+inline constexpr u32 ZL = std::to_underlying(Button::ZL);
+inline constexpr u32 ZR = std::to_underlying(Button::ZR);
+inline constexpr u32 Plus = std::to_underlying(Button::Plus);
+inline constexpr u32 Minus = std::to_underlying(Button::Minus);
+inline constexpr u32 DLeft = std::to_underlying(Button::DLeft);
+inline constexpr u32 DUp = std::to_underlying(Button::DUp);
+inline constexpr u32 DRight = std::to_underlying(Button::DRight);
+inline constexpr u32 DDown = std::to_underlying(Button::DDown);
+inline constexpr u32 LsLeft = std::to_underlying(Button::LsLeft);
+inline constexpr u32 LsUp = std::to_underlying(Button::LsUp);
+inline constexpr u32 LsRight = std::to_underlying(Button::LsRight);
+inline constexpr u32 LsDown = std::to_underlying(Button::LsDown);
+inline constexpr u32 RsLeft = std::to_underlying(Button::RsLeft);
+inline constexpr u32 RsUp = std::to_underlying(Button::RsUp);
+inline constexpr u32 RsRight = std::to_underlying(Button::RsRight);
+inline constexpr u32 RsDown = std::to_underlying(Button::RsDown);
+inline constexpr u32 SL = std::to_underlying(Button::SL);
+inline constexpr u32 SR = std::to_underlying(Button::SR);
 }  // namespace btn
 
 namespace btn_idx {

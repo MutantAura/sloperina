@@ -45,7 +45,7 @@ void TimeOfDayFeature::on_menu(app::MenuBuilder& root) noexcept {
 }
 
 bool TimeOfDayFeature::on_remote(std::string_view cmd, std::string_view args,
-                                 FixedString<512>& out) noexcept {
+                                 StringSink& out) noexcept {
   if (!iequals(cmd, "time"))
     return false;
   if (auto secs = parse_u64(args, 10); secs.has_value()) {

@@ -58,7 +58,7 @@ class CheatsFeature final : public app::Feature {
   void on_frame(bool menu_open) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& v) noexcept override;
-  bool on_remote(std::string_view cmd, std::string_view args, FixedString<512>& out) noexcept override;
+  bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
 
   bool& enabled(Cheat c) noexcept { return flags_[static_cast<usize>(c)]; }
   bool enabled(Cheat c) const noexcept { return flags_[static_cast<usize>(c)]; }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <bit>
+#include <concepts>
 #include <cstring>
 #include <span>
 #include <type_traits>
@@ -23,18 +24,25 @@ class BinaryReader {
   constexpr usize remaining() const noexcept { return buf_.size() - pos_; }
   constexpr bool eof() const noexcept { return pos_ >= buf_.size(); }
 
-  // TODO(PORT_TODO PT-07): Guard little-endian assumption with
-  // static_assert(std::endian::native == std::endian::little) (or if constexpr byteswap)
-  // and add generic read_be<T>() using std::byteswap.
   template <typename T>
     requires std::is_trivially_copyable_v<T>
   Result<T, BinaryError> read_le() noexcept {
+    static_assert(std::endian::native == std::endian::little,
+                  "BinaryReader assumes little-endian platform");
     if (remaining() < sizeof(T))
       return Err(BinaryError::EndOfBuffer);
     T val{};
     std::memcpy(&val, buf_.data() + pos_, sizeof(T));
     pos_ += sizeof(T);
     return val;
+  }
+
+  template <std::integral T>
+  Result<T, BinaryError> read_be() noexcept {
+    auto r = read_le<T>();
+    if (!r.has_value())
+      return Err(r.error());
+    return std::byteswap(*r);
   }
 
   Result<std::span<const u8>, BinaryError> read_bytes(usize n) noexcept {
@@ -69,6 +77,8 @@ class BinaryWriter {
   template <typename T>
     requires std::is_trivially_copyable_v<T>
   Result<void, BinaryError> write_le(const T& val) noexcept {
+    static_assert(std::endian::native == std::endian::little,
+                  "BinaryWriter assumes little-endian platform");
     if (remaining() < sizeof(T))
       return Err(BinaryError::Overflow);
     std::memcpy(buf_.data() + pos_, &val, sizeof(T));
@@ -76,16 +86,14 @@ class BinaryWriter {
     return {};
   }
 
-  // TODO(PORT_TODO PT-07): Generalize write_be16/write_be32 into template <std::integral T> write_be(T).
-  Result<void, BinaryError> write_be16(u16 val) noexcept {
-    const u16 be = std::byteswap(val);
+  template <std::integral T>
+  Result<void, BinaryError> write_be(T val) noexcept {
+    const T be = std::byteswap(val);
     return write_le(be);
   }
 
-  Result<void, BinaryError> write_be32(u32 val) noexcept {
-    const u32 be = std::byteswap(val);
-    return write_le(be);
-  }
+  Result<void, BinaryError> write_be16(u16 val) noexcept { return write_be<u16>(val); }
+  Result<void, BinaryError> write_be32(u32 val) noexcept { return write_be<u32>(val); }
 
   Result<void, BinaryError> write_bytes(std::span<const u8> src) noexcept {
     if (remaining() < src.size())

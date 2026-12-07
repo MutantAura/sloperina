@@ -53,8 +53,6 @@ constexpr std::array<u32, 3> kBgmGroupCrcs = {{
 }};
 
 constinit CheatsFeature g_cheats{};
-void mark_dirty(void*) noexcept { app::core_settings().dirty = true; }
-
 uptr find_bgm_group(platform::IMemory& mem, uptr group_mgr, u32 crc) noexcept {
   auto count = mem.read<u32>(group_mgr + kGroupMgrTableCount);
   if (!count || *count == 0 || *count > 512)
@@ -103,7 +101,7 @@ void CheatsFeature::apply_bgm_mute() noexcept {
     return;
   auto group_mgr = mem.read_ptr(*aal_sys + kAalSysGroupMgr);
   if (!group_mgr || *group_mgr < 0x1000u || (*group_mgr & 7u) != 0 ||
-      !mem.is_mapped(*group_mgr, kGroupMgrSize, platform::svc::kPermR)) {
+      !mem.is_mapped(*group_mgr, kGroupMgrSize, platform::MemPerm::Read)) {
     return;
   }
   auto ready = mem.read<u8>(*group_mgr + kGroupMgrReady);
@@ -119,7 +117,7 @@ void CheatsFeature::apply_bgm_mute() noexcept {
     if (!vt || *vt < 0x1000u)
       continue;
     auto fn = mem.read_ptr(*vt + kGroupVtSetMute);
-    if (!fn || !mem.is_mapped(*fn, 4, platform::svc::kPermR | platform::svc::kPermX))
+    if (!fn || !mem.is_mapped(*fn, 4, platform::MemPerm::Read | platform::MemPerm::Exec))
       continue;
     using SetMuteFn = void (*)(uptr, bool, f32);
     reinterpret_cast<SetMuteFn>(*fn)(grp, want != 0, kBgmMuteFadeSec);
@@ -148,8 +146,12 @@ void CheatsFeature::on_frame(bool /*menu_open*/) noexcept {
   };
 
   if (enabled(Cheat::Energy)) {
-    if (auto hp = game::link_health(); hp.has_value() && hp->cur && hp->max && *hp->cur < *hp->max)
-      *hp->cur = *hp->max;
+    if (auto hp = game::link_health(); hp.has_value()) {
+      auto cur = hp->cur.read();
+      auto mx = hp->max.read();
+      if (cur.has_value() && mx.has_value() && *cur < *mx)
+        (void)hp->cur.write(*mx);
+    }
   }
 
   if (enabled(Cheat::Rupees)) {
@@ -159,8 +161,8 @@ void CheatsFeature::on_frame(bool /*menu_open*/) noexcept {
 
   if (enabled(Cheat::Magic)) {
     if (auto cap = gd->get_int(game::field::kMagicCap); cap.has_value() && *cap > 0) {
-      if (i32* meter = game::link_magic_meter())
-        *meter = *cap;
+      if (auto meter = game::link_magic_meter(); meter.valid())
+        (void)meter.write(*cap);
       fill_to(game::field::kMagic, *cap);
     }
   }
@@ -190,39 +192,39 @@ void CheatsFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("cheats", [&](app::MenuBuilder& sub) {
     sub.heading("infinite");
     for (usize i = 0; i <= static_cast<usize>(Cheat::MagicBeans); ++i)
-      sub.toggle(kCheatMeta[i].label, flags_[i], mark_dirty);
+      sub.setting_toggle(kCheatMeta[i].label, flags_[i]);
     sub.heading("player")
-        .toggle(kCheatMeta[static_cast<usize>(Cheat::Speed2x)].label,
-                flags_[static_cast<usize>(Cheat::Speed2x)], mark_dirty)
-        .toggle(kCheatMeta[static_cast<usize>(Cheat::WalkThroughWalls)].label,
-                flags_[static_cast<usize>(Cheat::WalkThroughWalls)], mark_dirty)
+        .setting_toggle(kCheatMeta[static_cast<usize>(Cheat::Speed2x)].label,
+                flags_[static_cast<usize>(Cheat::Speed2x)])
+        .setting_toggle(kCheatMeta[static_cast<usize>(Cheat::WalkThroughWalls)].label,
+                flags_[static_cast<usize>(Cheat::WalkThroughWalls)])
         .heading("misc.")
-        .toggle(kCheatMeta[static_cast<usize>(Cheat::ScrubSeeds)].label,
-                flags_[static_cast<usize>(Cheat::ScrubSeeds)], mark_dirty)
-        .toggle(kCheatMeta[static_cast<usize>(Cheat::MuteBgm)].label,
-                flags_[static_cast<usize>(Cheat::MuteBgm)], mark_dirty)
+        .setting_toggle(kCheatMeta[static_cast<usize>(Cheat::ScrubSeeds)].label,
+                flags_[static_cast<usize>(Cheat::ScrubSeeds)])
+        .setting_toggle(kCheatMeta[static_cast<usize>(Cheat::MuteBgm)].label,
+                flags_[static_cast<usize>(Cheat::MuteBgm)])
         .end_group();
   });
 }
 
 void CheatsFeature::on_settings(app::SettingsVisitor& v) noexcept {
   for (usize i = 0; i < kCheatCount; ++i)
-    v.visit_bool(kCheatMeta[i].key, flags_[i]);
+    v.visit(kCheatMeta[i].key, flags_[i]);
 }
 
 bool CheatsFeature::on_remote(std::string_view cmd, std::string_view args,
-                              FixedString<512>& out) noexcept {
+                              StringSink& out) noexcept {
   if (!iequals(cmd, "cheat"))
     return false;
 
   const usize sp = args.find(' ');
-  const std::string_view which = (sp == std::string_view::npos) ? args : args.substr(0, sp);
+  const std::string_view which = (sp == std::string_view::npos) ? args : sv_slice(args, 0, sp);
   const std::string_view mode =
-      (sp == std::string_view::npos) ? std::string_view{} : trim_ascii(args.substr(sp + 1));
+      (sp == std::string_view::npos) ? std::string_view{} : trim_ascii(sv_slice(args, sp + 1));
 
   bool* target = nullptr;
   for (usize i = 0; i < kCheatCount; ++i) {
-    if (iequals(which, kCheatMeta[i].label) || iequals(which, kCheatMeta[i].key.substr(6))) {
+    if (iequals(which, kCheatMeta[i].label) || iequals(which, sv_slice(kCheatMeta[i].key, 6))) {
       target = &flags_[i];
       break;
     }

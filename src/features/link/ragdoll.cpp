@@ -21,8 +21,6 @@ constexpr u32 kHitFlag = 0xF4;
 constexpr u32 kHitLevel = 0x2D1;
 
 constinit RagdollFeature g_ragdoll{};
-void mark_dirty(void*) noexcept { app::core_settings().dirty = true; }
-
 void on_trigger_action(void*) noexcept { (void)g_ragdoll.trigger(); }
 
 }  // namespace
@@ -75,18 +73,18 @@ void RagdollFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("link", [&](app::MenuBuilder& link) {
     link.submenu("actions", [&](app::MenuBuilder& sub) {
       sub.action("ragdoll now", on_trigger_action)
-          .toggle("ragdoll on R3", r3_shortcut, mark_dirty)
+          .setting_toggle("ragdoll on R3", r3_shortcut)
           .hint("R3: trigger ragdoll while in play");
     });
   });
 }
 
 void RagdollFeature::on_settings(app::SettingsVisitor& v) noexcept {
-  v.visit_bool("ragdoll_r3", r3_shortcut);
+  v.visit("ragdoll_r3", r3_shortcut);
 }
 
 bool RagdollFeature::on_remote(std::string_view cmd, std::string_view /*args*/,
-                               FixedString<512>& out) noexcept {
+                               StringSink& out) noexcept {
   if (!iequals(cmd, "ragdoll"))
     return false;
   out.append(trigger() ? "ragdoll=ok\n" : "err: link not loaded\n");

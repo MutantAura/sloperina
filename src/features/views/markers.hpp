@@ -27,7 +27,7 @@ class MarkersFeature final : public app::Feature {
   void on_overlay(render::Overlay3D& ov) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& v) noexcept override;
-  bool on_remote(std::string_view cmd, std::string_view args, FixedString<512>& out) noexcept override;
+  bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
 
   bool add_marker(Vec3 pos, std::string_view map, std::string_view label) noexcept;
   void clear() noexcept { markers_.clear(); }

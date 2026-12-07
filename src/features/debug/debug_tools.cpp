@@ -28,8 +28,6 @@ namespace {
 // TODO(PORT_TODO PT-19): Audit parity with master's actorsmenu, memview, placer, freecam,
 // physdump, flaglog, and frametrace.
 constinit DebugToolsFeature g_debug{};
-void mark_dirty(void*) noexcept { app::core_settings().dirty = true; }
-
 void on_dump_actors(void*) noexcept {
   FixedVec<game::ActorInfo, 128> list{};
   const usize n = game::collect_actors(list);
@@ -135,9 +133,9 @@ void DebugToolsFeature::on_frame(bool menu_open) noexcept {
 
 void DebugToolsFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("debug", [&](app::MenuBuilder& sub) {
-    sub.toggle("free camera", freecam_enabled, mark_dirty)
-        .toggle("flag log", flag_log_enabled, mark_dirty)
-        .toggle("frame trace", frametrace_enabled, mark_dirty)
+    sub.setting_toggle("free camera", freecam_enabled)
+        .setting_toggle("flag log", flag_log_enabled)
+        .setting_toggle("frame trace", frametrace_enabled)
         .action("dump actors", on_dump_actors)
         .action("phys dump", on_phys_dump)
         .action("dive test", on_dive_test)
@@ -146,12 +144,12 @@ void DebugToolsFeature::on_menu(app::MenuBuilder& root) noexcept {
 }
 
 void DebugToolsFeature::on_settings(app::SettingsVisitor& v) noexcept {
-  v.visit_bool("flag_log", flag_log_enabled);
-  v.visit_bool("frame_trace", frametrace_enabled);
+  v.visit("flag_log", flag_log_enabled);
+  v.visit("frame_trace", frametrace_enabled);
 }
 
 bool DebugToolsFeature::on_remote(std::string_view cmd, std::string_view args,
-                                  FixedString<512>& out) noexcept {
+                                  StringSink& out) noexcept {
   if (iequals(cmd, "peek")) {
     auto addr = parse_u64(args, 0);
     if (!addr.has_value()) {
@@ -176,8 +174,8 @@ bool DebugToolsFeature::on_remote(std::string_view cmd, std::string_view args,
       out.append("err: poke <hex_addr> <hex_u32>\n");
       return true;
     }
-    auto addr = parse_u64(trim_ascii(args.substr(0, sp)), 0);
-    auto val = parse_u64(trim_ascii(args.substr(sp + 1)), 0);
+    auto addr = parse_u64(trim_ascii(sv_slice(args, 0, sp)), 0);
+    auto val = parse_u64(trim_ascii(sv_slice(args, sp + 1)), 0);
     if (!addr.has_value() || !val.has_value()) {
       out.append("err: poke <hex_addr> <hex_u32>\n");
       return true;

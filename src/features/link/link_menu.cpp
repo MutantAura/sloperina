@@ -11,8 +11,7 @@ namespace gz::features {
 namespace {
 constinit InventoryFeature g_inventory{};
 
-void toggle_flag_item(void* ctx) noexcept {
-  const auto* fl = static_cast<const flag_t*>(ctx);
+void toggle_flag_item(const flag_t* fl) noexcept {
   auto gd = game::active_gamedata();
   if (!fl || !gd.has_value())
     return;
@@ -30,8 +29,7 @@ void toggle_flag_item(void* ctx) noexcept {
   game::pouch_refresh_ui();
 }
 
-void toggle_inv_item(void* ctx) noexcept {
-  const auto* it = static_cast<const inv_item_t*>(ctx);
+void toggle_inv_item(const inv_item_t* it) noexcept {
   auto gd = game::active_gamedata();
   if (!it || !gd.has_value())
     return;
@@ -55,8 +53,7 @@ void toggle_inv_item(void* ctx) noexcept {
   game::pouch_refresh_ui();
 }
 
-void refill_ammo_item(void* ctx) noexcept {
-  const auto* am = static_cast<const ammo_t*>(ctx);
+void refill_ammo_item(const ammo_t* am) noexcept {
   auto gd = game::active_gamedata();
   if (!am || !gd.has_value())
     return;
@@ -67,8 +64,7 @@ void refill_ammo_item(void* ctx) noexcept {
   game::pouch_refresh_ui();
 }
 
-void toggle_bottle(void* ctx) noexcept {
-  const auto* b = static_cast<const bottle_t*>(ctx);
+void toggle_bottle(const bottle_t* b) noexcept {
   auto gd = game::active_gamedata();
   if (!b || !gd.has_value())
     return;
@@ -84,8 +80,7 @@ void toggle_bottle(void* ctx) noexcept {
   game::pouch_refresh_ui();
 }
 
-void give_pouch_one(void* ctx) noexcept {
-  const auto* po = static_cast<const pouch_one_t*>(ctx);
+void give_pouch_one(const pouch_one_t* po) noexcept {
   if (!po || !po->item)
     return;
   if (game::pouch_stock(po->item) > 0)
@@ -95,8 +90,7 @@ void give_pouch_one(void* ctx) noexcept {
   game::pouch_refresh_ui();
 }
 
-void give_small_key(void* ctx) noexcept {
-  const auto* num = static_cast<const number_t*>(ctx);
+void give_small_key(const number_t* num) noexcept {
   auto gd = game::active_gamedata();
   if (!num || !gd.has_value())
     return;
@@ -110,72 +104,90 @@ InventoryFeature& inventory_feature() noexcept { return g_inventory; }
 void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("inventory", [](app::MenuBuilder& inv) {
     inv.submenu("items", [](app::MenuBuilder& sub) {
-      // TODO(PORT_TODO PT-12): Replace void* ctx + const_cast with MenuBuilder SmallAction lambdas.
-      for (int i = 0; i < data_n_items; ++i)
-        sub.action(data_items[i].label, toggle_inv_item, const_cast<inv_item_t*>(&data_items[i]));
+      for (int i = 0; i < data_n_items; ++i) {
+        const auto* p = &data_items[i];
+        sub.action(p->label, [p]() noexcept { toggle_inv_item(p); });
+      }
     });
     inv.submenu("gear", [](app::MenuBuilder& sub) {
-      for (int i = 0; i < data_n_gear; ++i)
-        sub.action(data_gear[i].label, toggle_inv_item, const_cast<inv_item_t*>(&data_gear[i]));
+      for (int i = 0; i < data_n_gear; ++i) {
+        const auto* p = &data_gear[i];
+        sub.action(p->label, [p]() noexcept { toggle_inv_item(p); });
+      }
     });
     inv.submenu("ammo", [](app::MenuBuilder& sub) {
-      for (int i = 0; i < data_n_ammo; ++i)
-        sub.action(data_ammo[i].label, refill_ammo_item, const_cast<ammo_t*>(&data_ammo[i]));
+      for (int i = 0; i < data_n_ammo; ++i) {
+        const auto* p = &data_ammo[i];
+        sub.action(p->label, [p]() noexcept { refill_ammo_item(p); });
+      }
     });
     inv.submenu("bottles", [](app::MenuBuilder& sub) {
       static constexpr const char* kBottleLabels[5] = {
           "bottle 1", "bottle 2", "bottle 3", "bottle 4", "bottle 5"};
-      for (int i = 0; i < 5; ++i)
-        sub.action(kBottleLabels[i], toggle_bottle, const_cast<bottle_t*>(&data_bottles[i]));
+      for (int i = 0; i < 5; ++i) {
+        const auto* p = &data_bottles[i];
+        sub.action(kBottleLabels[i], [p]() noexcept { toggle_bottle(p); });
+      }
     });
     inv.submenu("quest items", [](app::MenuBuilder& sub) {
-      for (int i = 0; i < data_n_quest_items; ++i)
-        sub.action(data_quest_items[i].label, toggle_flag_item,
-                   const_cast<flag_t*>(&data_quest_items[i]));
-      sub.action(data_double_defense.label, toggle_flag_item,
-                 const_cast<flag_t*>(&data_double_defense))
-          .action(data_agony.label, toggle_flag_item, const_cast<flag_t*>(&data_agony));
+      for (int i = 0; i < data_n_quest_items; ++i) {
+        const auto* p = &data_quest_items[i];
+        sub.action(p->label, [p]() noexcept { toggle_flag_item(p); });
+      }
+      sub.action(data_double_defense.label,
+                 []() noexcept { toggle_flag_item(&data_double_defense); })
+          .action(data_agony.label, []() noexcept { toggle_flag_item(&data_agony); });
     });
     inv.submenu("songs", [](app::MenuBuilder& sub) {
-      for (int i = 0; i < data_n_songs; ++i)
-        sub.action(data_songs[i].label, toggle_flag_item, const_cast<flag_t*>(&data_songs[i]));
+      for (int i = 0; i < data_n_songs; ++i) {
+        const auto* p = &data_songs[i];
+        sub.action(p->label, [p]() noexcept { toggle_flag_item(p); });
+      }
     });
     inv.submenu("dungeons", [](app::MenuBuilder& sub) {
       for (int i = 0; i < data_n_dungeons; ++i) {
         const auto& d = data_dungeons[i];
         sub.submenu(d.label, [&](app::MenuBuilder& dm) {
           for (int k = 0; k < 3; ++k) {
-            if (d.items[k].label)
-              dm.action(d.items[k].label, toggle_flag_item, const_cast<flag_t*>(&d.items[k]));
+            if (d.items[k].label) {
+              const auto* p = &d.items[k];
+              dm.action(p->label, [p]() noexcept { toggle_flag_item(p); });
+            }
           }
         });
       }
     });
     inv.submenu("masks", [](app::MenuBuilder& sub) {
-      for (int i = 0; i < data_n_masks; ++i)
-        sub.action(data_masks[i].label, give_pouch_one, const_cast<pouch_one_t*>(&data_masks[i]));
-      for (int i = 0; i < data_n_amiibo_masks; ++i)
-        sub.action(data_amiibo_masks[i].label, give_pouch_one,
-                   const_cast<pouch_one_t*>(&data_amiibo_masks[i]));
+      for (int i = 0; i < data_n_masks; ++i) {
+        const auto* p = &data_masks[i];
+        sub.action(p->label, [p]() noexcept { give_pouch_one(p); });
+      }
+      for (int i = 0; i < data_n_amiibo_masks; ++i) {
+        const auto* p = &data_amiibo_masks[i];
+        sub.action(p->label, [p]() noexcept { give_pouch_one(p); });
+      }
     });
     inv.submenu("trade items", [](app::MenuBuilder& sub) {
-      for (int i = 0; i < data_n_trade_child; ++i)
-        sub.action(data_trade_child[i].label, give_pouch_one,
-                   const_cast<pouch_one_t*>(&data_trade_child[i]));
-      for (int i = 0; i < data_n_trade_adult; ++i)
-        sub.action(data_trade_adult[i].label, give_pouch_one,
-                   const_cast<pouch_one_t*>(&data_trade_adult[i]));
+      for (int i = 0; i < data_n_trade_child; ++i) {
+        const auto* p = &data_trade_child[i];
+        sub.action(p->label, [p]() noexcept { give_pouch_one(p); });
+      }
+      for (int i = 0; i < data_n_trade_adult; ++i) {
+        const auto* p = &data_trade_adult[i];
+        sub.action(p->label, [p]() noexcept { give_pouch_one(p); });
+      }
     });
     inv.submenu("small keys", [](app::MenuBuilder& sub) {
-      for (int i = 0; i < data_n_small_keys; ++i)
-        sub.action(data_small_keys[i].label, give_small_key,
-                   const_cast<number_t*>(&data_small_keys[i]));
+      for (int i = 0; i < data_n_small_keys; ++i) {
+        const auto* p = &data_small_keys[i];
+        sub.action(p->label, [p]() noexcept { give_small_key(p); });
+      }
     });
   });
 }
 
 bool InventoryFeature::on_remote(std::string_view cmd, std::string_view args,
-                                 FixedString<512>& out) noexcept {
+                                 StringSink& out) noexcept {
   if (iequals(cmd, "give")) {
     if (args.empty()) {
       out.append("err: give <item_name>\n");

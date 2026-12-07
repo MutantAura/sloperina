@@ -19,8 +19,7 @@ constexpr u32 kControlMagic = 0x98761234u;
 constexpr int kMaxKeyWords = 8;
 
 constinit std::array<UiShaderProgram, static_cast<usize>(UiProgram::Count)> g_programs{};
-// TODO(PORT_TODO PT-17): Manage g_kept and romfs_read_zs buffers with RAII GameBuf.
-constinit u8* g_kept = nullptr;
+constinit GameBuf g_kept{};
 constinit std::atomic<bool> g_loaded{false};
 
 struct BfshaFile {
@@ -135,14 +134,13 @@ bool program_at(BfshaFile& f, u64 sm, int p, StageAt stages[2]) noexcept {
 bool ui_shader_load() noexcept {
   if (g_loaded.load(std::memory_order_acquire))
     return true;
-  usize size = 0;
-  u8* data = game::romfs_read_zs(kShaderFile, &size);
+  GameBuf data = game::romfs_read_zs(kShaderFile);
   if (!data) {
     platform::log_raw("ui_shader: failed to read MergeShader from RomFS");
     return false;
   }
 
-  BfshaFile f{data, size, false};
+  BfshaFile f{data.data(), data.size(), false};
   static constexpr OptionSpec kSolid[] = {
       {"o_IsProceduralShapeBlendedWithPaneColor", 1},
       {"o_PaneCenter", 4},
@@ -153,7 +151,7 @@ bool ui_shader_load() noexcept {
       {"Texture_ActiveCount", 1},
   };
 
-  bool ok = size > 0x50 && f.rd(0, 4) == 0x41485346u /* "FSHA" */;
+  bool ok = data.size() > 0x50 && f.rd(0, 4) == 0x41485346u /* "FSHA" */;
   const u64 sm = ok ? f.rd(0x48, 8) : 0;
   const int found[2] = {
       ok ? find_program(f, sm, kSolid) : -1,
@@ -168,12 +166,11 @@ bool ui_shader_load() noexcept {
       total += static_cast<usize>(at[i][s].control_size + at[i][s].code_size) + 32u;
   }
   if (ok) {
-    g_kept = static_cast<u8*>(aligned_alloc(16, (total + 15u) & ~usize{15u}));
-    ok = (g_kept != nullptr);
+    g_kept = GameBuf::alloc(total, 16);
+    ok = static_cast<bool>(g_kept);
   }
   if (!ok) {
     platform::log_raw("ui_shader: MergeShader layout not recognized");
-    free(data);
     return false;
   }
 
@@ -182,11 +179,12 @@ bool ui_shader_load() noexcept {
     UiShaderStage* stages[2] = {&g_programs[static_cast<usize>(i)].vertex,
                                 &g_programs[static_cast<usize>(i)].fragment};
     for (int s = 0; s < 2; ++s) {
-      u8* control = g_kept + used;
-      std::memcpy(control, data + at[i][s].control, static_cast<usize>(at[i][s].control_size));
+      u8* control = g_kept.data() + used;
+      std::memcpy(control, data.data() + at[i][s].control,
+                  static_cast<usize>(at[i][s].control_size));
       used += (static_cast<usize>(at[i][s].control_size) + 15u) & ~usize{15u};
-      u8* code = g_kept + used;
-      std::memcpy(code, data + at[i][s].code, static_cast<usize>(at[i][s].code_size));
+      u8* code = g_kept.data() + used;
+      std::memcpy(code, data.data() + at[i][s].code, static_cast<usize>(at[i][s].code_size));
       used += (static_cast<usize>(at[i][s].code_size) + 15u) & ~usize{15u};
       *stages[s] = UiShaderStage{
           control, static_cast<u32>(at[i][s].control_size),
@@ -194,7 +192,6 @@ bool ui_shader_load() noexcept {
       };
     }
   }
-  free(data);
   g_loaded.store(true, std::memory_order_release);
   platform::log_printf("ui_shader: loaded MergeShader programs %d and %d", found[0], found[1]);
   return true;

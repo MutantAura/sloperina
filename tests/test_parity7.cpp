@@ -85,7 +85,8 @@ int main() {
   assert(rp->items.size() == 11u);  // 10 master categories + close
   assert(rp->items[6].label == "save / memfile management");
   assert(rp->items[9].label == "about");
-  assert(rp->items[10].kind == app::ItemKind::Back && rp->items[10].label == "close");
+  assert(std::holds_alternative<app::BackData>(rp->items[10].data) &&
+         rp->items[10].label == "close");
   int link_count = 0;
   for (const auto& it : rp->items) {
     if (it.label == "link")

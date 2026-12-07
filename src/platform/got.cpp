@@ -119,7 +119,7 @@ const char* got_hook(uptr module_base, std::string_view symbol_name, void* repla
   uptr* slot = got_slot(module_base, symbol_name);
   if (!slot)
     return "import not found";
-  if (!safe_mem().is_mapped(reinterpret_cast<uptr>(slot), sizeof(uptr), svc::kPermR | svc::kPermW))
+  if (!safe_mem().is_mapped(reinterpret_cast<uptr>(slot), sizeof(uptr), MemPerm::ReadWrite))
     return "GOT is read-only";
 
   const uptr old = __atomic_load_n(slot, __ATOMIC_ACQUIRE);
@@ -170,10 +170,10 @@ uptr got_module_of(uptr addr) noexcept {
     return 0;
   const uptr base = static_cast<uptr>(region.addr);
   auto& mem = safe_mem();
-  if (!mem.is_mapped(base, 8, svc::kPermR))
+  if (!mem.is_mapped(base, 8, MemPerm::Read))
     return 0;
   const u32 mod0_off = *reinterpret_cast<const u32*>(base + 4u);
-  if (!mem.is_mapped(base + mod0_off, 4, svc::kPermR))
+  if (!mem.is_mapped(base + mod0_off, 4, MemPerm::Read))
     return 0;
   if (*reinterpret_cast<const u32*>(base + mod0_off) != kMod0Magic)
     return 0;

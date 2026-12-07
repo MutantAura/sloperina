@@ -1,7 +1,11 @@
 #pragma once
 
 #include <array>
+#include <concepts>
+#include <cstring>
 #include <string_view>
+#include <type_traits>
+#include <variant>
 
 #include "app/binds.hpp"
 #include "core/containers.hpp"
@@ -14,35 +18,90 @@ inline constexpr usize kMaxMenuPages = 256;
 inline constexpr usize kMaxItemsPerPage = 64;
 inline constexpr usize kMaxMenuDepth = 8;
 
-enum class ItemKind : u8 {
-  Label,
-  Heading,
-  Submenu,
-  Toggle,
-  IntRange,
-  Action,
-  Back,
-  Bind,
+// Zero-heap, trivially-copyable small-buffer callable for MenuBuilder actions & callbacks.
+template <usize MaxSize = 16>
+class SmallAction {
+ public:
+  constexpr SmallAction() noexcept = default;
+  constexpr SmallAction(std::nullptr_t) noexcept {}
+
+  // Legacy (fn, ctx) constructor for gradual migration.
+  SmallAction(void (*fn)(void*) noexcept, void* ctx) noexcept {
+    if (!fn)
+      return;
+    struct Legacy {
+      void (*fn)(void*) noexcept;
+      void* ctx;
+    };
+    static_assert(sizeof(Legacy) <= MaxSize);
+    const Legacy leg{fn, ctx};
+    std::memcpy(storage_.data(), &leg, sizeof(Legacy));
+    invoke_ = [](const void* buf) noexcept {
+      Legacy l{};
+      std::memcpy(&l, buf, sizeof(Legacy));
+      l.fn(l.ctx);
+    };
+  }
+
+  template <typename F>
+    requires(!std::same_as<std::decay_t<F>, SmallAction> &&
+             !std::same_as<std::decay_t<F>, std::nullptr_t> &&
+             std::is_trivially_copyable_v<std::decay_t<F>> &&
+             sizeof(std::decay_t<F>) <= MaxSize && alignof(std::decay_t<F>) <= 8 &&
+             std::is_invocable_v<const std::decay_t<F>&>)
+  SmallAction(F fn) noexcept {
+    using Fn = std::decay_t<F>;
+    std::memcpy(storage_.data(), &fn, sizeof(Fn));
+    invoke_ = [](const void* buf) noexcept {
+      alignas(Fn) u8 tmp[sizeof(Fn)];
+      std::memcpy(tmp, buf, sizeof(Fn));
+      (*reinterpret_cast<const Fn*>(tmp))();
+    };
+  }
+
+  constexpr explicit operator bool() const noexcept { return invoke_ != nullptr; }
+  void operator()() const noexcept {
+    if (invoke_)
+      invoke_(storage_.data());
+  }
+
+ private:
+  alignas(8) std::array<u8, MaxSize> storage_{};
+  void (*invoke_)(const void*) noexcept = nullptr;
 };
 
-// TODO(PORT_TODO PT-12): Replace fat MenuItem (~1.5 MiB static .bss across 256x64 items) with
-// std::variant<Label, Submenu, Toggle, IntRange, Choice, Action> + std::visit(Overloaded{...}).
-struct MenuItem {
-  ItemKind kind = ItemKind::Label;
-  std::string_view label{};
-  std::string_view hint{};
-  u8 indent = 0;
-  u16 target_page = 0;  // for Submenu
-  bool* toggle_ptr = nullptr;
-  i32* int_ptr = nullptr;
+struct LabelData {};
+struct HeadingData {};
+struct SubmenuData {
+  u16 target_page = 0;
+};
+struct ToggleData {
+  bool* ptr = nullptr;
+  SmallAction<> on_change{};
+};
+struct IntRangeData {
+  i32* ptr = nullptr;
   i32 min_val = 0;
   i32 max_val = 0;
   i32 step = 1;
-  Command bind_cmd = Command::Count;
-  void (*action_fn)(void*) noexcept = nullptr;
-  void* action_ctx = nullptr;
-  void (*on_change)(void*) noexcept = nullptr;
-  void* change_ctx = nullptr;
+  SmallAction<> on_change{};
+};
+struct ActionData {
+  SmallAction<> fn{};
+};
+struct BackData {};
+struct BindData {
+  Command cmd = Command::Count;
+};
+
+using MenuItemPayload = std::variant<LabelData, HeadingData, SubmenuData, ToggleData, IntRangeData,
+                                     ActionData, BackData, BindData>;
+
+struct MenuItem {
+  std::string_view label{};
+  std::string_view hint{};
+  u8 indent = 0;
+  MenuItemPayload data = LabelData{};
 };
 
 struct MenuPage {
@@ -70,11 +129,12 @@ class MenuSystem {
   void render(render::TextPanel& out, i32 scale) const noexcept;
 
   u16 root_page() const noexcept { return 0; }
-  u16 current_page() const noexcept { return stack_.empty() ? 0 : stack_[stack_.size() - 1]; }
+  u16 current_page() const noexcept { return stack_.empty() ? 0 : stack_.back(); }
 
  private:
   static bool is_selectable(const MenuItem& it) noexcept {
-    return it.kind != ItemKind::Label && it.kind != ItemKind::Heading;
+    return !std::holds_alternative<LabelData>(it.data) &&
+           !std::holds_alternative<HeadingData>(it.data);
   }
 
   void ensure_valid_cursor(MenuPage& p) noexcept;

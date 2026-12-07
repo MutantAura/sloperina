@@ -2,11 +2,9 @@
 
 #include <array>
 
-// TODO(PORT_TODO PT-09): L2->L4 layer violation — accept game::GameEnv instead of app::runtime_state().
-// TODO(PORT_TODO PT-15): Replace ad-hoc reinterpret_cast calls with call_game<Sig>().
-// TODO(PORT_TODO PT-17): Wrap EventRequest ctor/sub-dtors in a small RAII guard.
-#include "app/runtime.hpp"
+#include "core/alloc.hpp"
 #include "core/string.hpp"
+#include "game/env.hpp"
 #include "game/patch_abi.hpp"
 #include "platform/libc_imports.hpp"
 #include "platform/memory.hpp"
@@ -59,39 +57,38 @@ bool add_param(std::string_view name, u32 type, const void* value) noexcept {
 }  // namespace
 
 bool event_running() noexcept {
-  const auto& rt = app::runtime_state();
-  if (!rt.build || !rt.main_base)
+  const auto& env = active_env();
+  if (!env)
     return false;
-  auto& mem = platform::safe_mem();
-  auto holder = mem.read_ptr(rt.main_base + rt.build->event_mgr_ptr);
-  if (!holder.has_value() || *holder < 0x1000u)
-    return false;
-  auto mgr = mem.read_ptr(*holder);
-  if (!mgr.has_value() || *mgr < 0x1000u)
-    return false;
-  auto running = mem.read_ptr(*mgr + 0x68u);
+  auto running = env.main_ptr(env.build->event_mgr_ptr)
+                     .follow()
+                     .and_then([](auto holder) { return holder.follow(); })
+                     .and_then([](auto mgr) { return mgr.template read_at<uptr>(0x68u); });
   return running.has_value() && *running != 0;
 }
 
 bool request_banc_change(std::string_view map_name, std::string_view spawn_name,
                          std::string_view arrival_event) noexcept {
-  const auto& rt = app::runtime_state();
-  if (!rt.build || !rt.main_base)
+  const auto& env = active_env();
+  if (!env)
     return false;
-  auto& mem = platform::safe_mem();
-  auto holder = mem.read_ptr(rt.main_base + rt.build->event_mgr_ptr);
-  if (!holder.has_value() || *holder < 0x1000u)
+  auto mgr = env.main_ptr(env.build->event_mgr_ptr)
+                 .follow()
+                 .and_then([](auto holder) { return holder.follow(); });
+  if (!mgr.has_value())
     return false;
-  auto mgr = mem.read_ptr(*holder);
-  if (!mgr.has_value() || *mgr < 0x1000u)
-    return false;
-
-  using CtorFn = void (*)(void*);
-  using SubmitFn = bool (*)(void*, void*);
-  using DtorFn = void (*)(void*);
 
   memset(g_request.data(), 0, g_request.size());
-  reinterpret_cast<CtorFn>(rt.main_base + rt.build->event_req_ctor)(g_request.data());
+  call_game<void(void*)>(env.main_base, env.build->event_req_ctor, g_request.data());
+  ScopeExit destroy_req([&]() noexcept {
+    const uptr base_vt = env.main_base + env.build->event_req_sub_vt + kVtableFirstEntry;
+    *reinterpret_cast<uptr*>(g_request.data() + kEventReqSubB) = base_vt;
+    call_game<void(void*)>(env.main_base, env.build->event_req_sub_dtor,
+                           g_request.data() + kEventReqSubB);
+    *reinterpret_cast<uptr*>(g_request.data() + kEventReqSubA) = base_vt;
+    call_game<void(void*)>(env.main_base, env.build->event_req_sub_dtor,
+                           g_request.data() + kEventReqSubA);
+  });
   set_game_string(g_request.data() + kEventReqName, "Dm_SY_BancChangeGo");
 
   g_map_buf.assign(map_name);
@@ -108,16 +105,9 @@ bool request_banc_change(std::string_view map_name, std::string_view spawn_name,
             add_param("IsCheckAir", kEventParamBool, &check_air);
 
   if (ok) {
-    ok = reinterpret_cast<SubmitFn>(rt.main_base + rt.build->event_req_submit)(
-        reinterpret_cast<void*>(*mgr), g_request.data());
+    ok = call_game<bool(void*, void*)>(env.main_base, env.build->event_req_submit,
+                                       reinterpret_cast<void*>(mgr->addr()), g_request.data());
   }
-
-  const uptr base_vt = rt.main_base + rt.build->event_req_sub_vt + kVtableFirstEntry;
-  auto dtor = reinterpret_cast<DtorFn>(rt.main_base + rt.build->event_req_sub_dtor);
-  *reinterpret_cast<uptr*>(g_request.data() + kEventReqSubB) = base_vt;
-  dtor(g_request.data() + kEventReqSubB);
-  *reinterpret_cast<uptr*>(g_request.data() + kEventReqSubA) = base_vt;
-  dtor(g_request.data() + kEventReqSubA);
   return ok;
 }
 

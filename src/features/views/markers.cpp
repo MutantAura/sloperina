@@ -15,8 +15,6 @@ namespace gz::features {
 
 namespace {
 constinit MarkersFeature g_markers{};
-void mark_dirty(void*) noexcept { app::core_settings().dirty = true; }
-
 void act_mark_link(void*) noexcept {
   auto pos = game::link_drawn_pos();
   if (!pos.has_value())
@@ -98,7 +96,7 @@ bool MarkersFeature::load_file(platform::IFileSystem& fs) noexcept {
         line = {};
         return out;
       }
-      auto out = line.substr(0, sp);
+      auto out = sv_slice(line, 0, sp);
       line.remove_prefix(sp + 1);
       return out;
     };
@@ -124,8 +122,8 @@ void MarkersFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("debug", [&](app::MenuBuilder& dbg) {
     dbg.submenu("mark coordinates", [&](app::MenuBuilder& sub) {
       sub.heading("mark")
-          .toggle("show markers", show_markers, mark_dirty)
-          .toggle("show beams", show_beams, mark_dirty)
+          .setting_toggle("show markers", show_markers)
+          .setting_toggle("show beams", show_beams)
           .action("mark link pos", act_mark_link)
           .action("clear markers", act_clear);
     });
@@ -133,12 +131,12 @@ void MarkersFeature::on_menu(app::MenuBuilder& root) noexcept {
 }
 
 void MarkersFeature::on_settings(app::SettingsVisitor& v) noexcept {
-  v.visit_bool("markers_shown", show_markers);
-  v.visit_bool("marker_beams", show_beams);
+  v.visit("markers_shown", show_markers);
+  v.visit("marker_beams", show_beams);
 }
 
 bool MarkersFeature::on_remote(std::string_view cmd, std::string_view args,
-                               FixedString<512>& out) noexcept {
+                               StringSink& out) noexcept {
   if (!iequals(cmd, "marker"))
     return false;
   if (iequals(args, "clear")) {

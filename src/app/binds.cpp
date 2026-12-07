@@ -71,7 +71,7 @@ std::optional<u32> parse_bind(std::string_view text) noexcept {
     const usize start = pos;
     while (pos < text.size() && text[pos] != ' ' && !(text[pos] == '+' && pos > start))
       ++pos;
-    const std::string_view tok = text.substr(start, pos - start);
+    const std::string_view tok = sv_slice(text, start, pos - start);
     int found = -1;
     for (int b = 0; b < static_cast<int>(btn_idx::kCount); ++b) {
       if (iequals(tok, kButtonNames[static_cast<usize>(b)])) {

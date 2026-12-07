@@ -11,7 +11,7 @@ class SaveBackupFeature final : public app::Feature {
   constexpr SaveBackupFeature() noexcept = default;
 
   std::string_view name() const noexcept override { return "savebackup"; }
-  const char* hook_game(uptr main_base) noexcept;
+  const char* on_module_init(uptr main_base) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& v) noexcept override;
 

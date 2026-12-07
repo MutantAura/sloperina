@@ -19,9 +19,6 @@ constexpr u32 kArmedTimeoutFrames = 300 * kGameFps;
 
 constinit WarpFeature g_warp{};
 
-void mark_dirty(void*) noexcept { app::core_settings().dirty = true; }
-void cancel_action(void*) noexcept { g_warp.cancel(); }
-
 bool is_dungeon_map(std::string_view map_name) noexcept {
   for (int i = 0; i < data_n_warp_maps; ++i) {
     if (data_warp_maps[i].dungeon && map_name == data_warp_maps[i].name)
@@ -30,18 +27,13 @@ bool is_dungeon_map(std::string_view map_name) noexcept {
   return false;
 }
 
-// Encodes (map_idx, spawn_idx) inside a uintptr_t context for zero-allocation MenuBuilder actions.
-// TODO(PORT_TODO PT-12): Replace void* index bit-packing & cancel_action/mark_dirty trampolines
-// with MenuBuilder SmallAction<16> lambdas (e.g. [m, si] { g_warp.start_warp(...); }).
-void spawn_action(void* ctx) noexcept {
-  const uptr packed = reinterpret_cast<uptr>(ctx);
-  const int map_idx = static_cast<int>(packed >> 16);
-  const int spawn_idx = static_cast<int>(packed & 0xFFFFu);
+void trigger_spawn_warp(int map_idx, int spawn_idx) noexcept {
   if (map_idx < 0 || map_idx >= data_n_warp_maps || spawn_idx < 0 || spawn_idx >= data_n_spawns)
     return;
   const auto& m = data_warp_maps[map_idx];
   const auto& s = data_spawns[spawn_idx];
-  g_warp.start_warp(m.name, s.pos, s.starter != 0, s.event ? std::string_view(s.event) : std::string_view{}, false);
+  g_warp.start_warp(m.name, s.pos, s.starter != 0,
+                    s.event ? std::string_view(s.event) : std::string_view{}, false);
   app::menu_system().set_open(false);
 }
 
@@ -146,31 +138,31 @@ void WarpFeature::on_menu(app::MenuBuilder& root) noexcept {
             continue;
           const auto& wm = data_warp_maps[m];
           if (wm.n == 1) {
-            const uptr packed = (static_cast<uptr>(m) << 16) | static_cast<uptr>(wm.first);
-            cat_menu.action(wm.label, spawn_action, reinterpret_cast<void*>(packed));
+            const int si = wm.first;
+            cat_menu.action(wm.label, [m, si]() noexcept { trigger_spawn_warp(m, si); });
           } else {
             cat_menu.submenu(wm.label, [&](app::MenuBuilder& sp_menu) {
               for (int k = 0; k < wm.n; ++k) {
                 const int si = wm.first + k;
-                const uptr packed = (static_cast<uptr>(m) << 16) | static_cast<uptr>(si);
-                sp_menu.action(data_spawns[si].label, spawn_action, reinterpret_cast<void*>(packed));
+                sp_menu.action(data_spawns[si].label,
+                               [m, si]() noexcept { trigger_spawn_warp(m, si); });
               }
             });
           }
         }
       });
     }
-    sub.toggle("arrival cutscenes", arrival_cutscenes, mark_dirty)
-        .action("cancel warp", cancel_action);
+    sub.setting_toggle("arrival cutscenes", arrival_cutscenes)
+        .action("cancel warp", []() noexcept { g_warp.cancel(); });
   });
 }
 
 void WarpFeature::on_settings(app::SettingsVisitor& v) noexcept {
-  v.visit_bool("warp_arrival_cutscenes", arrival_cutscenes);
+  v.visit("warp_arrival_cutscenes", arrival_cutscenes);
 }
 
 bool WarpFeature::on_remote(std::string_view cmd, std::string_view args,
-                            FixedString<512>& out) noexcept {
+                            StringSink& out) noexcept {
   if (!iequals(cmd, "warp"))
     return false;
   if (iequals(args, "cancel")) {
@@ -183,9 +175,8 @@ bool WarpFeature::on_remote(std::string_view cmd, std::string_view args,
     out.append("err: warp <map> <spawn>\n");
     return true;
   }
-  // TODO(PORT_TODO PT-02): Replace .substr() with non-throwing sv_slice.
-  const std::string_view map = args.substr(0, sp);
-  const std::string_view spawn = trim_ascii(args.substr(sp + 1));
+  const std::string_view map = sv_slice(args, 0, sp);
+  const std::string_view spawn = trim_ascii(sv_slice(args, sp + 1));
   start_warp(map, spawn, true, {}, false);
   out.append("warp ");
   out.append(map);

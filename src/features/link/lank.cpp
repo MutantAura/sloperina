@@ -14,8 +14,6 @@ namespace gz::features {
 namespace {
 
 constinit LankFeature g_lank{};
-void mark_dirty(void*) noexcept { app::core_settings().dirty = true; }
-
 void on_remake_link(void*) noexcept {
   // Triggers an age/link remake cycle via the age feature's reload path.
   platform::log_raw("lank: remake Link requested");
@@ -68,20 +66,20 @@ void LankFeature::on_frame(bool /*menu_open*/) noexcept {}
 void LankFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("link", [&](app::MenuBuilder& link) {
     link.submenu("actions", [&](app::MenuBuilder& sub) {
-      sub.toggle("lank (child anims)", lank_enabled, mark_dirty)
-          .toggle("lonk (adult anims)", lonk_enabled, mark_dirty)
+      sub.setting_toggle("lank (child anims)", lank_enabled)
+          .setting_toggle("lonk (adult anims)", lonk_enabled)
           .action("remake link", on_remake_link);
     });
   });
 }
 
 void LankFeature::on_settings(app::SettingsVisitor& v) noexcept {
-  v.visit_bool("lank", lank_enabled);
-  v.visit_bool("lonk", lonk_enabled);
+  v.visit("lank", lank_enabled);
+  v.visit("lonk", lonk_enabled);
 }
 
 bool LankFeature::on_remote(std::string_view cmd, std::string_view args,
-                            FixedString<512>& out) noexcept {
+                            StringSink& out) noexcept {
   if (!iequals(cmd, "lank"))
     return false;
   if (iequals(args, "lank")) {

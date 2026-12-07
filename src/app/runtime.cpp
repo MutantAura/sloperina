@@ -8,11 +8,9 @@
 #include "app/ui/builder.hpp"
 #include "app/ui/menu.hpp"
 #include "build_info.hpp"
-// TODO(PORT_TODO PT-10): L4->L5 layer violation — dispatch feature GOT hooks via
-// Feature::on_module_init(main_base) in feature_registry() instead of including savebackup.hpp.
-#include "features/saves/savebackup.hpp"
 #include "game/builds.hpp"
 #include "game/camera.hpp"
+#include "game/env.hpp"
 #include "game/patch_abi.hpp"
 #include "platform/fs.hpp"
 #include "platform/input.hpp"
@@ -57,7 +55,7 @@ const game::BuildOffsets* detect_build(uptr nnmain_addr) noexcept {
 const char* verify_patch(uptr main_base, const game::BuildOffsets& build) noexcept {
   auto& mem = platform::safe_mem();
   const uptr cave = main_base + build.cave_start;
-  if (!mem.is_mapped(cave, 16, platform::svc::kPermR))
+  if (!mem.is_mapped(cave, 16, platform::MemPerm::Read))
     return "patch marker is not mapped";
 
   const auto* cave_bytes = reinterpret_cast<const u8*>(cave);
@@ -81,14 +79,12 @@ const char* verify_patch(uptr main_base, const game::BuildOffsets& build) noexce
 
   const uptr slot = main_base + build.hook_slot;
   auto slot_val = mem.read<uptr>(slot);
-  if (!mem.is_mapped(slot, sizeof(uptr), platform::svc::kPermR | platform::svc::kPermW) ||
+  if (!mem.is_mapped(slot, sizeof(uptr), platform::MemPerm::ReadWrite) ||
       !slot_val.has_value() || *slot_val != 0) {
     return "hook slot in main's bss is unavailable";
   }
   return nullptr;
 }
-
-void mark_settings_dirty(void*) noexcept { core_settings().dirty = true; }
 
 void action_save_settings(void*) noexcept {
   auto res = save_settings(platform::sd_fs());
@@ -143,16 +139,16 @@ void build_menu_tree() noexcept {
 
   root.submenu("settings", [](MenuBuilder& sub) {
     sub.submenu("menu settings", [](MenuBuilder& ms_sub) {
-      ms_sub.int_range("menu scale", core_settings().menu_scale, 1, 3, 1, mark_settings_dirty)
+      ms_sub.setting_int_range("menu scale", core_settings().menu_scale, 1, 3, 1)
           .hint("d-left/right: resize the menu")
-          .toggle("remote control", core_settings().remote_control, mark_settings_dirty)
+          .setting_toggle("remote control", core_settings().remote_control)
           .hint("allow scripts via sd:/sloperinaGZ/remote/")
           .action("save settings", action_save_settings)
           .hint("L: write settings.ini to SD");
     });
     sub.submenu("frame advance", [](MenuBuilder& fa) {
       fa.heading("frame advance options")
-          .toggle("enable frame advance", core_settings().frame_advance, mark_settings_dirty)
+          .setting_toggle("enable frame advance", core_settings().frame_advance)
           .hint("L: pause / step 1 frame   L + L3: run again");
     });
     sub.submenu("rebind commands", [](MenuBuilder& rb) {
@@ -346,6 +342,7 @@ __attribute__((used)) void ootgz_module_init() {
 
   gz::app::g_runtime.build = build;
   gz::app::g_runtime.main_base = main_base;
+  gz::game::set_active_env({&gz::platform::safe_mem(), main_base, build});
 
   *reinterpret_cast<volatile gz::uptr*>(main_base + build->hook_slot) =
       reinterpret_cast<gz::uptr>(&ootgz_frame_entry);
@@ -362,8 +359,12 @@ __attribute__((used)) void ootgz_module_init() {
   if (input_err)
     gz::platform::log_raw(input_err);
 
-  const char* save_err = gz::features::savebackup_feature().hook_game(main_base);
-  gz::platform::log_raw(save_err ? "save hook skipped" : "save hook installed");
+  for (gz::app::Feature* f : gz::app::feature_registry()) {
+    if (!f)
+      continue;
+    if (const char* ferr = f->on_module_init(main_base))
+      gz::platform::log_raw(ferr);
+  }
 }
 
 }  // extern "C"

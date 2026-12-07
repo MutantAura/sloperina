@@ -31,8 +31,6 @@ constexpr u32 kRecHookState = 0xDE;
 constexpr u32 kRecReady = 0xE0;
 
 constinit HsStoreFeature g_hsstore{};
-void mark_dirty(void*) noexcept { app::core_settings().dirty = true; }
-
 }  // namespace
 
 HsStoreFeature& hsstore_feature() noexcept { return g_hsstore; }
@@ -123,19 +121,19 @@ void HsStoreFeature::on_overlay(render::Overlay3D& ov) noexcept {
 void HsStoreFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("link", [&](app::MenuBuilder& link) {
     link.submenu("actions", [&](app::MenuBuilder& sub) {
-      sub.toggle("hookshot overlay", show_overlay, mark_dirty)
-          .toggle("force hs storage (1.0)", force_storage, mark_dirty);
+      sub.setting_toggle("hookshot overlay", show_overlay)
+          .setting_toggle("force hs storage (1.0)", force_storage);
     });
   });
 }
 
 void HsStoreFeature::on_settings(app::SettingsVisitor& v) noexcept {
-  v.visit_bool("hs_overlay", show_overlay);
-  v.visit_bool("hs_force", force_storage);
+  v.visit("hs_overlay", show_overlay);
+  v.visit("hs_force", force_storage);
 }
 
 bool HsStoreFeature::on_remote(std::string_view cmd, std::string_view /*args*/,
-                               FixedString<512>& out) noexcept {
+                               StringSink& out) noexcept {
   if (!iequals(cmd, "hsstore"))
     return false;
   auto st = read_state();

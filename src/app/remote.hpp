@@ -17,7 +17,12 @@ class RemoteController {
   constexpr RemoteController() noexcept = default;
 
   // Execute a single command line and append output to `out`. Returns true if handled.
-  bool dispatch_line(std::string_view line, FixedString<512>& out) noexcept;
+  bool dispatch_line(std::string_view line, StringSink& out) noexcept;
+  template <usize N>
+  bool dispatch_line(std::string_view line, FixedString<N>& out) noexcept {
+    auto sink = out.sink();
+    return dispatch_line(line, sink);
+  }
 
   // Poll kRemoteCmdPath on SD, execute lines, write kRemoteOutPath, and delete cmd file.
   void tick(platform::IFileSystem& fs) noexcept;

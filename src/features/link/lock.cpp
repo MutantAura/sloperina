@@ -10,7 +10,6 @@ namespace gz::features {
 
 namespace {
 constinit LockFeature g_lock{};
-void mark_dirty(void*) noexcept { app::core_settings().dirty = true; }
 }  // namespace
 
 LockFeature& lock_feature() noexcept { return g_lock; }
@@ -25,24 +24,24 @@ void LockFeature::on_frame(bool /*menu_open*/) noexcept {
 void LockFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("link", [&](app::MenuBuilder& link) {
     link.submenu("scene interaction", [&](app::MenuBuilder& sub) {
-      sub.toggle("no void outs", no_void_outs, mark_dirty);
+      sub.setting_toggle("no void outs", no_void_outs);
     });
     link.submenu("position", [&](app::MenuBuilder& sub) {
       sub.heading("axis locks")
-          .toggle("lock x", lock_x, mark_dirty)
-          .toggle("lock y", lock_y, mark_dirty)
-          .toggle("lock z", lock_z, mark_dirty)
+          .setting_toggle("lock x", lock_x)
+          .setting_toggle("lock y", lock_y)
+          .setting_toggle("lock z", lock_z)
           .end_group();
     });
   });
 }
 
 void LockFeature::on_settings(app::SettingsVisitor& v) noexcept {
-  v.visit_bool("no_void_outs", no_void_outs);
+  v.visit("no_void_outs", no_void_outs);
 }
 
 bool LockFeature::on_remote(std::string_view cmd, std::string_view args,
-                            FixedString<512>& out) noexcept {
+                            StringSink& out) noexcept {
   if (!iequals(cmd, "lock"))
     return false;
   if (iequals(args, "x")) lock_x = !lock_x;

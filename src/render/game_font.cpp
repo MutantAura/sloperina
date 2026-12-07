@@ -19,8 +19,7 @@ constexpr usize kArenaSize = 384u << 10;
 constexpr usize kMaxCachedGlyphs = 512;
 constexpr u32 kScrambleMagic = 0x7F9A0218u;
 
-// TODO(PORT_TODO PT-17): Manage g_scratch, g_arena, and romfs buffers with RAII GameBuf.
-constinit u8* g_scratch = nullptr;
+constinit GameBuf g_scratch{};
 constinit usize g_scratch_used = 0;
 constinit gz_jump_buf_t g_tt_jump{};
 constinit bool g_tt_armed = false;
@@ -32,7 +31,7 @@ void* tt_alloc(usize n) noexcept {
       GZ_JUMP_BACK(g_tt_jump);
     return nullptr;
   }
-  void* p = g_scratch + g_scratch_used;
+  void* p = g_scratch.data() + g_scratch_used;
   g_scratch_used += n;
   return p;
 }
@@ -87,9 +86,9 @@ constexpr const char* kFaceFiles[3] = {
 };
 
 constinit stbtt_fontinfo g_faces[3]{};
-constinit u8* g_face_data[3]{};
+constinit GameBuf g_face_data[3]{};
 constinit bool g_face_loaded[3]{};
-constinit u8* g_arena = nullptr;
+constinit GameBuf g_arena{};
 constinit usize g_arena_used = 0;
 constinit std::array<RasterGlyph, kMaxCachedGlyphs> g_cache{};
 constinit usize g_cache_count = 0;
@@ -122,18 +121,15 @@ bool game_font_load() noexcept {
   if (g_ready.load(std::memory_order_acquire))
     return true;
   if (!g_scratch)
-    g_scratch = static_cast<u8*>(aligned_alloc(16, kScratchSize));
+    g_scratch = GameBuf::alloc(kScratchSize, 16);
   if (!g_arena)
-    g_arena = static_cast<u8*>(aligned_alloc(16, kArenaSize));
+    g_arena = GameBuf::alloc(kArenaSize, 16);
   if (!g_scratch || !g_arena)
     return false;
 
   for (int i = 0; i < 3; ++i) {
-    usize sz = 0;
-    u8* d = game::romfs_read_zs(kFaceFiles[i], &sz);
-    if (!d || !unscramble_bfotf(d, sz)) {
-      if (d)
-        free(d);
+    GameBuf d = game::romfs_read_zs(kFaceFiles[i]);
+    if (!d || !unscramble_bfotf(d.data(), d.size())) {
       if (i < 2) {
         platform::log_raw("game_font: failed to load ClarimoUDPE BFOTF");
         return false;
@@ -142,15 +138,14 @@ bool game_font_load() noexcept {
       continue;
     }
     g_scratch_used = 0;
-    if (!stbtt_InitFont(&g_faces[i], d + 8, 0)) {
-      free(d);
+    if (!stbtt_InitFont(&g_faces[i], d.data() + 8, 0)) {
       if (i < 2) {
         platform::log_raw("game_font: stbtt_InitFont failed");
         return false;
       }
       continue;
     }
-    g_face_data[i] = d;
+    g_face_data[i] = std::move(d);
     g_face_loaded[i] = true;
   }
 
@@ -232,7 +227,7 @@ const RasterGlyph* game_font_glyph(FontFace face, u32 codepoint, i32 pixel_heigh
   if (bw > 0 && bh > 0) {
     const usize bytes = static_cast<usize>(bw) * static_cast<usize>(bh);
     if (g_arena_used + bytes <= kArenaSize) {
-      u8* dst = g_arena + g_arena_used;
+      u8* dst = g_arena.data() + g_arena_used;
       g_scratch_used = 0;
       g_tt_armed = true;
       if (GZ_JUMP_SET(g_tt_jump) == 0) {

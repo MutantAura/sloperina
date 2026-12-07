@@ -1,6 +1,7 @@
 #include "app/ui/menu.hpp"
 
 #include "app/binds.hpp"
+#include "core/state_machine.hpp"
 #include "core/string.hpp"
 
 namespace gz::app {
@@ -17,35 +18,22 @@ constexpr u32 kColorOff = 0x969187u;
 
 constinit MenuSystem g_menu{};
 
-// TODO(PORT_TODO PT-08): Replace format_i32 with shared <charconv> helper in core/string.hpp.
-void format_i32(FixedString<32>& out, i32 v) noexcept {
-  out.clear();
-  std::array<char, 16> tmp{};
-  usize n = 0;
-  u32 mag = 0;
-  if (v < 0) {
-    out.push_back('-');
-    mag = static_cast<u32>(-(v + 1)) + 1u;
-  } else {
-    mag = static_cast<u32>(v);
-  }
-  do {
-    tmp[n++] = static_cast<char>('0' + (mag % 10u));
-    mag /= 10u;
-  } while (mag > 0);
-  while (n > 0)
-    out.push_back(tmp[--n]);
-}
-
 std::string_view default_hint_for(const MenuItem& it) noexcept {
   if (!it.hint.empty())
     return it.hint;
-  switch (it.kind) {
-    case ItemKind::Toggle: return "L or d-left/right: toggle";
-    case ItemKind::IntRange: return "d-left/right: change value";
-    case ItemKind::Bind: return "L: rebind   L held: unbind";
-    default: return {};
-  }
+  return std::visit(Overloaded{
+                        [](const ToggleData&) -> std::string_view {
+                          return "L or d-left/right: toggle";
+                        },
+                        [](const IntRangeData&) -> std::string_view {
+                          return "d-left/right: change value";
+                        },
+                        [](const BindData&) -> std::string_view {
+                          return "L: rebind   L held: unbind";
+                        },
+                        [](const auto&) -> std::string_view { return {}; },
+                    },
+                    it.data);
 }
 
 }  // namespace
@@ -97,9 +85,10 @@ void MenuSystem::finalize_pages() noexcept {
   for (usize i = 0; i < pages_.size(); ++i) {
     auto& p = pages_[i];
     if (i > 0) {
-      const bool has_back = !p.items.empty() && p.items[p.items.size() - 1].kind == ItemKind::Back;
+      const bool has_back =
+          !p.items.empty() && std::holds_alternative<BackData>(p.items.back().data);
       if (!has_back && !p.items.full())
-        p.items.push_back(MenuItem{.kind = ItemKind::Back, .label = "return", .indent = 0});
+        p.items.push_back(MenuItem{.label = "return", .indent = 0, .data = BackData{}});
     }
     ensure_valid_cursor(p);
   }
@@ -138,22 +127,29 @@ void MenuSystem::adjust_item(int delta) noexcept {
   if (!p || p->cursor >= p->items.size())
     return;
   MenuItem& it = p->items[p->cursor];
-  if (it.kind == ItemKind::Toggle && it.toggle_ptr) {
-    *it.toggle_ptr = !(*it.toggle_ptr);
-    if (it.on_change)
-      it.on_change(it.change_ctx);
-  } else if (it.kind == ItemKind::IntRange && it.int_ptr) {
-    i32 v = *it.int_ptr + delta * it.step;
-    if (v < it.min_val)
-      v = it.min_val;
-    if (v > it.max_val)
-      v = it.max_val;
-    if (v != *it.int_ptr) {
-      *it.int_ptr = v;
-      if (it.on_change)
-        it.on_change(it.change_ctx);
-    }
-  }
+  std::visit(Overloaded{
+                 [](ToggleData& t) noexcept {
+                   if (!t.ptr)
+                     return;
+                   *t.ptr = !(*t.ptr);
+                   t.on_change();
+                 },
+                 [delta](IntRangeData& ir) noexcept {
+                   if (!ir.ptr)
+                     return;
+                   i32 v = *ir.ptr + delta * ir.step;
+                   if (v < ir.min_val)
+                     v = ir.min_val;
+                   if (v > ir.max_val)
+                     v = ir.max_val;
+                   if (v != *ir.ptr) {
+                     *ir.ptr = v;
+                     ir.on_change();
+                   }
+                 },
+                 [](auto&) noexcept {},
+             },
+             it.data);
 }
 
 void MenuSystem::activate_item() noexcept {
@@ -161,35 +157,27 @@ void MenuSystem::activate_item() noexcept {
   if (!p || p->cursor >= p->items.size())
     return;
   MenuItem& it = p->items[p->cursor];
-  switch (it.kind) {
-    case ItemKind::Submenu:
-      if (it.target_page < pages_.size() && !stack_.full()) {
-        stack_.push_back(it.target_page);
-        if (auto* sub = page(it.target_page))
-          ensure_valid_cursor(*sub);
-      }
-      break;
-    case ItemKind::Toggle:
-      adjust_item(1);
-      break;
-    case ItemKind::Action:
-      if (it.action_fn)
-        it.action_fn(it.action_ctx);
-      break;
-    case ItemKind::Back:
-      go_back();
-      break;
-    case ItemKind::Bind:
-      if (it.bind_cmd < Command::Count)
-        binds().start_record(it.bind_cmd);
-      break;
-    default:
-      break;
-  }
+  std::visit(Overloaded{
+                 [this](const SubmenuData& sm) noexcept {
+                   if (sm.target_page < pages_.size() && !stack_.full()) {
+                     stack_.push_back(sm.target_page);
+                     if (auto* sub = page(sm.target_page))
+                       ensure_valid_cursor(*sub);
+                   }
+                 },
+                 [this](const ToggleData&) noexcept { adjust_item(1); },
+                 [](const ActionData& act) noexcept { act.fn(); },
+                 [this](const BackData&) noexcept { go_back(); },
+                 [](const BindData& bd) noexcept {
+                   if (bd.cmd < Command::Count)
+                     binds().start_record(bd.cmd);
+                 },
+                 [](const auto&) noexcept {},
+             },
+             it.data);
 }
 
 void MenuSystem::go_back() noexcept {
-  // TODO(PORT_TODO PT-03): Replace manual copy loop with stack_.pop_back().
   if (stack_.size() > 1) {
     stack_.pop_back();
     if (auto* p = page(current_page()))
@@ -296,36 +284,60 @@ void MenuSystem::render(render::TextPanel& out, i32 scale) const noexcept {
     const u32 fg = !is_selectable(it) ? kColorMuted : (sel ? kColorSelected : kColorNormal);
 
     const usize col_off = 2u + static_cast<usize>(it.indent) * 2u;
+    const bool is_heading = std::holds_alternative<HeadingData>(it.data);
     out.put_text(0, row, sel ? "> " : "  ", fg);
-    out.put_text(col_off, row, it.label, it.kind == ItemKind::Heading ? kColorTitle : fg);
+    out.put_text(col_off, row, it.label, is_heading ? kColorTitle : fg);
 
-    if (it.kind == ItemKind::Heading) {
-      out.set_row_meta(row, render::RowKind::Heading, 0, false, it.label);
-    } else if (it.kind == ItemKind::Label) {
-      out.set_row_meta(row, render::RowKind::Normal, it.indent, false, it.label);
-    } else if (it.kind == ItemKind::Submenu) {
-      out.put_text(32, row, ">", fg);
-      out.set_row_meta(row, render::RowKind::Submenu, it.indent, sel, it.label, ">");
-    } else if (it.kind == ItemKind::Toggle && it.toggle_ptr) {
-      const bool on = *it.toggle_ptr;
-      out.put_text(30, row, on ? "[on]" : "[off]", on ? kColorOn : kColorOff);
-      out.set_row_meta(row, on ? render::RowKind::ToggleOn : render::RowKind::ToggleOff, it.indent,
-                       sel, it.label, on ? "[on]" : "[off]");
-    } else if (it.kind == ItemKind::IntRange && it.int_ptr) {
-      FixedString<32> num;
-      format_i32(num, *it.int_ptr);
-      out.put_text(30, row, num.view(), fg);
-      out.set_row_meta(row, render::RowKind::Item, it.indent, sel, it.label, num.view());
-    } else if (it.kind == ItemKind::Bind && it.bind_cmd < Command::Count) {
-      FixedString<64> btxt = bm.is_recording(it.bind_cmd) ? bm.record_text()
-                                                          : format_bind(bm.bind(it.bind_cmd));
-      out.put_text(28, row, btxt.view(), fg);
-      out.set_row_meta(row, render::RowKind::Item, it.indent, sel, it.label, btxt.view());
-    } else if (it.kind == ItemKind::Back) {
-      out.set_row_meta(row, render::RowKind::Back, 0, sel, it.label);
-    } else {
-      out.set_row_meta(row, render::RowKind::Item, it.indent, sel, it.label);
-    }
+    std::visit(
+        Overloaded{
+            [&](const HeadingData&) noexcept {
+              out.set_row_meta(row, render::RowKind::Heading, 0, false, it.label);
+            },
+            [&](const LabelData&) noexcept {
+              out.set_row_meta(row, render::RowKind::Normal, it.indent, false, it.label);
+            },
+            [&](const SubmenuData&) noexcept {
+              out.put_text(32, row, ">", fg);
+              out.set_row_meta(row, render::RowKind::Submenu, it.indent, sel, it.label, ">");
+            },
+            [&](const ToggleData& t) noexcept {
+              if (!t.ptr) {
+                out.set_row_meta(row, render::RowKind::Item, it.indent, sel, it.label);
+                return;
+              }
+              const bool on = *t.ptr;
+              out.put_text(30, row, on ? "[on]" : "[off]", on ? kColorOn : kColorOff);
+              out.set_row_meta(row, on ? render::RowKind::ToggleOn : render::RowKind::ToggleOff,
+                               it.indent, sel, it.label, on ? "[on]" : "[off]");
+            },
+            [&](const IntRangeData& ir) noexcept {
+              if (!ir.ptr) {
+                out.set_row_meta(row, render::RowKind::Item, it.indent, sel, it.label);
+                return;
+              }
+              FixedString<32> num;
+              num.append_int(*ir.ptr);
+              out.put_text(30, row, num.view(), fg);
+              out.set_row_meta(row, render::RowKind::Item, it.indent, sel, it.label, num.view());
+            },
+            [&](const BindData& bd) noexcept {
+              if (bd.cmd >= Command::Count) {
+                out.set_row_meta(row, render::RowKind::Item, it.indent, sel, it.label);
+                return;
+              }
+              FixedString<64> btxt =
+                  bm.is_recording(bd.cmd) ? bm.record_text() : format_bind(bm.bind(bd.cmd));
+              out.put_text(28, row, btxt.view(), fg);
+              out.set_row_meta(row, render::RowKind::Item, it.indent, sel, it.label, btxt.view());
+            },
+            [&](const BackData&) noexcept {
+              out.set_row_meta(row, render::RowKind::Back, 0, sel, it.label);
+            },
+            [&](const ActionData&) noexcept {
+              out.set_row_meta(row, render::RowKind::Item, it.indent, sel, it.label);
+            },
+        },
+        it.data);
   }
 
   // Hint for the currently selected item (or active bind recorder).

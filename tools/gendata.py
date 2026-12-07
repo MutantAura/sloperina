@@ -1,6 +1,4 @@
-"""Generate src/ootgz/data.c (the native menu's tables) and flagnames.c (the flag log's names) from data/'s JSON.
-# TODO(PORT_TODO PT-16): Emit C++23 inline constexpr std::array / std::span headers in
-# src/game/generated/ instead of C extern const T[] + int count pairs (ARCHITECTURE.md §2, §4.2).
+"""Generate src/game/generated/data.c (the native menu's tables) and flagnames.c (the flag log's names) from data/'s JSON.
 
     python tools/gendata.py
 

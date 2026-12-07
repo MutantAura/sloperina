@@ -2,14 +2,126 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdlib>
 #include <cstring>
+#include <memory>
+#include <span>
+#include <utility>
 
 #include "core/types.hpp"
 
 namespace gz {
 
-// TODO(PORT_TODO PT-17): Add move-only GameBuf (over aligned_alloc/free) and
-// ScopedHandle<H, CloseFn> / ScopeExit RAII guards here (ARCHITECTURE.md §3.1, §3.2).
+// Deterministic scope-exit guard (zero overhead, -fno-exceptions safe).
+template <typename Fn>
+class ScopeExit {
+ public:
+  constexpr explicit ScopeExit(Fn fn) noexcept : fn_(std::move(fn)) {}
+  ScopeExit(const ScopeExit&) = delete;
+  ScopeExit& operator=(const ScopeExit&) = delete;
+  ~ScopeExit() noexcept {
+    if (active_)
+      fn_();
+  }
+  constexpr void release() noexcept { active_ = false; }
+
+ private:
+  Fn fn_;
+  bool active_ = true;
+};
+
+template <typename Fn>
+ScopeExit(Fn) -> ScopeExit<Fn>;
+
+// Move-only RAII guard for OS / SDK handles (nn::fs::FileHandle, Horizon IPC handles, etc.).
+template <typename H, auto CloseFn, H Invalid = H{}>
+class ScopedHandle {
+ public:
+  constexpr ScopedHandle() noexcept = default;
+  constexpr explicit ScopedHandle(H h) noexcept : handle_(h) {}
+  ScopedHandle(const ScopedHandle&) = delete;
+  ScopedHandle& operator=(const ScopedHandle&) = delete;
+  constexpr ScopedHandle(ScopedHandle&& o) noexcept : handle_(std::exchange(o.handle_, Invalid)) {}
+  ScopedHandle& operator=(ScopedHandle&& o) noexcept {
+    if (this != &o) {
+      reset();
+      handle_ = std::exchange(o.handle_, Invalid);
+    }
+    return *this;
+  }
+  ~ScopedHandle() noexcept { reset(); }
+
+  void reset(H h = Invalid) noexcept {
+    if (valid())
+      CloseFn(handle_);
+    handle_ = h;
+  }
+  H release() noexcept { return std::exchange(handle_, Invalid); }
+  H* put() noexcept {
+    reset();
+    return &handle_;
+  }
+  constexpr H get() const noexcept { return handle_; }
+  constexpr bool valid() const noexcept { return handle_ != Invalid; }
+  constexpr explicit operator bool() const noexcept { return valid(); }
+
+ private:
+  H handle_ = Invalid;
+};
+
+// Move-only RAII owning buffer backed by aligned_alloc / free (zero hidden heap allocations).
+class GameBuf {
+ public:
+  constexpr GameBuf() noexcept = default;
+  constexpr GameBuf(u8* data, usize size) noexcept : data_(data), size_(size) {}
+  GameBuf(const GameBuf&) = delete;
+  GameBuf& operator=(const GameBuf&) = delete;
+  constexpr GameBuf(GameBuf&& o) noexcept
+      : data_(std::exchange(o.data_, nullptr)), size_(std::exchange(o.size_, 0)) {}
+  GameBuf& operator=(GameBuf&& o) noexcept {
+    if (this != &o) {
+      reset();
+      data_ = std::exchange(o.data_, nullptr);
+      size_ = std::exchange(o.size_, 0);
+    }
+    return *this;
+  }
+  ~GameBuf() noexcept { reset(); }
+
+  static GameBuf alloc(usize size, usize align = 16) noexcept {
+    if (size == 0 || align == 0 || (align & (align - 1)) != 0)
+      return {};
+    const usize rounded = (size + align - 1u) & ~(align - 1u);
+    auto* p = static_cast<u8*>(std::aligned_alloc(align, rounded));
+    if (!p)
+      return {};
+    return GameBuf(p, size);
+  }
+
+  void reset(u8* p = nullptr, usize n = 0) noexcept {
+    if (data_)
+      std::free(data_);
+    data_ = p;
+    size_ = n;
+  }
+  u8* release() noexcept {
+    size_ = 0;
+    return std::exchange(data_, nullptr);
+  }
+
+  constexpr u8* data() noexcept { return data_; }
+  constexpr const u8* data() const noexcept { return data_; }
+  constexpr usize size() const noexcept { return size_; }
+  constexpr bool empty() const noexcept { return data_ == nullptr || size_ == 0; }
+  constexpr explicit operator bool() const noexcept { return data_ != nullptr; }
+  constexpr std::span<u8> span() noexcept { return {data_, size_}; }
+  constexpr std::span<const u8> span() const noexcept { return {data_, size_}; }
+
+ private:
+  u8* data_ = nullptr;
+  usize size_ = 0;
+};
+
 // Simple aligned bump arena over a caller-owned byte buffer (zero hidden heap allocations).
 class ScratchArena : NonCopyable {
  public:
@@ -57,13 +169,8 @@ class FixedPool : NonCopyable {
 
   void reset() noexcept {
     initialized_ = true;
-    // TODO(PORT_TODO PT-07): Start BlockHeader lifetime with placement new / std::construct_at
-    // here and when splitting blocks (raw reinterpret_cast violates object lifetime rules).
-    auto* head = reinterpret_cast<BlockHeader*>(storage_.data());
-    head->size = CapacityBytes - kHeaderSize;
-    head->free = true;
-    head->next = nullptr;
-    head_ = head;
+    head_ = std::construct_at(reinterpret_cast<BlockHeader*>(storage_.data()),
+                              BlockHeader{CapacityBytes - kHeaderSize, true, nullptr});
   }
 
   void* alloc(usize bytes) noexcept {
@@ -76,10 +183,9 @@ class FixedPool : NonCopyable {
       if (!b->free || b->size < want)
         continue;
       if (b->size >= want + kHeaderSize + 16u) {
-        auto* split = reinterpret_cast<BlockHeader*>(reinterpret_cast<u8*>(b) + kHeaderSize + want);
-        split->size = b->size - want - kHeaderSize;
-        split->free = true;
-        split->next = b->next;
+        auto* split = std::construct_at(
+            reinterpret_cast<BlockHeader*>(reinterpret_cast<u8*>(b) + kHeaderSize + want),
+            BlockHeader{b->size - want - kHeaderSize, true, b->next});
         b->size = want;
         b->next = split;
       }
@@ -87,6 +193,14 @@ class FixedPool : NonCopyable {
       return reinterpret_cast<u8*>(b) + kHeaderSize;
     }
     return nullptr;
+  }
+
+  template <typename T>
+    requires std::is_trivially_copyable_v<T>
+  T* alloc_as(usize count = 1) noexcept {
+    if (count == 0)
+      return nullptr;
+    return static_cast<T*>(alloc(sizeof(T) * count));
   }
 
   bool owns(const void* ptr) const noexcept {

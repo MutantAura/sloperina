@@ -44,7 +44,7 @@ void AgeFeature::on_menu(app::MenuBuilder& root) noexcept {
 }
 
 bool AgeFeature::on_remote(std::string_view cmd, std::string_view args,
-                           FixedString<512>& out) noexcept {
+                           StringSink& out) noexcept {
   if (iequals(cmd, "age")) {
     if (iequals(args, "child")) {
       set_child(true);

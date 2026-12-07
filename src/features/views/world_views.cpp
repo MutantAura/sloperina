@@ -22,8 +22,6 @@ namespace {
 // TODO(PORT_TODO PT-19): Audit parity with master's hitview, voidmap, airwall, guardview,
 // interactview, drownview, and enemyhp (Havok shapes, voxel raycast voidmap, guard vision cones).
 constinit WorldViewsFeature g_world_views{};
-void mark_dirty(void*) noexcept { app::core_settings().dirty = true; }
-
 // Transforms local shape point p by t + Rz(rz) * Ry(ry) * Rx(rx) * (s * p) (sead::makeR).
 Vec3 xform_trs(const float t[3], const float r[3], const float s[3], Vec3 p) noexcept {
   const f32 sx = p.x * s[0];
@@ -274,34 +272,34 @@ void WorldViewsFeature::on_menu(app::MenuBuilder& root) noexcept {
     scene.heading("collision")
         .submenu("environment",
                  [&](app::MenuBuilder& env) {
-                   env.toggle("air walls", airwalls, mark_dirty)
-                       .toggle("guard vision", guard_vision, mark_dirty)
-                       .toggle("actor ranges", interact_ranges, mark_dirty)
-                       .toggle("hitboxes", hitboxes, mark_dirty)
-                       .toggle("drown view", drown_view, mark_dirty)
-                       .toggle("cucco trail", cucco_trail, mark_dirty);
+                   env.setting_toggle("air walls", airwalls)
+                       .setting_toggle("guard vision", guard_vision)
+                       .setting_toggle("actor ranges", interact_ranges)
+                       .setting_toggle("hitboxes", hitboxes)
+                       .setting_toggle("drown view", drown_view)
+                       .setting_toggle("cucco trail", cucco_trail);
                  })
         .submenu("void out",
-                 [&](app::MenuBuilder& vo) { vo.toggle("void map", voidmap, mark_dirty); })
+                 [&](app::MenuBuilder& vo) { vo.setting_toggle("void map", voidmap); })
         .heading("enemies")
-        .toggle("enemy health bars", enemy_hp, mark_dirty)
+        .setting_toggle("enemy health bars", enemy_hp)
         .end_group();
   });
 }
 
 void WorldViewsFeature::on_settings(app::SettingsVisitor& v) noexcept {
-  v.visit_bool("view_enemy_hp", enemy_hp);
-  v.visit_bool("view_airwalls", airwalls);
-  v.visit_bool("view_voidmap", voidmap);
-  v.visit_bool("view_hitboxes", hitboxes);
-  v.visit_bool("view_interact", interact_ranges);
-  v.visit_bool("view_guard", guard_vision);
-  v.visit_bool("view_drown", drown_view);
-  v.visit_bool("view_trail", cucco_trail);
+  v.visit("view_enemy_hp", enemy_hp);
+  v.visit("view_airwalls", airwalls);
+  v.visit("view_voidmap", voidmap);
+  v.visit("view_hitboxes", hitboxes);
+  v.visit("view_interact", interact_ranges);
+  v.visit("view_guard", guard_vision);
+  v.visit("view_drown", drown_view);
+  v.visit("view_trail", cucco_trail);
 }
 
 bool WorldViewsFeature::on_remote(std::string_view cmd, std::string_view args,
-                                  FixedString<512>& out) noexcept {
+                                  StringSink& out) noexcept {
   if (!iequals(cmd, "view"))
     return false;
   bool* t = nullptr;

@@ -85,7 +85,7 @@ void TPoseFeature::on_menu(app::MenuBuilder& root) noexcept {
 }
 
 bool TPoseFeature::on_remote(std::string_view cmd, std::string_view args,
-                             FixedString<512>& out) noexcept {
+                             StringSink& out) noexcept {
   if (!iequals(cmd, "tpose"))
     return false;
   if (iequals(args, "on")) enabled = true;

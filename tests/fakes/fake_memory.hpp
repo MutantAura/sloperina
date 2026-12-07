@@ -22,8 +22,8 @@ class FakeMemory final : public platform::IMemory {
 
   void begin_frame() noexcept override { ++frame_count; }
 
-  bool is_mapped(uptr addr, usize size, u32 perm) noexcept override {
-    return find(addr, size, perm) != nullptr;
+  bool is_mapped(uptr addr, usize size, platform::MemPerms perm) noexcept override {
+    return find(addr, size, perm.raw()) != nullptr;
   }
 
   Result<void, platform::MemError> read_bytes(uptr addr, std::span<u8> out) noexcept override {

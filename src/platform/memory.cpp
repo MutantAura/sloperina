@@ -18,7 +18,7 @@ void SafeMem::begin_frame() noexcept {
     r.size = 0;
 }
 
-bool SafeMem::is_mapped(uptr addr, usize size, u32 perm) noexcept {
+bool SafeMem::is_mapped(uptr addr, usize size, MemPerms perm) noexcept {
   if (addr < kNullPageEnd || addr + size < addr)
     return false;
 
@@ -43,7 +43,7 @@ bool SafeMem::is_mapped(uptr addr, usize size, u32 perm) noexcept {
     region->perm = info.perm;
   }
 
-  if (region->type == kMemTypeUnmapped || (region->perm & perm) != perm)
+  if (region->type == kMemTypeUnmapped || (region->perm & perm.raw()) != perm.raw())
     return false;
   return addr + size <= region->addr + region->size;
 }
@@ -51,7 +51,7 @@ bool SafeMem::is_mapped(uptr addr, usize size, u32 perm) noexcept {
 Result<void, MemError> SafeMem::read_bytes(uptr addr, std::span<u8> out) noexcept {
   if (addr < kNullPageEnd)
     return Err(MemError::NullOrLow);
-  if (!is_mapped(addr, out.size(), svc::kPermR))
+  if (!is_mapped(addr, out.size(), MemPerm::Read))
     return Err(MemError::Unmapped);
   if (!out.empty())
     memcpy(out.data(), reinterpret_cast<const void*>(addr), out.size());
@@ -61,7 +61,7 @@ Result<void, MemError> SafeMem::read_bytes(uptr addr, std::span<u8> out) noexcep
 Result<void, MemError> SafeMem::write_bytes(uptr addr, std::span<const u8> in) noexcept {
   if (addr < kNullPageEnd)
     return Err(MemError::NullOrLow);
-  if (!is_mapped(addr, in.size(), svc::kPermR | svc::kPermW))
+  if (!is_mapped(addr, in.size(), MemPerm::ReadWrite))
     return Err(MemError::Unmapped);
   if (!in.empty())
     memcpy(reinterpret_cast<void*>(addr), in.data(), in.size());

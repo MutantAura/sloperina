@@ -1,10 +1,12 @@
 #pragma once
 
 #include <array>
+#include <concepts>
 #include <cstring>
 #include <span>
 #include <type_traits>
 
+#include "core/containers.hpp"
 #include "core/types.hpp"
 
 namespace gz::platform {
@@ -16,6 +18,12 @@ enum class MemPerm : u32 {
   ReadWrite = 3u,
 };
 
+using MemPerms = BitFlags<MemPerm>;
+
+constexpr MemPerms operator|(MemPerm a, MemPerm b) noexcept {
+  return MemPerms(a) | MemPerms(b);
+}
+
 enum class MemError : u8 {
   NullOrLow,
   Unaligned,
@@ -26,12 +34,12 @@ enum class MemError : u8 {
 // Abstract guest-memory interface so game/app/feature logic can be unit-tested on host
 // with FakeMemory without #include-ing .cpp files.
 class IMemory {
+ protected:
+  ~IMemory() = default;
+
  public:
-  // TODO(PORT_TODO PT-01): Make destructor protected & non-virtual (never deleted via IMemory*).
-  virtual ~IMemory() = default;
   virtual void begin_frame() noexcept = 0;
-  // TODO(PORT_TODO PT-07): Accept BitFlags<MemPerm> instead of raw u32 perm.
-  virtual bool is_mapped(uptr addr, usize size, u32 perm) noexcept = 0;
+  virtual bool is_mapped(uptr addr, usize size, MemPerms perm) noexcept = 0;
   virtual Result<void, MemError> read_bytes(uptr addr, std::span<u8> out) noexcept = 0;
   virtual Result<void, MemError> write_bytes(uptr addr, std::span<const u8> in) noexcept = 0;
 
@@ -76,20 +84,22 @@ class GamePtr {
     return GamePtr<U>(mem_, static_cast<uptr>(static_cast<isize>(addr_) + delta));
   }
 
-  // TODO(PORT_TODO PT-04): Constrain with std::same_as<U, T> so GamePtr<u32>::read<f64>()
-  // is rejected at compile time.
-  // TODO(PORT_TODO PT-11): Adopt GamePtr<T> + C++23 std::expected::and_then across src/game/
-  // (currently zero call sites in src/).
   template <typename U = T>
-    requires(!std::is_void_v<U> && std::is_trivially_copyable_v<U>)
+    requires(std::same_as<U, T> && !std::is_void_v<U> && std::is_trivially_copyable_v<U>)
   Result<U, MemError> read() const noexcept {
     if (!valid())
       return Err(MemError::NullOrLow);
     return mem_->read<U>(addr_);
   }
 
-  template <typename U = T>
+  template <typename U>
     requires(!std::is_void_v<U> && std::is_trivially_copyable_v<U>)
+  Result<U, MemError> read_at(isize offset) const noexcept {
+    return at_offset<U>(offset).read();
+  }
+
+  template <typename U = T>
+    requires(std::same_as<U, T> && !std::is_void_v<U> && std::is_trivially_copyable_v<U>)
   Result<void, MemError> write(const U& val) const noexcept {
     if (!valid())
       return Err(MemError::NullOrLow);
@@ -121,7 +131,7 @@ class SafeMem final : public IMemory {
   constexpr SafeMem() noexcept = default;
 
   void begin_frame() noexcept override;
-  bool is_mapped(uptr addr, usize size, u32 perm) noexcept override;
+  bool is_mapped(uptr addr, usize size, MemPerms perm) noexcept override;
   Result<void, MemError> read_bytes(uptr addr, std::span<u8> out) noexcept override;
   Result<void, MemError> write_bytes(uptr addr, std::span<const u8> in) noexcept override;
 

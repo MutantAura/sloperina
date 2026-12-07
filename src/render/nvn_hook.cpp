@@ -4,6 +4,7 @@
 #include <atomic>
 #include <string_view>
 
+#include "core/alloc.hpp"
 #include "platform/got.hpp"
 #include "platform/libc_imports.hpp"
 #include "platform/log.hpp"
@@ -33,42 +34,36 @@ constexpr usize kPixelBufSize = 0x180000;  // 1.5 MiB per slot (CPU fallback)
 constexpr usize kSlotPoolSize = kCmdMemSize + kPixelBufSize;
 constexpr u64 kSlotWaitNs = 100'000'000ull;
 
-// TODO(PORT_TODO PT-18): Consolidate NvnFns with gpu_ui.cpp's GpuNvn into one shared NvnApi table.
-// TODO(PORT_TODO PT-17): Manage RenderSlot's aligned_alloc buffers with RAII GameBuf.
 struct NvnFns {
-  void (*pool_builder_defaults)(NvnObj*) = nullptr;
-  void (*pool_builder_device)(NvnObj*, NvnDevice*) = nullptr;
-  void (*pool_builder_flags)(NvnObj*, int) = nullptr;
-  void (*pool_builder_storage)(NvnObj*, void*, usize) = nullptr;
-  bool (*pool_init)(NvnObj*, const NvnObj*) = nullptr;
-  NvnAddr (*pool_address)(const NvnObj*) = nullptr;
-  bool (*cmd_init)(NvnObj*, NvnDevice*) = nullptr;
-  void (*cmd_add_command)(NvnObj*, const NvnObj*, isize, usize) = nullptr;
-  void (*cmd_add_control)(NvnObj*, void*, usize) = nullptr;
-  void (*cmd_begin)(NvnObj*) = nullptr;
-  NvnHandle (*cmd_end)(NvnObj*) = nullptr;
-  void (*cmd_copy_to_texture)(NvnObj*, NvnAddr, const NvnTexture*, const void*, const NvnRegion*, int) = nullptr;
+  NvnPoolProcs pool{};
+  bool (*cmd_init)(NvnCommandBuffer*, NvnDevice*) = nullptr;
+  void (*cmd_add_command)(NvnCommandBuffer*, const NvnMemoryPool*, isize, usize) = nullptr;
+  void (*cmd_add_control)(NvnCommandBuffer*, void*, usize) = nullptr;
+  void (*cmd_begin)(NvnCommandBuffer*) = nullptr;
+  NvnHandle (*cmd_end)(NvnCommandBuffer*) = nullptr;
+  void (*cmd_copy_to_texture)(NvnCommandBuffer*, NvnAddr, const NvnTexture*, const void*,
+                              const NvnRegion*, int) = nullptr;
   void (*queue_submit)(NvnQueue*, int, const NvnHandle*) = nullptr;
-  void (*queue_fence)(NvnQueue*, NvnObj*, int, int) = nullptr;
-  bool (*sync_init)(NvnObj*, NvnDevice*) = nullptr;
-  int (*sync_wait)(const NvnObj*, u64) = nullptr;
+  void (*queue_fence)(NvnQueue*, NvnSync*, int, int) = nullptr;
+  bool (*sync_init)(NvnSync*, NvnDevice*) = nullptr;
+  int (*sync_wait)(const NvnSync*, u64) = nullptr;
   int (*tex_width)(const NvnTexture*) = nullptr;
   int (*tex_height)(const NvnTexture*) = nullptr;
   int (*tex_format)(const NvnTexture*) = nullptr;
   // Optional 3D overlay ClearColor procs.
-  void (*cmd_set_render_targets)(NvnObj*, int, NvnTexture* const*, const void* const*,
+  void (*cmd_set_render_targets)(NvnCommandBuffer*, int, NvnTexture* const*, const void* const*,
                                  const NvnTexture*, const void*) = nullptr;
-  void (*cmd_set_scissor)(NvnObj*, int, int, int, int) = nullptr;
-  void (*cmd_clear_color)(NvnObj*, int, const float*, int) = nullptr;
-  usize (*cmd_free)(const NvnObj*) = nullptr;
+  void (*cmd_set_scissor)(NvnCommandBuffer*, int, int, int, int) = nullptr;
+  void (*cmd_clear_color)(NvnCommandBuffer*, int, const float*, int) = nullptr;
+  usize (*cmd_free)(const NvnCommandBuffer*) = nullptr;
 };
 
 struct RenderSlot {
-  u8* pool_mem = nullptr;
-  u8* ctrl_mem = nullptr;
-  NvnObj pool{};
-  NvnObj cmd{};
-  NvnObj sync{};
+  GameBuf pool_mem{};
+  GameBuf ctrl_mem{};
+  NvnMemoryPool pool{};
+  NvnCommandBuffer cmd{};
+  NvnSync sync{};
   NvnAddr pool_gpu_addr = 0;
   bool fenced = false;
 };
@@ -97,12 +92,7 @@ bool load_nvn_procs() noexcept {
     return dst != nullptr;
   };
   const bool ok =
-         load(g_fn.pool_builder_defaults, "nvnMemoryPoolBuilderSetDefaults") &&
-         load(g_fn.pool_builder_device, "nvnMemoryPoolBuilderSetDevice") &&
-         load(g_fn.pool_builder_flags, "nvnMemoryPoolBuilderSetFlags") &&
-         load(g_fn.pool_builder_storage, "nvnMemoryPoolBuilderSetStorage") &&
-         load(g_fn.pool_init, "nvnMemoryPoolInitialize") &&
-         load(g_fn.pool_address, "nvnMemoryPoolGetBufferAddress") &&
+         g_fn.pool.load(g_device, g_real_getproc) &&
          load(g_fn.cmd_init, "nvnCommandBufferInitialize") &&
          load(g_fn.cmd_add_command, "nvnCommandBufferAddCommandMemory") &&
          load(g_fn.cmd_add_control, "nvnCommandBufferAddControlMemory") &&
@@ -138,27 +128,23 @@ bool init_render_slots() noexcept {
   }
 
   for (auto& s : g_slots) {
-    s.pool_mem = static_cast<u8*>(aligned_alloc(kPage, kSlotPoolSize));
-    s.ctrl_mem = static_cast<u8*>(aligned_alloc(kPage, kCtrlMemSize));
+    s.pool_mem = GameBuf::alloc(kSlotPoolSize, kPage);
+    s.ctrl_mem = GameBuf::alloc(kCtrlMemSize, kPage);
     if (!s.pool_mem || !s.ctrl_mem) {
       g_failed = true;
       g_fail_code = 2u;
       platform::log_raw("nvn: failed to allocate render slot memory");
       return false;
     }
-    NvnObj pb{};
-    g_fn.pool_builder_defaults(&pb);
-    g_fn.pool_builder_device(&pb, g_device);
-    g_fn.pool_builder_flags(&pb, kNvnPoolCpuUncached | kNvnPoolGpuCached);
-    g_fn.pool_builder_storage(&pb, s.pool_mem, kSlotPoolSize);
-    if (!g_fn.pool_init(&s.pool, &pb) || !g_fn.cmd_init(&s.cmd, g_device) ||
-        !g_fn.sync_init(&s.sync, g_device)) {
+    const int pool_flags = (NvnPoolFlag::CpuUncached | NvnPoolFlag::GpuCached).raw();
+    if (!g_fn.pool.make_pool(g_device, &s.pool, s.pool_mem.data(), kSlotPoolSize, pool_flags) ||
+        !g_fn.cmd_init(&s.cmd, g_device) || !g_fn.sync_init(&s.sync, g_device)) {
       g_failed = true;
       g_fail_code = 3u;
       platform::log_raw("nvn: failed to initialize pool/cmd/sync");
       return false;
     }
-    s.pool_gpu_addr = g_fn.pool_address(&s.pool);
+    s.pool_gpu_addr = g_fn.pool.address(&s.pool);
     s.fenced = false;
   }
   g_ready = true;
@@ -205,7 +191,7 @@ void draw_cpu_overlay(NvnQueue* queue, int tex_index) noexcept {
   }
 
   g_fn.cmd_add_command(&slot.cmd, &slot.pool, 0, kCmdMemSize);
-  g_fn.cmd_add_control(&slot.cmd, slot.ctrl_mem, kCtrlMemSize);
+  g_fn.cmd_add_control(&slot.cmd, slot.ctrl_mem.data(), kCtrlMemSize);
   g_fn.cmd_begin(&slot.cmd);
 
   usize buf_off = kCmdMemSize;
@@ -261,7 +247,8 @@ void draw_cpu_overlay(NvnQueue* queue, int tex_index) noexcept {
       buf_off = (buf_off + 255u) & ~usize{255u};
       if (buf_off >= kSlotPoolSize)
         return;
-      const auto sz = rasterize_panel(panel, fmt, slot.pool_mem + buf_off, kSlotPoolSize - buf_off);
+      const auto sz =
+          rasterize_panel(panel, fmt, slot.pool_mem.data() + buf_off, kSlotPoolSize - buf_off);
       if (sz.w <= 0 || sz.h <= 0 || panel.x < 0 || panel.y < 0 || panel.x + sz.w > tw || panel.y + sz.h > th)
         return;
       const NvnRegion region{panel.x, panel.y, 0, sz.w, sz.h, 1};

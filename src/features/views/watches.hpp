@@ -40,7 +40,7 @@ class WatchesFeature final : public app::Feature {
   void on_hud(render::TextPanel& hud) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& v) noexcept override;
-  bool on_remote(std::string_view cmd, std::string_view args, FixedString<512>& out) noexcept override;
+  bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
 
   bool add_watch(uptr addr, WatchType type, std::string_view label) noexcept;
   void clear_watches() noexcept { custom_.clear(); }

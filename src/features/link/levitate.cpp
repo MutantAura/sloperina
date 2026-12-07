@@ -12,7 +12,6 @@ namespace gz::features {
 
 namespace {
 constinit LevitateFeature g_levitate{};
-void mark_dirty(void*) noexcept { app::core_settings().dirty = true; }
 }  // namespace
 
 LevitateFeature& levitate_feature() noexcept { return g_levitate; }
@@ -66,22 +65,22 @@ void LevitateFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("settings", [&](app::MenuBuilder& settings) {
     settings.submenu("levitate", [&](app::MenuBuilder& sub) {
       sub.heading("levitation options")
-          .toggle("enable levitate", enabled, mark_dirty)
+          .setting_toggle("enable levitate", enabled)
           .hint("L3: toggle levitate   X: up   B: down   R3: hold height")
-          .toggle("no collision", no_collision, mark_dirty)
-          .int_range("vertical speed", speed, 1, 10, 1, mark_dirty);
+          .setting_toggle("no collision", no_collision)
+          .setting_int_range("vertical speed", speed, 1, 10, 1);
     });
   });
 }
 
 void LevitateFeature::on_settings(app::SettingsVisitor& v) noexcept {
-  v.visit_bool("levitate_enabled", enabled);
-  v.visit_bool("levitate_no_hit", no_collision);
-  v.visit_i32("levitate_speed", speed);
+  v.visit("levitate_enabled", enabled);
+  v.visit("levitate_no_hit", no_collision);
+  v.visit("levitate_speed", speed);
 }
 
 bool LevitateFeature::on_remote(std::string_view cmd, std::string_view args,
-                                FixedString<512>& out) noexcept {
+                                StringSink& out) noexcept {
   if (!iequals(cmd, "levitate"))
     return false;
   if (iequals(args, "on")) {

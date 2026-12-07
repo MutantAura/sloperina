@@ -24,6 +24,13 @@ class TripleBuffer : NonCopyable {
     write_idx_ = prev & kIndexMask;
   }
 
+  // Game thread: populate back buffer via callback and publish atomically.
+  template <typename Fn>
+  void publish_with(Fn&& fn) noexcept {
+    fn(write_buf());
+    publish();
+  }
+
   // Render thread: swap in the newest published buffer if one arrived.
   // Returns true if a fresh snapshot was acquired.
   bool acquire() noexcept {
@@ -42,12 +49,10 @@ class TripleBuffer : NonCopyable {
   static constexpr u32 kIndexMask = 0x3u;
   static constexpr u32 kFreshBit = 0x4u;
 
-  // TODO(PORT_TODO PT-07): Pad write_idx_, shared_, and read_idx_ with alignas(64) to avoid
-  // false sharing between the game and NVN render threads, and add a publish_with(fn) helper.
   std::array<T, 3> slots_{};
-  u32 write_idx_ = 0;
-  std::atomic<u32> shared_{1};
-  u32 read_idx_ = 2;
+  alignas(64) u32 write_idx_ = 0;
+  alignas(64) std::atomic<u32> shared_{1};
+  alignas(64) u32 read_idx_ = 2;
 };
 
 }  // namespace gz

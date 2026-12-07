@@ -122,7 +122,11 @@ HOST_LIB_SRCS         = $(SRCDIR)/app/binds.cpp $(SRCDIR)/app/settings.cpp $(SRC
                         $(SRCDIR)/app/ui/osk.cpp $(SRCDIR)/render/cpu_ui.cpp \
                         $(SRCDIR)/render/overlay3d.cpp $(SRCDIR)/render/ui_shader.cpp \
                         $(SRCDIR)/render/game_font.cpp $(SRCDIR)/render/native_ui.cpp \
-                        $(SRCDIR)/game/gamedata.cpp $(SRCDIR)/game/astc.cpp \
+                        $(SRCDIR)/game/env.cpp $(SRCDIR)/game/gamedata.cpp \
+                        $(SRCDIR)/game/link.cpp $(SRCDIR)/game/actors.cpp \
+                        $(SRCDIR)/game/camera.cpp $(SRCDIR)/game/events.cpp \
+                        $(SRCDIR)/game/phive.cpp $(SRCDIR)/game/pouch.cpp \
+                        $(SRCDIR)/game/astc.cpp \
                         $(SRCDIR)/game/safety_mgr.cpp $(SRCDIR)/features/registry.cpp \
                         $(SRCDIR)/features/debug/debug_tools.cpp \
                         $(SRCDIR)/features/link/cheats.cpp $(SRCDIR)/features/link/link_menu.cpp \

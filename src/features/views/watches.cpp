@@ -2,6 +2,7 @@
 
 #include <array>
 #include <bit>
+#include <type_traits>
 
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
@@ -16,7 +17,6 @@ namespace gz::features {
 
 namespace {
 constinit WatchesFeature g_watches{};
-void mark_dirty(void*) noexcept { app::core_settings().dirty = true; }
 void act_reset_timer(void*) noexcept { g_watches.timer_running = false; }
 void act_clear_watches(void*) noexcept { g_watches.clear_watches(); }
 
@@ -43,31 +43,36 @@ bool WatchesFeature::add_watch(uptr addr, WatchType type, std::string_view label
   return custom_.push_back(w);
 }
 
-// TODO(PORT_TODO PT-16): Collapse duplicated 9-case WatchType switches in apply_locks() and
-// format_watch() with a templated dispatch_watch(WatchType, auto&& fn) helper.
+template <typename Fn>
+decltype(auto) dispatch_watch(WatchType t, Fn&& fn) noexcept {
+  switch (t) {
+    case WatchType::U8: return fn(std::type_identity<u8>{}, false);
+    case WatchType::I8: return fn(std::type_identity<i8>{}, false);
+    case WatchType::U16: return fn(std::type_identity<u16>{}, false);
+    case WatchType::I16: return fn(std::type_identity<i16>{}, false);
+    case WatchType::U32: return fn(std::type_identity<u32>{}, false);
+    case WatchType::I32: return fn(std::type_identity<i32>{}, false);
+    case WatchType::F32: return fn(std::type_identity<f32>{}, false);
+    case WatchType::Hex32: return fn(std::type_identity<u32>{}, true);
+    case WatchType::Hex64: return fn(std::type_identity<u64>{}, true);
+  }
+  return fn(std::type_identity<u32>{}, false);
+}
+
 void WatchesFeature::apply_locks(platform::IMemory& mem) noexcept {
   for (const auto& w : custom_) {
     if (!w.locked || w.addr < 0x1000u)
       continue;
-    switch (w.type) {
-      case WatchType::U8:
-      case WatchType::I8:
+    dispatch_watch(w.type, [&]<typename T>(std::type_identity<T>, bool) noexcept {
+      if constexpr (sizeof(T) == 1)
         (void)mem.write<u8>(w.addr, static_cast<u8>(w.locked_raw));
-        break;
-      case WatchType::U16:
-      case WatchType::I16:
+      else if constexpr (sizeof(T) == 2)
         (void)mem.write<u16>(w.addr, static_cast<u16>(w.locked_raw));
-        break;
-      case WatchType::U32:
-      case WatchType::I32:
-      case WatchType::F32:
-      case WatchType::Hex32:
+      else if constexpr (sizeof(T) == 4)
         (void)mem.write<u32>(w.addr, static_cast<u32>(w.locked_raw));
-        break;
-      case WatchType::Hex64:
+      else
         (void)mem.write<u64>(w.addr, w.locked_raw);
-        break;
-    }
+    });
   }
 }
 
@@ -75,46 +80,24 @@ FixedString<48> WatchesFeature::format_watch(const MemoryWatch& w,
                                              platform::IMemory& mem) noexcept {
   std::array<char, 48> buf{};
   const char* lbl = w.label.empty() ? "w" : w.label.c_str();
-  switch (w.type) {
-    case WatchType::U8:
-      if (auto v = mem.read<u8>(w.addr)) snprintf(buf.data(), buf.size(), "%s: %u", lbl, *v);
-      else snprintf(buf.data(), buf.size(), "%s: N/A", lbl);
-      break;
-    case WatchType::I8:
-      if (auto v = mem.read<i8>(w.addr)) snprintf(buf.data(), buf.size(), "%s: %d", lbl, *v);
-      else snprintf(buf.data(), buf.size(), "%s: N/A", lbl);
-      break;
-    case WatchType::U16:
-      if (auto v = mem.read<u16>(w.addr)) snprintf(buf.data(), buf.size(), "%s: %u", lbl, *v);
-      else snprintf(buf.data(), buf.size(), "%s: N/A", lbl);
-      break;
-    case WatchType::I16:
-      if (auto v = mem.read<i16>(w.addr)) snprintf(buf.data(), buf.size(), "%s: %d", lbl, *v);
-      else snprintf(buf.data(), buf.size(), "%s: N/A", lbl);
-      break;
-    case WatchType::U32:
-      if (auto v = mem.read<u32>(w.addr)) snprintf(buf.data(), buf.size(), "%s: %u", lbl, *v);
-      else snprintf(buf.data(), buf.size(), "%s: N/A", lbl);
-      break;
-    case WatchType::I32:
-      if (auto v = mem.read<i32>(w.addr)) snprintf(buf.data(), buf.size(), "%s: %d", lbl, *v);
-      else snprintf(buf.data(), buf.size(), "%s: N/A", lbl);
-      break;
-    case WatchType::F32:
-      if (auto v = mem.read<f32>(w.addr)) snprintf(buf.data(), buf.size(), "%s: %.3f", lbl, *v);
-      else snprintf(buf.data(), buf.size(), "%s: N/A", lbl);
-      break;
-    case WatchType::Hex32:
-      if (auto v = mem.read<u32>(w.addr)) snprintf(buf.data(), buf.size(), "%s: 0x%08x", lbl, *v);
-      else snprintf(buf.data(), buf.size(), "%s: N/A", lbl);
-      break;
-    case WatchType::Hex64:
-      if (auto v = mem.read<u64>(w.addr))
-        snprintf(buf.data(), buf.size(), "%s: 0x%llx", lbl, static_cast<unsigned long long>(*v));
-      else
-        snprintf(buf.data(), buf.size(), "%s: N/A", lbl);
-      break;
-  }
+  dispatch_watch(w.type, [&]<typename T>(std::type_identity<T>, bool is_hex) noexcept {
+    auto v = mem.read<T>(w.addr);
+    if (!v.has_value()) {
+      snprintf(buf.data(), buf.size(), "%s: N/A", lbl);
+      return;
+    }
+    if constexpr (std::is_same_v<T, f32>) {
+      snprintf(buf.data(), buf.size(), "%s: %.3f", lbl, *v);
+    } else if constexpr (std::is_same_v<T, u64>) {
+      snprintf(buf.data(), buf.size(), "%s: 0x%llx", lbl, static_cast<unsigned long long>(*v));
+    } else if constexpr (std::is_same_v<T, u32>) {
+      snprintf(buf.data(), buf.size(), is_hex ? "%s: 0x%08x" : "%s: %u", lbl, *v);
+    } else if constexpr (std::is_signed_v<T>) {
+      snprintf(buf.data(), buf.size(), "%s: %d", lbl, static_cast<int>(*v));
+    } else {
+      snprintf(buf.data(), buf.size(), "%s: %u", lbl, static_cast<unsigned>(*v));
+    }
+  });
   return FixedString<48>(buf.data());
 }
 
@@ -129,7 +112,7 @@ void WatchesFeature::on_frame(bool /*menu_open*/) noexcept {
   game_frame_ = game::frame_counter();
 
   if (auto gd = game::active_gamedata(); gd.has_value()) {
-    if (auto map = gd->get_str(game::field::kCurrentMap); map.has_value() && !map->empty())
+    if (auto map = gd->get(game::field::kCurrentMap); map.has_value() && !map->empty())
       map_name_ = *map;
   }
 
@@ -140,10 +123,16 @@ void WatchesFeature::on_frame(bool /*menu_open*/) noexcept {
     has_pos_ = false;
   }
 
-  if (auto hp = game::link_health(); hp.has_value() && hp->cur && hp->max) {
-    hp_cur_ = *hp->cur;
-    hp_max_ = *hp->max;
-    has_hp_ = true;
+  if (auto hp = game::link_health(); hp.has_value()) {
+    auto cur = hp->cur.read();
+    auto mx = hp->max.read();
+    if (cur.has_value() && mx.has_value()) {
+      hp_cur_ = *cur;
+      hp_max_ = *mx;
+      has_hp_ = true;
+    } else {
+      has_hp_ = false;
+    }
   } else {
     has_hp_ = false;
   }
@@ -190,8 +179,8 @@ void WatchesFeature::on_hud(render::TextPanel& hud) noexcept {
 
 void WatchesFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("watches", [&](app::MenuBuilder& sub) {
-    sub.toggle("show hud", show_hud, mark_dirty)
-        .toggle("show timer", show_timer, mark_dirty)
+    sub.setting_toggle("show hud", show_hud)
+        .setting_toggle("show timer", show_timer)
         .toggle("timer running", timer_running)
         .action("stop timer", act_reset_timer)
         .action("clear custom watches", act_clear_watches);
@@ -199,12 +188,12 @@ void WatchesFeature::on_menu(app::MenuBuilder& root) noexcept {
 }
 
 void WatchesFeature::on_settings(app::SettingsVisitor& v) noexcept {
-  v.visit_bool("watches_hud", show_hud);
-  v.visit_bool("watches_timer", show_timer);
+  v.visit("watches_hud", show_hud);
+  v.visit("watches_timer", show_timer);
 }
 
 bool WatchesFeature::on_remote(std::string_view cmd, std::string_view args,
-                               FixedString<512>& out) noexcept {
+                               StringSink& out) noexcept {
   if (!iequals(cmd, "watch"))
     return false;
   if (iequals(args, "on")) {
@@ -216,15 +205,17 @@ bool WatchesFeature::on_remote(std::string_view cmd, std::string_view args,
     out.append("watches cleared\n");
     return true;
   } else if (args.starts_with("add ")) {
-    std::string_view rest = trim_ascii(args.substr(4));
+    std::string_view rest = trim_ascii(sv_slice(args, 4));
     const usize sp1 = rest.find(' ');
     if (sp1 != std::string_view::npos) {
-      auto addr = parse_u64(rest.substr(0, sp1), 0);
-      rest = trim_ascii(rest.substr(sp1 + 1));
+      auto addr = parse_u64(sv_slice(rest, 0, sp1), 0);
+      rest = trim_ascii(sv_slice(rest, sp1 + 1));
       const usize sp2 = rest.find(' ');
-      const std::string_view type_s = (sp2 == std::string_view::npos) ? rest : rest.substr(0, sp2);
-      const std::string_view lbl =
-          (sp2 == std::string_view::npos) ? std::string_view("w") : trim_ascii(rest.substr(sp2 + 1));
+      const std::string_view type_s =
+          (sp2 == std::string_view::npos) ? rest : sv_slice(rest, 0, sp2);
+      const std::string_view lbl = (sp2 == std::string_view::npos)
+                                       ? std::string_view("w")
+                                       : trim_ascii(sv_slice(rest, sp2 + 1));
       if (addr.has_value() && add_watch(static_cast<uptr>(*addr), parse_watch_type(type_s), lbl)) {
         out.append("watch added\n");
         return true;

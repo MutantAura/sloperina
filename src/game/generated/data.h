@@ -136,6 +136,57 @@ extern const interact_actor_t  data_interact_actors[]; extern const int data_n_i
 
 #ifdef __cplusplus
 }
+
+#include <span>
+
+namespace gz::game::data {
+inline std::span<const inv_item_t> items() noexcept {
+  return {data_items, static_cast<std::size_t>(data_n_items)};
+}
+inline std::span<const inv_item_t> gear() noexcept {
+  return {data_gear, static_cast<std::size_t>(data_n_gear)};
+}
+inline std::span<const ammo_t> ammo() noexcept {
+  return {data_ammo, static_cast<std::size_t>(data_n_ammo)};
+}
+inline std::span<const bottle_t> bottles() noexcept { return {data_bottles, 5}; }
+inline std::span<const flag_t> quest_items() noexcept {
+  return {data_quest_items, static_cast<std::size_t>(data_n_quest_items)};
+}
+inline std::span<const flag_t> songs() noexcept {
+  return {data_songs, static_cast<std::size_t>(data_n_songs)};
+}
+inline std::span<const dungeon_t> dungeons() noexcept {
+  return {data_dungeons, static_cast<std::size_t>(data_n_dungeons)};
+}
+inline std::span<const pouch_one_t> masks() noexcept {
+  return {data_masks, static_cast<std::size_t>(data_n_masks)};
+}
+inline std::span<const pouch_one_t> amiibo_masks() noexcept {
+  return {data_amiibo_masks, static_cast<std::size_t>(data_n_amiibo_masks)};
+}
+inline std::span<const pouch_one_t> trade_child() noexcept {
+  return {data_trade_child, static_cast<std::size_t>(data_n_trade_child)};
+}
+inline std::span<const pouch_one_t> trade_adult() noexcept {
+  return {data_trade_adult, static_cast<std::size_t>(data_n_trade_adult)};
+}
+inline std::span<const number_t> small_keys() noexcept {
+  return {data_small_keys, static_cast<std::size_t>(data_n_small_keys)};
+}
+inline std::span<const warp_map_t> warp_maps() noexcept {
+  return {data_warp_maps, static_cast<std::size_t>(data_n_warp_maps)};
+}
+inline std::span<const spawn_t> spawns() noexcept {
+  return {data_spawns, static_cast<std::size_t>(data_n_spawns)};
+}
+inline std::span<const quest_t> quests() noexcept {
+  return {data_quests, static_cast<std::size_t>(data_n_quests)};
+}
+inline std::span<const interact_actor_t> interact_actors() noexcept {
+  return {data_interact_actors, static_cast<std::size_t>(data_n_interact_actors)};
+}
+}  // namespace gz::game::data
 #endif
 
 #endif

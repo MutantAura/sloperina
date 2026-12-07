@@ -54,7 +54,7 @@ void PositionFeature::on_menu(app::MenuBuilder& root) noexcept {
 }
 
 bool PositionFeature::on_remote(std::string_view cmd, std::string_view args,
-                                FixedString<512>& out) noexcept {
+                                StringSink& out) noexcept {
   if (!iequals(cmd, "pos"))
     return false;
   if (iequals(args, "save")) {

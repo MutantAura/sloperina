@@ -60,7 +60,7 @@ bool QuestsFeature::sync_on_load() noexcept {
   const auto& rt = app::runtime_state();
   const uptr mgr = challenge_mgr();
   if (!mgr || !platform::safe_mem().is_mapped(mgr, kMgrNoResync + 1,
-                                              platform::svc::kPermR | platform::svc::kPermW)) {
+                                              platform::MemPerm::ReadWrite)) {
     return false;
   }
   auto* m = reinterpret_cast<u8*>(mgr);
@@ -95,7 +95,7 @@ void QuestsFeature::on_menu(app::MenuBuilder& root) noexcept {
 }
 
 bool QuestsFeature::on_remote(std::string_view cmd, std::string_view args,
-                              FixedString<512>& out) noexcept {
+                              StringSink& out) noexcept {
   if (!iequals(cmd, "quest"))
     return false;
   const usize sp = args.find(' ');
@@ -103,8 +103,8 @@ bool QuestsFeature::on_remote(std::string_view cmd, std::string_view args,
     out.append("err: quest <index> <stage>\n");
     return true;
   }
-  auto qi = parse_u64(args.substr(0, sp), 10);
-  auto stage = trim_ascii(args.substr(sp + 1));
+  auto qi = parse_u64(sv_slice(args, 0, sp), 10);
+  auto stage = trim_ascii(sv_slice(args, sp + 1));
   if (!qi || *qi >= static_cast<u64>(data_n_quests) || stage.empty()) {
     out.append("err: bad quest index or stage\n");
     return true;

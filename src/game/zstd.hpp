@@ -2,14 +2,13 @@
 
 #include <span>
 
+#include "core/alloc.hpp"
 #include "core/types.hpp"
 
 namespace gz::game {
 
-// Decompresses a Zstandard frame (optionally using a raw dictionary) into a newly allocated
-// 16-byte-aligned buffer (caller must free via `free()`). Returns nullptr on error.
-// TODO(PORT_TODO PT-17): Return move-only RAII GameBuf instead of raw owning u8*.
-u8* zstd_decompress(std::span<const u8> src, usize* out_size,
-                    std::span<const u8> dict = {}) noexcept;
+// Decompresses a Zstandard frame (optionally using a raw dictionary) into a move-only
+// 16-byte-aligned GameBuf. Returns an empty GameBuf on error.
+GameBuf zstd_decompress(std::span<const u8> src, std::span<const u8> dict = {}) noexcept;
 
 }  // namespace gz::game

@@ -1,5 +1,6 @@
 #include "platform/fs.hpp"
 
+#include "core/alloc.hpp"
 #include "core/string.hpp"
 #include "platform/got.hpp"
 #include "platform/libc_imports.hpp"
@@ -19,10 +20,35 @@ constexpr int kWriteFlush = 1;
 
 constinit SdFs g_sd_fs{};
 
+void close_nn_file(nn::fs::FileHandle h) noexcept { nn::fs::CloseFile(h); }
+void close_ipc_handle(u32 h) noexcept { sd_ipc_close(h); }
+
+using ScopedIpcHandle = ScopedHandle<u32, close_ipc_handle, 0u>;
+
+class ScopedNnFile {
+ public:
+  ScopedNnFile() noexcept = default;
+  ScopedNnFile(const ScopedNnFile&) = delete;
+  ScopedNnFile& operator=(const ScopedNnFile&) = delete;
+  ~ScopedNnFile() noexcept {
+    if (open_)
+      close_nn_file(handle_);
+  }
+  bool open(const char* path, int mode) noexcept {
+    if (nn::fs::OpenFile(&handle_, path, mode) != 0)
+      return false;
+    open_ = true;
+    return true;
+  }
+  nn::fs::FileHandle get() const noexcept { return handle_; }
+
+ private:
+  nn::fs::FileHandle handle_{};
+  bool open_ = false;
+};
+
 }  // namespace
 
-// TODO(PORT_TODO PT-17): Replace manual nn::fs::CloseFile / sd_ipc_close calls on error paths
-// throughout SdFs with RAII ScopedHandle guards.
 SdFs& sd_fs() noexcept { return g_sd_fs; }
 
 bool SdFs::mount() noexcept {
@@ -47,25 +73,22 @@ bool SdFs::mount() noexcept {
   constexpr u32 kRoOpenHomebrew = 65004;
   constexpr u32 kHenFsRoot = 16;
   constexpr u32 kFsOpenSd = 18;
-  u32 ro = 0, hen = 0, root = 0, sd = 0;
+  ScopedIpcHandle ro, hen, root, sd;
   u64 pid = 0;
-  u32 rc = get_service(&ro, "ldr:ro", 6);
+  u32 rc = get_service(ro.put(), "ldr:ro", 6);
   if (!rc)
-    rc = sd_ipc_call(ro, {.command = kRoInit, .input = &pid, .input_size = sizeof(pid), .pid = true, .copy_handle = 0xFFFF8001u});
+    rc = sd_ipc_call(ro.get(), {.command = kRoInit, .input = &pid, .input_size = sizeof(pid), .pid = true, .copy_handle = 0xFFFF8001u});
   if (!rc)
-    rc = sd_ipc_call(ro, {.command = kRoOpenHomebrew, .input = &pid, .input_size = sizeof(pid), .pid = true, .out_handle = &hen, .copy_out = true});
+    rc = sd_ipc_call(ro.get(), {.command = kRoOpenHomebrew, .input = &pid, .input_size = sizeof(pid), .pid = true, .out_handle = hen.put(), .copy_out = true});
   if (!rc)
-    rc = sd_ipc_call(hen, {.command = kHenFsRoot, .out_handle = &root, .copy_out = true});
+    rc = sd_ipc_call(hen.get(), {.command = kHenFsRoot, .out_handle = root.put(), .copy_out = true});
   if (!rc)
-    rc = sd_ipc_call(root, {.command = kFsOpenSd, .out_handle = &sd});
-  sd_ipc_close(root);
-  sd_ipc_close(hen);
-  sd_ipc_close(ro);
+    rc = sd_ipc_call(root.get(), {.command = kFsOpenSd, .out_handle = sd.put()});
   if (rc) {
     log_printf("sdfs: kaiHEN SD mount failed (0x%08x)", rc);
     return false;
   }
-  kaihen_session_ = sd;
+  kaihen_session_ = sd.release();
   mounted_ = true;
   log_raw("sdfs: SD mounted through kaiHEN");
   return true;
@@ -96,46 +119,36 @@ Result<usize, FsError> SdFs::read_file(std::string_view path, std::span<u8> out)
     char p[0x301];
     if (!validate_private_sd_path(path, p))
       return Err(FsError::InvalidPath);
-    u32 fh = 0;
+    ScopedIpcHandle fh;
     const u32 mode = kOpenRead;
-    if (sd_ipc_call(kaihen_session_, {.command = 8, .path = p, .input = &mode, .input_size = sizeof(mode), .out_handle = &fh}) != 0)
+    if (sd_ipc_call(kaihen_session_, {.command = 8, .path = p, .input = &mode, .input_size = sizeof(mode), .out_handle = fh.put()}) != 0)
       return Err(FsError::NotFound);
     i64 fsize = 0;
-    const u32 sz_rc = sd_ipc_call(fh, {.command = 4, .output = &fsize, .output_size = sizeof(fsize)});
-    if (sz_rc != 0 || fsize < 0) {
-      sd_ipc_close(fh);
+    const u32 sz_rc = sd_ipc_call(fh.get(), {.command = 4, .output = &fsize, .output_size = sizeof(fsize)});
+    if (sz_rc != 0 || fsize < 0)
       return Err(FsError::IoError);
-    }
-    if (static_cast<usize>(fsize) > out.size()) {
-      sd_ipc_close(fh);
+    if (static_cast<usize>(fsize) > out.size())
       return Err(FsError::BufferTooSmall);
-    }
     struct ReadIn { u32 opt; u32 pad; i64 off; u64 size; };
     const ReadIn in{0, 0, 0, static_cast<u64>(fsize)};
     u64 got = 0;
-    const u32 rd_rc = sd_ipc_call(fh, {.command = 0, .input = &in, .input_size = sizeof(in), .output = &got, .output_size = sizeof(got), .buffer = out.data(), .buffer_size = static_cast<usize>(fsize), .receive = true, .nonsecure = true});
-    sd_ipc_close(fh);
+    const u32 rd_rc = sd_ipc_call(fh.get(), {.command = 0, .input = &in, .input_size = sizeof(in), .output = &got, .output_size = sizeof(got), .buffer = out.data(), .buffer_size = static_cast<usize>(fsize), .receive = true, .nonsecure = true});
     if (rd_rc != 0)
       return Err(FsError::IoError);
     return static_cast<usize>(got);
   }
 
   FixedString<0x301> cpath(path);
-  nn::fs::FileHandle fh{};
-  if (nn::fs::OpenFile(&fh, cpath.c_str(), kOpenRead) != 0)
+  ScopedNnFile fh;
+  if (!fh.open(cpath.c_str(), kOpenRead))
     return Err(FsError::NotFound);
   long fsize = 0;
-  if (nn::fs::GetFileSize(&fsize, fh) != 0 || fsize < 0) {
-    nn::fs::CloseFile(fh);
+  if (nn::fs::GetFileSize(&fsize, fh.get()) != 0 || fsize < 0)
     return Err(FsError::IoError);
-  }
-  if (static_cast<usize>(fsize) > out.size()) {
-    nn::fs::CloseFile(fh);
+  if (static_cast<usize>(fsize) > out.size())
     return Err(FsError::BufferTooSmall);
-  }
   unsigned long got = 0;
-  const u32 rc = nn::fs::ReadFile(&got, fh, 0, out.data(), static_cast<unsigned long>(fsize));
-  nn::fs::CloseFile(fh);
+  const u32 rc = nn::fs::ReadFile(&got, fh.get(), 0, out.data(), static_cast<unsigned long>(fsize));
   if (rc != 0)
     return Err(FsError::IoError);
   return static_cast<usize>(got);
@@ -153,14 +166,13 @@ Result<void, FsError> SdFs::write_file(std::string_view path, std::span<const u8
     const CreateIn cin{0, 0, static_cast<i64>(data.size())};
     if (sd_ipc_call(kaihen_session_, {.command = 0, .path = p, .input = &cin, .input_size = sizeof(cin)}) != 0)
       return Err(FsError::IoError);
-    u32 fh = 0;
+    ScopedIpcHandle fh;
     const u32 mode = kOpenWrite | kOpenAppend;
-    if (sd_ipc_call(kaihen_session_, {.command = 8, .path = p, .input = &mode, .input_size = sizeof(mode), .out_handle = &fh}) != 0)
+    if (sd_ipc_call(kaihen_session_, {.command = 8, .path = p, .input = &mode, .input_size = sizeof(mode), .out_handle = fh.put()}) != 0)
       return Err(FsError::IoError);
     struct WriteIn { u32 opt; u32 pad; i64 off; u64 size; };
     const WriteIn win{kWriteFlush, 0, 0, static_cast<u64>(data.size())};
-    const u32 wr_rc = sd_ipc_call(fh, {.command = 1, .input = &win, .input_size = sizeof(win), .buffer = const_cast<u8*>(data.data()), .buffer_size = data.size(), .receive = false, .nonsecure = true});
-    sd_ipc_close(fh);
+    const u32 wr_rc = sd_ipc_call(fh.get(), {.command = 1, .input = &win, .input_size = sizeof(win), .buffer = const_cast<u8*>(data.data()), .buffer_size = data.size(), .receive = false, .nonsecure = true});
     return wr_rc == 0 ? Result<void, FsError>{} : Err(FsError::IoError);
   }
 
@@ -168,12 +180,11 @@ Result<void, FsError> SdFs::write_file(std::string_view path, std::span<const u8
   (void)nn::fs::DeleteFile(cpath.c_str());
   if (nn::fs::CreateFile(cpath.c_str(), static_cast<long>(data.size())) != 0)
     return Err(FsError::IoError);
-  nn::fs::FileHandle fh{};
-  if (nn::fs::OpenFile(&fh, cpath.c_str(), kOpenWrite | kOpenAppend) != 0)
+  ScopedNnFile fh;
+  if (!fh.open(cpath.c_str(), kOpenWrite | kOpenAppend))
     return Err(FsError::IoError);
   const nn::fs::WriteOption opt{kWriteFlush};
-  const u32 rc = nn::fs::WriteFile(fh, 0, data.data(), static_cast<unsigned long>(data.size()), opt);
-  nn::fs::CloseFile(fh);
+  const u32 rc = nn::fs::WriteFile(fh.get(), 0, data.data(), static_cast<unsigned long>(data.size()), opt);
   return rc == 0 ? Result<void, FsError>{} : Err(FsError::IoError);
 }
 

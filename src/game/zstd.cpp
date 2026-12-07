@@ -75,32 +75,30 @@ void zstd_shim_free(void* p) {
 
 namespace gz::game {
 
-u8* zstd_decompress(std::span<const u8> src, usize* out_size,
-                    std::span<const u8> dict) noexcept {
+GameBuf zstd_decompress(std::span<const u8> src, std::span<const u8> dict) noexcept {
   if (src.empty())
-    return nullptr;
+    return {};
 
   g_alloc_count = 0;
   g_jmp_active = true;
   if (GZ_JUMP_SET(g_jmp) != 0) {
     g_jmp_active = false;
     free_all_tracked();
-    return nullptr;
+    return {};
   }
 
   const usize cap = ZSTD_get_decompressed_size(src.data(), src.size());
   if (cap == 0 || cap > (64u << 20)) {
     g_jmp_active = false;
     free_all_tracked();
-    return nullptr;
+    return {};
   }
 
-  const usize rounded = (cap + kAlign - 1u) & ~(kAlign - 1u);
-  auto* dst = static_cast<u8*>(aligned_alloc(kAlign, rounded));
+  GameBuf dst = GameBuf::alloc(cap, kAlign);
   if (!dst) {
     g_jmp_active = false;
     free_all_tracked();
-    return nullptr;
+    return {};
   }
 
   dictionary_t* parsed_dict = nullptr;
@@ -108,22 +106,19 @@ u8* zstd_decompress(std::span<const u8> src, usize* out_size,
     parsed_dict = create_dictionary();
     parse_dictionary(parsed_dict, dict.data(), dict.size());
   }
-  const usize got = dict.empty()
-                        ? ZSTD_decompress(dst, cap, src.data(), src.size())
-                        : ZSTD_decompress_with_dict(dst, cap, src.data(), src.size(), parsed_dict);
+  const usize got =
+      dict.empty()
+          ? ZSTD_decompress(dst.data(), cap, src.data(), src.size())
+          : ZSTD_decompress_with_dict(dst.data(), cap, src.data(), src.size(), parsed_dict);
   if (parsed_dict)
     free_dictionary(parsed_dict);
 
   g_jmp_active = false;
   free_all_tracked();
 
-  if (got == 0 || got > cap) {
-    free(dst);
-    return nullptr;
-  }
-  if (out_size)
-    *out_size = got;
-  return dst;
+  if (got == 0 || got > cap)
+    return {};
+  return GameBuf(dst.release(), got);
 }
 
 }  // namespace gz::game

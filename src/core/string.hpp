@@ -1,12 +1,99 @@
 #pragma once
 
 #include <array>
+#include <charconv>
+#include <concepts>
+#include <cstring>
 #include <optional>
+#include <span>
 #include <string_view>
 
 #include "core/types.hpp"
 
 namespace gz {
+
+// Non-owning, fixed-capacity, null-terminated string builder view over any char buffer.
+class StringSink {
+ public:
+  constexpr explicit StringSink(std::span<char> buf) noexcept
+      : data_(buf.data()), cap_(buf.size()), len_(&local_len_) {
+    if (cap_ > 0)
+      data_[0] = '\0';
+  }
+
+  constexpr StringSink(char* buf, usize cap, usize* external_len) noexcept
+      : data_(buf), cap_(cap), len_(external_len) {}
+
+  constexpr void clear() noexcept {
+    *len_ = 0;
+    if (cap_ > 0)
+      data_[0] = '\0';
+  }
+
+  constexpr bool push_back(char c) noexcept {
+    if (cap_ == 0 || *len_ + 1 >= cap_)
+      return false;
+    data_[(*len_)++] = c;
+    data_[*len_] = '\0';
+    return true;
+  }
+
+  constexpr usize append(std::string_view sv) noexcept {
+    if (cap_ == 0)
+      return 0;
+    const usize avail = (cap_ - 1) - *len_;
+    const usize n = sv.size() < avail ? sv.size() : avail;
+    for (usize i = 0; i < n; ++i)
+      data_[*len_ + i] = sv[i];
+    *len_ += n;
+    data_[*len_] = '\0';
+    return n;
+  }
+
+  template <std::integral T>
+  usize append_int(T val, int base = 10) noexcept {
+    std::array<char, 68> tmp{};
+    auto [ptr, ec] = std::to_chars(tmp.data(), tmp.data() + tmp.size(), val, base);
+    if (ec != std::errc{})
+      return 0;
+    return append({tmp.data(), static_cast<usize>(ptr - tmp.data())});
+  }
+
+  template <std::unsigned_integral T>
+  usize append_hex(T val, usize min_width = 0, bool uppercase = true) noexcept {
+    std::array<char, 32> tmp{};
+    auto [ptr, ec] = std::to_chars(tmp.data(), tmp.data() + tmp.size(), val, 16);
+    if (ec != std::errc{})
+      return 0;
+    const usize digits = static_cast<usize>(ptr - tmp.data());
+    if (uppercase) {
+      for (usize i = 0; i < digits; ++i) {
+        if (tmp[i] >= 'a' && tmp[i] <= 'f')
+          tmp[i] = static_cast<char>(tmp[i] - ('a' - 'A'));
+      }
+    }
+    usize written = 0;
+    for (usize i = digits; i < min_width; ++i) {
+      if (push_back('0'))
+        ++written;
+    }
+    written += append({tmp.data(), digits});
+    return written;
+  }
+
+  constexpr const char* c_str() const noexcept { return cap_ > 0 ? data_ : ""; }
+  constexpr usize size() const noexcept { return *len_; }
+  constexpr bool empty() const noexcept { return *len_ == 0; }
+  constexpr usize capacity() const noexcept { return cap_ > 0 ? cap_ - 1 : 0; }
+  constexpr std::string_view view() const noexcept { return {data_, *len_}; }
+  constexpr operator std::string_view() const noexcept { return view(); }
+
+ private:
+  char* data_ = nullptr;
+  usize cap_ = 0;
+  usize* len_ = &local_len_;
+  usize local_len_ = 0;
+};
 
 // Fixed-capacity, null-terminated, freestanding string (zero heap allocations).
 template <usize Capacity>
@@ -23,12 +110,21 @@ class FixedString {
     buf_[0] = '\0';
   }
 
-  // TODO(PORT_TODO PT-05): Fix self-aliasing when sv slices buf_ (use if consteval loop / memmove).
-  // TODO(PORT_TODO PT-08): Add freestanding <charconv> append_int/append_hex (or a StringSink
-  // view over std::span<char>) to replace duplicated formatters in menu/settings/remote.
   constexpr void assign(std::string_view sv) noexcept {
-    clear();
-    append(sv);
+    const usize n = sv.size() < (Capacity - 1) ? sv.size() : (Capacity - 1);
+    if (n > 0) {
+      if consteval {
+        std::array<char, Capacity> tmp{};
+        for (usize i = 0; i < n; ++i)
+          tmp[i] = sv[i];
+        for (usize i = 0; i < n; ++i)
+          buf_[i] = tmp[i];
+      } else {
+        std::memmove(buf_.data(), sv.data(), n);
+      }
+    }
+    len_ = n;
+    buf_[len_] = '\0';
   }
 
   constexpr bool push_back(char c) noexcept {
@@ -54,6 +150,18 @@ class FixedString {
     return n;
   }
 
+  template <std::integral T>
+  usize append_int(T val, int base = 10) noexcept {
+    return sink().append_int(val, base);
+  }
+
+  template <std::unsigned_integral T>
+  usize append_hex(T val, usize min_width = 0, bool uppercase = true) noexcept {
+    return sink().append_hex(val, min_width, uppercase);
+  }
+
+  constexpr StringSink sink() noexcept { return StringSink(buf_.data(), Capacity, &len_); }
+
   constexpr const char* c_str() const noexcept { return buf_.data(); }
   constexpr char* data() noexcept { return buf_.data(); }
   constexpr usize size() const noexcept { return len_; }
@@ -69,8 +177,15 @@ class FixedString {
   usize len_ = 0;
 };
 
-// TODO(PORT_TODO PT-02): Add non-throwing sv_slice(sv, pos, len) here so callers stop using
-// std::string_view::substr() and pulling in std::__throw_out_of_range_fmt.
+// Non-throwing replacement for std::string_view::substr() (avoids std::__throw_out_of_range_fmt).
+constexpr std::string_view sv_slice(std::string_view s, usize pos,
+                                    usize len = std::string_view::npos) noexcept {
+  if (pos >= s.size())
+    return {};
+  const usize avail = s.size() - pos;
+  return {s.data() + pos, len < avail ? len : avail};
+}
+
 constexpr char ascii_lower(char c) noexcept {
   return (c >= 'A' && c <= 'Z') ? static_cast<char>(c + ('a' - 'A')) : c;
 }
@@ -97,8 +212,7 @@ constexpr bool iequals(std::string_view a, std::string_view b) noexcept {
   return true;
 }
 
-constexpr std::optional<u64> parse_u64(std::string_view s, u32 base = 10) noexcept {
-  s = trim_ascii(s);
+constexpr std::optional<u64> parse_u64_core(std::string_view s, u32 base = 10) noexcept {
   if (s.empty())
     return std::nullopt;
   if (base == 0) {
@@ -134,8 +248,10 @@ constexpr std::optional<u64> parse_u64(std::string_view s, u32 base = 10) noexce
   return acc;
 }
 
-// TODO(PORT_TODO PT-05): Calling parse_u64() re-trims whitespace after '-'/'+', so "-   5"
-// currently parses as -5. Factor out an untrimmed parse_u64_core().
+constexpr std::optional<u64> parse_u64(std::string_view s, u32 base = 10) noexcept {
+  return parse_u64_core(trim_ascii(s), base);
+}
+
 constexpr std::optional<i64> parse_i64(std::string_view s, u32 base = 10) noexcept {
   s = trim_ascii(s);
   if (s.empty())
@@ -147,7 +263,7 @@ constexpr std::optional<i64> parse_i64(std::string_view s, u32 base = 10) noexce
   } else if (s.front() == '+') {
     s.remove_prefix(1);
   }
-  auto mag = parse_u64(s, base);
+  auto mag = parse_u64_core(s, base);
   if (!mag.has_value())
     return std::nullopt;
   if (!neg) {

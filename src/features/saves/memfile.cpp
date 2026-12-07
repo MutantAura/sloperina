@@ -10,6 +10,7 @@
 #include "core/string.hpp"
 #include "features/scene/quests.hpp"
 #include "features/scene/warp.hpp"
+#include "game/env.hpp"
 #include "game/gamedata.hpp"
 #include "game/link.hpp"
 #include "game/phive.hpp"
@@ -46,7 +47,7 @@ uptr gd_file0_desc(uptr& mgr_out, u32& buf_size_out) noexcept {
   auto count = mem.read<u32>(mgr + kGdMgrFileCount);
   auto files = mem.read_ptr(mgr + kGdMgrFilesPtr);
   if (!count || *count == 0 || !files || (*files & 7u) != 0 ||
-      !mem.is_mapped(*files, kGdDescStride, platform::svc::kPermR | platform::svc::kPermW)) {
+      !mem.is_mapped(*files, kGdDescStride, platform::MemPerm::ReadWrite)) {
     return 0;
   }
   auto buf_size = mem.read<u32>(*files + kGdDescBufSize);
@@ -57,9 +58,6 @@ uptr gd_file0_desc(uptr& mgr_out, u32& buf_size_out) noexcept {
   return *files;
 }
 
-// TODO(PORT_TODO PT-15): Replace ad-hoc reinterpret_cast calls (wm_on_save/load, navi, gd_request_save/load)
-// with checked call_game<Sig>().
-// TODO(PORT_TODO PT-17): Wrap FixedPool staging/slot blobs in RAII PoolBuf instead of manual pool_.free().
 // TODO(PORT_TODO PT-19): Audit parity with master memfile.c (actor, Blackboard, held-actor & Cucco capture).
 void world_hook(u32 fn_off) noexcept {
   const auto& rt = app::runtime_state();
@@ -72,8 +70,7 @@ void world_hook(u32 fn_off) noexcept {
   auto wm = mem.read_ptr(*holder);
   if (!wm || *wm < 0x1000u)
     return;
-  using VoidFn = void (*)(uptr);
-  reinterpret_cast<VoidFn>(rt.main_base + fn_off)(*wm);
+  game::call_game<void(uptr)>(rt.main_base, fn_off, *wm);
 }
 
 void navi_on_load() noexcept {
@@ -89,16 +86,10 @@ void navi_on_load() noexcept {
   auto scene = mem.read_ptr(*holder);
   if (!scene || *scene < 0x1000u)
     return;
-  using GetFn = uptr (*)(uptr);
-  using LoadFn = void (*)(uptr);
-  const uptr navi = reinterpret_cast<GetFn>(rt.main_base + rt.build->navi_get)(*scene);
+  const uptr navi = game::call_game<uptr(uptr)>(rt.main_base, rt.build->navi_get, *scene);
   if (navi >= 0x1000u)
-    reinterpret_cast<LoadFn>(rt.main_base + rt.build->navi_on_load)(navi);
+    game::call_game<void(uptr)>(rt.main_base, rt.build->navi_on_load, navi);
 }
-
-// TODO(PORT_TODO PT-12): Replace void* slot-index casts with SmallAction lambdas.
-void act_save(void* ctx) noexcept { (void)g_memfile.save_slot(reinterpret_cast<uptr>(ctx)); }
-void act_load(void* ctx) noexcept { (void)g_memfile.load_slot(reinterpret_cast<uptr>(ctx)); }
 
 }  // namespace
 
@@ -134,9 +125,11 @@ bool MemfileFeature::save_slot(usize idx) noexcept {
   s.map = *map;
   if (auto p = game::link_drawn_pos(); p.has_value())
     s.pos = *p;
-  if (auto hp = game::link_health(); hp.has_value() && hp->cur && hp->max) {
-    s.hp_cur = *hp->cur;
-    s.hp_max = *hp->max;
+  if (auto hp = game::link_health(); hp.has_value()) {
+    if (auto cur = hp->cur.read(); cur.has_value())
+      s.hp_cur = *cur;
+    if (auto mx = hp->max.read(); mx.has_value())
+      s.hp_max = *mx;
   }
   if (auto child = gd->get_bool(game::field::kIsChildhood); child.has_value())
     s.is_child = *child;
@@ -148,17 +141,16 @@ bool MemfileFeature::save_slot(usize idx) noexcept {
   if (rt.build && rt.build->gd_request_save && gd_file0_desc(mgr, buf_size)) {
     world_hook(rt.build->wm_on_save);
     if (auto* staging = static_cast<u8*>(pool_.alloc(buf_size))) {
-      using ReqSaveFn = bool (*)(void*, void*, int);
-      if (reinterpret_cast<ReqSaveFn>(rt.main_base + rt.build->gd_request_save)(
-              reinterpret_cast<void*>(mgr), staging, 0)) {
+      ScopeExit free_staging([&]() noexcept { pool_.free(staging); });
+      if (game::call_game<bool(void*, void*, int)>(
+              rt.main_base, rt.build->gd_request_save, reinterpret_cast<void*>(mgr), staging, 0)) {
+        free_staging.release();
         SavingGd sg{};
         sg.slot_idx = idx;
         sg.staging = staging;
         sg.staging_cap = buf_size;
         sg.timeout.start(180);
         state_ = sg;
-      } else {
-        pool_.free(staging);
       }
     }
   }
@@ -183,9 +175,8 @@ bool MemfileFeature::load_slot(usize idx) noexcept {
   u32 buf_size = 0;
   if (s.gd_blob && s.gd_blob_size > 0 && rt.build && rt.build->gd_request_load &&
       gd_file0_desc(mgr, buf_size)) {
-    using ReqLoadFn = bool (*)(void*, const void*, int);
-    if (reinterpret_cast<ReqLoadFn>(rt.main_base + rt.build->gd_request_load)(
-            reinterpret_cast<void*>(mgr), s.gd_blob, 0)) {
+    if (game::call_game<bool(void*, const void*, int)>(
+            rt.main_base, rt.build->gd_request_load, reinterpret_cast<void*>(mgr), s.gd_blob, 0)) {
       LoadingGd lg{};
       lg.slot_idx = idx;
       lg.fast_reload = same_map_age;
@@ -283,7 +274,7 @@ void MemfileFeature::on_frame(bool /*menu_open*/) noexcept {
               if (lg.timeout.remaining > 115)
                 return;
             }
-            world_hook(rt.build ? rt.build->wm_on_load : 0);
+            world_hook(rt.build ? u32{rt.build->wm_on_load} : 0u);
             navi_on_load();
             (void)quests_feature().sync_on_load();
 
@@ -310,9 +301,9 @@ void MemfileFeature::on_frame(bool /*menu_open*/) noexcept {
               (void)game::cct_set_velocity(*cct, {0.0f, 0.0f, 0.0f});
               (void)game::cct_set_position(*cct, s.pos);
             }
-            if (auto hp = game::link_health(); hp.has_value() && hp->cur && hp->max && s.hp_max > 0) {
-              *hp->max = s.hp_max;
-              *hp->cur = s.hp_cur;
+            if (auto hp = game::link_health(); hp.has_value() && s.hp_max > 0) {
+              (void)hp->max.write(s.hp_max);
+              (void)hp->cur.write(s.hp_cur);
             }
             state_ = Idle{};
           },
@@ -323,27 +314,27 @@ void MemfileFeature::on_frame(bool /*menu_open*/) noexcept {
 void MemfileFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("save / memfile management", [](app::MenuBuilder& saves) {
     saves.submenu("memfiles", [](app::MenuBuilder& sub) {
-      sub.heading("slots")
-          .action("save slot 0", act_save, reinterpret_cast<void*>(0))
-          .action("load slot 0", act_load, reinterpret_cast<void*>(0))
-          .action("save slot 1", act_save, reinterpret_cast<void*>(1))
-          .action("load slot 1", act_load, reinterpret_cast<void*>(1))
-          .action("save slot 2", act_save, reinterpret_cast<void*>(2))
-          .action("load slot 2", act_load, reinterpret_cast<void*>(2))
-          .action("save slot 3", act_save, reinterpret_cast<void*>(3))
-          .action("load slot 3", act_load, reinterpret_cast<void*>(3));
+      sub.heading("slots");
+      static constexpr std::array<const char*, 4> kSaveLabels = {
+          "save slot 0", "save slot 1", "save slot 2", "save slot 3"};
+      static constexpr std::array<const char*, 4> kLoadLabels = {
+          "load slot 0", "load slot 1", "load slot 2", "load slot 3"};
+      for (usize i = 0; i < 4; ++i) {
+        sub.action(kSaveLabels[i], [i]() noexcept { (void)g_memfile.save_slot(i); })
+            .action(kLoadLabels[i], [i]() noexcept { (void)g_memfile.load_slot(i); });
+      }
     });
   });
 }
 
 bool MemfileFeature::on_remote(std::string_view cmd, std::string_view args,
-                               FixedString<512>& out) noexcept {
+                               StringSink& out) noexcept {
   if (!iequals(cmd, "memfile"))
     return false;
   const usize sp = args.find(' ');
-  const std::string_view sub = (sp == std::string_view::npos) ? args : args.substr(0, sp);
+  const std::string_view sub = (sp == std::string_view::npos) ? args : sv_slice(args, 0, sp);
   const std::string_view rest =
-      (sp == std::string_view::npos) ? std::string_view{} : trim_ascii(args.substr(sp + 1));
+      (sp == std::string_view::npos) ? std::string_view{} : trim_ascii(sv_slice(args, sp + 1));
   const usize idx = static_cast<usize>(parse_u64(rest, 10).value_or(0));
 
   if (iequals(sub, "save")) {

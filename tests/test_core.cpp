@@ -162,6 +162,73 @@ static void test_state_machine_and_math() {
   assert(clamp(15, 0, 10) == 10);
 }
 
+static void test_cpp23_refactors() {
+  // PT-02: non-throwing sv_slice
+  assert(sv_slice("abcdef", 2, 3) == "cde");
+  assert(sv_slice("abcdef", 10, 3) == "");
+  assert(sv_slice("abcdef", 4) == "ef");
+
+  // PT-05: FixedString self-aliasing & parse_i64 whitespace rejection
+  FixedString<32> s("hello world");
+  s.assign(sv_slice(s.view(), 6));
+  assert(s == "world");
+  assert(!parse_i64("-   5").has_value());
+  assert(!parse_i64("+ 7").has_value());
+  assert(parse_i64("  -42  ") == -42);
+
+  // PT-07: BitFlags, BinaryReader::read_be, TripleBuffer::publish_with, FixedVec::emplace_back
+  enum class Perm : u32 { R = 1, W = 2, X = 4 };
+  BitFlags<Perm> f = Perm::R;
+  f |= Perm::W;
+  assert(f.has(Perm::R) && f.has(Perm::W) && !f.has(Perm::X));
+  f &= ~BitFlags<Perm>(Perm::W);
+  assert(f.has(Perm::R) && !f.has(Perm::W));
+
+  std::array<u8, 8> raw{};
+  BinaryWriter bw(raw);
+  assert(bw.write_be<u32>(0x12345678u).has_value());
+  assert(bw.write_be<u16>(0xABCDu).has_value());
+  BinaryReader br(bw.written());
+  assert(br.read_be<u32>().value_or(0) == 0x12345678u);
+  assert(br.read_be<u16>().value_or(0) == 0xABCDu);
+
+  TripleBuffer<int> tb;
+  tb.publish_with([](int& v) { v = 777; });
+  assert(tb.acquire() && tb.read_buf() == 777);
+
+  FixedVec<int, 4> vec;
+  assert(vec.emplace_back(10) != nullptr);
+  assert(vec.emplace_back(20) != nullptr);
+  assert(vec.front() == 10 && vec.back() == 20);
+
+  // PT-08: StringSink <charconv> formatting
+  std::array<char, 64> buf{};
+  StringSink sink(buf);
+  sink.append("v=");
+  sink.append_int(-12345);
+  sink.append(" hex=0x");
+  sink.append_hex(0xABu, 4);
+  assert(sink.view() == "v=-12345 hex=0x00AB");
+
+  // PT-17: ScopeExit, ScopedHandle, GameBuf
+  int closed = 0;
+  {
+    ScopeExit se([&] { ++closed; });
+  }
+  assert(closed == 1);
+  {
+    ScopeExit se([&] { ++closed; });
+    se.release();
+  }
+  assert(closed == 1);
+  {
+    GameBuf gb = GameBuf::alloc(64, 16);
+    assert(gb && gb.size() == 64);
+    GameBuf moved = std::move(gb);
+    assert(!gb && moved && moved.size() == 64);
+  }
+}
+
 int main() {
   test_murmur3();
   test_fixed_string_and_parse();
@@ -171,6 +238,7 @@ int main() {
   test_text_formats();
   test_triple_buffer();
   test_state_machine_and_math();
+  test_cpp23_refactors();
   std::printf("test_core: all checks passed\n");
   return 0;
 }

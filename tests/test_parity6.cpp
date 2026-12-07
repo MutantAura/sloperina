@@ -30,13 +30,14 @@ int main() {
 
   // 3. Remote commands for lank, freecam, frametrace.
   FixedString<512> out{};
-  assert(features::lank_feature().on_remote("lank", "lank", out));
+  auto sink = out.sink();
+  assert(features::lank_feature().on_remote("lank", "lank", sink));
   assert(features::lank_feature().lank_enabled);
   out.clear();
-  assert(features::debug_tools_feature().on_remote("freecam", "", out));
+  assert(features::debug_tools_feature().on_remote("freecam", "", sink));
   assert(features::debug_tools_feature().freecam_enabled);
   out.clear();
-  assert(features::debug_tools_feature().on_remote("frametrace", "", out));
+  assert(features::debug_tools_feature().on_remote("frametrace", "", sink));
   assert(features::debug_tools_feature().frametrace_enabled);
 
   std::printf("test_parity6: all checks passed (21 features + zstd stored frame + debug tools)\n");

@@ -22,7 +22,7 @@ bool gpu_ui_ready() noexcept;
 
 // Renders the active menu/notice panels (and 3D overlay) via NVN GPU shaders into `cmd`.
 // Returns true if any GPU draw calls were recorded.
-bool gpu_ui_render(NvnObj* cmd, NvnTexture* target, i32 tex_w, i32 tex_h, usize slot_idx,
+bool gpu_ui_render(NvnCommandBuffer* cmd, NvnTexture* target, i32 tex_w, i32 tex_h, usize slot_idx,
                    const CpuUiFrame& frame) noexcept;
 
 }  // namespace gz::render

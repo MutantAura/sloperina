@@ -31,6 +31,11 @@ constexpr auto Err(E&& err) {
   return std::unexpected<std::decay_t<E>>(std::forward<E>(err));
 }
 
+template <typename T, typename E>
+constexpr std::optional<T> to_optional(Result<T, E>&& r) noexcept {
+  return r.has_value() ? std::optional<T>(std::move(*r)) : std::nullopt;
+}
+
 struct NonCopyable {
   constexpr NonCopyable() = default;
   NonCopyable(const NonCopyable&) = delete;
@@ -43,8 +48,6 @@ constexpr u32 kGameFps = 30;
 
 }  // namespace gz
 
-// TODO(PORT_TODO PT-11): GZ_TRY currently has zero call sites; adopt it or C++23
-// std::expected::and_then()/transform() across game/ pointer chains instead of manual checks.
 #define GZ_TRY(var, expr)                  \
   auto _gz_res_##var = (expr);             \
   if (!_gz_res_##var.has_value())          \

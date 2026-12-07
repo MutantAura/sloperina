@@ -9,8 +9,6 @@
 namespace gz {
 
 // Splits text into lines without allocating.
-// TODO(PORT_TODO PT-02): Replace .substr() calls in LineTokenizer & parse_ini_line with
-// non-throwing sv_slice / remove_prefix so std::__throw_out_of_range_fmt is not pulled in.
 class LineTokenizer {
  public:
   constexpr explicit LineTokenizer(std::string_view text) noexcept : rest_(text) {}
@@ -27,7 +25,7 @@ class LineTokenizer {
       rest_ = {};
       return out;
     }
-    auto line = rest_.substr(0, nl);
+    auto line = sv_slice(rest_, 0, nl);
     if (!line.empty() && line.back() == '\r')
       line.remove_suffix(1);
     rest_.remove_prefix(nl + 1);
@@ -52,10 +50,10 @@ constexpr std::optional<IniEntry> parse_ini_line(std::string_view raw) noexcept 
   const usize eq = line.find('=');
   if (eq == std::string_view::npos)
     return std::nullopt;
-  const auto key = trim_ascii(line.substr(0, eq));
+  const auto key = trim_ascii(sv_slice(line, 0, eq));
   if (key.empty())
     return std::nullopt;
-  const auto val = trim_ascii(line.substr(eq + 1));
+  const auto val = trim_ascii(sv_slice(line, eq + 1));
   return IniEntry{key, val};
 }
 

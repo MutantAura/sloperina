@@ -72,70 +72,56 @@ std::span<const u8> sarc_find_member(std::span<const u8> sarc, std::string_view 
   return {};
 }
 
-u8* romfs_read(std::string_view path, usize* out_size) noexcept {
+GameBuf romfs_read(std::string_view path) noexcept {
   FixedString<0x301> cpath(path);
   nn::fs::FileHandle fh{};
   if (nn::fs::OpenFile(&fh, cpath.c_str(), kFsRead) != 0)
-    return nullptr;
+    return {};
+  ScopeExit close_fh([fh]() noexcept { nn::fs::CloseFile(fh); });
 
   long size = 0;
-  u8* data = nullptr;
-  if (nn::fs::GetFileSize(&size, fh) == 0 && size > 0 && static_cast<usize>(size) <= kMaxRomfsFile) {
-    const usize rounded = (static_cast<usize>(size) + kFileAlign - 1u) & ~(kFileAlign - 1u);
-    data = static_cast<u8*>(aligned_alloc(kFileAlign, rounded));
-    unsigned long got = 0;
-    if (data && (nn::fs::ReadFile(&got, fh, 0, data, static_cast<unsigned long>(size)) != 0 ||
-                 got != static_cast<unsigned long>(size))) {
-      free(data);
-      data = nullptr;
-    }
+  if (nn::fs::GetFileSize(&size, fh) != 0 || size <= 0 ||
+      static_cast<usize>(size) > kMaxRomfsFile) {
+    return {};
   }
-  nn::fs::CloseFile(fh);
-  if (data && out_size)
-    *out_size = static_cast<usize>(size);
+  GameBuf data = GameBuf::alloc(static_cast<usize>(size), kFileAlign);
+  unsigned long got = 0;
+  if (!data || nn::fs::ReadFile(&got, fh, 0, data.data(), static_cast<unsigned long>(size)) != 0 ||
+      got != static_cast<unsigned long>(size)) {
+    return {};
+  }
   return data;
 }
 
 namespace {
 
-constinit u8* g_zsdic_pack = nullptr;
-constinit usize g_zsdic_pack_size = 0;
+constinit GameBuf g_zsdic_pack{};
 constinit bool g_zsdic_tried = false;
 
 std::span<const u8> get_zs_dict() noexcept {
   if (!g_zsdic_tried) {
     g_zsdic_tried = true;
-    usize raw_sz = 0;
-    u8* raw = romfs_read("content:/Pack/ZsDic.pack.zs", &raw_sz);
-    if (raw) {
-      g_zsdic_pack = zstd_decompress({raw, raw_sz}, &g_zsdic_pack_size);
-      free(raw);
-    }
+    if (GameBuf raw = romfs_read("content:/Pack/ZsDic.pack.zs"))
+      g_zsdic_pack = zstd_decompress(raw.span());
   }
-  if (!g_zsdic_pack || g_zsdic_pack_size == 0)
+  if (!g_zsdic_pack)
     return {};
-  return sarc_find_member({g_zsdic_pack, g_zsdic_pack_size}, "zs.zsdic");
+  return sarc_find_member(g_zsdic_pack.span(), "zs.zsdic");
 }
 
 }  // namespace
 
-u8* romfs_read_zs(std::string_view path, usize* out_size) noexcept {
-  usize raw_sz = 0;
-  u8* raw = romfs_read(path, &raw_sz);
+GameBuf romfs_read_zs(std::string_view path) noexcept {
+  GameBuf raw = romfs_read(path);
   if (!raw)
-    return nullptr;
+    return {};
 
   // Try plain zstd first; if it needs a dictionary (FHD dict_id_flag != 0), pass zs.zsdic.
   std::span<const u8> dict{};
-  if (raw_sz >= 5 && (raw[4] & 0x03u) != 0)
+  if (raw.size() >= 5 && (raw.data()[4] & 0x03u) != 0)
     dict = get_zs_dict();
 
-  usize dec_sz = 0;
-  u8* dec = zstd_decompress({raw, raw_sz}, &dec_sz, dict);
-  free(raw);
-  if (dec && out_size)
-    *out_size = dec_sz;
-  return dec;
+  return zstd_decompress(raw.span(), dict);
 }
 
 }  // namespace gz::game

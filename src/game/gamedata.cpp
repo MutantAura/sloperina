@@ -2,9 +2,7 @@
 
 #include <array>
 
-// TODO(PORT_TODO PT-09): L2->L4 layer violation — remove #include "app/runtime.hpp" by
-// introducing game::GameEnv instead of calling app::runtime_state().
-#include "app/runtime.hpp"
+#include "game/env.hpp"
 #include "game/patch_abi.hpp"
 #include "platform/memory.hpp"
 
@@ -34,13 +32,11 @@ constexpr TypeLayout layout_for(GdKind k) noexcept {
 
 }  // namespace
 
-// TODO(PORT_TODO PT-11): Use GamePtr::follow() + C++23 std::expected::and_then() here.
 uptr GameData::manager() const noexcept {
-  auto holder = mem_.read_ptr(main_ + build_.gd_mgr_ptr);
-  if (!holder.has_value() || *holder < 0x1000u)
-    return 0;
-  auto mgr = mem_.read_ptr(*holder);
-  return (mgr.has_value() && *mgr >= 0x1000u) ? *mgr : 0;
+  auto mgr = platform::GamePtr<void>(&mem_, main_ + build_.gd_mgr_ptr)
+                 .follow()
+                 .and_then([](auto holder) { return holder.follow(); });
+  return mgr.has_value() ? mgr->addr() : 0;
 }
 
 std::optional<GdTypeEntry> GameData::read_type(GdKind kind) const noexcept {
@@ -57,8 +53,8 @@ std::optional<GdTypeEntry> GameData::read_type(GdKind kind) const noexcept {
     return std::nullopt;
   }
   if (!mem_.is_mapped(entry->table, static_cast<usize>(entry->table_size) * 8u,
-                      static_cast<u32>(platform::MemPerm::Read)) ||
-      !mem_.is_mapped(entry->objects, 8u, static_cast<u32>(platform::MemPerm::ReadWrite))) {
+                      platform::MemPerm::Read) ||
+      !mem_.is_mapped(entry->objects, 8u, platform::MemPerm::ReadWrite)) {
     return std::nullopt;
   }
 
@@ -213,10 +209,10 @@ bool GameData::set_str(u32 hash, std::string_view value) const noexcept {
 }
 
 std::optional<GameData> active_gamedata() noexcept {
-  const auto& rt = app::runtime_state();
-  if (!rt.build || !rt.main_base)
+  const auto& env = active_env();
+  if (!env)
     return std::nullopt;
-  return GameData(platform::safe_mem(), rt.main_base, *rt.build);
+  return GameData(*env.mem, env.main_base, *env.build);
 }
 
 }  // namespace gz::game

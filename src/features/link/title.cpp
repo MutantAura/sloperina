@@ -67,7 +67,7 @@ void TitleFeature::on_menu(app::MenuBuilder& root) noexcept {
 }
 
 bool TitleFeature::on_remote(std::string_view cmd, std::string_view /*args*/,
-                             FixedString<512>& out) noexcept {
+                             StringSink& out) noexcept {
   if (!iequals(cmd, "title"))
     return false;
   start();

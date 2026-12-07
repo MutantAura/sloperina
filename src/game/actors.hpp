@@ -1,5 +1,9 @@
 #pragma once
 
+#include <optional>
+#include <span>
+#include <string_view>
+
 #include "core/containers.hpp"
 #include "core/math.hpp"
 #include "core/string.hpp"
@@ -17,9 +21,74 @@ struct ActorInfo {
   i32 max_hp = 0;
   bool has_life = false;
   bool invincible = false;
+  bool killable = false;
+};
+
+struct ActorNear {
+  uptr ptr = 0;
+  Vec3 pos{};
+  f32 distance = 0.0f;
+  FixedString<48> name{};
+  i32 hp = 0;
+  i32 max_hp = 0;
+  bool has_life = false;
+};
+
+enum class ActorKillResult : u8 {
+  Unknown = 0,
+  Gone,
+  NotAllowed,
+  Death,
+  DeathRefused,
+  Deleted,
+  DeleteRefused,
+};
+
+enum class SpawnPollResult : u8 {
+  Waiting = 0,
+  Made,
+  Failed,
 };
 
 // Collects up to `out.capacity()` active actors from ActorMgr's red-black tree.
 usize collect_actors(FixedVec<ActorInfo, 128>& out) noexcept;
+
+// Finds running actors whose name matches `name` (exact).
+usize actors_named(std::string_view name, std::span<uptr> out) noexcept;
+
+// Finds running actors within `radius` of Link or an explicit world point, sorted by distance.
+usize actors_near(f32 radius, std::span<ActorNear> out) noexcept;
+usize actors_near_point(Vec3 center, f32 radius, std::span<ActorNear> out) noexcept;
+
+// Reads a single actor if it is still live in ActorMgr's tree.
+bool actor_read(uptr actor, ActorInfo& out) noexcept;
+
+// Reads an actor's pack name (Gyaml name at +0x260).
+bool actor_pack_name(uptr actor, FixedString<64>& out) noexcept;
+
+// Reads a placed actor's Banc PreActor InstanceId ([actor+0x3D8]+0x88).
+std::optional<u64> actor_instance_id(uptr actor) noexcept;
+
+// Finds a running actor by its Banc PreActor InstanceId.
+uptr actor_find_instance(u64 instance_id) noexcept;
+
+// Reads a string property from a placed actor's Banc Dynamic BYML dictionary.
+bool actor_layout_string(uptr actor, std::string_view key, FixedString<64>& out) noexcept;
+
+// Combat & lifecycle operations.
+ActorKillResult actor_kill(uptr actor) noexcept;
+ActorKillResult actor_despawn(uptr actor) noexcept;
+bool actor_remove(uptr actor) noexcept;
+
+// Spawning (fire-and-forget or tracked async handle).
+bool actor_spawn(std::string_view name, Vec3 pos, f32 yaw_degrees, u32* result = nullptr) noexcept;
+bool actor_spawn_handle(std::string_view name, Vec3 pos, f32 yaw_degrees, uptr& handle,
+                        u32* result = nullptr) noexcept;
+SpawnPollResult actor_spawn_poll(uptr& handle, uptr& actor_out) noexcept;
+void actor_spawn_cancel(uptr& handle) noexcept;
+
+// Horse helpers (for debug > actors quick spawn Epona).
+bool actor_own_horse(uptr horse) noexcept;
+bool actor_calm_horse(uptr horse) noexcept;
 
 }  // namespace gz::game

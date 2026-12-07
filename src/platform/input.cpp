@@ -10,7 +10,6 @@ namespace gz::platform {
 
 namespace {
 
-constexpr usize kNpadStateSize = 0x28;
 constexpr usize kNpadStateBufBytes = 0x100;
 constexpr u32 kNpadAttrConnected = 1u;
 constexpr u32 kNpadNo1 = 0u;
@@ -19,6 +18,7 @@ constexpr i32 kRepeatFirstDelay = 12;
 constexpr i32 kRepeatInterval = 3;
 
 constinit NpadInput g_npad_input{};
+constinit u64 g_unknown_buttons_seen = 0;
 
 template <typename StateT>
 bool read_npad_style(u32 npad_id, u32& out_held, StickState& out_sticks, bool& out_connected) noexcept {
@@ -34,6 +34,15 @@ bool read_npad_style(u32 npad_id, u32& out_held, StickState& out_sticks, bool& o
     return false;
 
   out_connected = true;
+
+  // Log any unknown button bits beyond A..D-pad, stick directions, SL, SR once each.
+  const u64 unknown = st->buttons & ~0x3FFFFFFull;
+  if ((unknown & ~g_unknown_buttons_seen) != 0) {
+    g_unknown_buttons_seen |= unknown;
+    log_printf("input: buttons this module doesn't know, from NpadIdType %u: 0x%llx",
+               static_cast<unsigned>(npad_id), static_cast<unsigned long long>(unknown));
+  }
+
   out_held |= static_cast<u32>(st->buttons);
   if (st->lx || st->ly) {
     out_sticks.lx = st->lx;
@@ -83,6 +92,7 @@ void NpadInput::update() noexcept {
   }
 
   pressed_ = held_ & ~prev_held;
+  released_ = prev_held & ~held_;
   if (pressed_ != 0) {
     repeat_ = pressed_;
     repeat_countdown_ = kRepeatFirstDelay;
@@ -102,18 +112,7 @@ void NpadInput::update() noexcept {
 }
 
 void NpadInput::filter_game_states(void* states, int count) const noexcept {
-  if (!block_game_ && hide_from_game_ == 0)
-    return;
-  for (int i = 0; i < count; ++i) {
-    auto* st = reinterpret_cast<nn::hid::NpadFullKeyState*>(static_cast<u8*>(states) +
-                                                            static_cast<usize>(i) * kNpadStateSize);
-    if (block_game_) {
-      st->buttons = 0;
-      st->lx = st->ly = st->rx = st->ry = 0;
-    } else {
-      st->buttons &= ~static_cast<u64>(hide_from_game_);
-    }
-  }
+  filter_npad_states(arbitrator_, states, count);
 }
 
 const char* NpadInput::hook_game(uptr main_base) noexcept {

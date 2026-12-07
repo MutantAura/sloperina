@@ -5,6 +5,7 @@
 #include <type_traits>
 
 #include "core/hash.hpp"
+#include "core/math.hpp"
 #include "core/string.hpp"
 #include "core/types.hpp"
 #include "game/build_info.hpp"
@@ -12,12 +13,19 @@
 
 namespace gz::game {
 
+inline constexpr u32 kGdFieldResetBits = 0x08u;  // bit 0: cleared on area change
+inline constexpr u32 kGdFieldSaveFile = 0x10u;   // i32: -1 not saved, 0 save slot, 1..3 other files
+inline constexpr u32 kGdVec3Type = 0x3C8u;
+inline constexpr u32 kGdVec3Stride = 0x40u;
+inline constexpr u32 kGdVec3ValOff = 0x24u;
+
 enum class GdKind : u8 {
   Int = 0,
   Bool = 1,
   Float = 2,
   Enum = 3,
   String64 = 4,
+  Vec3 = 5,
 };
 
 template <typename T>
@@ -42,6 +50,10 @@ struct GdTraits<u32> {
 template <>
 struct GdTraits<FixedString<64>> {
   static constexpr GdKind kind = GdKind::String64;
+};
+template <>
+struct GdTraits<Vec3> {
+  static constexpr GdKind kind = GdKind::Vec3;
 };
 
 // Strongly typed GameData field handle: prevents type/hash mismatches at compile time.
@@ -103,6 +115,8 @@ class GameData {
       return get_enum(f.hash);
     else if constexpr (std::is_same_v<T, FixedString<64>>)
       return get_str(f.hash);
+    else if constexpr (std::is_same_v<T, Vec3>)
+      return get_vec3(f.hash);
   }
 
   template <typename T>
@@ -118,6 +132,8 @@ class GameData {
       return set_enum(f.hash, value);
     } else if constexpr (std::is_same_v<T, FixedString<64>>) {
       return set_str(f.hash, value.view());
+    } else if constexpr (std::is_same_v<T, Vec3>) {
+      return set_vec3(f.hash, value);
     }
   }
 
@@ -139,11 +155,23 @@ class GameData {
   bool set_enum(u32 hash, u32 value) const noexcept;
 
   std::optional<FixedString<64>> get_str(u32 hash) const noexcept;
+  std::optional<FixedString<64>> str_index(u32 index) const noexcept;
   bool set_str(u32 hash, std::string_view value) const noexcept;
 
- private:
+  std::optional<Vec3> get_vec3(u32 hash) const noexcept;
+  bool set_vec3(u32 hash, const Vec3& value) const noexcept;
+
   std::optional<GdTypeEntry> read_type(GdKind kind) const noexcept;
+  std::optional<GdTypeEntry> read_type_at(u32 mgr_offset) const noexcept;
   std::optional<u32> lookup_index(const GdTypeEntry& t, u32 hash) const noexcept;
+
+  // Game pause & menu screen state queries.
+  bool game_paused(bool* is_pause = nullptr, i32* pause_requests = nullptr) const noexcept;
+  bool game_pausing() const noexcept;
+  bool game_menu_screen() const noexcept;
+  std::string_view menu_screen_name() const noexcept;
+
+ private:
   std::optional<uptr> value_addr(GdKind kind, u32 hash) const noexcept;
 
   platform::IMemory& mem_;

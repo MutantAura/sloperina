@@ -117,7 +117,7 @@ $(OBJDIR)/host/mkips: $(HOSTDIR)/mkips.cpp $(SRCDIR)/game/builds.hpp $(SRCDIR)/g
 $(PATCHES): $(OBJDIR)/host/mkips | $(BINDIR)
 	$(OBJDIR)/host/mkips $@
 
-HOST_LIB_SRCS         = $(SRCDIR)/app/binds.cpp $(SRCDIR)/app/settings.cpp $(SRCDIR)/app/job_queue.cpp \
+HOST_LIB_SRCS         = $(SRCDIR)/platform/sd_ipc.cpp $(SRCDIR)/app/binds.cpp $(SRCDIR)/app/settings.cpp $(SRCDIR)/app/job_queue.cpp \
                         $(SRCDIR)/app/lang.cpp $(SRCDIR)/app/remote.cpp $(SRCDIR)/app/ui/menu.cpp \
                         $(SRCDIR)/app/ui/osk.cpp $(SRCDIR)/render/cpu_ui.cpp \
                         $(SRCDIR)/render/overlay3d.cpp $(SRCDIR)/render/ui_shader.cpp \
@@ -126,6 +126,8 @@ HOST_LIB_SRCS         = $(SRCDIR)/app/binds.cpp $(SRCDIR)/app/settings.cpp $(SRC
                         $(SRCDIR)/game/link.cpp $(SRCDIR)/game/actors.cpp \
                         $(SRCDIR)/game/camera.cpp $(SRCDIR)/game/events.cpp \
                         $(SRCDIR)/game/phive.cpp $(SRCDIR)/game/pouch.cpp \
+                        $(SRCDIR)/game/pause_mgr.cpp $(SRCDIR)/game/save_pos.cpp \
+                        $(SRCDIR)/game/nav_state.cpp $(SRCDIR)/game/game_patch.cpp \
                         $(SRCDIR)/game/astc.cpp \
                         $(SRCDIR)/game/safety_mgr.cpp $(SRCDIR)/features/registry.cpp \
                         $(SRCDIR)/features/debug/debug_tools.cpp \

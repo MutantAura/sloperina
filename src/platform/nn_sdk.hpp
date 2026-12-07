@@ -41,6 +41,10 @@ struct FileHandle {
   void* handle;
 };
 
+struct DirectoryHandle {
+  void* handle;
+};
+
 struct WriteOption {
   int flags;
 };
@@ -57,3 +61,32 @@ gz::u32 ReadFile(unsigned long* out_read, FileHandle handle, long offset, void* 
 gz::u32 WriteFile(FileHandle handle, long offset, const void* buf, unsigned long size, const WriteOption& opt);
 
 }  // namespace nn::fs
+
+namespace nn::time {
+
+struct PosixTime {
+  gz::i64 value;
+};
+
+struct CalendarTime {
+  gz::i16 year;
+  gz::i8 month;
+  gz::i8 day;
+  gz::i8 hour;
+  gz::i8 minute;
+  gz::i8 second;
+};
+
+struct CalendarAdditionalInfo {
+  gz::u8 raw[64];
+};
+
+bool IsInitialized();
+
+namespace StandardUserSystemClock {
+gz::u32 GetCurrentTime(PosixTime* out);
+}  // namespace StandardUserSystemClock
+
+gz::u32 ToCalendarTime(CalendarTime* out, CalendarAdditionalInfo* info, const PosixTime& time);
+
+}  // namespace nn::time

@@ -1,6 +1,7 @@
 #include "platform/sd_ipc.hpp"
 
 #include <array>
+#include <cstdint>
 
 #include "platform/libc_imports.hpp"
 
@@ -8,13 +9,24 @@ namespace gz::platform {
 
 namespace {
 
+constinit const SdIpcTransport* g_transport = nullptr;
+
 void* ipc_tls() noexcept {
+  if (g_transport && g_transport->tls)
+    return g_transport->tls();
+#if defined(__aarch64__)
   void* tls = nullptr;
   __asm__ volatile("mrs %0, tpidrro_el0" : "=r"(tls));
   return tls;
+#else
+  return nullptr;
+#endif
 }
 
 u32 ipc_send(u32 handle) noexcept {
+  if (g_transport && g_transport->send)
+    return g_transport->send(handle);
+#if defined(__aarch64__)
   register u64 x0 __asm__("x0") = handle;
   __asm__ volatile("svc 0x21"
                    : "+r"(x0)
@@ -22,6 +34,10 @@ u32 ipc_send(u32 handle) noexcept {
                    : "memory", "x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8", "x9", "x10", "x11",
                      "x12", "x13", "x14", "x15", "x16", "x17", "x18");
   return static_cast<u32>(x0);
+#else
+  (void)handle;
+  return kSdIpcBad;
+#endif
 }
 
 u32 parse_reply(u32* w, const SdIpcRequest& r) noexcept {
@@ -72,15 +88,23 @@ u32 parse_reply(u32* w, const SdIpcRequest& r) noexcept {
 
 }  // namespace
 
+void sd_ipc_set_transport(const SdIpcTransport* transport) noexcept { g_transport = transport; }
+
 void sd_ipc_close(u32 handle) noexcept {
   if (!handle)
     return;
+  if (g_transport && g_transport->close) {
+    g_transport->close(handle);
+    return;
+  }
+#if defined(__aarch64__)
   register u64 x0 __asm__("x0") = handle;
   __asm__ volatile("svc 0x16"
                    : "+r"(x0)
                    :
                    : "memory", "x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8", "x9", "x10", "x11",
                      "x12", "x13", "x14", "x15", "x16", "x17", "x18");
+#endif
 }
 
 u32 sd_ipc_call(u32 session, const SdIpcRequest& r) noexcept {
@@ -91,8 +115,11 @@ u32 sd_ipc_call(u32 session, const SdIpcRequest& r) noexcept {
     return kSdIpcBad;
   }
 
-  alignas(16) std::array<u32, 64> saved{};
   auto* w = static_cast<u32*>(ipc_tls());
+  if (!w)
+    return kSdIpcBad;
+
+  alignas(16) std::array<u32, 64> saved{};
   memcpy(saved.data(), w, sizeof(saved));
   memset(w, 0, sizeof(saved));
 

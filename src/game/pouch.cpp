@@ -1,6 +1,5 @@
 #include "game/pouch.hpp"
 
-// TODO(PORT_TODO PT-19): Audit parity with master pouch.c (multi-frame JobQueue mutations & equips).
 #include "core/hash.hpp"
 #include "core/string.hpp"
 #include "game/env.hpp"
@@ -12,6 +11,8 @@
 namespace gz::game {
 
 namespace {
+
+constexpr u32 kGdStrShield = 0xEE463235u;
 
 struct PouchName {
   char* top;
@@ -36,6 +37,17 @@ uptr pouch_manager() noexcept {
                  .follow()
                  .and_then([](auto holder) { return holder.follow(); });
   return mgr.has_value() ? mgr->addr() : 0;
+}
+
+bool call_screen_refresh(const GameEnv& env, uptr screen) noexcept {
+  auto fn = env.ptr(screen)
+                .follow(0)
+                .and_then([](auto vt) { return vt.follow(static_cast<isize>(kUiRefreshSlot) * 8); });
+  if (!fn.has_value())
+    return false;
+  using RefreshFn = void (*)(uptr);
+  reinterpret_cast<RefreshFn>(fn->addr())(screen);
+  return true;
 }
 
 }  // namespace
@@ -86,39 +98,116 @@ bool pouch_remove_now(std::string_view item) noexcept {
   return true;
 }
 
-void pouch_refresh_ui() noexcept {
+uptr ui_find_screen(u32 vtable_off) noexcept {
   const auto& env = active_env();
-  if (!env || !env.build->ui_mgr_ptr)
-    return;
+  if (!env || !vtable_off)
+    return 0;
   auto ui_mgr = env.main_ptr(env.build->ui_mgr_ptr)
                     .follow()
                     .and_then([](auto holder) { return holder.follow(); });
   if (!ui_mgr.has_value())
-    return;
+    return 0;
 
-  // UIMgr holds screen pointers in an array at +0x18 (count at +0x10).
   auto count = ui_mgr->read_at<i32>(0x10);
   auto arr = ui_mgr->follow(0x18);
-  if (!count || *count <= 0 || *count > 256 || !arr.has_value())
-    return;
+  if (!count.has_value() || *count <= 0 || *count > 256 || !arr.has_value())
+    return 0;
 
-  const uptr vt_dpad = env.main_base + env.build->vt_dpad;
-  const uptr vt_hud = env.main_base + env.build->vt_hud;
-  const uptr vt_map = env.main_base + env.build->vt_map_screen;
+  const uptr want_vt = env.main_base + vtable_off;
   for (i32 i = 0; i < *count; ++i) {
     auto scr = arr->follow(static_cast<isize>(i) * 8);
     if (!scr.has_value())
       continue;
-    auto vt = scr->follow(0);
-    if (!vt.has_value() ||
-        (vt->addr() != vt_dpad && vt->addr() != vt_hud && vt->addr() != vt_map)) {
-      continue;
-    }
-    if (auto fn = vt->follow(static_cast<isize>(kUiRefreshSlot) * 8); fn.has_value()) {
-      using RefreshFn = void (*)(uptr);
-      reinterpret_cast<RefreshFn>(fn->addr())(scr->addr());
-    }
+    auto vt = scr->read_at<uptr>(0);
+    if (vt.has_value() && *vt == want_vt)
+      return scr->addr();
   }
+  return 0;
+}
+
+bool ui_refresh_now(u32 vtable_off) noexcept {
+  const auto& env = active_env();
+  if (!env)
+    return false;
+  const uptr scr = ui_find_screen(vtable_off);
+  return scr != 0 && call_screen_refresh(env, scr);
+}
+
+bool hud_refresh_now() noexcept {
+  const auto& env = active_env();
+  if (!env)
+    return false;
+  return ui_refresh_now(env.build->vt_hud);
+}
+
+void pouch_refresh_ui() noexcept {
+  const auto& env = active_env();
+  if (!env)
+    return;
+  (void)ui_refresh_now(env.build->vt_dpad);
+  (void)ui_refresh_now(env.build->vt_hud);
+  (void)ui_refresh_now(env.build->vt_map_screen);
+}
+
+bool gear_reapply_now() noexcept {
+  const auto& env = active_env();
+  const uptr mgr = pouch_manager();
+  if (!mgr || !env)
+    return false;
+  call_game<void(uptr, i32)>(env.main_base, env.build->equip_all_fn, mgr, 0);
+  (void)hud_refresh_now();
+  return true;
+}
+
+bool pouch_equip_shield_now(std::string_view item) noexcept {
+  auto gd = active_gamedata();
+  if (!gd.has_value())
+    return false;
+  return gd->set_str(kGdStrShield, item) && gear_reapply_now();
+}
+
+bool pouch_button(usize slot, std::string_view choice, u32* prev_out) noexcept {
+  if (slot >= kButtonSlotHashes.size())
+    return false;
+  auto gd = active_gamedata();
+  if (!gd.has_value())
+    return false;
+  auto cur = gd->get_enum(kButtonSlotHashes[slot]);
+  if (!cur.has_value())
+    return false;
+  if (prev_out)
+    *prev_out = *cur;
+  if (!choice.empty()) {
+    if (!gd->set_enum(kButtonSlotHashes[slot], murmur3(choice)))
+      return false;
+    (void)hud_refresh_now();
+  }
+  return true;
+}
+
+i32 upgrade_level(UpgradeKind kind) noexcept {
+  const auto idx = static_cast<usize>(kind);
+  if (idx >= kUpgrades.size())
+    return -1;
+  const auto& def = kUpgrades[idx];
+  i32 highest = 0;
+  for (usize level = 1; level < def.n_levels; ++level) {
+    bool has_all = true;
+    bool any_item = false;
+    for (std::string_view item : def.items[level]) {
+      if (item.empty())
+        continue;
+      any_item = true;
+      const i32 st = pouch_stock(item);
+      if (st < 0)
+        return -1;
+      if (st == 0)
+        has_all = false;
+    }
+    if (any_item && has_all)
+      highest = static_cast<i32>(level);
+  }
+  return highest;
 }
 
 }  // namespace gz::game

@@ -343,6 +343,8 @@ __attribute__((used)) void ootgz_module_init() {
   gz::app::g_runtime.build = build;
   gz::app::g_runtime.main_base = main_base;
   gz::game::set_active_env({&gz::platform::safe_mem(), main_base, build});
+  gz::platform::log_set_frame_counter(
+      []() noexcept -> gz::u32 { return gz::app::runtime_state().frames_run; });
 
   *reinterpret_cast<volatile gz::uptr*>(main_base + build->hook_slot) =
       reinterpret_cast<gz::uptr>(&ootgz_frame_entry);

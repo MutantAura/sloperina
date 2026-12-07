@@ -26,6 +26,7 @@ constexpr TypeLayout layout_for(GdKind k) noexcept {
     case GdKind::Float: return {kGdFloatType, 0x28, 0x1C};
     case GdKind::Enum: return {kGdEnumType, 0x38, 0x1C};
     case GdKind::String64: return {kGdStringType, kStrStride, kStrValue};
+    case GdKind::Vec3: return {kGdVec3Type, kGdVec3Stride, kGdVec3ValOff};
   }
   return {0, 0, 0};
 }
@@ -39,13 +40,11 @@ uptr GameData::manager() const noexcept {
   return mgr.has_value() ? mgr->addr() : 0;
 }
 
-std::optional<GdTypeEntry> GameData::read_type(GdKind kind) const noexcept {
+std::optional<GdTypeEntry> GameData::read_type_at(u32 mgr_offset) const noexcept {
   const uptr mgr = manager();
   if (!mgr)
     return std::nullopt;
-
-  const auto lay = layout_for(kind);
-  auto entry = mem_.read<GdTypeEntry>(mgr + lay.mgr_offset);
+  auto entry = mem_.read<GdTypeEntry>(mgr + mgr_offset);
   if (!entry.has_value())
     return std::nullopt;
   if (entry->count == 0 || entry->count >= kMaxFieldCount || entry->table_size == 0 ||
@@ -57,7 +56,14 @@ std::optional<GdTypeEntry> GameData::read_type(GdKind kind) const noexcept {
       !mem_.is_mapped(entry->objects, 8u, platform::MemPerm::ReadWrite)) {
     return std::nullopt;
   }
+  return *entry;
+}
 
+std::optional<GdTypeEntry> GameData::read_type(GdKind kind) const noexcept {
+  const auto lay = layout_for(kind);
+  auto entry = read_type_at(lay.mgr_offset);
+  if (!entry.has_value())
+    return std::nullopt;
   if (kind == GdKind::Bool && entry->vtable != main_ + build_.vt_bool_type)
     return std::nullopt;
   if (kind == GdKind::Float && entry->vtable != main_ + build_.vt_float_type)
@@ -206,6 +212,86 @@ bool GameData::set_str(u32 hash, std::string_view value) const noexcept {
     raw[i] = static_cast<u8>(value[i]);
   raw[n] = 0;
   return mem_.write_bytes(*str_ptr, std::span<const u8>(raw.data(), n + 1)).has_value();
+}
+
+std::optional<FixedString<64>> GameData::str_index(u32 index) const noexcept {
+  auto t = read_type(GdKind::String64);
+  if (!t.has_value() || index >= t->count)
+    return std::nullopt;
+  const uptr field = t->objects + static_cast<usize>(index) * kStrStride + kStrValue;
+  auto str_ptr = mem_.read_ptr(field);
+  auto cap = mem_.read<u32>(field + sizeof(uptr));
+  if (!str_ptr.has_value() || *str_ptr < 0x1000u || !cap.has_value() || *cap < 64u)
+    return std::nullopt;
+
+  std::array<u8, 64> raw{};
+  if (!mem_.read_bytes(*str_ptr, raw).has_value())
+    return std::nullopt;
+  usize len = 0;
+  while (len < 63 && raw[len] != 0)
+    ++len;
+  return FixedString<64>(std::string_view(reinterpret_cast<const char*>(raw.data()), len));
+}
+
+std::optional<Vec3> GameData::get_vec3(u32 hash) const noexcept {
+  auto addr = value_addr(GdKind::Vec3, hash);
+  if (!addr.has_value())
+    return std::nullopt;
+  auto v = mem_.read<Vec3>(*addr);
+  return v.has_value() ? std::optional<Vec3>(*v) : std::nullopt;
+}
+
+bool GameData::set_vec3(u32 hash, const Vec3& value) const noexcept {
+  auto addr = value_addr(GdKind::Vec3, hash);
+  if (!addr.has_value())
+    return false;
+  return mem_.write<Vec3>(*addr, value).has_value() &&
+         mem_.write<Vec3>(*addr + 12u, value).has_value();
+}
+
+bool GameData::game_paused(bool* is_pause, i32* pause_requests) const noexcept {
+  constexpr u32 kSeqIsPause = 0x604AEBE1u;
+  constexpr u32 kSeqGamePauseReq = 0x64A61098u;
+  const bool pause = get_bool(kSeqIsPause).value_or(false);
+  const i32 reqs = get_int(kSeqGamePauseReq).value_or(0);
+  if (is_pause)
+    *is_pause = pause;
+  if (pause_requests)
+    *pause_requests = reqs;
+  return pause || reqs > 0;
+}
+
+bool GameData::game_pausing() const noexcept {
+  constexpr u32 kSeqIsPrePause = 0xBF5BF25Fu;
+  constexpr u32 kSeqPrePauseReq = 0xEF935C2Du;
+  const bool pre = get_bool(kSeqIsPrePause).value_or(false);
+  const i32 reqs = get_int(kSeqPrePauseReq).value_or(0);
+  return pre || reqs > 0;
+}
+
+std::string_view GameData::menu_screen_name() const noexcept {
+  constexpr u32 kMenuScreen = 0x578D41E1u;
+  constexpr std::array<std::string_view, 21> kNames = {
+      "None", "ItemMenu", "EquipmentMenu", "CollectMenu", "SystemMenu", "Save",
+      "Load", "Option", "ActionGuide", "ToTitle", "WorldMap", "DungeonMap",
+      "FieldMap", "UnopenMap", "ChallengeMenu", "ChallengeMenuFullScreen",
+      "ImportantMenu", "Ocarina", "Title", "Loading", "GameOver",
+  };
+  auto screen = get_enum(kMenuScreen);
+  if (!screen.has_value())
+    return {};
+  for (std::string_view name : kNames) {
+    if (murmur3(name) == *screen)
+      return name;
+  }
+  return "?";
+}
+
+bool GameData::game_menu_screen() const noexcept {
+  constexpr u32 kMenuScreen = 0x578D41E1u;
+  constexpr u32 kMenuScreenNone = 0xB6EEDE09u;
+  auto screen = get_enum(kMenuScreen);
+  return !screen.has_value() || *screen != kMenuScreenNone;
 }
 
 std::optional<GameData> active_gamedata() noexcept {

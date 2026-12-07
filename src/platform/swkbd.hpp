@@ -3,12 +3,21 @@
 #include <string_view>
 
 #include "core/string.hpp"
+#include "core/types.hpp"
 
 namespace gz::platform {
 
-// Attempts to open the Switch OS software keyboard applet (if exported by the loaded SDK).
-// Returns true if the user confirmed text into `out`, or false if unavailable/cancelled.
-bool show_swkbd(std::string_view title, std::string_view initial,
-                FixedString<64>& out) noexcept;
+enum class SwkbdError : u8 {
+  Unavailable,
+  Cancelled,
+};
+
+// Opens the Switch OS software keyboard applet (dynamically resolved from platform::sdk_module()).
+// Returns Result<void, SwkbdError>:
+//   - ok: user confirmed text, written as sanitized ASCII into `out`.
+//   - SwkbdError::Cancelled: user dismissed the keyboard.
+//   - SwkbdError::Unavailable: nn::swkbd not exported or failed fast (caller should fall back to OSK).
+Result<void, SwkbdError> show_swkbd(std::string_view header, std::string_view initial,
+                                    usize max_chars, FixedString<64>& out) noexcept;
 
 }  // namespace gz::platform

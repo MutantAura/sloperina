@@ -11,8 +11,9 @@ extern "C" {
 
 namespace {
 
-constexpr gz::usize kMaxTracked = 64;
+constexpr gz::usize kMaxTracked = 256;
 constexpr gz::usize kAlign = 16;
+constexpr gz::u32 kZstdFrameMagic = 0xFD2FB528u;
 
 constinit std::array<void*, kMaxTracked> g_allocs{};
 constinit gz::usize g_alloc_count = 0;
@@ -75,7 +76,70 @@ void zstd_shim_free(void* p) {
 
 namespace gz::game {
 
-GameBuf zstd_decompress(std::span<const u8> src, std::span<const u8> dict) noexcept {
+usize zstd_content_size(std::span<const u8> src) noexcept {
+  if (src.size() < 6)
+    return 0;
+  const u32 magic = static_cast<u32>(src[0]) | (static_cast<u32>(src[1]) << 8) |
+                    (static_cast<u32>(src[2]) << 16) | (static_cast<u32>(src[3]) << 24);
+  if (magic != kZstdFrameMagic)
+    return 0;
+  g_alloc_count = 0;
+  g_jmp_active = true;
+  if (GZ_JUMP_SET(g_jmp) != 0) {
+    g_jmp_active = false;
+    free_all_tracked();
+    return 0;
+  }
+  const usize n = ZSTD_get_decompressed_size(src.data(), src.size());
+  g_jmp_active = false;
+  free_all_tracked();
+  return (n == static_cast<usize>(-1)) ? 0 : n;
+}
+
+u32 zstd_frame_dict_id(std::span<const u8> src) noexcept {
+  if (src.size() < 5)
+    return 0;
+  const u32 magic = static_cast<u32>(src[0]) | (static_cast<u32>(src[1]) << 8) |
+                    (static_cast<u32>(src[2]) << 16) | (static_cast<u32>(src[3]) << 24);
+  if (magic != kZstdFrameMagic)
+    return 0;
+  const u8 desc = src[4];
+  constexpr std::array<usize, 4> kIdBytes = {0, 1, 2, 4};
+  const usize n = kIdBytes[desc & 3u];
+  const usize at = 5u + ((desc & 0x20u) ? 0u : 1u);
+  if (n == 0 || at + n > src.size())
+    return 0;
+  u32 id = 0;
+  for (usize i = 0; i < n; ++i)
+    id |= static_cast<u32>(src[at + i]) << (8u * i);
+  return id;
+}
+
+ZstdDict ZstdDict::load(std::span<const u8> data) noexcept {
+  if (data.empty())
+    return {};
+  g_alloc_count = 0;
+  g_jmp_active = true;
+  if (GZ_JUMP_SET(g_jmp) != 0) {
+    g_jmp_active = false;
+    free_all_tracked();
+    return {};
+  }
+  dictionary_t* d = create_dictionary();
+  parse_dictionary(d, data.data(), data.size());
+  g_jmp_active = false;
+  g_alloc_count = 0;  // dictionary owns its internal allocations now
+  return ZstdDict(d);
+}
+
+void ZstdDict::reset() noexcept {
+  if (dict_) {
+    free_dictionary(dict_);
+    dict_ = nullptr;
+  }
+}
+
+GameBuf zstd_decompress(std::span<const u8> src, const ZstdDict* dict) noexcept {
   if (src.empty())
     return {};
 
@@ -88,7 +152,7 @@ GameBuf zstd_decompress(std::span<const u8> src, std::span<const u8> dict) noexc
   }
 
   const usize cap = ZSTD_get_decompressed_size(src.data(), src.size());
-  if (cap == 0 || cap > (64u << 20)) {
+  if (cap == 0 || cap == static_cast<usize>(-1) || cap > (64u << 20)) {
     g_jmp_active = false;
     free_all_tracked();
     return {};
@@ -101,24 +165,87 @@ GameBuf zstd_decompress(std::span<const u8> src, std::span<const u8> dict) noexc
     return {};
   }
 
-  dictionary_t* parsed_dict = nullptr;
-  if (!dict.empty()) {
-    parsed_dict = create_dictionary();
-    parse_dictionary(parsed_dict, dict.data(), dict.size());
-  }
-  const usize got =
-      dict.empty()
-          ? ZSTD_decompress(dst.data(), cap, src.data(), src.size())
-          : ZSTD_decompress_with_dict(dst.data(), cap, src.data(), src.size(), parsed_dict);
-  if (parsed_dict)
-    free_dictionary(parsed_dict);
-
+  const usize written =
+      (dict && *dict) ? ZSTD_decompress_with_dict(dst.data(), cap, src.data(), src.size(), dict->raw())
+                      : ZSTD_decompress(dst.data(), cap, src.data(), src.size());
   g_jmp_active = false;
   free_all_tracked();
-
-  if (got == 0 || got > cap)
+  if (written == 0)
     return {};
-  return GameBuf(dst.release(), got);
+  return dst;
+}
+
+GameBuf zstd_decompress(std::span<const u8> src, std::span<const u8> dict) noexcept {
+  if (dict.empty())
+    return zstd_decompress(src, static_cast<const ZstdDict*>(nullptr));
+  ZstdDict parsed = ZstdDict::load(dict);
+  if (!parsed)
+    return {};
+  return zstd_decompress(src, &parsed);
+}
+
+ZstdStream::ZstdStream(ZstdStream&& o) noexcept
+    : decoded_(std::move(o.decoded_)), cursor_(o.cursor_), done_(o.done_) {
+  o.cursor_ = 0;
+  o.done_ = true;
+}
+
+ZstdStream& ZstdStream::operator=(ZstdStream&& o) noexcept {
+  if (this != &o) {
+    reset();
+    decoded_ = std::move(o.decoded_);
+    cursor_ = o.cursor_;
+    done_ = o.done_;
+    o.cursor_ = 0;
+    o.done_ = true;
+  }
+  return *this;
+}
+
+void ZstdStream::reset() noexcept {
+  decoded_.reset();
+  cursor_ = 0;
+  done_ = true;
+}
+
+ZstdStream ZstdStream::open(ReadFn read, void* user, usize total_compressed_hint) noexcept {
+  if (!read || total_compressed_hint == 0 || total_compressed_hint > (32u << 20))
+    return {};
+  GameBuf comp = GameBuf::alloc(total_compressed_hint, kAlign);
+  if (!comp)
+    return {};
+  usize got = 0;
+  while (got < total_compressed_hint) {
+    const usize n = read(user, got, comp.data() + got, total_compressed_hint - got);
+    if (n == 0)
+      break;
+    got += n;
+  }
+  if (got == 0)
+    return {};
+  ZstdStream s;
+  s.decoded_ = zstd_decompress(comp.span().subspan(0, got));
+  s.cursor_ = 0;
+  s.done_ = !s.decoded_;
+  return s;
+}
+
+ZstdStream::StepResult ZstdStream::step(usize budget, SinkFn sink, void* user) noexcept {
+  if (!decoded_ || !sink)
+    return StepResult::Error;
+  if (done_ || cursor_ >= decoded_.size()) {
+    done_ = true;
+    return StepResult::Done;
+  }
+  const usize rem = decoded_.size() - cursor_;
+  const usize n = (budget > 0 && budget < rem) ? budget : rem;
+  const bool keep_going = sink(user, cursor_, decoded_.span().subspan(cursor_, n));
+  cursor_ += n;
+  if (!keep_going || cursor_ >= decoded_.size()) {
+    done_ = true;
+    return StepResult::Done;
+  }
+  return StepResult::More;
 }
 
 }  // namespace gz::game

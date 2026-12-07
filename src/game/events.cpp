@@ -54,21 +54,8 @@ bool add_param(std::string_view name, u32 type, const void* value) noexcept {
   return true;
 }
 
-}  // namespace
-
-bool event_running() noexcept {
-  const auto& env = active_env();
-  if (!env)
-    return false;
-  auto running = env.main_ptr(env.build->event_mgr_ptr)
-                     .follow()
-                     .and_then([](auto holder) { return holder.follow(); })
-                     .and_then([](auto mgr) { return mgr.template read_at<uptr>(0x68u); });
-  return running.has_value() && *running != 0;
-}
-
-bool request_banc_change(std::string_view map_name, std::string_view spawn_name,
-                         std::string_view arrival_event) noexcept {
+template <typename SetupFn>
+bool submit_event_request(std::string_view event_name, SetupFn&& setup) noexcept {
   const auto& env = active_env();
   if (!env)
     return false;
@@ -89,26 +76,71 @@ bool request_banc_change(std::string_view map_name, std::string_view spawn_name,
     call_game<void(void*)>(env.main_base, env.build->event_req_sub_dtor,
                            g_request.data() + kEventReqSubA);
   });
-  set_game_string(g_request.data() + kEventReqName, "Dm_SY_BancChangeGo");
+  set_game_string(g_request.data() + kEventReqName, event_name);
 
-  g_map_buf.assign(map_name);
-  g_spawn_buf.assign(spawn_name);
-  g_spawn_air_buf.assign(spawn_name);
-  g_spawn_air_buf.append("_Air");
-  g_arrival_buf.assign(arrival_event);
-  const bool check_air = false;
+  if (!setup(env))
+    return false;
 
-  bool ok = add_param("NextBanc", kEventParamString, g_map_buf.c_str()) &&
-            add_param("NextStartPos", kEventParamString, g_spawn_buf.c_str()) &&
-            add_param("NextStartPosAir", kEventParamString, g_spawn_air_buf.c_str()) &&
-            add_param("BootEventName", kEventParamString, g_arrival_buf.c_str()) &&
-            add_param("IsCheckAir", kEventParamBool, &check_air);
-
-  if (ok) {
-    ok = call_game<bool(void*, void*)>(env.main_base, env.build->event_req_submit,
+  return call_game<bool(void*, void*)>(env.main_base, env.build->event_req_submit,
                                        reinterpret_cast<void*>(mgr->addr()), g_request.data());
-  }
-  return ok;
+}
+
+}  // namespace
+
+bool event_running() noexcept {
+  const auto& env = active_env();
+  if (!env)
+    return false;
+  auto running = env.main_ptr(env.build->event_mgr_ptr)
+                     .follow()
+                     .and_then([](auto holder) { return holder.follow(); })
+                     .and_then([](auto mgr) { return mgr.template read_at<uptr>(0x68u); });
+  return running.has_value() && *running != 0;
+}
+
+bool request_banc_change(std::string_view map_name, std::string_view spawn_name,
+                         std::string_view arrival_event) noexcept {
+  return submit_event_request("Dm_SY_BancChangeGo", [&](const GameEnv&) noexcept {
+    g_map_buf.assign(map_name);
+    g_spawn_buf.assign(spawn_name);
+    g_spawn_air_buf.assign(spawn_name);
+    g_spawn_air_buf.append("_Air");
+    g_arrival_buf.assign(arrival_event);
+    const bool check_air = false;
+
+    return add_param("NextBanc", kEventParamString, g_map_buf.c_str()) &&
+           add_param("NextStartPos", kEventParamString, g_spawn_buf.c_str()) &&
+           add_param("NextStartPosAir", kEventParamString, g_spawn_air_buf.c_str()) &&
+           add_param("BootEventName", kEventParamString, g_arrival_buf.c_str()) &&
+           add_param("IsCheckAir", kEventParamBool, &check_air);
+  });
+}
+
+bool request_event(std::string_view event_name) noexcept {
+  return submit_event_request(event_name, [](const GameEnv&) noexcept { return true; });
+}
+
+bool request_event_from(std::string_view event_name, const Mat34& starter_mtx,
+                        uptr starter_actor) noexcept {
+  const auto& env = active_env();
+  if (!env || env.build->event_req_starter_mtx + 0x38u != kEventReqSubA)
+    return false;
+  return submit_event_request(event_name, [&](const GameEnv& e) noexcept {
+    u8* starter = g_request.data() + e.build->event_req_starter_mtx;
+    memcpy(starter, &starter_mtx.m[0][0], 12 * sizeof(f32));
+    if (starter_actor != 0) {
+      auto entry = e.ptr(starter_actor).follow(e.build->actor_handle_entry);
+      if (entry.has_value()) {
+        if (auto id = entry->read_at<u32>(0x48u); id.has_value()) {
+          const uptr entry_addr = entry->addr();
+          const u32 id_val = *id;
+          memcpy(starter + 0x38u + 0x08u, &entry_addr, sizeof(entry_addr));
+          memcpy(starter + 0x38u + 0x10u, &id_val, sizeof(id_val));
+        }
+      }
+    }
+    return true;
+  });
 }
 
 }  // namespace gz::game

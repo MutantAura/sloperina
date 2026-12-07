@@ -4,7 +4,7 @@
 
 namespace gz::platform {
 
-inline constexpr u32 kSdIpcBad = 0xE001u;
+inline constexpr u32 kSdIpcBad = 0xF601u;
 
 struct SdIpcRequest {
   u32 command = 0;
@@ -22,6 +22,16 @@ struct SdIpcRequest {
   u32* out_handle = nullptr;
   bool copy_out = false;
 };
+
+// Optional transport hook for host unit testing (replaces master's SD_IPC_TEST macros).
+// Passing nullptr restores the default Horizon AArch64 SVC transport.
+struct SdIpcTransport {
+  void* (*tls)() noexcept = nullptr;
+  u32 (*send)(u32 handle) noexcept = nullptr;
+  void (*close)(u32 handle) noexcept = nullptr;
+};
+
+void sd_ipc_set_transport(const SdIpcTransport* transport) noexcept;
 
 u32 sd_ipc_call(u32 session, const SdIpcRequest& req) noexcept;
 void sd_ipc_close(u32 handle) noexcept;

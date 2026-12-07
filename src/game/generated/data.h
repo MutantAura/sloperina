@@ -186,6 +186,60 @@ inline std::span<const quest_t> quests() noexcept {
 inline std::span<const interact_actor_t> interact_actors() noexcept {
   return {data_interact_actors, static_cast<std::size_t>(data_n_interact_actors)};
 }
+inline std::span<const interact_client_t> interact_clients_for(const interact_actor_t& a) noexcept {
+  return {data_interact_clients + a.first, a.n};
+}
+inline std::span<const interact_area_t> interact_areas_for(const interact_client_t& c) noexcept {
+  return {data_interact_areas + c.first_area, c.n_areas};
+}
+inline std::span<const airmap_t> airmaps() noexcept {
+  return {data_airmaps, static_cast<std::size_t>(data_n_airmaps)};
+}
+inline std::span<const airwall_t> airwalls_for(const airmap_t& m) noexcept {
+  return {data_airwalls + m.first, m.n};
+}
+inline std::span<const airshape_t> airshapes_for(const airwall_t& w) noexcept {
+  return {data_airshapes + w.first_shape, w.n_shapes};
+}
+inline std::span<const airmap_t> exitmaps() noexcept {
+  return {data_exitmaps, static_cast<std::size_t>(data_n_exitmaps)};
+}
+inline std::span<const airwall_t> exits_for(const airmap_t& m) noexcept {
+  return {data_exits + m.first, m.n};
+}
+inline std::span<const airshape_t> exitshapes_for(const airwall_t& w) noexcept {
+  return {data_exitshapes + w.first_shape, w.n_shapes};
+}
+inline std::span<const airmap_t> placemaps() noexcept {
+  return {data_placemaps, static_cast<std::size_t>(data_n_placemaps)};
+}
+inline std::span<const place_t> places_for(const airmap_t& m) noexcept {
+  return {data_places + m.first, m.n};
+}
+inline std::span<const railmap_t> railmaps() noexcept {
+  return {data_railmaps, static_cast<std::size_t>(data_n_railmaps)};
+}
+inline std::span<const rail_t> rails_for(const railmap_t& m) noexcept {
+  return {data_rails + m.first, m.n};
+}
+inline std::span<const railpoint_t> rail_points_for(const rail_t& r) noexcept {
+  return {data_rail_points + r.first, r.n};
+}
+inline std::span<const railowner_t> rail_owners() noexcept {
+  return {data_rail_owners, static_cast<std::size_t>(data_n_rail_owners)};
+}
+inline std::span<const uint32_t> action_guides() noexcept {
+  return {data_action_guides, static_cast<std::size_t>(data_n_action_guides)};
+}
+inline std::span<const char* const> bottle_names() noexcept {
+  return {data_bottle_names, static_cast<std::size_t>(data_n_bottle_contents)};
+}
+inline std::span<const uint32_t> bottle_values() noexcept {
+  return {data_bottle_values, static_cast<std::size_t>(data_n_bottle_contents)};
+}
+inline std::span<const uint32_t> bottle_acquired() noexcept {
+  return {data_bottle_acquired, static_cast<std::size_t>(data_n_bottle_contents)};
+}
 }  // namespace gz::game::data
 #endif
 

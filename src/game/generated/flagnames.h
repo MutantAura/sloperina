@@ -46,6 +46,17 @@ static inline const char *flagchoice(uint32_t field, uint32_t choice) {
 
 #ifdef __cplusplus
 }
+
+#include <span>
+
+namespace gz::game::data {
+inline std::span<const flagname_t> flag_names() noexcept {
+  return {flagnames, static_cast<std::size_t>(flagnames_count)};
+}
+inline std::span<const flagchoice_t> flag_choices() noexcept {
+  return {flagchoices, static_cast<std::size_t>(flagchoices_count)};
+}
+}  // namespace gz::game::data
 #endif
 
 #endif

@@ -228,8 +228,8 @@ bool DebugToolsFeature::on_remote(std::string_view cmd, std::string_view args,
     auto st = game::read_safety_state(platform::safe_mem(), rt.main_base, *rt.build);
     std::array<char, 64> line{};
     if (st.has_value())
-      snprintf(line.data(), line.size(), "safety hash=0x%08x flags=0x%08x_%08x\n",
-               st->setting_hash, st->flags_hi, st->flags_lo);
+      snprintf(line.data(), line.size(), "safety hash=0x%08x flags=0x%04x\n",
+               st->name_hash, static_cast<unsigned>(st->flags.raw()));
     else
       snprintf(line.data(), line.size(), "safety=N/A\n");
     out.append(line.data());

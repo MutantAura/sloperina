@@ -7,17 +7,13 @@
 #include "platform/input.hpp"
 #include "platform/log.hpp"
 #include "platform/memory.hpp"
+#include "platform/svc.hpp"
+#include "platform/swkbd.hpp"
+#include "platform/time.hpp"
 
 namespace gz::platform {
 
 namespace {
-class NullMemory final : public IMemory {
- public:
-  void begin_frame() noexcept override {}
-  bool is_mapped(uptr, usize, MemPerms) noexcept override { return false; }
-  Result<void, MemError> read_bytes(uptr, std::span<u8>) noexcept override { return Err(MemError::Unmapped); }
-  Result<void, MemError> write_bytes(uptr, std::span<const u8>) noexcept override { return Err(MemError::Unmapped); }
-};
 constinit SafeMem g_dummy_safe_mem{};
 constinit NpadInput g_dummy_input{};
 constinit SdFs g_dummy_sdfs{};
@@ -25,28 +21,95 @@ constinit SdFs g_dummy_sdfs{};
 
 void SafeMem::begin_frame() noexcept {}
 bool SafeMem::is_mapped(uptr, usize, MemPerms) noexcept { return false; }
-Result<void, MemError> SafeMem::read_bytes(uptr, std::span<u8>) noexcept { return Err(MemError::Unmapped); }
-Result<void, MemError> SafeMem::write_bytes(uptr, std::span<const u8>) noexcept { return Err(MemError::Unmapped); }
+Result<void, MemError> SafeMem::read_bytes(uptr, std::span<u8>) noexcept {
+  return Err(MemError::Unmapped);
+}
+Result<void, MemError> SafeMem::write_bytes(uptr, std::span<const u8>) noexcept {
+  return Err(MemError::Unmapped);
+}
 SafeMem& safe_mem() noexcept { return g_dummy_safe_mem; }
 
 void NpadInput::update() noexcept {}
 const char* NpadInput::hook_game(uptr) noexcept { return nullptr; }
-void NpadInput::filter_game_states(void*, int) const noexcept {}
+void NpadInput::filter_game_states(void* states, int count) const noexcept {
+  filter_npad_states(arbitrator_, states, count);
+}
 NpadInput& npad_input() noexcept { return g_dummy_input; }
 
+uptr sdk_module() noexcept { return 0; }
 bool SdFs::mount() noexcept { return false; }
-Result<void, FsError> SdFs::create_dir(std::string_view) noexcept { return Err(FsError::NotMounted); }
-Result<usize, FsError> SdFs::read_file(std::string_view, std::span<u8>) noexcept { return Err(FsError::NotMounted); }
-Result<void, FsError> SdFs::write_file(std::string_view, std::span<const u8>) noexcept { return Err(FsError::NotMounted); }
-Result<void, FsError> SdFs::delete_file(std::string_view) noexcept { return Err(FsError::NotMounted); }
+bool SdFs::init_directory_api() noexcept { return false; }
+bool SdFs::can_delete_tree() const noexcept { return false; }
+Result<void, FsError> SdFs::create_dir(std::string_view) noexcept {
+  return Err(FsError::NotMounted);
+}
+Result<void, FsError> SdFs::create_file(std::string_view, i64) noexcept {
+  return Err(FsError::NotMounted);
+}
+Result<usize, FsError> SdFs::read_file(std::string_view, std::span<u8>) noexcept {
+  return Err(FsError::NotMounted);
+}
+Result<void, FsError> SdFs::write_file(std::string_view, std::span<const u8>) noexcept {
+  return Err(FsError::NotMounted);
+}
+Result<void, FsError> SdFs::delete_file(std::string_view) noexcept {
+  return Err(FsError::NotMounted);
+}
+Result<FsFileHandle, FsError> SdFs::open_file(std::string_view, OpenModes) noexcept {
+  return Err(FsError::NotMounted);
+}
+Result<i64, FsError> SdFs::file_size(FsFileHandle) noexcept { return Err(FsError::NotMounted); }
+Result<usize, FsError> SdFs::read_at(FsFileHandle, i64, std::span<u8>) noexcept {
+  return Err(FsError::NotMounted);
+}
+Result<void, FsError> SdFs::write_at(FsFileHandle, i64, std::span<const u8>, bool) noexcept {
+  return Err(FsError::NotMounted);
+}
+void SdFs::close_file(FsFileHandle) noexcept {}
+Result<FsDirHandle, FsError> SdFs::open_dir(std::string_view, OpenDirMode) noexcept {
+  return Err(FsError::NotMounted);
+}
+Result<usize, FsError> SdFs::read_dir(FsDirHandle, std::span<DirEntry>) noexcept {
+  return Err(FsError::NotMounted);
+}
+void SdFs::close_dir(FsDirHandle) noexcept {}
+Result<void, FsError> SdFs::delete_tree(std::string_view) noexcept {
+  return Err(FsError::NotMounted);
+}
 SdFs& sd_fs() noexcept { return g_dummy_sdfs; }
 
 uptr* got_slot(uptr, std::string_view) noexcept { return nullptr; }
 const char* got_hook(uptr, std::string_view, void*, void*, void**) noexcept { return "host stub"; }
 void* got_export(uptr, std::string_view) noexcept { return nullptr; }
 uptr got_module_of(uptr) noexcept { return 0; }
+
 void log_raw(std::string_view) noexcept {}
 void log_printf(const char*, ...) noexcept {}
+std::string_view log_line(usize) noexcept { return {}; }
+usize log_take_pending(std::span<char>) noexcept { return 0; }
+void log_set_frame_counter(u32 (*)() noexcept) noexcept {}
+
+std::optional<CalendarTime> now_calendar() noexcept { return std::nullopt; }
+u64 monotonic_ticks() noexcept { return 0; }
+u64 tick_frequency() noexcept { return 19200000ull; }
+u64 ticks_to_ms(u64 ticks) noexcept {
+  return (ticks / 19200000ull) * 1000ull + ((ticks % 19200000ull) * 1000ull) / 19200000ull;
+}
+u64 monotonic_ms() noexcept { return 0; }
+
+Result<void, SwkbdError> show_swkbd(std::string_view, std::string_view, usize,
+                                    FixedString<64>&) noexcept {
+  return Err(SwkbdError::Unavailable);
+}
+
+namespace svc {
+u32 query_memory(MemInfo*, u64) noexcept { return 1u; }
+void sleep_ns(i64) noexcept {}
+bool get_info(u32, u64, u64*) noexcept { return false; }
+void output_debug_string(const char*, usize) noexcept {}
+u64 tick() noexcept { return 0; }
+u64 tick_freq() noexcept { return 19200000ull; }
+}  // namespace svc
 
 }  // namespace gz::platform
 
@@ -58,5 +121,6 @@ const RuntimeState& runtime_state() noexcept { return g_host_runtime; }
 }  // namespace gz::app
 
 namespace gz::game {
+std::span<const u8> sarc_find_member(std::span<const u8>, std::string_view) noexcept { return {}; }
 GameBuf romfs_read_zs(std::string_view) noexcept { return {}; }
 }  // namespace gz::game

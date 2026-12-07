@@ -20,15 +20,19 @@ class MenuBuilder;
 // and registers itself as a constinit static instance in features/registry.cpp.
 class Feature {
  public:
+  // TODO(PORT_TODO PT-01): Make destructor protected & non-virtual (never deleted via Feature*).
   virtual ~Feature() = default;
   virtual std::string_view name() const noexcept = 0;
 
+  // TODO(PORT_TODO PT-10): Add virtual const char* on_module_init(uptr main_base) noexcept {}
+  // so app/runtime.cpp can install feature GOT hooks without including features/ headers.
   virtual void on_init() noexcept {}
   virtual void on_frame(bool menu_open) noexcept { (void)menu_open; }
   virtual void on_hud(render::TextPanel& hud) noexcept { (void)hud; }
   virtual void on_overlay(render::Overlay3D& ov) noexcept { (void)ov; }
   virtual void on_menu(MenuBuilder& root) noexcept { (void)root; }
   virtual void on_settings(SettingsVisitor& v) noexcept { (void)v; }
+  // TODO(PORT_TODO PT-08): Accept a capacity-agnostic StringSink& instead of FixedString<512>&.
   virtual bool on_remote(std::string_view cmd, std::string_view args,
                          FixedString<512>& out) noexcept {
     (void)cmd;

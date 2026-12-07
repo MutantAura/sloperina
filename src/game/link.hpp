@@ -7,6 +7,7 @@
 
 namespace gz::game {
 
+// TODO(PORT_TODO PT-11): Return GamePtr<i32> instead of raw i32* from HealthPair and link_magic_meter().
 struct HealthPair {
   i32* cur = nullptr;
   i32* max = nullptr;

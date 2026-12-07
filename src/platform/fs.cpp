@@ -21,6 +21,8 @@ constinit SdFs g_sd_fs{};
 
 }  // namespace
 
+// TODO(PORT_TODO PT-17): Replace manual nn::fs::CloseFile / sd_ipc_close calls on error paths
+// throughout SdFs with RAII ScopedHandle guards.
 SdFs& sd_fs() noexcept { return g_sd_fs; }
 
 bool SdFs::mount() noexcept {

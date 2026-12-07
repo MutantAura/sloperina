@@ -2,6 +2,9 @@
 
 #include <array>
 
+// TODO(PORT_TODO PT-09): L2->L4 layer violation — accept game::GameEnv instead of app::runtime_state().
+// TODO(PORT_TODO PT-15): Replace ad-hoc reinterpret_cast calls with call_game<Sig>().
+// TODO(PORT_TODO PT-17): Wrap EventRequest ctor/sub-dtors in a small RAII guard.
 #include "app/runtime.hpp"
 #include "core/string.hpp"
 #include "game/patch_abi.hpp"

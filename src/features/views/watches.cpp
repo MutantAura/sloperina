@@ -43,6 +43,8 @@ bool WatchesFeature::add_watch(uptr addr, WatchType type, std::string_view label
   return custom_.push_back(w);
 }
 
+// TODO(PORT_TODO PT-16): Collapse duplicated 9-case WatchType switches in apply_locks() and
+// format_watch() with a templated dispatch_watch(WatchType, auto&& fn) helper.
 void WatchesFeature::apply_locks(platform::IMemory& mem) noexcept {
   for (const auto& w : custom_) {
     if (!w.locked || w.addr < 0x1000u)

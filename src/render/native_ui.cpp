@@ -7,6 +7,7 @@
 namespace gz::render {
 
 // Software RGBA8 canvas implementing IUiCanvas (used for host preview and CPU fallback).
+// TODO(PORT_TODO PT-19): Audit parity with master nativeui.c & host/nativepreview.c.
 class CpuCanvas final : public IUiCanvas {
  public:
   CpuCanvas(std::span<u32> pixels, i32 width, i32 height) noexcept

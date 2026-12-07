@@ -2,6 +2,8 @@
 
 #include <array>
 
+// TODO(PORT_TODO PT-09): L2->L4 layer violation — remove #include "app/runtime.hpp" by
+// introducing game::GameEnv instead of calling app::runtime_state().
 #include "app/runtime.hpp"
 #include "game/patch_abi.hpp"
 #include "platform/memory.hpp"
@@ -32,6 +34,7 @@ constexpr TypeLayout layout_for(GdKind k) noexcept {
 
 }  // namespace
 
+// TODO(PORT_TODO PT-11): Use GamePtr::follow() + C++23 std::expected::and_then() here.
 uptr GameData::manager() const noexcept {
   auto holder = mem_.read_ptr(main_ + build_.gd_mgr_ptr);
   if (!holder.has_value() || *holder < 0x1000u)

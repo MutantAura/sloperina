@@ -19,6 +19,7 @@ constexpr usize kArenaSize = 384u << 10;
 constexpr usize kMaxCachedGlyphs = 512;
 constexpr u32 kScrambleMagic = 0x7F9A0218u;
 
+// TODO(PORT_TODO PT-17): Manage g_scratch, g_arena, and romfs buffers with RAII GameBuf.
 constinit u8* g_scratch = nullptr;
 constinit usize g_scratch_used = 0;
 constinit gz_jump_buf_t g_tt_jump{};

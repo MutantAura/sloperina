@@ -7,6 +7,9 @@
 namespace gz::render {
 
 // Abstract 2D UI canvas implemented by GpuUi (Switch 2 NVN) and CpuCanvas (host nativepreview).
+// TODO(PORT_TODO PT-01): Make destructor protected & non-virtual.
+// TODO(PORT_TODO PT-18): Connect GpuUi to IUiCanvas (extending for feathered bands/lines) or
+// remove this unused abstraction if GpuUi owns Native UI rendering directly.
 class IUiCanvas {
  public:
   virtual ~IUiCanvas() = default;

@@ -8,6 +8,8 @@
 #include "app/ui/builder.hpp"
 #include "app/ui/menu.hpp"
 #include "build_info.hpp"
+// TODO(PORT_TODO PT-10): L4->L5 layer violation — dispatch feature GOT hooks via
+// Feature::on_module_init(main_base) in feature_registry() instead of including savebackup.hpp.
 #include "features/saves/savebackup.hpp"
 #include "game/builds.hpp"
 #include "game/camera.hpp"

@@ -1,5 +1,8 @@
 #include "game/pouch.hpp"
 
+// TODO(PORT_TODO PT-09): L2->L4 layer violation — accept game::GameEnv instead of app::runtime_state().
+// TODO(PORT_TODO PT-15): Replace ad-hoc reinterpret_cast function calls with call_game<Sig>().
+// TODO(PORT_TODO PT-19): Audit parity with master pouch.c (multi-frame JobQueue mutations & equips).
 #include "app/runtime.hpp"
 #include "core/hash.hpp"
 #include "core/string.hpp"

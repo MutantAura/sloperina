@@ -33,6 +33,8 @@ constexpr usize kPixelBufSize = 0x180000;  // 1.5 MiB per slot (CPU fallback)
 constexpr usize kSlotPoolSize = kCmdMemSize + kPixelBufSize;
 constexpr u64 kSlotWaitNs = 100'000'000ull;
 
+// TODO(PORT_TODO PT-18): Consolidate NvnFns with gpu_ui.cpp's GpuNvn into one shared NvnApi table.
+// TODO(PORT_TODO PT-17): Manage RenderSlot's aligned_alloc buffers with RAII GameBuf.
 struct NvnFns {
   void (*pool_builder_defaults)(NvnObj*) = nullptr;
   void (*pool_builder_device)(NvnObj*, NvnDevice*) = nullptr;

@@ -23,6 +23,9 @@ class BinaryReader {
   constexpr usize remaining() const noexcept { return buf_.size() - pos_; }
   constexpr bool eof() const noexcept { return pos_ >= buf_.size(); }
 
+  // TODO(PORT_TODO PT-07): Guard little-endian assumption with
+  // static_assert(std::endian::native == std::endian::little) (or if constexpr byteswap)
+  // and add generic read_be<T>() using std::byteswap.
   template <typename T>
     requires std::is_trivially_copyable_v<T>
   Result<T, BinaryError> read_le() noexcept {
@@ -73,6 +76,7 @@ class BinaryWriter {
     return {};
   }
 
+  // TODO(PORT_TODO PT-07): Generalize write_be16/write_be32 into template <std::integral T> write_be(T).
   Result<void, BinaryError> write_be16(u16 val) noexcept {
     const u16 be = std::byteswap(val);
     return write_le(be);

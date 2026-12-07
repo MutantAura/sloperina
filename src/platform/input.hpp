@@ -21,6 +21,7 @@ struct StickState {
 
 class IInput {
  public:
+  // TODO(PORT_TODO PT-01): Make destructor protected & non-virtual (never deleted via IInput*).
   virtual ~IInput() = default;
   virtual void update() noexcept = 0;
   virtual u32 held() const noexcept = 0;

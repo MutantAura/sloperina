@@ -71,6 +71,10 @@ struct ShaderData {
   const void* control;
 };
 
+// TODO(PORT_TODO PT-18): Deduplicate GpuNvn with nvn_hook.cpp's NvnFns, use tagged NvnStorage
+// types instead of void*, and either implement IUiCanvas or retire native_ui.hpp's unused interface.
+// TODO(PORT_TODO PT-17): Manage g_code_mem / g_data_mem with RAII GameBuf.
+// TODO(PORT_TODO PT-02): Replace .substr() in label/value splitting with non-throwing sv_slice.
 struct GpuNvn {
   void (*pool_builder_defaults)(NvnObj*) = nullptr;
   void (*pool_builder_device)(NvnObj*, NvnDevice*) = nullptr;

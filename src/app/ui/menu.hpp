@@ -21,6 +21,8 @@ enum class ItemKind : u8 {
   Action,
 };
 
+// TODO(PORT_TODO PT-12): Replace fat MenuItem (~1.5 MiB static .bss across 256x64 items) with
+// std::variant<Label, Submenu, Toggle, IntRange, Choice, Action> + std::visit(Overloaded{...}).
 struct MenuItem {
   ItemKind kind = ItemKind::Label;
   std::string_view label{};

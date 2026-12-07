@@ -57,6 +57,10 @@ uptr gd_file0_desc(uptr& mgr_out, u32& buf_size_out) noexcept {
   return *files;
 }
 
+// TODO(PORT_TODO PT-15): Replace ad-hoc reinterpret_cast calls (wm_on_save/load, navi, gd_request_save/load)
+// with checked call_game<Sig>().
+// TODO(PORT_TODO PT-17): Wrap FixedPool staging/slot blobs in RAII PoolBuf instead of manual pool_.free().
+// TODO(PORT_TODO PT-19): Audit parity with master memfile.c (actor, Blackboard, held-actor & Cucco capture).
 void world_hook(u32 fn_off) noexcept {
   const auto& rt = app::runtime_state();
   if (!rt.build || !rt.main_base || !rt.build->wm_ptr || !fn_off)
@@ -92,6 +96,7 @@ void navi_on_load() noexcept {
     reinterpret_cast<LoadFn>(rt.main_base + rt.build->navi_on_load)(navi);
 }
 
+// TODO(PORT_TODO PT-12): Replace void* slot-index casts with SmallAction lambdas.
 void act_save(void* ctx) noexcept { (void)g_memfile.save_slot(reinterpret_cast<uptr>(ctx)); }
 void act_load(void* ctx) noexcept { (void)g_memfile.load_slot(reinterpret_cast<uptr>(ctx)); }
 

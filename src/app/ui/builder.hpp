@@ -7,6 +7,9 @@
 namespace gz::app {
 
 // Fluent builder for declarative menu construction (dissolves monolithic menus.c).
+// TODO(PORT_TODO PT-12): Replace C-style void(*)(void*)+void* ctx callbacks with a zero-heap
+// trivially-copyable SmallAction<16> SBO callable and add setting_toggle() to eliminate
+// duplicated mark_dirty trampolines, const_cast, and void* index bit-packing across features/.
 class MenuBuilder {
  public:
   constexpr MenuBuilder(MenuSystem& sys, u16 page_id) noexcept : sys_(sys), page_id_(page_id) {}

@@ -69,9 +69,108 @@ struct TextPanel {
   void set_hint(std::string_view text) noexcept;
 };
 
+enum class UiStyle : u8 {
+  Native = 0,
+  Classic = 1,
+};
+
+enum class PanelCorner : u8 {
+  TopLeft = 0,
+  TopRight = 1,
+  BottomLeft = 2,
+  BottomRight = 3,
+  Custom = 4,
+};
+
+enum class InputDisplayStyle : u8 {
+  Row = 0,
+  Pro = 1,
+  Minimal = 2,
+};
+
+enum class InputDisplaySize : u8 {
+  Small = 0,
+  Medium = 1,
+  Large = 2,
+};
+
+enum class InputDisplayAttach : u8 {
+  AboveWatches = 0,
+  BelowWatches = 1,
+  Free = 2,
+};
+
+struct WatchRow {
+  std::array<char, 16> label{};
+  std::array<char, 40> value{};
+  u32 rgb = 0xFFFFFFu;
+  bool locked = false;
+};
+
+struct WatchFrame {
+  bool visible = false;
+  PanelCorner corner = PanelCorner::BottomLeft;
+  i32 x = 24;
+  i32 y = 24;
+  usize count = 0;
+  std::array<WatchRow, 24> rows{};
+};
+
+struct LogNoticeEntry {
+  std::array<char, 96> text{};
+  u32 rgb = 0xF5EFE0u;
+  u16 age_frames = 0;
+  u16 max_frames = 180;
+};
+
+struct LogFrame {
+  usize count = 0;
+  std::array<LogNoticeEntry, 8> entries{};
+};
+
+struct InputDisplayFrame {
+  bool visible = false;
+  InputDisplayStyle style = InputDisplayStyle::Row;
+  InputDisplaySize size = InputDisplaySize::Medium;
+  InputDisplayAttach attach = InputDisplayAttach::AboveWatches;
+  i32 x = 24;
+  i32 y = 24;
+  u32 buttons = 0;
+  i32 lx = 0;
+  i32 ly = 0;
+  i32 rx = 0;
+  i32 ry = 0;
+  u8 controller = 0;
+};
+
+struct GuideFrame {
+  bool visible = false;
+  std::array<char, 192> text{};
+};
+
+struct PauseIconState {
+  bool visible = false;
+  bool stepping = false;
+};
+
+struct SplashState {
+  bool visible = false;
+  f32 alpha = 1.0f;
+  std::array<char, 48> title{};
+  std::array<char, 64> subtitle{};
+};
+
 struct CpuUiFrame {
+  UiStyle style = UiStyle::Native;
+  f32 opacity = 0.90f;
   TextPanel menu{};
   TextPanel notice{};
+  WatchFrame watches{};
+  LogFrame log_notices{};
+  InputDisplayFrame input_display{};
+  GuideFrame guide{};
+  PauseIconState pause_icon{};
+  SplashState splash{};
 };
 
 // Publishes text panels from the game thread to the NVN render thread without locks.

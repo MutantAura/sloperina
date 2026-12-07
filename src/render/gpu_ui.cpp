@@ -9,7 +9,10 @@
 #include "platform/libc_imports.hpp"
 #include "platform/log.hpp"
 #include "render/game_font.hpp"
+#include "render/native_ui.hpp"
+#include "render/scene_depth.hpp"
 #include "render/ui_shader.hpp"
+#include "platform/time.hpp"
 
 namespace gz::render {
 
@@ -1122,16 +1125,141 @@ bool gpu_ui_init(NvnDevice* device, NvnGetProcFn get_proc) noexcept {
 
 bool gpu_ui_ready() noexcept { return g_ready; }
 
+GpuColor rgba_to_gpu(u32 rgba) noexcept {
+  return GpuColor{
+      .r = static_cast<f32>((rgba >> 16) & 0xFFu) / 255.0f,
+      .g = static_cast<f32>((rgba >> 8) & 0xFFu) / 255.0f,
+      .b = static_cast<f32>(rgba & 0xFFu) / 255.0f,
+      .a = static_cast<f32>((rgba >> 24) & 0xFFu) / 255.0f,
+  };
+}
+
+class GpuUiCanvas final : public IUiCanvas {
+ public:
+  void fill_rect(i32 x, i32 y, i32 w, i32 h, u32 rgba) noexcept override {
+    push_rect(static_cast<f32>(x), static_cast<f32>(y), static_cast<f32>(w), static_cast<f32>(h),
+              rgba_to_gpu(rgba));
+  }
+
+  void draw_band(i32 x, i32 y, i32 w, i32 h, u32 rgba, i32 feather) noexcept override {
+    const f32 fw = feather > 0 ? static_cast<f32>(feather) : 0.0f;
+    const f32 alpha = static_cast<f32>((rgba >> 24) & 0xFFu) / 255.0f;
+    gz::render::draw_band(static_cast<f32>(x), static_cast<f32>(y), static_cast<f32>(w),
+                          static_cast<f32>(h), fw, fw, 0.0f, 0.0f, alpha);
+  }
+
+  void draw_text(i32 x, i32 y, std::string_view text, u32 rgba, i32 scale) noexcept override {
+    const i32 px_h = (scale > 0 ? scale : 2) * 11;
+    const GpuColor col = rgba_to_gpu(rgba);
+    (void)draw_or_measure_rich_text(static_cast<f32>(x), static_cast<f32>(y), text,
+                                    FontFace::Regular, px_h, col, col, true);
+  }
+};
+
+void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept {
+  if (!ov.has_camera)
+    return;
+
+  // 1. 3D lines (near-plane clipped, axis-stepped GPU quads).
+  for (const auto& ln : ov.lines) {
+    if (g_n_quads + 16u >= kMaxQuads)
+      break;
+    auto proj = clip_and_project_line(ov.view_proj, ln.a, ln.b, tex_w, tex_h);
+    if (!proj.has_value())
+      continue;
+    const f32 dx = proj->b.x - proj->a.x;
+    const f32 dy = proj->b.y - proj->a.y;
+    const f32 adx = dx < 0.0f ? -dx : dx;
+    const f32 ady = dy < 0.0f ? -dy : dy;
+    const f32 span = adx + ady;
+    const f32 w = ln.width > 1.0f ? ln.width : 2.0f;
+    const GpuColor col = rgba_to_gpu(ln.rgba);
+    if (span < 1.5f) {
+      push_rect(proj->a.x - w * 0.5f, proj->a.y - w * 0.5f, w, w, col);
+      continue;
+    }
+    const int steps = span < 12.0f ? 2 : (span > 160.0f ? 16 : static_cast<int>(span / 10.0f));
+    for (int s = 0; s < steps && g_n_quads < kMaxQuads; ++s) {
+      const f32 t0 = static_cast<f32>(s) / static_cast<f32>(steps);
+      const f32 t1 = static_cast<f32>(s + 1) / static_cast<f32>(steps);
+      const f32 x0 = proj->a.x + dx * t0;
+      const f32 y0 = proj->a.y + dy * t0;
+      const f32 x1 = proj->a.x + dx * t1;
+      const f32 y1 = proj->a.y + dy * t1;
+      const f32 rx = x0 < x1 ? x0 : x1;
+      const f32 ry = y0 < y1 ? y0 : y1;
+      const f32 rw = (x0 < x1 ? (x1 - x0) : (x0 - x1)) + w;
+      const f32 rh = (y0 < y1 ? (y1 - y0) : (y0 - y1)) + w;
+      push_rect(rx - w * 0.5f, ry - w * 0.5f, rw, rh, col);
+    }
+  }
+
+  // 2. Floating enemy HP bars with drain trail & scene_depth occlusion.
+  const u64 now = platform::monotonic_ticks();
+  for (const auto& bar : ov.bars) {
+    if (g_n_quads + 16u >= kMaxQuads)
+      break;
+    auto p = project_world_point(ov.view_proj, bar.world_pos, tex_w, tex_h);
+    if (!p.has_value())
+      continue;
+    const f32 occ = bar.xray ? 1.0f : scene_depth_bar_alpha(static_cast<uptr>(bar.probe_slot + 1), now);
+    if (occ <= 0.01f)
+      continue;
+    const f32 bw = 96.0f;
+    const f32 bh = 10.0f;
+    const f32 bx = p->x - bw * 0.5f;
+    const f32 by = p->y - bh * 0.5f;
+    push_rect(bx - 2.0f, by - 2.0f, bw + 4.0f, bh + 4.0f, GpuColor{0.05f, 0.06f, 0.08f, 0.80f * occ});
+    const f32 trail = bar.trail_frac < 0.0f ? 0.0f : (bar.trail_frac > 1.0f ? 1.0f : bar.trail_frac);
+    const f32 hp = bar.hp_frac < 0.0f ? 0.0f : (bar.hp_frac > 1.0f ? 1.0f : bar.hp_frac);
+    if (trail > hp) {
+      GpuColor tc = rgba_to_gpu(bar.trail_rgba);
+      tc.a *= occ;
+      push_rect(bx, by, bw * trail, bh, tc);
+    }
+    if (hp > 0.0f) {
+      GpuColor fc = rgba_to_gpu(bar.fill_rgba);
+      fc.a *= occ;
+      push_rect(bx, by, bw * hp, bh, fc);
+    }
+    if (!bar.label.empty()) {
+      push_text(bx, by - 16.0f, bar.label.view(), FontFace::Regular, 14,
+                GpuColor{1.0f, 0.98f, 0.90f, occ});
+    }
+  }
+
+  // 3. 3D world labels.
+  for (const auto& lbl : ov.labels) {
+    if (g_n_quads + 24u >= kMaxQuads)
+      break;
+    auto p = project_world_point(ov.view_proj, lbl.pos, tex_w, tex_h);
+    if (!p.has_value())
+      continue;
+    push_text(p->x, p->y, lbl.text.view(), FontFace::Regular, 18, rgba_to_gpu(lbl.rgba));
+  }
+}
+
 bool gpu_ui_render(NvnCommandBuffer* cmd, NvnTexture* target, i32 tex_w, i32 tex_h, usize slot_idx,
-                   const CpuUiFrame& frame) noexcept {
+                   const CpuUiFrame& frame, const Overlay3DList& ov) noexcept {
   if (!g_ready || !cmd || !target || tex_w <= 0 || tex_h <= 0)
     return false;
-  if (!frame.menu.visible && !frame.notice.visible)
+  const bool has_3d = ov.has_camera && (!ov.lines.empty() || !ov.bars.empty() || !ov.labels.empty());
+  const bool has_ui = frame.menu.visible || frame.notice.visible || frame.watches.visible ||
+                      frame.input_display.visible || frame.guide.visible ||
+                      frame.log_notices.count > 0;
+  if (!has_ui && !has_3d)
     return false;
 
   g_n_quads = 0;
+  emit_overlay3d_gpu(ov, tex_w, tex_h);
   emit_menu_panel_gpu(frame.menu);
   emit_watch_panel_gpu(frame.notice);
+
+  GpuUiCanvas canvas;
+  render_native_watches(canvas, frame.watches, tex_w, tex_h, frame.opacity);
+  render_native_input_display(canvas, frame.input_display, tex_w, tex_h, frame.opacity);
+  render_native_log_notices(canvas, frame.log_notices, tex_w, tex_h, frame.opacity);
+  render_native_guide(canvas, frame.guide, tex_w, tex_h, frame.opacity);
   if (g_n_quads == 0)
     return false;
 

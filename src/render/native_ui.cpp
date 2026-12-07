@@ -1,66 +1,255 @@
 #include "render/native_ui.hpp"
 
-#include <span>
-
+#include "core/string.hpp"
 #include "render/font_bitmap.hpp"
 
 namespace gz::render {
 
-// Software RGBA8 canvas implementing IUiCanvas (used for host preview and CPU fallback).
-// TODO(PORT_TODO PT-19): Audit parity with master nativeui.c & host/nativepreview.c.
-class CpuCanvas final : public IUiCanvas {
- public:
-  CpuCanvas(std::span<u32> pixels, i32 width, i32 height) noexcept
-      : pixels_(pixels), width_(width), height_(height) {}
+namespace {
 
-  void fill_rect(i32 x, i32 y, i32 w, i32 h, u32 rgba) noexcept override {
-    if (w <= 0 || h <= 0 || width_ <= 0 || height_ <= 0)
-      return;
-    const i32 x0 = x < 0 ? 0 : x;
-    const i32 y0 = y < 0 ? 0 : y;
-    const i32 x1 = (x + w) > width_ ? width_ : (x + w);
-    const i32 y1 = (y + h) > height_ ? height_ : (y + h);
-    for (i32 py = y0; py < y1; ++py) {
-      const usize row = static_cast<usize>(py) * static_cast<usize>(width_);
-      for (i32 px = x0; px < x1; ++px) {
-        const usize idx = row + static_cast<usize>(px);
-        if (idx < pixels_.size())
-          pixels_[idx] = rgba;
-      }
+u32 apply_alpha(u32 rgba, f32 mult) noexcept {
+  const u32 a = (rgba >> 24) & 0xFFu;
+  const f32 scaled = static_cast<f32>(a) * mult;
+  const u32 na = scaled <= 0.0f ? 0u : (scaled >= 255.0f ? 255u : static_cast<u32>(scaled));
+  return (rgba & 0x00FFFFFFu) | (na << 24);
+}
+
+std::string_view cstr_view(const char* s, usize cap) noexcept {
+  usize n = 0;
+  while (n < cap && s[n] != '\0')
+    ++n;
+  return {s, n};
+}
+
+}  // namespace
+
+void IUiCanvas::draw_line(i32 x0, i32 y0, i32 x1, i32 y1, i32 width, u32 rgba) noexcept {
+  const i32 dx = x1 > x0 ? (x1 - x0) : (x0 - x1);
+  const i32 dy = y1 > y0 ? (y1 - y0) : (y0 - y1);
+  const i32 sx = x0 < x1 ? 1 : -1;
+  const i32 sy = y0 < y1 ? 1 : -1;
+  i32 err = dx - dy;
+  const i32 w = width > 1 ? width : 1;
+  const i32 half = w / 2;
+  i32 x = x0;
+  i32 y = y0;
+  for (int steps = 0; steps < 4096; ++steps) {
+    fill_rect(x - half, y - half, w, w, rgba);
+    if (x == x1 && y == y1)
+      break;
+    const i32 e2 = 2 * err;
+    if (e2 > -dy) {
+      err -= dy;
+      x += sx;
+    }
+    if (e2 < dx) {
+      err += dx;
+      y += sy;
     }
   }
+}
 
-  void draw_text(i32 x, i32 y, std::string_view text, u32 rgba, i32 scale) noexcept override {
-    if (scale <= 0)
-      scale = 1;
-    i32 cx = x;
-    for (char ch : text) {
-      const u8 uc = static_cast<u8>(ch);
-      if (uc >= kFontFirst && uc <= kFontLast) {
-        const auto& glyph = kFont8x8[uc - kFontFirst];
-        for (i32 gy = 0; gy < 8; ++gy) {
-          const u8 bits = glyph[static_cast<usize>(gy)];
-          for (i32 gx = 0; gx < 8; ++gx) {
-            if ((bits & (0x80u >> gx)) != 0)
-              fill_rect(cx + gx * scale, y + gy * scale, scale, scale, rgba);
-          }
+void render_native_menu(IUiCanvas& canvas, const TextPanel& panel, i32 /*screen_w*/,
+                        i32 /*screen_h*/, f32 opacity) noexcept {
+  if (!panel.visible || panel.rows == 0 || panel.cols == 0)
+    return;
+
+  const i32 sc = panel.scale > 0 ? panel.scale : 2;
+  const i32 row_h = kGlyphPx * sc + 6;
+  const i32 pad = 14;
+  const i32 panel_w = static_cast<i32>(panel.cols) * kGlyphPx * sc + pad * 2;
+  const i32 panel_h = static_cast<i32>(panel.rows) * row_h + pad * 2;
+
+  const u32 bg = apply_alpha(0xD8111319u, opacity);
+  const u32 border = apply_alpha(0xCCE6D7AFu, opacity);
+  const u32 sel_bg = apply_alpha(0x55E6D7AFu, opacity);
+  const u32 sel_line = apply_alpha(0xFFEFE4C4u, opacity);
+
+  canvas.draw_band(panel.x, panel.y, panel_w, panel_h, bg, 16);
+  canvas.fill_rect(panel.x, panel.y, panel_w, 2, border);
+  canvas.fill_rect(panel.x, panel.y + panel_h - 2, panel_w, 2, border);
+
+  for (usize r = 0; r < panel.rows && r < kPanelRows; ++r) {
+    const auto& meta = panel.row_meta[r];
+    const i32 ry = panel.y + pad + static_cast<i32>(r) * row_h;
+    if (meta.selected) {
+      canvas.draw_band(panel.x + 4, ry - 2, panel_w - 8, row_h, sel_bg, 8);
+      canvas.fill_rect(panel.x + 8, ry - 2, panel_w - 16, 1, sel_line);
+      canvas.fill_rect(panel.x + 8, ry + row_h - 3, panel_w - 16, 1, sel_line);
+    }
+
+    const std::string_view lbl = cstr_view(meta.label.data(), meta.label.size());
+    const std::string_view val = cstr_view(meta.value.data(), meta.value.size());
+    if (!lbl.empty() || !val.empty()) {
+      const i32 indent_px = static_cast<i32>(meta.indent) * 14;
+      u32 text_col = meta.selected ? 0xFFFFF7DCu : 0xFFE8E2D0u;
+      if (meta.kind == RowKind::Title)
+        text_col = 0xFFFFDF8Eu;
+      else if (meta.kind == RowKind::Heading)
+        text_col = 0xFFB8C7D9u;
+      else if (meta.kind == RowKind::Hint)
+        text_col = 0xFFA4A8B4u;
+
+      if (!lbl.empty())
+        canvas.draw_text(panel.x + pad + indent_px, ry + 2, lbl, text_col, sc);
+      if (!val.empty()) {
+        const i32 val_w = static_cast<i32>(val.size()) * kGlyphPx * sc;
+        u32 val_col = text_col;
+        if (meta.kind == RowKind::ToggleOn)
+          val_col = 0xFF7BE882u;
+        else if (meta.kind == RowKind::ToggleOff)
+          val_col = 0xFFB0B4BEu;
+        canvas.draw_text(panel.x + panel_w - pad - val_w, ry + 2, val, val_col, sc);
+      }
+      continue;
+    }
+
+    // Fallback: draw raw TextPanel cell row.
+    FixedString<kPanelCols + 1> line;
+    usize last_nonspace = 0;
+    u32 first_rgb = 0xFFFFFFu;
+    bool got_rgb = false;
+    for (usize c = 0; c < panel.cols && c < kPanelCols; ++c) {
+      const auto& cell = panel.cells[r * kPanelCols + c];
+      const char ch = cell.ch ? static_cast<char>(cell.ch) : ' ';
+      line.push_back(ch);
+      if (ch != ' ') {
+        last_nonspace = c + 1;
+        if (!got_rgb) {
+          first_rgb = cell.rgb;
+          got_rgb = true;
         }
       }
-      cx += 8 * scale;
+    }
+    if (last_nonspace > 0) {
+      canvas.draw_text(panel.x + pad, ry + 2, sv_slice(line.view(), 0, last_nonspace),
+                       0xFF000000u | first_rgb, sc);
     }
   }
+}
 
- private:
-  std::span<u32> pixels_;
-  i32 width_ = 0;
-  i32 height_ = 0;
-};
+void render_native_watches(IUiCanvas& canvas, const WatchFrame& watches, i32 screen_w, i32 screen_h,
+                           f32 opacity) noexcept {
+  if (!watches.visible || watches.count == 0)
+    return;
 
-void render_canvas_sample(std::span<u32> rgba_buf, i32 w, i32 h,
-                          std::string_view title) noexcept {
-  CpuCanvas canvas(rgba_buf, w, h);
-  canvas.fill_rect(0, 0, w, h, 0xFF14161Eu);
-  canvas.draw_text(8, 8, title, 0xFFFFFFFFu, 1);
+  const i32 sc = 2;
+  const i32 row_h = kGlyphPx * sc + 4;
+  const i32 pad = 10;
+  const i32 panel_w = 340;
+  const i32 panel_h = static_cast<i32>(watches.count) * row_h + pad * 2;
+
+  i32 x = watches.x;
+  i32 y = watches.y;
+  switch (watches.corner) {
+    case PanelCorner::TopLeft:
+      x = 24;
+      y = 24;
+      break;
+    case PanelCorner::TopRight:
+      x = screen_w - panel_w - 24;
+      y = 24;
+      break;
+    case PanelCorner::BottomLeft:
+      x = 24;
+      y = screen_h - panel_h - 24;
+      break;
+    case PanelCorner::BottomRight:
+      x = screen_w - panel_w - 24;
+      y = screen_h - panel_h - 24;
+      break;
+    case PanelCorner::Custom:
+      break;
+  }
+
+  canvas.draw_band(x, y, panel_w, panel_h, apply_alpha(0xC8111319u, opacity), 12);
+  for (usize i = 0; i < watches.count && i < watches.rows.size(); ++i) {
+    const auto& r = watches.rows[i];
+    const i32 ry = y + pad + static_cast<i32>(i) * row_h;
+    const std::string_view lbl = cstr_view(r.label.data(), r.label.size());
+    const std::string_view val = cstr_view(r.value.data(), r.value.size());
+    const u32 col = 0xFF000000u | (r.locked ? 0xFFE070u : r.rgb);
+    if (!lbl.empty())
+      canvas.draw_text(x + pad, ry, lbl, 0xFFB8C7D9u, sc);
+    if (!val.empty()) {
+      const i32 vw = static_cast<i32>(val.size()) * kGlyphPx * sc;
+      canvas.draw_text(x + panel_w - pad - vw, ry, val, col, sc);
+    }
+  }
+}
+
+void render_native_input_display(IUiCanvas& canvas, const InputDisplayFrame& pad, i32 screen_w,
+                                 i32 screen_h, f32 opacity) noexcept {
+  if (!pad.visible)
+    return;
+  const i32 scale = (pad.size == InputDisplaySize::Small) ? 1 : (pad.size == InputDisplaySize::Large ? 3 : 2);
+  const i32 w = 180 * scale;
+  const i32 h = 28 * scale;
+  const i32 x = (pad.attach == InputDisplayAttach::Free) ? pad.x : 24;
+  const i32 y = (pad.attach == InputDisplayAttach::Free) ? pad.y : (screen_h - h - 24);
+  (void)screen_w;
+
+  canvas.draw_band(x, y, w, h, apply_alpha(0xB8111319u, opacity), 8);
+  FixedString<48> summary;
+  constexpr struct { u32 bit; char tag; } kBtns[] = {
+      {1u << 0, 'A'}, {1u << 1, 'B'}, {1u << 2, 'X'}, {1u << 3, 'Y'},
+      {1u << 6, 'L'}, {1u << 7, 'R'}, {1u << 8, 'Z'}, {1u << 9, 'z'},
+  };
+  for (const auto& b : kBtns) {
+    if (pad.buttons & b.bit)
+      summary.push_back(b.tag);
+  }
+  if (!summary.empty())
+    canvas.draw_text(x + 8, y + 6, summary.view(), 0xFFFFF7DCu, scale);
+}
+
+void render_native_guide(IUiCanvas& canvas, const GuideFrame& guide, i32 screen_w, i32 screen_h,
+                         f32 opacity) noexcept {
+  if (!guide.visible)
+    return;
+  const std::string_view text = cstr_view(guide.text.data(), guide.text.size());
+  if (text.empty())
+    return;
+  const i32 sc = 2;
+  const i32 bar_h = kGlyphPx * sc + 16;
+  const i32 bar_y = screen_h - bar_h - 12;
+  canvas.draw_band(40, bar_y, screen_w - 80, bar_h, apply_alpha(0xCC111319u, opacity), 24);
+  const i32 tw = static_cast<i32>(text.size()) * kGlyphPx * sc;
+  canvas.draw_text((screen_w - tw) / 2, bar_y + 8, text, 0xFFF5EFE0u, sc);
+}
+
+void render_native_log_notices(IUiCanvas& canvas, const LogFrame& logs, i32 screen_w, i32 screen_h,
+                               f32 opacity) noexcept {
+  if (logs.count == 0)
+    return;
+  const i32 sc = 2;
+  const i32 row_h = kGlyphPx * sc + 6;
+  const i32 base_y = screen_h - 48;
+  for (usize i = 0; i < logs.count && i < logs.entries.size(); ++i) {
+    const auto& e = logs.entries[i];
+    const std::string_view text = cstr_view(e.text.data(), e.text.size());
+    if (text.empty())
+      continue;
+    f32 fade = 1.0f;
+    if (e.max_frames > 30 && e.age_frames + 30 > e.max_frames)
+      fade = static_cast<f32>(e.max_frames - e.age_frames) / 30.0f;
+    const i32 y = base_y - static_cast<i32>(i) * row_h;
+    const i32 tw = static_cast<i32>(text.size()) * kGlyphPx * sc;
+    const i32 x = (screen_w - tw) / 2;
+    canvas.draw_band(x - 16, y - 3, tw + 32, row_h, apply_alpha(0xB0111319u, opacity * fade), 12);
+    canvas.draw_text(x, y, text, apply_alpha(0xFF000000u | e.rgb, fade), sc);
+  }
+}
+
+void render_native_frame(IUiCanvas& canvas, const CpuUiFrame& frame, i32 screen_w,
+                         i32 screen_h) noexcept {
+  render_native_watches(canvas, frame.watches, screen_w, screen_h, frame.opacity);
+  render_native_input_display(canvas, frame.input_display, screen_w, screen_h, frame.opacity);
+  render_native_menu(canvas, frame.menu, screen_w, screen_h, frame.opacity);
+  if (frame.notice.visible)
+    render_native_menu(canvas, frame.notice, screen_w, screen_h, frame.opacity);
+  render_native_log_notices(canvas, frame.log_notices, screen_w, screen_h, frame.opacity);
+  render_native_guide(canvas, frame.guide, screen_w, screen_h, frame.opacity);
 }
 
 }  // namespace gz::render

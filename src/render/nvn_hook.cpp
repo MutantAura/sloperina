@@ -13,6 +13,7 @@
 #include "render/gpu_ui.hpp"
 #include "render/nvn_types.hpp"
 #include "render/overlay3d.hpp"
+#include "render/scene_depth.hpp"
 
 extern "C" void* nvnBootstrapLoader(const char* name);
 
@@ -83,6 +84,37 @@ constinit bool g_ready = false;
 constinit bool g_failed = false;
 constinit u32 g_fail_code = 0;
 constinit std::atomic<u32> g_presents{0};
+constinit std::atomic<bool> g_frozen{false};
+constinit std::atomic<bool> g_texdump_req{false};
+constinit std::atomic<const NvnTraceHooks*> g_trace_hooks{nullptr};
+
+using SetRtFn = void (*)(NvnCommandBuffer*, int, NvnTexture* const*, const void* const*,
+                         const NvnTexture*, const void*);
+using EndRecFn = NvnHandle (*)(NvnCommandBuffer*);
+using QueueSubmitFn = void (*)(NvnQueue*, int, const NvnHandle*);
+
+constinit SetRtFn g_real_set_rt = nullptr;
+constinit EndRecFn g_real_end_rec = nullptr;
+constinit QueueSubmitFn g_real_submit = nullptr;
+
+void hook_set_rt(NvnCommandBuffer* cmd, int num_colors, NvnTexture* const* colors,
+                 const void* const* color_views, const NvnTexture* depth, const void* depth_view) {
+  if (const auto* th = g_trace_hooks.load(std::memory_order_acquire); th && th->on_set_render_targets)
+    th->on_set_render_targets(cmd, num_colors, colors, depth);
+  g_real_set_rt(cmd, num_colors, colors, color_views, depth, depth_view);
+}
+
+NvnHandle hook_end_rec(NvnCommandBuffer* cmd) {
+  if (const auto* th = g_trace_hooks.load(std::memory_order_acquire); th && th->on_end_recording)
+    th->on_end_recording(cmd);
+  return g_real_end_rec(cmd);
+}
+
+void hook_submit(NvnQueue* queue, int num_cmds, const NvnHandle* handles) {
+  if (const auto* th = g_trace_hooks.load(std::memory_order_acquire); th && th->on_queue_submit)
+    th->on_queue_submit(queue, num_cmds);
+  g_real_submit(queue, num_cmds, handles);
+}
 
 bool load_nvn_procs() noexcept {
   if (!g_real_getproc || !g_device)
@@ -166,10 +198,13 @@ void draw_cpu_overlay(NvnQueue* queue, int tex_index) noexcept {
   auto& ov_ch = overlay3d_channel();
   ov_ch.acquire();
   const auto& ov = ov_ch.read_buf();
-  const bool has_3d = ov.has_camera && !ov.lines.empty() && g_fn.cmd_set_render_targets &&
-                      g_fn.cmd_set_scissor && g_fn.cmd_clear_color;
+  const bool has_3d = ov.has_camera && (!ov.lines.empty() || !ov.tris.empty() || !ov.bars.empty() ||
+                                        !ov.labels.empty());
+  const bool has_ui = frame.menu.visible || frame.notice.visible || frame.watches.visible ||
+                      frame.input_display.visible || frame.guide.visible ||
+                      frame.log_notices.count > 0;
 
-  if (!frame.menu.visible && !frame.notice.visible && !has_3d)
+  if (!has_ui && !has_3d)
     return;
 
   if (!init_render_slots())
@@ -197,48 +232,11 @@ void draw_cpu_overlay(NvnQueue* queue, int tex_index) noexcept {
   usize buf_off = kCmdMemSize;
   bool drew_any = false;
 
-  if (has_3d) {
-    NvnTexture* rt_tex = tex;
-    g_fn.cmd_set_render_targets(&slot.cmd, 1, &rt_tex, nullptr, nullptr, nullptr);
-    u32 dots_drawn = 0;
-    for (const auto& ln : ov.lines) {
-      if (dots_drawn >= 512u || (g_fn.cmd_free && g_fn.cmd_free(&slot.cmd) < 4096u))
-        break;
-      auto p0 = project_world_point(ov.view_proj, ln.a, tw, th);
-      auto p1 = project_world_point(ov.view_proj, ln.b, tw, th);
-      if (!p0.has_value() || !p1.has_value())
-        continue;
-      const float rgba[4] = {
-          static_cast<float>((ln.rgba >> 16) & 0xFFu) / 255.0f,
-          static_cast<float>((ln.rgba >> 8) & 0xFFu) / 255.0f,
-          static_cast<float>(ln.rgba & 0xFFu) / 255.0f,
-          1.0f,
-      };
-      const float dx = p1->x - p0->x;
-      const float dy = p1->y - p0->y;
-      const float span = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
-      const int steps = span < 12.0f ? 2 : (span > 120.0f ? 12 : static_cast<int>(span / 10.0f));
-      for (int s = 0; s <= steps && dots_drawn < 512u; ++s) {
-        const float t = static_cast<float>(s) / static_cast<float>(steps);
-        const int px = static_cast<int>(p0->x + dx * t);
-        const int py = static_cast<int>(p0->y + dy * t);
-        if (px < 0 || py < 0 || px + 3 > tw || py + 3 > th)
-          continue;
-        g_fn.cmd_set_scissor(&slot.cmd, px, py, 3, 3);
-        g_fn.cmd_clear_color(&slot.cmd, 0, rgba, 0xF);
-        ++dots_drawn;
-        drew_any = true;
-      }
-    }
-    if (dots_drawn > 0)
-      g_fn.cmd_set_scissor(&slot.cmd, 0, 0, 65535, 65535);
-  }
-
   if (!gpu_ui_ready())
     (void)gpu_ui_init(g_device, g_real_getproc);
 
   if (gpu_ui_ready()) {
-    if (gpu_ui_render(&slot.cmd, tex, tw, th, g_cur_slot, frame))
+    if (gpu_ui_render(&slot.cmd, tex, tw, th, g_cur_slot, frame, ov))
       drew_any = true;
   } else {
     auto emit_panel = [&](const TextPanel& panel) {
@@ -272,6 +270,9 @@ void draw_cpu_overlay(NvnQueue* queue, int tex_index) noexcept {
 
 void hook_present(NvnQueue* queue, NvnWindow* window, int index) {
   g_presents.fetch_add(1u, std::memory_order_relaxed);
+  scene_depth_present(g_real_getproc, g_device, queue);
+  if (g_texdump_req.exchange(false, std::memory_order_acq_rel))
+    platform::log_printf("nvn: texdump requested on present #%u", nvn_present_count());
   draw_cpu_overlay(queue, index);
   g_real_present(queue, window, index);
 }
@@ -311,6 +312,20 @@ void* hook_getproc(NvnDevice* dev, const char* name) {
     g_real_device_init = reinterpret_cast<DeviceInitFn>(proc);
     return reinterpret_cast<void*>(&hook_device_init);
   }
+  if (sv == "nvnCommandBufferSetRenderTargets") {
+    g_real_set_rt = reinterpret_cast<SetRtFn>(proc);
+    return reinterpret_cast<void*>(&hook_set_rt);
+  }
+  if (sv == "nvnCommandBufferEndRecording") {
+    g_real_end_rec = reinterpret_cast<EndRecFn>(proc);
+    return reinterpret_cast<void*>(&hook_end_rec);
+  }
+  if (sv == "nvnQueueSubmitCommands") {
+    g_real_submit = reinterpret_cast<QueueSubmitFn>(proc);
+    return reinterpret_cast<void*>(&hook_submit);
+  }
+  if (void* depth_proc = scene_depth_wrap(sv, proc))
+    return depth_proc;
   return proc;
 }
 
@@ -332,5 +347,15 @@ const char* nvn_hook_game(uptr main_base) noexcept {
 }
 
 u32 nvn_present_count() noexcept { return g_presents.load(std::memory_order_relaxed); }
+
+void nvn_freeze(bool enable) noexcept { g_frozen.store(enable, std::memory_order_release); }
+bool nvn_is_frozen() noexcept { return g_frozen.load(std::memory_order_acquire); }
+void nvn_present_held() noexcept {}
+
+void nvn_set_trace_hooks(const NvnTraceHooks* hooks) noexcept {
+  g_trace_hooks.store(hooks, std::memory_order_release);
+}
+
+void nvn_request_texdump() noexcept { g_texdump_req.store(true, std::memory_order_release); }
 
 }  // namespace gz::render

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <span>
+#include <string_view>
 
 #include "core/types.hpp"
 
@@ -68,6 +69,9 @@ bool game_font_ready() noexcept;
 // Rasterizes or fetches a cached antialiased glyph on the render thread.
 const RasterGlyph* game_font_glyph(FontFace face, u32 codepoint, i32 pixel_height) noexcept;
 i32 game_font_ascent(FontFace face, i32 pixel_height) noexcept;
+i32 game_font_kern(FontFace face, u32 prev_cp, u32 cp, i32 pixel_height) noexcept;
+i32 game_font_measure(FontFace face, std::string_view text, i32 pixel_height) noexcept;
+i32 game_font_em_for_height(FontFace face, i32 target_height) noexcept;
 
 struct GlyphMetrics {
   i32 advance = 0;

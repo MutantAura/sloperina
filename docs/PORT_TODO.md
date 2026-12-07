@@ -203,7 +203,7 @@ Naive feature-by-feature porting would force repeated rewrites across 15–30 fi
     4. **Host tests:** Port `master:tests/cct.c` (`tests/test_cct.cpp`) and `master:tests/gamepatch.c` (`tests/test_gamepatch.cpp`); expand `tests/test_safety.cpp` and `tests/test_gamedata.cpp` (testing real Layer 2 `.cpp` against `FakeMemory`).
   - **Files:** `src/game/{pause_mgr,save_pos,nav_state,game_patch}.{hpp,cpp}`, `src/game/{actors,phive,pouch,gamedata,link,events,camera,safety_mgr,zstd,astc}.{hpp,cpp}`, `src/game/generated/*.h`, `tests/test_{cct,gamepatch,safety,gamedata}.cpp`.
 
-- [ ] **PT-19C — Layer 3 (`render/` & `host/`) Full GPU Pipeline, `SceneDepth`, `GameImage`, Unified `Overlay3D` & `NativeUi` / `nativepreview`**
+- [x] **PT-19C — Layer 3 (`render/` & `host/`) Full GPU Pipeline, `SceneDepth`, `GameImage`, Unified `Overlay3D` & `NativeUi` / `nativepreview`**
   - **Why third:** All 8 world views, `markers`, `placer`, `enemyhp`, `frametrace`, and the full game-styled menu/HUD/input-display depend on these rendering primitives. Replacing `nvn_hook.cpp`'s 3x3 `ClearColor` dot hack and 2-panel `TextPanel` model *before* porting views and rich menus prevents touching every view/menu twice.
   - **How to implement:**
     1. **`src/render/scene_depth.{hpp,cpp}`:** Replace the 13-line stub with real `nvnCommandBufferCopyTextureToTexture` hooking (`FMT_DEPTH32F` detection), async `CopyTextureToBuffer` point probes + fence readback for enemy HP occlusion (`ask_bars`/`bar_alpha`), and compressible `Depth32F` copy for depth-tested GPU world lines/tris.

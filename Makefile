@@ -117,11 +117,19 @@ $(OBJDIR)/host/mkips: $(HOSTDIR)/mkips.cpp $(SRCDIR)/game/builds.hpp $(SRCDIR)/g
 $(PATCHES): $(OBJDIR)/host/mkips | $(BINDIR)
 	$(OBJDIR)/host/mkips $@
 
+$(OBJDIR)/host/nativepreview: $(HOSTDIR)/nativepreview.cpp $(SRCDIR)/render/native_ui.cpp $(SRCDIR)/render/cpu_ui.cpp $(HDRS)
+	@mkdir -p $(@D)
+	$(HOSTCXX) $(HOST_CXXFLAGS) -o $@ $(HOSTDIR)/nativepreview.cpp $(SRCDIR)/render/native_ui.cpp $(SRCDIR)/render/cpu_ui.cpp
+
+nativepreview: $(OBJDIR)/host/nativepreview
+	$(OBJDIR)/host/nativepreview $(OBJDIR)/host/nativepreview.ppm
+
 HOST_LIB_SRCS         = $(SRCDIR)/platform/sd_ipc.cpp $(SRCDIR)/app/binds.cpp $(SRCDIR)/app/settings.cpp $(SRCDIR)/app/job_queue.cpp \
                         $(SRCDIR)/app/lang.cpp $(SRCDIR)/app/remote.cpp $(SRCDIR)/app/ui/menu.cpp \
                         $(SRCDIR)/app/ui/osk.cpp $(SRCDIR)/render/cpu_ui.cpp \
                         $(SRCDIR)/render/overlay3d.cpp $(SRCDIR)/render/ui_shader.cpp \
                         $(SRCDIR)/render/game_font.cpp $(SRCDIR)/render/native_ui.cpp \
+                        $(SRCDIR)/render/game_image.cpp $(SRCDIR)/render/scene_depth.cpp \
                         $(SRCDIR)/game/env.cpp $(SRCDIR)/game/gamedata.cpp \
                         $(SRCDIR)/game/link.cpp $(SRCDIR)/game/actors.cpp \
                         $(SRCDIR)/game/camera.cpp $(SRCDIR)/game/events.cpp \
@@ -183,4 +191,4 @@ dist: all
 clean:
 	rm -rf $(OBJDIR) $(BINDIR) $(DISTDIR)
 
-.PHONY: all patches test dist clean FORCE
+.PHONY: all patches test nativepreview dist clean FORCE

@@ -130,4 +130,15 @@ constexpr usize nvn_format_bpp(int fmt) noexcept {
   }
 }
 
+struct TargetDesc {
+  i32 width = 0;
+  i32 height = 0;
+  int format = 0;
+};
+
+constexpr bool clean_target_matches(TargetDesc a, TargetDesc b) noexcept {
+  return a.width > 0 && a.height > 0 && a.width == b.width && a.height == b.height &&
+         a.format == b.format && nvn_format_bpp(a.format) > 0;
+}
+
 }  // namespace gz::render

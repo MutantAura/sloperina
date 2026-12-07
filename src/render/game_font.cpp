@@ -1,6 +1,7 @@
 #include "render/game_font.hpp"
 
 #include <array>
+#include <string_view>
 #include <atomic>
 #include <cstring>
 
@@ -183,6 +184,49 @@ i32 game_font_ascent(FontFace face, i32 pixel_height) noexcept {
   int asc = 0, desc = 0, gap = 0;
   stbtt_GetFontVMetrics(&g_faces[fi], &asc, &desc, &gap);
   return static_cast<i32>(static_cast<f32>(asc) * scale + 0.5f);
+}
+
+i32 game_font_kern(FontFace face, u32 prev_cp, u32 cp, i32 pixel_height) noexcept {
+  if (!game_font_ready() || prev_cp == 0 || cp == 0 || pixel_height <= 0)
+    return 0;
+  const int fi = static_cast<int>(face);
+  if (fi < 0 || fi >= 3 || !g_face_loaded[fi])
+    return 0;
+  const f32 scale = stbtt_ScaleForPixelHeight(&g_faces[fi], static_cast<f32>(pixel_height));
+  const int k = stbtt_GetCodepointKernAdvance(&g_faces[fi], static_cast<int>(prev_cp),
+                                              static_cast<int>(cp));
+  return static_cast<i32>(static_cast<f32>(k) * scale);
+}
+
+i32 game_font_measure(FontFace face, std::string_view text, i32 pixel_height) noexcept {
+  if (text.empty() || pixel_height <= 0)
+    return 0;
+  if (!game_font_ready())
+    return static_cast<i32>(text.size()) * ((pixel_height * 5) / 8);
+  i32 total = 0;
+  u32 prev = 0;
+  for (usize i = 0; i < text.size(); ++i) {
+    const u32 cp = static_cast<u8>(text[i]);
+    total += game_font_kern(face, prev, cp, pixel_height);
+    if (const auto* g = game_font_glyph(face, cp, pixel_height))
+      total += g->advance;
+    prev = cp;
+  }
+  return total;
+}
+
+i32 game_font_em_for_height(FontFace face, i32 target_height) noexcept {
+  if (!game_font_ready() || target_height <= 0)
+    return target_height;
+  const int fi = static_cast<int>(face);
+  if (fi < 0 || fi >= 3 || !g_face_loaded[fi])
+    return target_height;
+  int asc = 0, desc = 0, gap = 0;
+  stbtt_GetFontVMetrics(&g_faces[fi], &asc, &desc, &gap);
+  const int span = asc - desc;
+  if (span <= 0)
+    return target_height;
+  return static_cast<i32>((static_cast<i64>(target_height) * span) / (asc > 0 ? asc : span));
 }
 
 const RasterGlyph* game_font_glyph(FontFace face, u32 codepoint, i32 pixel_height) noexcept {

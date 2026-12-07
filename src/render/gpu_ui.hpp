@@ -5,6 +5,7 @@
 #include "core/types.hpp"
 #include "render/cpu_ui.hpp"
 #include "render/nvn_types.hpp"
+#include "render/overlay3d.hpp"
 
 namespace gz::render {
 
@@ -20,9 +21,9 @@ struct GpuColor {
 bool gpu_ui_init(NvnDevice* device, NvnGetProcFn get_proc) noexcept;
 bool gpu_ui_ready() noexcept;
 
-// Renders the active menu/notice panels (and 3D overlay) via NVN GPU shaders into `cmd`.
+// Renders the active menu/watch/guide/notice panels and 3D overlay via NVN GPU shaders into `cmd`.
 // Returns true if any GPU draw calls were recorded.
 bool gpu_ui_render(NvnCommandBuffer* cmd, NvnTexture* target, i32 tex_w, i32 tex_h, usize slot_idx,
-                   const CpuUiFrame& frame) noexcept;
+                   const CpuUiFrame& frame, const Overlay3DList& ov) noexcept;
 
 }  // namespace gz::render

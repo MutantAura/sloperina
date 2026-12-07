@@ -277,7 +277,7 @@ Naive feature-by-feature porting would force repeated rewrites across 15–30 fi
     6. **Host tests:** Port `master:tests/levitate.c` (`tests/test_levitate.cpp`); expand `tests/test_link_features.cpp`.
   - **Files:** `src/features/link/{remake,levitate,link_menu,cheats,age,position,lock,hsstore,ragdoll,tpose,lank,title}.{hpp,cpp}`, `src/features/scene/{warp,timeofday,eventskip,quests}.{hpp,cpp}`, `src/features/registry.cpp`, `tests/test_levitate.cpp`, `tests/test_link_features.cpp`.
 
-- [ ] **PT-19F — Layer 5 (`features/saves/savebackup`) Full SD Mirror, Named Archives & Live Caption Refresh**
+- [x] **PT-19F — Layer 5 (`features/saves/savebackup`) Full SD Mirror, Named Archives & Live Caption Refresh**
   - **Why:** Currently only hooks `CommitSaveData` and increments a counter (51L vs `master` 1,264L).
   - **How to implement:**
     - Build entirely on `platform::IFileSystem` (streaming copy + dir enumeration + `delete_tree`), `platform::now_calendar()`, `game/nav_state`, and `game/build_info` (`caption_*`, `vt_load_list`, `vt_save_load_confirm`) using `GameBuf` for chunked copy (zero stack blowup, zero leaks).

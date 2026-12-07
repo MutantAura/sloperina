@@ -13,6 +13,8 @@ class MenuBuilder {
  public:
   constexpr MenuBuilder(MenuSystem& sys, u16 page_id) noexcept : sys_(sys), page_id_(page_id) {}
 
+  constexpr u16 page_id() const noexcept { return page_id_; }
+
   MenuBuilder& heading(std::string_view text) noexcept {
     if (auto* p = sys_.page(page_id_)) {
       p->items.push_back(MenuItem{.label = text, .indent = 0, .data = HeadingData{}});

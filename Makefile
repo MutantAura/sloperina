@@ -116,7 +116,8 @@ HOST_LIB_SRCS         = $(SRCDIR)/app/binds.cpp $(SRCDIR)/app/settings.cpp $(SRC
                         $(SRCDIR)/app/lang.cpp $(SRCDIR)/app/remote.cpp $(SRCDIR)/app/ui/menu.cpp \
                         $(SRCDIR)/render/cpu_ui.cpp $(SRCDIR)/render/overlay3d.cpp \
                         $(SRCDIR)/game/gamedata.cpp $(SRCDIR)/game/astc.cpp \
-                        $(SRCDIR)/features/registry.cpp \
+                        $(SRCDIR)/game/safety_mgr.cpp $(SRCDIR)/features/registry.cpp \
+                        $(SRCDIR)/features/debug/debug_tools.cpp \
                         $(SRCDIR)/features/link/cheats.cpp $(SRCDIR)/features/link/lock.cpp \
                         $(SRCDIR)/features/link/position.cpp $(SRCDIR)/features/link/levitate.cpp \
                         $(SRCDIR)/features/link/age.cpp \

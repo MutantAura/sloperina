@@ -1,10 +1,12 @@
 #include "render/scene_depth.hpp"
 
+#include <algorithm>
 #include <array>
 #include <atomic>
-#include <cstdlib>
+#include <bit>
 #include <cstring>
 
+#include "core/alloc.hpp"
 #include "core/triple_buffer.hpp"
 #include "platform/log.hpp"
 #include "platform/time.hpp"
@@ -106,15 +108,15 @@ struct KnownBar {
   u64 drawn = 0;
 };
 
-constinit SceneDepthState g_state{};
 constinit DepthNvnFns g_fns{};
 constinit CopyTexToTexFn g_orig_copy_tex = nullptr;
 constinit NvnDevice* g_device = nullptr;
 constinit std::atomic<bool> g_ready{false};
 constinit bool g_failed = false;
 constinit bool g_lower_left = true;
-constinit bool g_keep_last = false;
-constinit bool g_lines_given_up = false;
+// Set (game thread) while the world is covered (item wheel): depth sampling pauses and bars keep
+// their last visibility instead of timing out to fully shown.
+constinit std::atomic<bool> g_keep_last{false};
 
 constinit std::atomic<u32> g_presents{0};
 constinit u32 g_scene_area = 0;
@@ -127,7 +129,7 @@ constinit std::array<u32, kSlots> g_slot_fenced{};
 constinit std::array<i32, kSlots> g_slot_tries{};
 constinit std::array<NvnObjStorage, kSlots> g_slot_sync{};
 constinit NvnObjStorage g_result_pool{};
-constinit u8* g_result_mem = nullptr;
+constinit GameBuf g_result_mem{};
 
 constinit std::array<KnownBar, kMaxKnown> g_known{};
 constinit u64 g_last_result = 0;
@@ -140,7 +142,8 @@ f32 ms_between(u64 then, u64 now) noexcept {
 }
 
 volatile u32* result_at(usize slot, usize i) noexcept {
-  return reinterpret_cast<volatile u32*>(g_result_mem + (slot * kMaxPoints + i) * kPointBytes);
+  return reinterpret_cast<volatile u32*>(g_result_mem.data() +
+                                         (slot * kMaxPoints + i) * kPointBytes);
 }
 
 bool make_pool(NvnObjStorage& pool, void* mem, usize size, int flags) noexcept {
@@ -187,9 +190,9 @@ bool init_depth_nvn(NvnGetProcFn get_proc, NvnDevice* dev) noexcept {
     return false;
   }
 
-  g_result_mem = static_cast<u8*>(std::aligned_alloc(kPageSize, kResultSize));
-  bool ok = g_result_mem != nullptr &&
-            make_pool(g_result_pool, g_result_mem, kResultSize,
+  g_result_mem = GameBuf::alloc(kResultSize, kPageSize);
+  bool ok = static_cast<bool>(g_result_mem) &&
+            make_pool(g_result_pool, g_result_mem.data(), kResultSize,
                       kNvnPoolCpuUncached | kNvnPoolGpuUncached);
   for (usize s = 0; s < kSlots && ok; ++s) {
     ok = g_fns.sync_init(&g_slot_sync[s], dev);
@@ -230,10 +233,6 @@ bool is_scene_copy(const NvnTexture* src, const NvnCopyRegion* sr, const NvnText
     return false;
   g_scene_area = area;
   g_scene_seen = now;
-  g_state.depth_tex = src;
-  g_state.width = w;
-  g_state.height = h;
-  g_state.valid = true;
   return true;
 }
 
@@ -272,7 +271,7 @@ void wrap_copy_tex_to_tex(NvnCommandBuffer* cmd, const NvnTexture* src, const vo
     g_orig_copy_tex(cmd, src, src_view, src_reg, dst, dst_view, dst_reg, flags);
   i32 w = 0, h = 0;
   if (!g_ready.load(std::memory_order_acquire) || !cmd ||
-      !is_scene_copy(src, src_reg, dst, w, h)) {
+      g_keep_last.load(std::memory_order_relaxed) || !is_scene_copy(src, src_reg, dst, w, h)) {
     return;
   }
   copy_points(cmd, src, src_view, w, h);
@@ -305,9 +304,7 @@ bool read_slot(usize s, u64 now) noexcept {
     const u32 bits = *result_at(s, i);
     if (bits == kUnwritten)
       return false;
-    f32 depth = 1.0f;
-    std::memcpy(&depth, &bits, 4);
-    if (!(depth < a.depth[i]))
+    if (!(std::bit_cast<f32>(bits) < a.depth[i]))
       shows[a.bar_idx[i]] = true;
   }
   for (usize b = 0; b < a.n_bars; ++b) {
@@ -394,10 +391,11 @@ void scene_depth_ask_bars(std::span<const DepthBarProbe> probes) noexcept {
 }
 
 f32 scene_depth_bar_alpha(uptr id, u64 now_ticks) noexcept {
-  if (!g_ready.load(std::memory_order_acquire) || g_last_result == 0 ||
-      ms_between(g_last_result, now_ticks) > kNoDepthMs) {
+  if (!g_ready.load(std::memory_order_acquire) || g_last_result == 0)
     return 1.0f;
-  }
+  const bool keep = g_keep_last.load(std::memory_order_relaxed);
+  if (!keep && ms_between(g_last_result, now_ticks) > kNoDepthMs)
+    return 1.0f;
   const i32 k = known_slot(id, now_ticks, true);
   if (k < 0)
     return 1.0f;
@@ -406,37 +404,16 @@ f32 scene_depth_bar_alpha(uptr id, u64 now_ticks) noexcept {
   kb.drawn = now_ticks;
   const bool show = kb.told ? !kb.hidden : (ms_between(kb.born, now_ticks) > kPendingMs);
   const f32 step = dt / kFadeMs;
-  f32 v = kb.shown + (show ? step : -step);
-  if (v < 0.0f) v = 0.0f;
-  if (v > 1.0f) v = 1.0f;
+  const f32 v = std::clamp(kb.shown + (show ? step : -step), 0.0f, 1.0f);
   kb.shown = v;
   return v * v * (3.0f - 2.0f * v);
 }
 
-void scene_depth_set_keep_last(bool keep) noexcept { g_keep_last = keep; }
-
-const NvnTexture* scene_depth_lines(i32 /*area_w*/, i32 /*area_h*/, i32& out_w, i32& out_h,
-                                    bool& out_prime) noexcept {
-  if (g_lines_given_up || !g_state.valid || !g_state.depth_tex) {
-    out_w = 0;
-    out_h = 0;
-    out_prime = false;
-    return nullptr;
-  }
-  out_w = g_state.width;
-  out_h = g_state.height;
-  out_prime = !g_state.primed;
-  return g_state.depth_tex;
+void scene_depth_set_keep_last(bool keep) noexcept {
+  g_keep_last.store(keep, std::memory_order_relaxed);
 }
 
-void scene_depth_mark_primed() noexcept { g_state.primed = true; }
-void scene_depth_lines_give_up() noexcept { g_lines_given_up = true; }
-
-const SceneDepthState& scene_depth_state() noexcept { return g_state; }
-
 void scene_depth_reset() noexcept {
-  g_state = {};
-  g_lines_given_up = false;
   g_last_result = 0;
   for (auto& k : g_known)
     k = {};

@@ -3,6 +3,7 @@
 #include "app/binds.hpp"
 #include "app/ui/builder.hpp"
 #include "app/ui/menu.hpp"
+#include "core/hash.hpp"
 #include "core/string.hpp"
 #include "features/debug/freecam.hpp"
 #include "features/saves/memfile.hpp"
@@ -20,10 +21,10 @@ namespace gz::features {
 
 namespace {
 
-constexpr u32 kFieldEventResult = 0x6000F875u;   // Sequence_EventResult (String16)
-constexpr u32 kFieldIsLoadingBanc = 0xEF2B60C2u; // Sequence_IsLoadingBanc
-constexpr u32 kFieldIsSaveLoading = 0xF5DEEF0Au; // System_IsSaveLoading
-constexpr u32 kFieldFromGameOver = 0x53F4FC89u;  // Sequence_ToTitleFromGameOver
+constexpr u32 kFieldEventResult = "Sequence_EventResult"_mmh3;
+constexpr u32 kFieldIsLoadingBanc = "Sequence_IsLoadingBanc"_mmh3;
+constexpr u32 kFieldIsSaveLoading = "System_IsSaveLoading"_mmh3;
+constexpr u32 kFieldFromGameOver = "Sequence_ToTitleFromGameOver"_mmh3;
 
 constexpr std::string_view kCarrierEvent = "DefaultParentEvent";
 constexpr std::string_view kCarrierAnyway = "DefaultBootEvent";
@@ -37,7 +38,7 @@ constexpr u32 kGiveUpFrames = 60 * kGameFps;
 
 constinit TitleFeature g_title{};
 
-void act_title(void*) noexcept {
+void act_title() noexcept {
   g_title.start();
   app::menu_system().set_open(false);
 }

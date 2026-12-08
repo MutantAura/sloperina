@@ -2,7 +2,7 @@
 #
 #   make            build bin/subsdk9 and one bin/<build id>.ips per supported game
 #   make patches    build only the IPS patches (host mkips)
-#   make test       compile and run host C++23 unit tests
+#   make test       syntax-check Switch-only units on host, then compile and run host unit tests
 #   make dist       stage install trees in dist/ (atmosphere/, lichii/, exefs/, console/)
 #   make clean
 #
@@ -117,9 +117,9 @@ $(OBJDIR)/host/mkips: $(HOSTDIR)/mkips.cpp $(SRCDIR)/game/builds.hpp $(SRCDIR)/g
 $(PATCHES): $(OBJDIR)/host/mkips | $(BINDIR)
 	$(OBJDIR)/host/mkips $@
 
-$(OBJDIR)/host/nativepreview: $(HOSTDIR)/nativepreview.cpp $(SRCDIR)/render/native_ui.cpp $(SRCDIR)/render/cpu_ui.cpp $(HDRS)
+$(OBJDIR)/host/nativepreview: $(HOSTDIR)/nativepreview.cpp $(HOSTDIR)/native_ui.cpp $(SRCDIR)/render/cpu_ui.cpp $(HDRS)
 	@mkdir -p $(@D)
-	$(HOSTCXX) $(HOST_CXXFLAGS) -o $@ $(HOSTDIR)/nativepreview.cpp $(SRCDIR)/render/native_ui.cpp $(SRCDIR)/render/cpu_ui.cpp
+	$(HOSTCXX) $(HOST_CXXFLAGS) -o $@ $(HOSTDIR)/nativepreview.cpp $(HOSTDIR)/native_ui.cpp $(SRCDIR)/render/cpu_ui.cpp
 
 nativepreview: $(OBJDIR)/host/nativepreview
 	$(OBJDIR)/host/nativepreview $(OBJDIR)/host/nativepreview.ppm
@@ -128,7 +128,7 @@ HOST_LIB_SRCS         = $(SRCDIR)/platform/sd_ipc.cpp $(SRCDIR)/app/binds.cpp $(
                         $(SRCDIR)/app/lang.cpp $(SRCDIR)/app/remote.cpp $(SRCDIR)/app/ui/menu.cpp \
                         $(SRCDIR)/app/ui/osk.cpp $(SRCDIR)/render/cpu_ui.cpp \
                         $(SRCDIR)/render/overlay3d.cpp $(SRCDIR)/render/ui_shader.cpp \
-                        $(SRCDIR)/render/game_font.cpp $(SRCDIR)/render/native_ui.cpp \
+                        $(SRCDIR)/render/game_font.cpp $(HOSTDIR)/native_ui.cpp \
                         $(SRCDIR)/render/game_image.cpp $(SRCDIR)/render/scene_depth.cpp \
                         $(SRCDIR)/game/env.cpp $(SRCDIR)/game/gamedata.cpp \
                         $(SRCDIR)/game/link.cpp $(SRCDIR)/game/actors.cpp \
@@ -179,7 +179,18 @@ $(OBJDIR)/tests/%: $(TESTDIR)/%.cpp $(HOST_LIB_OBJS) $(HDRS)
 	@mkdir -p $(@D)
 	$(HOSTCXX) $(HOST_CXXFLAGS) -I$(TESTDIR) -o $@ $< $(HOST_LIB_OBJS)
 
-test: $(TEST_BINS)
+# Switch-only units (render/gpu/, nvn_hook, runtime, platform/ Horizon glue) are not linked into the
+# host tests; syntax-check them on host so `make test` still catches broken includes/signatures.
+NSO_ONLY_SRCS         = $(filter-out $(HOST_LIB_SRCS),$(CXXSRC))
+NSO_SYNTAX_STAMPS     = $(patsubst $(SRCDIR)/%.cpp,$(OBJDIR)/host_syntax/%.ok,$(NSO_ONLY_SRCS))
+
+$(OBJDIR)/host_syntax/%.ok: $(SRCDIR)/%.cpp $(HDRS) $(OBJDIR)/build_info.hpp
+	@mkdir -p $(@D)
+	$(HOSTCXX) $(HOST_CXXFLAGS) -I$(OBJDIR) -fsyntax-only $< && touch $@
+
+syntax-check: $(NSO_SYNTAX_STAMPS)
+
+test: $(NSO_SYNTAX_STAMPS) $(TEST_BINS)
 	@for t in $(TEST_BINS); do echo "=== $$t ==="; $$t || exit 1; done
 
 $(OBJDIR) $(BINDIR):
@@ -202,4 +213,4 @@ dist: all
 clean:
 	rm -rf $(OBJDIR) $(BINDIR) $(DISTDIR)
 
-.PHONY: all patches test nativepreview dist clean FORCE
+.PHONY: all patches test syntax-check nativepreview dist clean FORCE

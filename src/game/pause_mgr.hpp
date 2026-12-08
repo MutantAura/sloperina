@@ -4,14 +4,15 @@
 #include <optional>
 #include <string_view>
 
+#include "core/hash.hpp"
 #include "core/string.hpp"
 #include "core/types.hpp"
 
 namespace gz::game {
 
-inline constexpr u32 kPauseGame = 0xBA597383u;   // GamePause (pause screen & item wheel)
-inline constexpr u32 kPauseDebug = 0x2D67E2DAu;  // DebugPause
-inline constexpr u32 kPauseClick = 0xFBAD2D6Au;  // ClickPause
+inline constexpr u32 kPauseGame = "GamePause"_mmh3;  // the pause screen & item wheel
+inline constexpr u32 kPauseDebug = "DebugPause"_mmh3;
+inline constexpr u32 kPauseClick = "ClickPause"_mmh3;
 
 // Computes a pause type ID from its name (MurmurHash3) or hex string ("0x..."); 0 if invalid.
 u32 pause_id(std::string_view name_or_hex) noexcept;

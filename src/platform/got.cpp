@@ -2,6 +2,7 @@
 
 #include <array>
 #include <atomic>
+#include <optional>
 
 #include "platform/memory.hpp"
 #include "platform/svc.hpp"
@@ -62,38 +63,53 @@ bool code_outside(uptr addr, uptr module_base) noexcept {
   return module_base < region.addr || (module_base - region.addr) >= region.size;
 }
 
-}  // namespace
+// The module's dynamic-section tables, as offsets from module_base (sizes as-is); nullopt when
+// it has no MOD0 header or no symbol/string table.
+struct DynamicInfo {
+  u64 symtab = 0, strtab = 0, hash = 0;
+  u64 rela = 0, relasz = 0, jmprel = 0, pltrelsz = 0;
+};
 
-uptr* got_slot(uptr module_base, std::string_view symbol_name) noexcept {
+std::optional<DynamicInfo> parse_dynamic(uptr module_base) noexcept {
   const uptr mod0 = module_base + *reinterpret_cast<const u32*>(module_base + 4u);
   if (*reinterpret_cast<const u32*>(mod0) != kMod0Magic)
-    return nullptr;
+    return std::nullopt;
 
   const auto* dynamic =
       reinterpret_cast<const ElfDyn*>(mod0 + *reinterpret_cast<const i32*>(mod0 + 4u));
-
-  u64 symtab = 0, strtab = 0, rela = 0, relasz = 0, jmprel = 0, pltrelsz = 0;
+  DynamicInfo d;
   for (usize i = 0; i < kMaxDynamicEntries && dynamic[i].tag != kDtNull; ++i) {
-    const u64 offset =
-        dynamic[i].val >= module_base ? dynamic[i].val - module_base : dynamic[i].val;
+    const u64 val = dynamic[i].val;
+    const u64 offset = val >= module_base ? val - module_base : val;
     switch (dynamic[i].tag) {
-      case kDtSymTab: symtab = offset; break;
-      case kDtStrTab: strtab = offset; break;
-      case kDtRela: rela = offset; break;
-      case kDtRelaSz: relasz = dynamic[i].val; break;
-      case kDtJmpRel: jmprel = offset; break;
-      case kDtPltRelSz: pltrelsz = dynamic[i].val; break;
+      case kDtSymTab: d.symtab = offset; break;
+      case kDtStrTab: d.strtab = offset; break;
+      case kDtHash: d.hash = offset; break;
+      case kDtRela: d.rela = offset; break;
+      case kDtRelaSz: d.relasz = val; break;
+      case kDtJmpRel: d.jmprel = offset; break;
+      case kDtPltRelSz: d.pltrelsz = val; break;
       default: break;
     }
   }
-  if (!symtab || !strtab)
+  if (!d.symtab || !d.strtab)
+    return std::nullopt;
+  return d;
+}
+
+}  // namespace
+
+uptr* got_slot(uptr module_base, std::string_view symbol_name) noexcept {
+  const auto d = parse_dynamic(module_base);
+  if (!d)
     return nullptr;
+  const u64 symtab = d->symtab, strtab = d->strtab;
 
   struct Table {
     u64 at;
     u64 size;
   };
-  const std::array<Table, 2> tables = {{{jmprel, pltrelsz}, {rela, relasz}}};
+  const std::array<Table, 2> tables = {{{d->jmprel, d->pltrelsz}, {d->rela, d->relasz}}};
   for (const auto& t : tables) {
     if (!t.at)
       continue;
@@ -132,25 +148,10 @@ const char* got_hook(uptr module_base, std::string_view symbol_name, void* repla
 }
 
 void* got_export(uptr module_base, std::string_view symbol_name) noexcept {
-  const uptr mod0 = module_base + *reinterpret_cast<const u32*>(module_base + 4u);
-  if (*reinterpret_cast<const u32*>(mod0) != kMod0Magic)
+  const auto d = parse_dynamic(module_base);
+  if (!d)
     return nullptr;
-
-  const auto* dynamic =
-      reinterpret_cast<const ElfDyn*>(mod0 + *reinterpret_cast<const i32*>(mod0 + 4u));
-  u64 symtab = 0, strtab = 0, hash = 0;
-  for (usize i = 0; i < kMaxDynamicEntries && dynamic[i].tag != kDtNull; ++i) {
-    const u64 offset =
-        dynamic[i].val >= module_base ? dynamic[i].val - module_base : dynamic[i].val;
-    switch (dynamic[i].tag) {
-      case kDtSymTab: symtab = offset; break;
-      case kDtStrTab: strtab = offset; break;
-      case kDtHash: hash = offset; break;
-      default: break;
-    }
-  }
-  if (!symtab || !strtab)
-    return nullptr;
+  const u64 symtab = d->symtab, strtab = d->strtab, hash = d->hash;
 
   const u64 count = hash ? reinterpret_cast<const u32*>(module_base + hash)[1]
                          : (strtab > symtab ? (strtab - symtab) / sizeof(ElfSym) : 0);

@@ -4,6 +4,7 @@
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
 #include "game/env.hpp"
+#include "game/offsets.hpp"
 
 namespace gz::features {
 
@@ -29,11 +30,11 @@ constexpr u32 kGiveUpFrames = kRepeatFrames * 10;
 
 constinit EventSkipFeature g_eventskip{};
 
-void act_skip(void*) noexcept { (void)g_eventskip.skip_now(); }
+void act_skip() noexcept { (void)g_eventskip.skip_now(); }
 
 uptr event_manager() noexcept {
   const auto env = game::active_env();
-  if (!env.valid() || !env.build->event_mgr_ptr || !env.build->event_flows) {
+  if (!env.valid() || !env.build->event_mgr_ptr) {
     return 0;
   }
   auto holder = env.main_ptr<uptr>(env.build->event_mgr_ptr).read();
@@ -57,7 +58,7 @@ FixedString<64> EventSkipFeature::flow_name() const noexcept {
   auto ev = mem.read_ptr(mgr + kMgrEvent);
   if (!ev.has_value() || *ev < 0x1000u)
     return out;
-  const uptr flows_at = *ev + env.build->event_flows;
+  const uptr flows_at = *ev + game::off::kEventFlows;
   auto flows = mem.read_ptr(flows_at);
   auto count = mem.read<i32>(static_cast<uptr>(static_cast<isize>(flows_at) + kFlowCountOff));
   auto cur = mem.read<u32>(flows_at + kFlowIndexOff);
@@ -89,7 +90,7 @@ bool EventSkipFeature::skip_now() noexcept {
   if (!ev.has_value() || *ev < 0x1000u)
     return false;
 
-  const uptr flows_at = *ev + env.build->event_flows;
+  const uptr flows_at = *ev + game::off::kEventFlows;
   auto flows = mem.read_ptr(flows_at);
   auto count = mem.read<i32>(static_cast<uptr>(static_cast<isize>(flows_at) + kFlowCountOff));
   auto cur = mem.read<u32>(flows_at + kFlowIndexOff);

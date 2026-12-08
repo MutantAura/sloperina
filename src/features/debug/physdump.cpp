@@ -1,10 +1,8 @@
 #include "features/debug/physdump.hpp"
 
-#include <array>
-#include <cstdio>
 
 #include "app/ui/builder.hpp"
-#include "core/containers.hpp"
+#include "core/alloc.hpp"
 #include "core/string.hpp"
 #include "game/actors.hpp"
 #include "game/link.hpp"
@@ -30,37 +28,29 @@ bool PhysDumpFeature::dump(std::string_view name) noexcept {
   path.append(name.empty() ? std::string_view{"scene"} : name);
   path.append(".phd");
 
-  FixedVec<game::ActorInfo, 128> actors{};
-  (void)game::collect_actors(actors);
-
-  std::array<char, 4096> buf{};
-  usize pos = 0;
-  auto write_line = [&](std::string_view s) {
-    if (pos + s.size() >= buf.size())
-      return;
-    for (char c : s)
-      buf[pos++] = c;
+  // A rare remote-only dump: the text is built on the heap, not the game thread's stack.
+  auto buf = GameBuf::alloc(16 * 1024);
+  if (!buf)
+    return false;
+  StringSink out({reinterpret_cast<char*>(buf.data()), buf.size()});
+  const auto put_pos = [&out](Vec3 p) noexcept {
+    for (const f32 v : {p.x, p.y, p.z}) {
+      out.push_back(' ');
+      out.append_fixed(v, 3);
+    }
+    out.push_back('\n');
   };
-
-  write_line("# sloperinaGZ physdump\n");
-  if (auto lp = game::link_drawn_pos(); lp.has_value()) {
-    std::array<char, 96> l{};
-    const int n = std::snprintf(l.data(), l.size(), "link %.3f %.3f %.3f\n",
-                                static_cast<double>(lp->x), static_cast<double>(lp->y),
-                                static_cast<double>(lp->z));
-    if (n > 0)
-      write_line({l.data(), static_cast<usize>(n)});
+  out.append("# sloperinaGZ physdump\n");
+  if (const auto lp = game::link_drawn_pos(); lp.has_value()) {
+    out.append("link");
+    put_pos(*lp);
   }
-  for (usize i = 0; i < actors.size(); ++i) {
-    std::array<char, 128> l{};
-    const int n = std::snprintf(l.data(), l.size(), "actor %s %.3f %.3f %.3f\n",
-                                actors[i].name.c_str(), static_cast<double>(actors[i].pos.x),
-                                static_cast<double>(actors[i].pos.y),
-                                static_cast<double>(actors[i].pos.z));
-    if (n > 0)
-      write_line({l.data(), static_cast<usize>(n)});
-  }
-  return fs.write_file(path.view(), {reinterpret_cast<const u8*>(buf.data()), pos}).has_value();
+  game::for_each_actor([&](const game::ActorInfo& a) noexcept {
+    out.append("actor ");
+    out.append(a.name.view());
+    put_pos(a.pos);
+  });
+  return fs.write_file(path.view(), {buf.data(), out.size()}).has_value();
 }
 
 void PhysDumpFeature::on_menu(app::MenuBuilder& /*root*/) noexcept {

@@ -131,12 +131,6 @@ inline constexpr i32 kIconAtlasH = kIconAtlasRows * kIconSizePx;
 // Advances incremental RomFS/SD-cache loading on the game thread (1 icon per frame).
 void game_image_frame() noexcept;
 
-// True if `pic` has been decoded and is ready for GPU upload/drawing.
-bool game_image_ready(GamePic pic) noexcept;
-
-// True if `pic` could not be loaded (menu leaves no blank slot for it).
-bool game_image_lost(GamePic pic) noexcept;
-
 // Maps a GamePic to its [0..kIconAtlasSlots) atlas slot index, or -1 if not an icon.
 i32 game_image_icon_slot(GamePic pic) noexcept;
 

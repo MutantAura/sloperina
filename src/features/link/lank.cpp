@@ -107,19 +107,15 @@ constinit std::array<game::GamePatch, 2> g_patches = {{
 constinit LankFeature g_lank{};
 
 int current_map_age() noexcept {
-  if (auto gd = game::active_gamedata(); gd.has_value()) {
-    if (auto map = gd->get_str(game::field::kCurrentMap); map.has_value()) {
-      const std::string_view mv = map->view();
-      if (mv.find("_Child") != std::string_view::npos)
-        return kAgeChild;
-      if (mv.find("_Adult") != std::string_view::npos)
-        return kAgeAdult;
-    }
-  }
+  const auto map = game::current_map();
+  if (map.view().contains("_Child"))
+    return kAgeChild;
+  if (map.view().contains("_Adult"))
+    return kAgeAdult;
   return age_feature().current();
 }
 
-void on_apply_action(void*) noexcept {
+void on_apply_action() noexcept {
   if (g_lank.apply())
     app::menu_system().set_open(false);
 }
@@ -208,7 +204,6 @@ void LankFeature::on_init() noexcept {
 
 void LankFeature::mode_choose(int mode) noexcept {
   if (mode >= kLankModeOff && mode <= kLankModeLonk) {
-    chosen_ = mode;
     lank_enabled = (mode == kLankModeLank);
     lonk_enabled = (mode == kLankModeLonk);
   }
@@ -222,13 +217,13 @@ bool LankFeature::apply() noexcept {
     return false;
   }
   const bool made = game::link_actor() != 0 && age_feature().current() >= 0;
-  const int age = chosen_ == kLankModeLank
+  const int age = mode_chosen() == kLankModeLank
                       ? kAgeChild
-                      : (chosen_ == kLankModeLonk ? kAgeAdult : current_map_age());
-  if (chosen_ == applied_ && (!made || age_feature().current() == age))
+                      : (mode_chosen() == kLankModeLonk ? kAgeAdult : current_map_age());
+  if (mode_chosen() == applied_ && (!made || age_feature().current() == age))
     return false;
 
-  applied_ = chosen_;
+  applied_ = mode_chosen();
   game::game_patch_set(&g_patches[0], applied_ == kLankModeLank);
   game::game_patch_set(&g_patches[1], applied_ == kLankModeLonk);
   if (applied_ != kLankModeOff) {
@@ -250,20 +245,21 @@ void LankFeature::on_frame(bool /*menu_open*/) noexcept {
 void LankFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("link", [&](app::MenuBuilder& link) {
     link.submenu("lank / lonk mode (beta)", [&](app::MenuBuilder& sub) {
-      sub.choice("mode", chosen_, kModeNames,
-                 [this]() noexcept { mode_choose(chosen_); })
+      sub.choice(
+             "mode", [this]() noexcept -> i32 { return mode_chosen(); },
+             [this](i32 m) noexcept { mode_choose(m); }, kModeNames,
+             []() noexcept { app::core_settings().dirty = true; })
           .hint("lank: a tall child; lonk: a small adult; nothing: link as the game has him")
           .action("apply and reload", on_apply_action)
           .hint("apply the chosen mode and reload the map")
           .back("return")
           .dynamic_value(
               "applied",
-              [](void*, StringSink& out) noexcept {
+              [](StringSink& out) noexcept {
                 out.append(kModeNames[static_cast<usize>(g_lank.mode_applied())]);
                 if (remake_feature().pending())
                   out.append(", reloading");
-              },
-              nullptr, false)
+              })
           .footer_rows(1);
     });
   });
@@ -285,15 +281,15 @@ bool LankFeature::on_remote(std::string_view cmd, std::string_view args,
     return true;
   }
   if (iequals(args, "lank")) {
-    mode_choose(chosen_ == kLankModeLank ? kLankModeOff : kLankModeLank);
+    mode_choose(mode_chosen() == kLankModeLank ? kLankModeOff : kLankModeLank);
     (void)apply();
-    out.append(chosen_ == kLankModeLank ? "lank=on\n" : "lank=off\n");
+    out.append(mode_chosen() == kLankModeLank ? "lank=on\n" : "lank=off\n");
     return true;
   }
   if (iequals(args, "lonk")) {
-    mode_choose(chosen_ == kLankModeLonk ? kLankModeOff : kLankModeLonk);
+    mode_choose(mode_chosen() == kLankModeLonk ? kLankModeOff : kLankModeLonk);
     (void)apply();
-    out.append(chosen_ == kLankModeLonk ? "lonk=on\n" : "lonk=off\n");
+    out.append(mode_chosen() == kLankModeLonk ? "lonk=on\n" : "lonk=off\n");
     return true;
   }
   out.append("err: lank <off|lank|lonk>\n");

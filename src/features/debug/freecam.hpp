@@ -15,7 +15,6 @@ class FreecamFeature final : public app::Feature {
   void on_input(platform::InputArbitrator& arb) noexcept override;
   bool wants_world_freeze() const noexcept override { return enabled && !control_link; }
   void on_menu(app::MenuBuilder& root) noexcept override;
-  void on_settings(app::SettingsVisitor& s) noexcept override;
   bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
 
   void set_enabled(bool on) noexcept;
@@ -24,7 +23,6 @@ class FreecamFeature final : public app::Feature {
   bool control_link = false;
   bool follow_link = false;
   bool hide_ui = false;
-  bool show_watches = true;
   f32 move_speed = 0.6f;
 
  private:

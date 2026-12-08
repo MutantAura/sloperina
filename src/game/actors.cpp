@@ -8,9 +8,6 @@
 #include "platform/log.hpp"
 #include "platform/memory.hpp"
 
-extern "C" float sinf(float x);
-extern "C" float cosf(float x);
-
 namespace gz::game {
 
 namespace {
@@ -234,20 +231,19 @@ bool spawn_request(std::string_view name, Vec3 pos, f32 yaw_degrees, uptr* handl
 
 }  // namespace
 
-usize collect_actors(FixedVec<ActorInfo, 128>& out) noexcept {
-  out.clear();
+usize for_each_actor(FnRef<bool(const ActorInfo&)> fn) noexcept {
   const auto& env = active_env();
   if (!env)
     return 0;
+  usize seen = 0;
   walk_actor_tree(env, [&](platform::GamePtr<void> actor) noexcept {
-    if (out.full())
-      return false;
     ActorInfo info{};
-    if (read_actor_info(env, actor, info))
-      (void)out.push_back(info);
-    return !out.full();
+    if (!read_actor_info(env, actor, info))
+      return true;
+    ++seen;
+    return fn(info);
   });
-  return out.size();
+  return seen;
 }
 
 usize actors_named(std::string_view name, std::span<uptr> out) noexcept {

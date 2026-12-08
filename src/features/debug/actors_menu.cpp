@@ -86,7 +86,7 @@ void ActorsMenuFeature::rebuild_live_page() noexcept {
   page->items.clear();
 
   app::MenuBuilder b(ms, live_page_id_);
-  static FixedString<48> s_live_names[24]{};
+  static constinit FixedString<48> s_live_names[24]{};
   std::array<game::ActorNear, 32> near{};
   const usize n = game::actors_near(40.0f, near);
   for (usize i = 0; i < n && i < 24; ++i) {

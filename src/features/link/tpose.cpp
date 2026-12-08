@@ -1,5 +1,6 @@
 #include "features/link/tpose.hpp"
 
+#include "app/remote.hpp"
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
 #include "game/env.hpp"
@@ -103,10 +104,7 @@ bool TPoseFeature::on_remote(std::string_view cmd, std::string_view args,
                              StringSink& out) noexcept {
   if (!iequals(cmd, "tpose"))
     return false;
-  if (iequals(args, "on")) enabled = true;
-  else if (iequals(args, "off")) enabled = false;
-  else enabled = !enabled;
-  out.append(enabled ? "tpose=on\n" : "tpose=off\n");
+  (void)app::remote_toggle_flag("tpose", args, enabled, out);
   return true;
 }
 

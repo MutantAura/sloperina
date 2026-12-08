@@ -87,11 +87,12 @@ src/
 │   ├── string.hpp                # StringSink, FixedString<N>, sv_slice, copy_to_array, cstr_view, trim/iequals, parse_u64/i64
 │   ├── containers.hpp            # FixedVec<T, N>, RingBuf<T, N>, BitFlags<E>
 │   ├── alloc.hpp                 # ScopeExit, ScopedHandle, GameBuf, ScratchArena, FixedPool<N>, PoolBuf<N>
-│   ├── binary.hpp                # BinaryReader / BinaryWriter (bounds-checked LE/BE ser/de via std::byteswap)
+│   ├── binary.hpp                # BinaryReader / BinaryWriter (bounds-checked LE/BE ser/de via std::byteswap), load_le<T>
 │   ├── text_formats.hpp          # LineTokenizer, IniEntry, parse_ini_line
 │   ├── hash.hpp                  # constexpr MurmurHash3_32 (compile-time & runtime GameData field hashes)
 │   ├── triple_buffer.hpp         # Lock-free, all-zero .bss TripleBuffer<T> (game-thread -> render-thread)
 │   ├── state_machine.hpp         # Overloaded visitor helper & FrameTimer
+│   ├── fn_ref.hpp                # FnRef<R(Args...)>: non-owning callable reference (C++26 function_ref, trimmed)
 │   └── jump.hpp                  # Longjmp escape hatch for C third_party (zstd, stb_truetype)
 │
 ├── platform/                     # Layer 1: Horizon OS & Switch 2 runtime boundary
@@ -101,10 +102,11 @@ src/
 │   ├── time.hpp / time.cpp       # nn::time wall clock + cntpct_el0/cntfrq_el0 monotonic ticks & ms
 │   ├── log.hpp / log.cpp         # Prefixed svcOutputDebugString + in-memory ring buffer for UI log
 │   ├── memory.hpp / memory.cpp   # IMemory, SafeMem (4-slot cached svcQueryMemory), GamePtr<T>
-│   ├── got.hpp / got.cpp         # ELF MOD0 / .dynamic / GOT hooker & export lookup
+│   ├── got.hpp / got.cpp         # ELF MOD0 / .dynamic (shared parse_dynamic) / GOT hooker & export lookup
 │   ├── nn_sdk.hpp                # Real C++ declarations for nn::fs, nn::hid, nn::time
 │   ├── fs.hpp / fs.cpp           # IFileSystem, ScopedFile/ScopedDir, SdFs (nn::fs native/debug + kaiHEN fallback)
 │   ├── sd_ipc.hpp / sd_ipc.cpp   # Minimal CMIF client for kaiHEN homebrew SD API
+│   ├── buttons.hpp               # Switch button bitmasks (btn::, btn_idx::), bind packing & button names
 │   ├── input.hpp / input.cpp     # IInput, InputArbitrator, NpadInput (GOT-hooked nn::hid::GetNpadStates)
 │   ├── swkbd.hpp / swkbd.cpp     # Switch system keyboard (runtime-probed nn::swkbd via got_export)
 │   └── libc_imports.hpp          # Explicit extern "C" decls for ABI-safe sdk libc functions
@@ -112,14 +114,16 @@ src/
 ├── game/                         # Layer 2: OoT Switch 2 ABI, assets & typed engine facades
 │   ├── build_info.hpp            # ReqOff/OptOff wrappers, BuildOffsets struct & consteval validator
 │   ├── builds.hpp                # 1.0.0 & 1.1.1 BuildOffsets tables (shared with host mkips)
-│   ├── env.hpp / env.cpp         # GameEnv (IMemory*, main_base, BuildOffsets*), active_env(), call_game<Sig>()
+│   ├── env.hpp / env.cpp         # GameEnv (IMemory*, main_base, BuildOffsets*, call/has_vtable/read_cstr), active_env(),
+│   │                             # call_game<Sig>(), scene_components() (current scene component table)
+│   ├── offsets.hpp               # gz::game::off: struct-member offsets identical in every build
 │   ├── patch_abi.hpp             # Shared IPS patch magic/version & lock/patch bit constants
 │   ├── romfs.hpp / romfs.cpp     # Reading "content:" RomFS files & SARC archive lookup
 │   ├── zstd.hpp / zstd.cpp       # C++ wrapper around third_party/zstd_decompress
 │   ├── astc.hpp / astc.cpp       # ASTC 4x4 LDR decoder
 │   ├── gamedata.hpp / .cpp       # Typed GameData facade + consteval GdField<T> / GdTraits<T> handles
 │   ├── link.hpp / .cpp           # Link actor, health/rupees/magic/age, frame counter & JS height
-│   ├── actors.hpp / .cpp         # ActorMgr traversal, ActorInfo, spawning/deletion, life/position helpers
+│   ├── actors.hpp / .cpp         # ActorMgr traversal (for_each_actor(FnRef)), ActorInfo, spawning/deletion, life/position
 │   ├── pouch.hpp / .cpp          # PouchMgr direct calls & multi-frame inventory mutations
 │   ├── events.hpp / .cpp         # EventMgr request builder/submitter & running check
 │   ├── camera.hpp / .cpp         # World/view/projection extraction & CameraSteer vtable hijack
@@ -146,13 +150,13 @@ src/
 │   │   ├── gpu_context.hpp/.cpp  # NVN device/pools/shaders/atlas/quad batcher & frame orchestration
 │   │   ├── gpu_shapes.cpp        # SDF checkboxes, chevrons, discs & rich-text button glyph formatting
 │   │   ├── gpu_menu.cpp          # Game-styled feathered menu panel layout & smooth open/page animations
-│   │   ├── gpu_hud.cpp           # Watches, input display (minimal/picture), notices, guide, splash & pause icon
+│   │   ├── gpu_hud.cpp           # Watches, notices, guide, splash & pause icon
+│   │   ├── gpu_input_display.cpp # Input display (minimal/picture)
 │   │   └── gpu_overlay3d.cpp     # Depth-tested 3D lines, triangles, floating HP bars & world labels
 │   ├── cpu_ui.hpp / .cpp         # CpuUiFrame / TextPanel snapshot model, 8x8 fallback rasterizer & notice queue
 │   ├── font_bitmap.hpp           # Header-only constexpr Press Start 2P 8x8 glyph table
 │   ├── game_font.hpp / .cpp      # RomFS Clarimo UD PE / button glyph rasterizer (stb_truetype)
 │   ├── game_image.hpp / .cpp     # Controller & item icon loader (RomFS -> ASTC -> GPU texture)
-│   ├── native_ui.hpp / .cpp      # IUiCanvas & CPU-rendered panel preview (currently host nativepreview/tests only)
 │   └── overlay3d.hpp / .cpp      # Unified 3D primitive batcher (lines, tris, rings, beams, boxes, bars, labels)
 │
 ├── app/                          # Layer 4: Practice-ROM shell & bolt-on extension framework
@@ -199,6 +203,7 @@ src/
 │   │   ├── watches.hpp / .cpp    # Built-in & memory watches, locks, timer, lag counter
 │   │   ├── enemyhp.hpp / .cpp    # Floating enemy HP bars
 │   │   ├── airwall.hpp / .cpp    # Air wall outlines & containment check
+│   │   ├── airwall_geom.hpp      # WallFrame, find_airmap, wall/shape penetration & draw_wall (airwall, voidmap, levitate)
 │   │   ├── voidmap.hpp / .cpp    # Voxel ground map & deadly void cells
 │   │   ├── hitview.hpp / .cpp    # Actor hitbox/bounds visualization
 │   │   ├── interactview.hpp/.cpp # Actor interaction/grab/open radii
@@ -224,7 +229,8 @@ src/
 │
 └── host/                         # Layer 6: Host build/preview utilities
     ├── mkips.cpp                 # IPS32 patch generator (reads game/builds.hpp directly; no awk script!)
-    └── nativepreview.cpp         # PC preview of render/native_ui (defines CpuCanvas inline)
+    ├── native_ui.hpp / .cpp      # IUiCanvas & CPU-rendered panel preview (host nativepreview & test_render_format)
+    └── nativepreview.cpp         # PC preview of host/native_ui (defines CpuCanvas inline)
 
 tests/                            # Real C++23 host unit tests (14 suites linking core/ + game/ + app/ + features/)
 ├── fakes/                        # FakeMemory, FakeFileSystem, FakeInput, host_stubs.cpp
@@ -283,10 +289,11 @@ tests/                            # Real C++23 host unit tests (14 suites linkin
   - `gpu_context.cpp` — NVN device/pools/shaders/atlas/quad batching & frame orchestration
   - `gpu_shapes.cpp` — SDF checkboxes/chevrons/discs & rich-text button glyph layout
   - `gpu_menu.cpp` — feathered native menu panel & smooth animations
-  - `gpu_hud.cpp` — watches, input display (minimal/picture), notices, guide, splash & pause icon
+  - `gpu_hud.cpp` — watches, notices, guide, splash & pause icon
+  - `gpu_input_display.cpp` — input display (minimal/picture)
   - `gpu_overlay3d.cpp` — depth-tested 3D lines, triangles, HP bars & labels (using `scene_depth`)
 - **Unified `Overlay3D` (`render/overlay3d.hpp`):** Every visualization feature emits typed primitives (`line()`, `tri()`, `ring()`, `beam()`, `box()`, `bar()`, `label()`) into one shared `TripleBuffer<Overlay3DList>` with depth-test flags, which `gpu_overlay3d.cpp` renders in a single unified pass.
-- **Host preview (`render/native_ui.hpp`, `host/nativepreview.cpp`):** `native_ui` renders against `IUiCanvas` (implemented by `CpuCanvas` in `host/nativepreview.cpp` for PC panel previews and `test_render_format`). Note that Switch 2 GPU rendering currently calls `src/render/gpu/*` directly rather than going through `IUiCanvas` (see §6.4).
+- **Host preview (`host/native_ui.hpp`, `host/nativepreview.cpp`):** `native_ui` renders against `IUiCanvas` (implemented by `CpuCanvas` in `host/nativepreview.cpp` for PC panel previews and `test_render_format`). It lives in Layer 6: Switch 2 GPU rendering calls `src/render/gpu/*` directly.
 
 ### 3.5 Layer 4 (`app/`) — Extensible Bolt-On Shell & Declarative UI
 This is the core of making features cleanly "bolt on":
@@ -342,7 +349,7 @@ Every one of the **88 stems in `src/ootgz/`**, **3 files in `src/ootgz/third_par
 | `z64hd.h` | `src/game/build_info.hpp` + `patch_abi.hpp` + `env.hpp/.cpp` | `ReqOff`/`OptOff` `consteval` validator + `GameEnv` (`active_env()`). |
 | `z64hd_builds.h` | `src/game/builds.hpp` | `1.0.0` & `1.1.1` `constexpr` offset tables. |
 | `host/mkips.c` | `src/host/mkips.cpp` | Reads `game/builds.hpp` directly (deletes `Makefile` `awk` step). |
-| `host/nativepreview.c`, `host/gpuui_stub.c` | `src/host/nativepreview.cpp` (`CpuCanvas` inline) + `tests/fakes/host_stubs.cpp` | `gpu_ui_stub.cpp` was not needed; `nativepreview.cpp` links `native_ui.cpp` + `cpu_ui.cpp` directly. |
+| `host/nativepreview.c`, `host/gpuui_stub.c` | `src/host/nativepreview.cpp` (`CpuCanvas` inline) + `tests/fakes/host_stubs.cpp` | `gpu_ui_stub.cpp` was not needed; `nativepreview.cpp` links `host/native_ui.cpp` + `render/cpu_ui.cpp` directly. |
 
 ### 4.2 Game ABI, Engine Facades & Assets
 | Current File(s) | New Location | Notes / Changes |
@@ -370,12 +377,12 @@ Every one of the **88 stems in `src/ootgz/`**, **3 files in `src/ootgz/third_par
 | `nvn.c`, `nvn.h`, `nvnapi.h` | `src/render/nvn_hook.hpp/.cpp`, `nvn_types.hpp` | Swapchain/fence/present hook; consumes `TripleBuffer` frames. |
 | `scenedepth.c`, `scenedepth.h` | `src/render/scene_depth.hpp/.cpp` | Scene depth capture for `GpuUi` / `Overlay3D`. |
 | `uishader.c`, `uishader.h` | `src/render/ui_shader.hpp/.cpp` | Loads Layout2 `MergeShader` from `game/romfs`. |
-| `gpuui.c`, `gpuui.h` | `src/render/gpu_ui.hpp`, `src/render/ui_theme.hpp`, `src/render/gpu/{gpu_context,gpu_shapes,gpu_menu,gpu_hud,gpu_overlay3d}.cpp` | Split into 5 cohesive GPU rendering units + theme constants (bypassing `IUiCanvas`). |
+| `gpuui.c`, `gpuui.h` | `src/render/gpu_ui.hpp`, `src/render/ui_theme.hpp`, `src/render/gpu/{gpu_context,gpu_shapes,gpu_menu,gpu_hud,gpu_input_display,gpu_overlay3d}.cpp` | Split into 6 cohesive GPU rendering units + theme constants (bypassing `IUiCanvas`). |
 | `gfx.c`, `gfx.h` | `src/render/cpu_ui.hpp/.cpp` | Text cell grid, CPU rasterizer, and log fallback. |
 | `font.c`, `font.h` | `src/render/font_bitmap.hpp` | Header-only `inline constexpr` Press Start 2P 8x8 glyph bitmap. |
 | `gamefont.c`, `gamefont.h` | `src/render/game_font.hpp/.cpp` | Clarimo UD PE + button glyph atlas via `stb_truetype`. |
 | `gameimage.c`, `gameimage.h` | `src/render/game_image.hpp/.cpp` | Controller diagrams & item icons. |
-| `nativeui.c`, `nativeui.h` | `src/render/native_ui.hpp/.cpp` | Host PC preview (`IUiCanvas`) panel renderer; currently unused on Switch 2. |
+| `nativeui.c`, `nativeui.h` | `src/host/native_ui.hpp/.cpp` | Host PC preview (`IUiCanvas`) panel renderer; not built for Switch 2. |
 | `overlayui.c`, `overlayui.h` | `src/render/overlay3d.hpp/.cpp` | Generalized into unified 3D primitive batcher for all views. |
 
 ### 4.4 Application Shell & UI
@@ -536,7 +543,7 @@ The following concrete issues and improvements came up while executing Stages 0�
   5. Binding `kElementSize` (`0x100`) bytes for VS storage buffer 6 per quad.
 - **Capture `g_device` in `hook_getproc` too:** Because `subsdk9` hooks `nvnBootstrapLoader` after `nvnDeviceInitialize` may already have run, capturing `if (dev && !g_device) g_device = dev;` in `hook_getproc` avoids `nvn_failed=1`.
 - **Memory & command buffer sizing:** Keep per-slot CPU pixel fallback buffers modest (`0x180000` / 1.5 MiB) so `aligned_alloc` succeeds on the game's constrained heap, while giving command memory `0x40000` (256 KiB) + control memory `0x8000` (32 KiB) so 1,000+ GPU glyph draw calls never exhaust command space.
-- **Modular GPU renderer & authentic `master` Native UI look:** `src/render/gpu/` (`gpu_context.cpp`, `gpu_shapes.cpp`, `gpu_menu.cpp`, `gpu_hud.cpp`, `gpu_overlay3d.cpp`) + `src/render/ui_theme.hpp` uses `MergeShader`'s per-corner vertex colors (`Quad::c[4]`) to reproduce `master`'s smoothstep-feathered warm charcoal `#12100E` `draw_band()` backdrop, `#F5D685` gold title with faded hairline, `#FFF4DC` faded selection band with top/bottom hairlines, warm ivory `#ECE8DE` labels, right-aligned chevrons, and framed toggle checkboxes. Note that `src/render/gpu/*.cpp` is not compiled by `make test` (`HOST_LIB_SRCS`), so changes there must always be verified with `./docker-make` (or a host syntax-check target).
+- **Modular GPU renderer & authentic `master` Native UI look:** `src/render/gpu/` (`gpu_context.cpp`, `gpu_shapes.cpp`, `gpu_menu.cpp`, `gpu_hud.cpp`, `gpu_overlay3d.cpp`) + `src/render/ui_theme.hpp` uses `MergeShader`'s per-corner vertex colors (`Quad::c[4]`) to reproduce `master`'s smoothstep-feathered warm charcoal `#12100E` `draw_band()` backdrop, `#F5D685` gold title with faded hairline, `#FFF4DC` faded selection band with top/bottom hairlines, warm ivory `#ECE8DE` labels, right-aligned chevrons, and framed toggle checkboxes. `src/render/gpu/*.cpp` and the other Switch-only units are not linked into the host tests, but `make test` syntax-checks them on host (`syntax-check` target); still verify with `./docker-make`.
 
 ### 6.3 Game Internals & Feature Architecture Improvements
 - **Auto-merging `MenuBuilder::submenu()` & 10 canonical root categories:** Making `MenuBuilder::submenu(title, fn)` merge into an existing submenu with the same title on the current page prevents duplicate top-level menus (e.g., multiple features each adding items to `"link"`, `"scene"`, `"save / memfile management"`, or `"debug"`). Pre-registering the 10 canonical `master` root categories (`link`, `warps`, `scene`, `cheats`, `inventory`, `watches`, `save / memfile management`, `debug`, `settings`, `about`) in `app/runtime.cpp` guarantees deterministic top-level ordering while keeping features completely decoupled.
@@ -550,9 +557,6 @@ The following concrete issues and improvements came up while executing Stages 0�
 
 ### 6.4 Known Architectural Gaps & Tracked Divergences
 The following deviations between the current implementation and the target architecture above are tracked for cleanup:
-- **Layer 3 → Layer 4 dependency (`render/gpu/` → `app/binds.hpp`):** `gpu_shapes.cpp` and `gpu_hud.cpp` depend on `app::btn::*` and bind-unpacking helpers from `app/binds.hpp`. Move Switch button bitmasks and bind-unpacking primitives down into Layer 1 (`platform/input.hpp`).
-- **Layer 5 → Layer 1 GOT hooking (`savebackup.cpp` → `platform/got.hpp`):** `savebackup.cpp` hooks `nn::fs::CommitSaveData` directly; move save-commit interception behind `platform/fs.hpp` or Layer 2.
-- **`IUiCanvas` / `native_ui` divergence:** `render/native_ui.{hpp,cpp}` currently serves only host `nativepreview` and `test_render_format`, while Switch 2 GPU rendering uses `src/render/gpu/*` directly (and `ui_theme.hpp` holds two separate palettes for them). Either unify shared layout/theme code or relocate `native_ui` to `src/host/`.
-- **Layer 2 facade gaps & unused offsets:** `eventskip.cpp`, `memfile_actors.cpp`, `memfile_camera.cpp`, and `watches.cpp` bypass Layer 2 facades with raw `IMemory` pointer chases instead of `GamePtr<T>` / Layer 2 helpers; `game_patch.cpp` calls `svc::query_memory` directly instead of `IMemory`; 34 fields in `BuildOffsets` are currently unreferenced.
-- **Unfinished core/app subsystems:** `lang.cpp` parses a flat JSON object into a fixed 128×48 table rather than `lang/template.json`'s nested 67 KiB `"strings"` format (and is not yet invoked by `runtime.cpp`); `remote.cpp` still lacks `repeat`/`input` verbs and mid-script `wait` yielding; `Feature::wants_world_freeze()` and several `CoreSettings` toggles are not yet wired in `runtime.cpp`.
-- **`.data` & stack budget in Layer 5:** `MemfileFeature` embeds ~70 KiB of slot/browser storage inside a polymorphic `Feature` global (landing in `.data` instead of `.bss`), and several `saves/`/`views/`/`app/` helpers allocate 8–23 KiB buffers on the game-thread stack.
+- **Layer 2 facade gaps:** `eventskip.cpp`, `memfile_actors.cpp`, `memfile_camera.cpp`, `hsstore`, `ragdoll`, `tpose` and `watches.cpp` still do some raw `IMemory` pointer chases (actor component tree, blackboards, flows) that belong in Layer 2 helpers; `game_patch.cpp` calls `svc::query_memory` directly instead of going through `IMemory`, so its scanner is not host-testable.
+- **`.data` & stack budget conventions:** a polymorphic `Feature` global lands in `.data` (its vptr is non-zero), so large per-feature storage lives in separate all-zero `constinit` globals (`MemfileStore`, `WatchesStore`, marker / settings I/O buffers) reached through a `store()` accessor; any non-zero default member initialiser in such storage moves it to `.data`, so prefer zero defaults (e.g. `std::optional`, inverted `hidden` flags).
+- **GOT hook ordering:** `got_hook<Fn>(..., Fn& next, ...)` writes the trampoline before swapping the slot, so a replacement never runs with `next` unset; use it rather than assigning a returned trampoline after the fact.

@@ -29,7 +29,7 @@ uptr challenge_mgr() noexcept {
   return (mgr.has_value() && *mgr >= 0x1000u) ? *mgr : 0;
 }
 
-void act_mark_tutorials_seen(void*) noexcept {
+void act_mark_tutorials_seen() noexcept {
   auto gd = game::active_gamedata();
   if (!gd.has_value())
     return;
@@ -102,7 +102,7 @@ bool QuestsFeature::on_remote(std::string_view cmd, std::string_view args,
   if (!iequals(cmd, "quest"))
     return false;
   if (iequals(args, "tutorials")) {
-    act_mark_tutorials_seen(nullptr);
+    act_mark_tutorials_seen();
     out.append("tutorials marked seen\n");
     return true;
   }

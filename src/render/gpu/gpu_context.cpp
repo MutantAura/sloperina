@@ -12,6 +12,7 @@
 namespace gz::render {
 
 using namespace gz::render::gpu;
+using namespace gz::render::theme;  // the UI palette (this file only)
 
 namespace {
 
@@ -637,8 +638,6 @@ void push_atlas_entry(const AtlasEntry* ae, f32 x, f32 y, f32 w, f32 h, GpuColor
   q.textured = true;
 }
 
-// SDF rounded checkbox matching master nativeui.c: radius = 0.24*s, filled gold with dark tick when on.
-
 const AtlasEntry* get_atlas_glyph(const RasterGlyph& rg) noexcept {
   for (usize i = 0; i < g_atlas_count; ++i) {
     if (g_atlas_map[i].key == rg.key)
@@ -719,7 +718,7 @@ f32 measure_text(std::string_view text, FontFace face, i32 px_h) noexcept {
 }
 
 void push_text_scaled(f32 x, f32 y, std::string_view text, FontFace face, i32 px_h, GpuColor c,
-                      f32 scale_about_start = 1.0f) noexcept {
+                      f32 scale_about_start) noexcept {
   const i32 asc = game_font_ascent(face, px_h);
   const f32 mid_y = y + static_cast<f32>(px_h) * 0.5f;
   f32 cx = 0.0f;
@@ -756,7 +755,7 @@ void push_text_scaled(f32 x, f32 y, std::string_view text, FontFace face, i32 px
 }
 
 void push_text(f32 x, f32 y, std::string_view text, FontFace face, i32 px_h, GpuColor c) noexcept {
-  push_text_scaled(x, y, text, face, px_h, c, 1.0f);
+  push_text_scaled(x, y, text, face, px_h, c);
 }
 
 
@@ -1022,7 +1021,8 @@ bool gpu_ui_render(NvnCommandBuffer* cmd, NvnTexture* target, i32 tex_w, i32 tex
   if (!g_ready || !cmd || !target || tex_w <= 0 || tex_h <= 0)
     return false;
   ensure_ctrl_textures();
-  const bool has_3d = ov.has_camera && (!ov.lines.empty() || !ov.bars.empty() || !ov.labels.empty());
+  const bool has_3d = ov.has_camera && (!ov.lines.empty() || !ov.tris.empty() ||
+                                        !ov.bars.empty() || !ov.labels.empty());
   const bool has_ui = frame.menu.visible || frame.notice.visible || frame.watches.visible ||
                       frame.input_display.visible || frame.guide.visible ||
                       frame.log_notices.count > 0 || frame.splash.visible ||

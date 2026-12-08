@@ -3,10 +3,12 @@
 #include <cmath>
 #include <cstring>
 
+#include "app/remote.hpp"
 #include "app/binds.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "app/ui/osk.hpp"
+#include "core/hash.hpp"
 #include "core/string.hpp"
 #include "features/scene/timeofday.hpp"
 #include "features/views/airwall.hpp"
@@ -26,11 +28,12 @@ namespace gz::features {
 namespace {
 
 constinit WatchesFeature g_watches{};
+constinit WatchesStore g_watches_store{};
 
 constexpr u32 kActorComps = 0x270u;
 constexpr u32 kPlayerCompOff = 0x358u;  // JS height player component slot (1.0.0 & 1.1.1)
 constexpr u32 kPlayerJsHeightOff = 0x18E8u;
-constexpr u32 kFieldMagic = 0x76B18200u;
+constexpr u32 kFieldMagic = "PlayerStatus.MP"_mmh3;
 
 constexpr std::array<std::string_view, kBuiltinWatchCount> kBuiltinNames = {{
     "X",          "Y",          "Z",          "speed",      "y speed",
@@ -51,9 +54,10 @@ constexpr std::array<std::string_view, 3> kAttachLabels = {
 }  // namespace
 
 WatchesFeature& watches_feature() noexcept { return g_watches; }
+WatchesStore& WatchesFeature::store() noexcept { return g_watches_store; }
 
 std::string_view WatchesFeature::builtin_default_name(BuiltinWatch id) noexcept {
-  const usize idx = static_cast<usize>(id);
+  const usize idx = std::to_underlying(id);
   return idx < kBuiltinWatchCount ? kBuiltinNames[idx] : std::string_view{"?"};
 }
 
@@ -61,61 +65,61 @@ void WatchesFeature::ensure_builtins_init() noexcept {
   if (builtins_ready_)
     return;
   for (usize i = 0; i < kBuiltinWatchCount; ++i) {
-    builtins_[i] = BuiltinWatchEntry{};
-    builtins_[i].id = static_cast<BuiltinWatch>(i);
+    store().builtins[i] = BuiltinWatchEntry{};
+    store().builtins[i].id = static_cast<BuiltinWatch>(i);
   }
   // Default visible watches matching master (watches.c): X, Y, Z, Facing, Speed, JsHeight.
-  builtins_[static_cast<usize>(BuiltinWatch::X)].enabled = true;
-  builtins_[static_cast<usize>(BuiltinWatch::Y)].enabled = true;
-  builtins_[static_cast<usize>(BuiltinWatch::Z)].enabled = true;
-  builtins_[static_cast<usize>(BuiltinWatch::Facing)].enabled = true;
-  builtins_[static_cast<usize>(BuiltinWatch::Speed)].enabled = true;
-  builtins_[static_cast<usize>(BuiltinWatch::JsHeight)].enabled = true;
+  store().builtins[static_cast<usize>(BuiltinWatch::X)].enabled = true;
+  store().builtins[static_cast<usize>(BuiltinWatch::Y)].enabled = true;
+  store().builtins[static_cast<usize>(BuiltinWatch::Z)].enabled = true;
+  store().builtins[static_cast<usize>(BuiltinWatch::Facing)].enabled = true;
+  store().builtins[static_cast<usize>(BuiltinWatch::Speed)].enabled = true;
+  store().builtins[static_cast<usize>(BuiltinWatch::JsHeight)].enabled = true;
   builtins_ready_ = true;
 }
 
 void WatchesFeature::on_init() noexcept { ensure_builtins_init(); }
 
 bool WatchesFeature::builtin_enabled(BuiltinWatch id) const noexcept {
-  const usize idx = static_cast<usize>(id);
-  return idx < kBuiltinWatchCount && builtins_[idx].enabled;
+  const usize idx = std::to_underlying(id);
+  return idx < kBuiltinWatchCount && store().builtins[idx].enabled;
 }
 
 void WatchesFeature::set_builtin_enabled(BuiltinWatch id, bool on) noexcept {
   ensure_builtins_init();
-  const usize idx = static_cast<usize>(id);
+  const usize idx = std::to_underlying(id);
   if (idx < kBuiltinWatchCount)
-    builtins_[idx].enabled = on;
+    store().builtins[idx].enabled = on;
 }
 
 void WatchesFeature::set_builtin_label(BuiltinWatch id, std::string_view label) noexcept {
   ensure_builtins_init();
-  const usize idx = static_cast<usize>(id);
+  const usize idx = std::to_underlying(id);
   if (idx < kBuiltinWatchCount)
-    builtins_[idx].custom_label.assign(label);
+    store().builtins[idx].custom_label.assign(label);
 }
 
 std::string_view WatchesFeature::builtin_label(BuiltinWatch id) const noexcept {
-  const usize idx = static_cast<usize>(id);
+  const usize idx = std::to_underlying(id);
   if (idx >= kBuiltinWatchCount)
     return "?";
-  return builtins_[idx].custom_label.empty() ? kBuiltinNames[idx]
-                                             : builtins_[idx].custom_label.view();
+  return store().builtins[idx].custom_label.empty() ? kBuiltinNames[idx]
+                                             : store().builtins[idx].custom_label.view();
 }
 
 void WatchesFeature::set_builtin_locked(BuiltinWatch id, bool on) noexcept {
   ensure_builtins_init();
-  const usize idx = static_cast<usize>(id);
+  const usize idx = std::to_underlying(id);
   if (idx >= kBuiltinWatchCount)
     return;
-  builtins_[idx].locked = on;
+  store().builtins[idx].locked = on;
   if (on) {
     if (id == BuiltinWatch::TimeOfDay) {
-      builtins_[idx].locked_u32 = timeofday_feature().get_seconds().value_or(0u);
+      store().builtins[idx].locked_u32 = timeofday_feature().get_seconds().value_or(0u);
     } else if (id == BuiltinWatch::YSpeed) {
-      builtins_[idx].locked_val = y_speed_;
+      store().builtins[idx].locked_val = y_speed_;
     } else if (id == BuiltinWatch::Facing) {
-      builtins_[idx].locked_val = facing_deg_;
+      store().builtins[idx].locked_val = facing_deg_;
     } else if (id == BuiltinWatch::Drown || id == BuiltinWatch::DrownState) {
       drownview_feature().set_locked(true);
     }
@@ -126,8 +130,8 @@ void WatchesFeature::set_builtin_locked(BuiltinWatch id, bool on) noexcept {
 }
 
 bool WatchesFeature::builtin_locked(BuiltinWatch id) const noexcept {
-  const usize idx = static_cast<usize>(id);
-  return idx < kBuiltinWatchCount && builtins_[idx].locked;
+  const usize idx = std::to_underlying(id);
+  return idx < kBuiltinWatchCount && store().builtins[idx].locked;
 }
 
 std::optional<f32> WatchesFeature::read_js_height(uptr link_actor,
@@ -159,18 +163,18 @@ bool WatchesFeature::reset_js_height(uptr link_actor, platform::IMemory& mem) no
 }
 
 bool WatchesFeature::add_watch(uptr addr, WatchType type, std::string_view label) noexcept {
-  if (custom_.full())
+  if (store().custom.full())
     return false;
   MemoryWatch w{};
   w.addr = addr;
   w.type = type;
   w.label.assign(label);
-  return custom_.push_back(w);
+  return store().custom.push_back(w);
 }
 
 void WatchesFeature::apply_locks(platform::IMemory& mem) noexcept {
-  for (usize i = 0; i < custom_.size(); ++i) {
-    const auto& w = custom_[i];
+  for (usize i = 0; i < store().custom.size(); ++i) {
+    const auto& w = store().custom[i];
     if (!w.locked || w.addr == 0)
       continue;
     switch (w.type) {
@@ -343,13 +347,13 @@ void WatchesFeature::on_frame(bool menu_open) noexcept {
   }
 
   // Apply special built-in locks.
-  if (builtins_[static_cast<usize>(BuiltinWatch::TimeOfDay)].locked) {
+  if (store().builtins[static_cast<usize>(BuiltinWatch::TimeOfDay)].locked) {
     timeofday_feature().set_seconds(
-        builtins_[static_cast<usize>(BuiltinWatch::TimeOfDay)].locked_u32);
+        store().builtins[static_cast<usize>(BuiltinWatch::TimeOfDay)].locked_u32);
   }
-  if (builtins_[static_cast<usize>(BuiltinWatch::YSpeed)].locked && link) {
+  if (store().builtins[static_cast<usize>(BuiltinWatch::YSpeed)].locked && link) {
     (void)game::cct_set_vertical_velocity(
-        link, static_cast<f32>(builtins_[static_cast<usize>(BuiltinWatch::YSpeed)].locked_val));
+        link, static_cast<f32>(store().builtins[static_cast<usize>(BuiltinWatch::YSpeed)].locked_val));
   }
 }
 
@@ -472,10 +476,6 @@ void WatchesFeature::format_builtin_value(BuiltinWatch id, StringSink& out) cons
     out.append("--");
 }
 
-void WatchesFeature::on_hud(render::TextPanel& /*hud*/) noexcept {
-  // Watches & input display are rendered via on_ui_frame() using WatchFrame & InputDisplayFrame.
-}
-
 void WatchesFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
   ensure_builtins_init();
 
@@ -486,7 +486,7 @@ void WatchesFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
     wf.x = watches_x;
     wf.y = watches_y;
     for (usize i = 0; i < kBuiltinWatchCount && wf.count < wf.rows.size(); ++i) {
-      if (!builtins_[i].enabled)
+      if (!store().builtins[i].enabled)
         continue;
       const auto id = static_cast<BuiltinWatch>(i);
       auto& row = wf.rows[wf.count++];
@@ -495,20 +495,20 @@ void WatchesFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
       StringSink vs(vbuf);
       format_builtin_value(id, vs);
       copy_to_array(row.value, vs.view());
-      row.locked = builtins_[i].locked;
-      row.rgb = builtins_[i].locked ? 0xFFE090u : 0xECE8DEu;
+      row.locked = store().builtins[i].locked;
+      row.rgb = store().builtins[i].locked ? 0xFFE090u : 0xECE8DEu;
     }
     const auto env = game::active_env();
     if (env.valid()) {
-      for (usize i = 0; i < custom_.size() && wf.count < wf.rows.size(); ++i) {
-        if (!custom_[i].visible)
+      for (usize i = 0; i < store().custom.size() && wf.count < wf.rows.size(); ++i) {
+        if (store().custom[i].hidden)
           continue;
         auto& row = wf.rows[wf.count++];
-        copy_to_array(row.label, custom_[i].label.view());
-        auto txt = format_watch(custom_[i], *env.mem);
+        copy_to_array(row.label, store().custom[i].label.view());
+        auto txt = format_watch(store().custom[i], *env.mem);
         copy_to_array(row.value, txt.view());
-        row.locked = custom_[i].locked;
-        row.rgb = custom_[i].locked ? 0xFFE090u : 0xECE8DEu;
+        row.locked = store().custom[i].locked;
+        row.rgb = store().custom[i].locked ? 0xFFE090u : 0xECE8DEu;
       }
     }
     wf.visible = wf.count > 0;
@@ -542,40 +542,51 @@ void WatchesFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
   }
 }
 
+namespace {
+
+// Moves a panel's custom position with the d-pad (L: faster) until the edit is closed.
+void start_move_edit(i32& x, i32& y) noexcept {
+  app::menu_system().start_edit(
+      [px = &x, py = &y](u32 held, u32 /*pressed*/, u32 /*fired*/) noexcept {
+        const i32 step = (held & app::btn::L) ? 16 : 4;
+        if (held & app::btn::DLeft)
+          *px -= step;
+        if (held & app::btn::DRight)
+          *px += step;
+        if (held & app::btn::DUp)
+          *py -= step;
+        if (held & app::btn::DDown)
+          *py += step;
+        *px = *px < 0 ? 0 : *px;
+        *py = *py < 0 ? 0 : *py;
+        app::core_settings().dirty = true;
+        return true;
+      },
+      "d-pad: move   L: faster   {bind_return}: done", true);
+}
+
+}  // namespace
+
 void WatchesFeature::on_menu(app::MenuBuilder& root) noexcept {
   ensure_builtins_init();
   root.submenu("watches", [this](app::MenuBuilder& m) {
     m.setting_toggle("show on screen", show_hud)
         .hint("display the watches box on screen")
-        .setting_toggle("show in free camera", show_in_freecam)
-        .hint("keep watches visible while free camera is active")
+        .setting_toggle("show while exploring", app::core_settings().watches_while_exploring)
+        .hint("keep watches visible in free camera / placer")
         .heading("watches box")
-        .choice("position", watches_corner, kCornerLabels,
-                []() noexcept { app::core_settings().dirty = true; })
+        .setting_choice("position", watches_corner, kCornerLabels)
         .action("move watches position",
                 [this]() noexcept {
                   watches_corner = render::PanelCorner::Custom;
-                  app::menu_system().start_edit(
-                      [](void* ctx, u32 held, u32 /*pressed*/, u32 /*fired*/) noexcept -> bool {
-                        auto* w = static_cast<WatchesFeature*>(ctx);
-                        const i32 step = (held & app::btn::L) ? 16 : 4;
-                        if (held & app::btn::DLeft) w->watches_x -= step;
-                        if (held & app::btn::DRight) w->watches_x += step;
-                        if (held & app::btn::DUp) w->watches_y -= step;
-                        if (held & app::btn::DDown) w->watches_y += step;
-                        if (w->watches_x < 0) w->watches_x = 0;
-                        if (w->watches_y < 0) w->watches_y = 0;
-                        app::core_settings().dirty = true;
-                        return true;
-                      },
-                      this, "d-pad: move   L: faster   {bind_return}: done", true);
+                  start_move_edit(watches_x, watches_y);
                 })
         .hint("move the watches box with the d-pad")
         .heading("watches")
         .submenu("known watches",
                  [this](app::MenuBuilder& bm) {
                    for (usize i = 0; i < kBuiltinWatchCount; ++i)
-                     bm.toggle(kBuiltinNames[i], builtins_[i].enabled);
+                     bm.setting_toggle(kBuiltinNames[i], store().builtins[i].enabled);
                  })
         .gfx_icon(render::gfx_icon::kFolder)
         .hint("choose built-in watches to show")
@@ -602,36 +613,19 @@ void WatchesFeature::on_menu(app::MenuBuilder& root) noexcept {
           .indent(2)
           .setting_toggle("buttons", input_display_buttons)
           .indent(2)
-          .choice("style", input_display_style, kInputStyles,
-                  []() noexcept { app::core_settings().dirty = true; })
+          .setting_choice("style", input_display_style, kInputStyles)
           .indent(2)
-          .choice("size", input_display_size, kInputSizes,
-                  []() noexcept { app::core_settings().dirty = true; })
+          .setting_choice("size", input_display_size, kInputSizes)
           .indent(2)
-          .choice("attach to watches", input_display_attach, kAttachLabels,
-                  []() noexcept { app::core_settings().dirty = true; })
+          .setting_choice("attach to watches", input_display_attach, kAttachLabels)
           .indent(2)
-          .choice("position", input_display_corner, kCornerLabels,
-                  []() noexcept { app::core_settings().dirty = true; })
+          .setting_choice("position", input_display_corner, kCornerLabels)
           .indent(2)
           .action("move input display position",
                   [this]() noexcept {
                     input_display_attach = WatchAttach::Off;
                     input_display_corner = render::PanelCorner::Custom;
-                    app::menu_system().start_edit(
-                        [](void* ctx, u32 held, u32 /*pressed*/, u32 /*fired*/) noexcept -> bool {
-                          auto* w = static_cast<WatchesFeature*>(ctx);
-                          const i32 step = (held & app::btn::L) ? 16 : 4;
-                          if (held & app::btn::DLeft) w->input_display_x -= step;
-                          if (held & app::btn::DRight) w->input_display_x += step;
-                          if (held & app::btn::DUp) w->input_display_y -= step;
-                          if (held & app::btn::DDown) w->input_display_y += step;
-                          if (w->input_display_x < 0) w->input_display_x = 0;
-                          if (w->input_display_y < 0) w->input_display_y = 0;
-                          app::core_settings().dirty = true;
-                          return true;
-                        },
-                        this, "d-pad: move   L: faster   {bind_return}: done", true);
+                    start_move_edit(input_display_x, input_display_y);
                   })
           .indent(2)
           .end_group();
@@ -642,7 +636,6 @@ void WatchesFeature::on_menu(app::MenuBuilder& root) noexcept {
 void WatchesFeature::on_settings(app::SettingsVisitor& v) noexcept {
   ensure_builtins_init();
   v.visit("watches_shown", show_hud);
-  v.visit("watches_in_freecam", show_in_freecam);
   v.visit("watches_corner", watches_corner);
   v.visit("watches_x", watches_x);
   v.visit("watches_y", watches_y);
@@ -659,12 +652,12 @@ void WatchesFeature::on_settings(app::SettingsVisitor& v) noexcept {
   v.visit("input_display_y", input_display_y);
   u32 mask = 0;
   for (usize i = 0; i < kBuiltinWatchCount; ++i) {
-    if (builtins_[i].enabled)
+    if (store().builtins[i].enabled)
       mask |= (1u << i);
   }
   v.visit("watch_list", mask);
   for (usize i = 0; i < kBuiltinWatchCount; ++i)
-    builtins_[i].enabled = ((mask & (1u << i)) != 0);
+    store().builtins[i].enabled = ((mask & (1u << i)) != 0);
 }
 
 bool WatchesFeature::on_remote(std::string_view cmd, std::string_view args,
@@ -690,11 +683,7 @@ bool WatchesFeature::on_remote(std::string_view cmd, std::string_view args,
     return true;
   }
   if (cmd == "watches") {
-    if (args == "on" || args == "1")
-      show_hud = true;
-    else if (args == "off" || args == "0")
-      show_hud = false;
-    out.append(show_hud ? "on" : "off");
+    (void)app::remote_toggle_flag("watches", args, show_hud, out);
     return true;
   }
   if (cmd == "timer") {

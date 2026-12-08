@@ -186,7 +186,7 @@ bool pouch_button(usize slot, std::string_view choice, u32* prev_out) noexcept {
 }
 
 i32 upgrade_level(UpgradeKind kind) noexcept {
-  const auto idx = static_cast<usize>(kind);
+  const usize idx = std::to_underlying(kind);
   if (idx >= kUpgrades.size())
     return -1;
   const auto& def = kUpgrades[idx];

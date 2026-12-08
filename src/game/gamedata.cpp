@@ -1,7 +1,9 @@
 #include "game/gamedata.hpp"
 
 #include <array>
+#include <cstring>
 
+#include "core/hash.hpp"
 #include "game/env.hpp"
 #include "game/patch_abi.hpp"
 #include "platform/memory.hpp"
@@ -105,21 +107,24 @@ std::optional<uptr> GameData::value_addr(GdKind kind, u32 hash) const noexcept {
 
 bool GameData::ready() const noexcept { return read_type(GdKind::Int).has_value(); }
 
+template <typename T>
+std::optional<T> GameData::read_value(GdKind kind, u32 hash) const noexcept {
+  return value_addr(kind, hash).and_then([this](uptr a) { return to_optional(mem_.read<T>(a)); });
+}
+
+template <typename T>
+bool GameData::write_shadowed(GdKind kind, u32 hash, const T& value) const noexcept {
+  const auto addr = value_addr(kind, hash);
+  return addr.has_value() && mem_.write<T>(*addr, value).has_value() &&
+         mem_.write<T>(*addr + sizeof(T), value).has_value();
+}
+
 std::optional<i32> GameData::get_int(u32 hash) const noexcept {
-  auto addr = value_addr(GdKind::Int, hash);
-  if (!addr.has_value())
-    return std::nullopt;
-  auto v = mem_.read<i32>(*addr);
-  return v.has_value() ? std::optional<i32>(*v) : std::nullopt;
+  return read_value<i32>(GdKind::Int, hash);
 }
 
 bool GameData::poke_int(u32 hash, i32 value) const noexcept {
-  auto addr = value_addr(GdKind::Int, hash);
-  if (!addr.has_value())
-    return false;
-  // Write both live value and its shadow copy (+4).
-  return mem_.write<i32>(*addr, value).has_value() &&
-         mem_.write<i32>(*addr + 4u, value).has_value();
+  return write_shadowed<i32>(GdKind::Int, hash, value);
 }
 
 void GameData::set_int(u32 hash, i32 value) const noexcept {
@@ -128,74 +133,54 @@ void GameData::set_int(u32 hash, i32 value) const noexcept {
     (void)poke_int(hash, value);
     return;
   }
-  using SetIntFn = void (*)(void*, i32, u32);
-  auto fn = reinterpret_cast<SetIntFn>(main_ + build_.gd_setint);
-  fn(reinterpret_cast<void*>(mgr), value, hash);
+  call_game<void(void*, i32, u32)>(main_, build_.gd_setint, reinterpret_cast<void*>(mgr), value,
+                                   hash);
 }
 
 std::optional<bool> GameData::get_bool(u32 hash) const noexcept {
-  auto addr = value_addr(GdKind::Bool, hash);
-  if (!addr.has_value())
-    return std::nullopt;
-  auto v = mem_.read<u8>(*addr);
-  return v.has_value() ? std::optional<bool>(*v != 0) : std::nullopt;
+  return read_value<u8>(GdKind::Bool, hash).transform([](u8 v) { return v != 0; });
 }
 
 bool GameData::set_bool(u32 hash, bool value) const noexcept {
-  auto addr = value_addr(GdKind::Bool, hash);
-  if (!addr.has_value())
-    return false;
-  const u8 b = value ? 1u : 0u;
-  return mem_.write<u8>(*addr, b).has_value() && mem_.write<u8>(*addr + 1u, b).has_value();
+  return write_shadowed<u8>(GdKind::Bool, hash, value ? 1u : 0u);
 }
 
 std::optional<f32> GameData::get_float(u32 hash) const noexcept {
-  auto addr = value_addr(GdKind::Float, hash);
-  if (!addr.has_value())
-    return std::nullopt;
-  auto v = mem_.read<f32>(*addr);
-  return v.has_value() ? std::optional<f32>(*v) : std::nullopt;
+  return read_value<f32>(GdKind::Float, hash);
 }
 
 bool GameData::set_float(u32 hash, f32 value) const noexcept {
-  auto addr = value_addr(GdKind::Float, hash);
-  if (!addr.has_value())
-    return false;
-  return mem_.write<f32>(*addr, value).has_value() &&
-         mem_.write<f32>(*addr + 4u, value).has_value();
+  return write_shadowed<f32>(GdKind::Float, hash, value);
 }
 
 std::optional<u32> GameData::get_enum(u32 hash) const noexcept {
-  auto addr = value_addr(GdKind::Enum, hash);
-  if (!addr.has_value())
-    return std::nullopt;
-  auto v = mem_.read<u32>(*addr);
-  return v.has_value() ? std::optional<u32>(*v) : std::nullopt;
+  return read_value<u32>(GdKind::Enum, hash);
 }
 
 bool GameData::set_enum(u32 hash, u32 value) const noexcept {
-  auto addr = value_addr(GdKind::Enum, hash);
-  if (!addr.has_value())
-    return false;
-  return mem_.write<u32>(*addr, value).has_value() &&
-         mem_.write<u32>(*addr + 4u, value).has_value();
+  return write_shadowed<u32>(GdKind::Enum, hash, value);
+}
+
+std::optional<Vec3> GameData::get_vec3(u32 hash) const noexcept {
+  return read_value<Vec3>(GdKind::Vec3, hash);
+}
+
+bool GameData::set_vec3(u32 hash, const Vec3& value) const noexcept {
+  return write_shadowed<Vec3>(GdKind::Vec3, hash, value);
+}
+
+// A String64 field holds a pointer to its 64-byte character buffer.
+std::optional<FixedString<64>> GameData::read_string_at(uptr field) const noexcept {
+  const auto str_ptr = mem_.read_ptr(field);
+  if (!str_ptr.has_value() || *str_ptr < 0x1000u)
+    return std::nullopt;
+  return GameEnv{&mem_, main_, &build_}.read_cstr<64>(*str_ptr);
 }
 
 std::optional<FixedString<64>> GameData::get_str(u32 hash) const noexcept {
-  auto field_ptr_addr = value_addr(GdKind::String64, hash);
-  if (!field_ptr_addr.has_value())
-    return std::nullopt;
-  auto str_ptr = mem_.read_ptr(*field_ptr_addr);
-  if (!str_ptr.has_value() || *str_ptr < 0x1000u)
-    return std::nullopt;
-
-  std::array<u8, 64> raw{};
-  if (!mem_.read_bytes(*str_ptr, raw).has_value())
-    return std::nullopt;
-  usize len = 0;
-  while (len < 63 && raw[len] != 0)
-    ++len;
-  return FixedString<64>(std::string_view(reinterpret_cast<const char*>(raw.data()), len));
+  return value_addr(GdKind::String64, hash).and_then([this](uptr field) {
+    return read_string_at(field);
+  });
 }
 
 bool GameData::set_str(u32 hash, std::string_view value) const noexcept {
@@ -208,9 +193,7 @@ bool GameData::set_str(u32 hash, std::string_view value) const noexcept {
 
   std::array<u8, 64> raw{};
   const usize n = value.size() < 63 ? value.size() : 63;
-  for (usize i = 0; i < n; ++i)
-    raw[i] = static_cast<u8>(value[i]);
-  raw[n] = 0;
+  std::memcpy(raw.data(), value.data(), n);
   return mem_.write_bytes(*str_ptr, std::span<const u8>(raw.data(), n + 1)).has_value();
 }
 
@@ -219,38 +202,14 @@ std::optional<FixedString<64>> GameData::str_index(u32 index) const noexcept {
   if (!t.has_value() || index >= t->count)
     return std::nullopt;
   const uptr field = t->objects + static_cast<usize>(index) * kStrStride + kStrValue;
-  auto str_ptr = mem_.read_ptr(field);
   auto cap = mem_.read<u32>(field + sizeof(uptr));
-  if (!str_ptr.has_value() || *str_ptr < 0x1000u || !cap.has_value() || *cap < 64u)
+  if (!cap.has_value() || *cap < 64u)
     return std::nullopt;
-
-  std::array<u8, 64> raw{};
-  if (!mem_.read_bytes(*str_ptr, raw).has_value())
-    return std::nullopt;
-  usize len = 0;
-  while (len < 63 && raw[len] != 0)
-    ++len;
-  return FixedString<64>(std::string_view(reinterpret_cast<const char*>(raw.data()), len));
-}
-
-std::optional<Vec3> GameData::get_vec3(u32 hash) const noexcept {
-  auto addr = value_addr(GdKind::Vec3, hash);
-  if (!addr.has_value())
-    return std::nullopt;
-  auto v = mem_.read<Vec3>(*addr);
-  return v.has_value() ? std::optional<Vec3>(*v) : std::nullopt;
-}
-
-bool GameData::set_vec3(u32 hash, const Vec3& value) const noexcept {
-  auto addr = value_addr(GdKind::Vec3, hash);
-  if (!addr.has_value())
-    return false;
-  return mem_.write<Vec3>(*addr, value).has_value() &&
-         mem_.write<Vec3>(*addr + 12u, value).has_value();
+  return read_string_at(field);
 }
 
 bool GameData::game_paused(bool* is_pause, i32* pause_requests) const noexcept {
-  constexpr u32 kSeqIsPause = 0x604AEBE1u;
+  constexpr u32 kSeqIsPause = "Sequence_IsPause"_mmh3;
   constexpr u32 kSeqGamePauseReq = 0x64A61098u;
   const bool pause = get_bool(kSeqIsPause).value_or(false);
   const i32 reqs = get_int(kSeqGamePauseReq).value_or(0);
@@ -271,27 +230,29 @@ bool GameData::game_pausing() const noexcept {
 
 std::string_view GameData::menu_screen_name() const noexcept {
   constexpr u32 kMenuScreen = 0x578D41E1u;
-  constexpr std::array<std::string_view, 21> kNames = {
+  static constexpr auto kNames = make_named_hashes(std::to_array<std::string_view>({
       "None", "ItemMenu", "EquipmentMenu", "CollectMenu", "SystemMenu", "Save",
       "Load", "Option", "ActionGuide", "ToTitle", "WorldMap", "DungeonMap",
       "FieldMap", "UnopenMap", "ChallengeMenu", "ChallengeMenuFullScreen",
       "ImportantMenu", "Ocarina", "Title", "Loading", "GameOver",
-  };
+  }));
   auto screen = get_enum(kMenuScreen);
   if (!screen.has_value())
     return {};
-  for (std::string_view name : kNames) {
-    if (murmur3(name) == *screen)
-      return name;
-  }
-  return "?";
+  return find_named_hash(kNames, *screen).value_or("?");
 }
 
 bool GameData::game_menu_screen() const noexcept {
   constexpr u32 kMenuScreen = 0x578D41E1u;
-  constexpr u32 kMenuScreenNone = 0xB6EEDE09u;
+  constexpr u32 kMenuScreenNone = "None"_mmh3;
   auto screen = get_enum(kMenuScreen);
   return !screen.has_value() || *screen != kMenuScreenNone;
+}
+
+FixedString<64> current_map() noexcept {
+  const auto gd = active_gamedata();
+  return gd.has_value() ? gd->get_str(field::kCurrentMap).value_or(FixedString<64>{})
+                        : FixedString<64>{};
 }
 
 std::optional<GameData> active_gamedata() noexcept {

@@ -50,24 +50,21 @@ constexpr u32 kGdDescFlags = 0x78u;
 constexpr u8 kGdFlagSaveWork = 0x04u;
 
 // GameData field hashes.
-constexpr u32 kFieldStartPos = murmur3("CurrentStartPosName");
-constexpr u32 kFieldIsLoadingBanc = 0xEF2B60C2u;
-constexpr u32 kFieldMagic = 0x76B18200u;
+constexpr u32 kFieldStartPos = "CurrentStartPosName"_mmh3;
+constexpr u32 kFieldIsLoadingBanc = "Sequence_IsLoadingBanc"_mmh3;
+constexpr u32 kFieldMagic = "PlayerStatus.MP"_mmh3;
 constexpr u32 kFieldReqResetGimmick = 0x3FC35576u;
 constexpr u32 kFieldAlreadyResetLoad = 0x8CD71F3Au;
 constexpr u32 kFieldOverrideTraverse = 0x7325CE62u;
-constexpr u32 kFieldOverrideTraversePos = 0x527FA715u;
+constexpr u32 kFieldOverrideTraversePos = "DebugParam.OverrideTraversePos"_mmh3;
 constexpr u32 kFieldFwBanc = 0xB09FBD99u;
 constexpr u32 kFieldFwPos = 0xBEB37B31u;
 
 // Scene & component offsets (same on 1.0.0 and 1.1.1).
-constexpr u32 kSceneCurrent = 0x1F0u;
-constexpr u32 kSceneCount = 0x50u;
-constexpr u32 kSceneComponents = 0x58u;
-constexpr usize kSceneAutoSave = 12;
-constexpr usize kSceneMinigame = 18;
-constexpr usize kSceneTimer = 19;
-constexpr usize kSceneWarpMgr = 22;
+constexpr u32 kSceneAutoSave = 12;
+constexpr u32 kSceneMinigame = 18;
+constexpr u32 kSceneTimer = 19;
+constexpr u32 kSceneWarpMgr = 22;
 
 constexpr u32 kAutoSaveSlotB = 0x178u;
 constexpr u32 kAutoSaveSlotA = 0x198u;
@@ -124,6 +121,7 @@ constexpr f32 kCameraNear = 0.1f;
 constexpr f32 kCameraStill = 0.01f;
 
 constinit MemfileFeature g_memfile{};
+constinit MemfileStore g_memfile_store{};
 
 // 4 MiB pool kept outside MemfileFeature so its zero-initialized backing stays in .bss.
 constinit MemfilePool g_memfile_pool{};
@@ -187,27 +185,22 @@ void navi_on_load(const game::GameEnv& env) noexcept {
     game::call_game<void(uptr)>(env.main_base, env.build->navi_on_load, navi);
 }
 
-uptr find_scene_component(const game::GameEnv& env, usize index) noexcept {
-  if (!env.build->scene_mgr_ptr)
-    return 0;
-  auto& mem = *env.mem;
-  auto scene_mgr = mem.read_ptr(env.main_base + env.build->scene_mgr_ptr);
-  if (!scene_mgr || *scene_mgr < 0x1000u)
-    return 0;
-  auto scene = mem.read_ptr(*scene_mgr + kSceneCurrent);
-  if (!scene || *scene < 0x1000u)
-    return 0;
-  auto count = mem.read<u32>(*scene + kSceneCount);
-  if (!count || *count <= index)
-    return 0;
-  auto comps = mem.read_ptr(*scene + kSceneComponents);
-  if (!comps || (*comps & 7u) != 0)
-    return 0;
-  auto comp = mem.read_ptr(*comps + index * sizeof(uptr));
-  return (comp && (*comp & 7u) == 0) ? *comp : 0;
+uptr find_scene_component(const game::GameEnv& env, u32 index) noexcept {
+  const auto comps = game::scene_components(env);
+  return comps ? comps->at(env, index) : 0;
 }
 
-void resync_scene_gd_component(const game::GameEnv& env, usize index, u32 vt_off) noexcept {
+// The scene's AutoSaveMgr, when its save-position slots are mapped writable; else 0.
+uptr autosave_mgr(const game::GameEnv& env) noexcept {
+  const uptr m = find_scene_component(env, kSceneAutoSave);
+  return env.has_vtable(m, env.build->vt_autosave) &&
+                 env.mem->is_mapped(m, kAutoSaveSlotA + kSavePosSlotBytes,
+                                    platform::MemPerm::ReadWrite)
+             ? m
+             : 0;
+}
+
+void resync_scene_gd_component(const game::GameEnv& env, u32 index, u32 vt_off) noexcept {
   if (!vt_off)
     return;
   const uptr m = find_scene_component(env, index);
@@ -449,10 +442,7 @@ void capture_link_extra(const game::GameEnv& env, MemfileSlot& st) noexcept {
     }
   }
 
-  if (uptr autosave = find_scene_component(env, kSceneAutoSave);
-      autosave && env.build->vt_autosave &&
-      mem.is_mapped(autosave, kAutoSaveSlotA + kSavePosSlotBytes, platform::MemPerm::ReadWrite) &&
-      mem.read_ptr(autosave).value_or(0) == env.main_base + env.build->vt_autosave) {
+  if (const uptr autosave = autosave_mgr(env)) {
     if (mem.read_bytes(autosave + kAutoSaveSlotA, st.savepos_a) &&
         mem.read_bytes(autosave + kAutoSaveSlotB, st.savepos_b)) {
       st.have_savepos = true;
@@ -509,10 +499,7 @@ void restore_link_extra(const game::GameEnv& env, const MemfileSlot& st) noexcep
   }
 
   if (st.have_savepos) {
-    if (uptr autosave = find_scene_component(env, kSceneAutoSave);
-        autosave && env.build->vt_autosave &&
-        mem.is_mapped(autosave, kAutoSaveSlotA + kSavePosSlotBytes, platform::MemPerm::ReadWrite) &&
-        mem.read_ptr(autosave).value_or(0) == env.main_base + env.build->vt_autosave) {
+    if (const uptr autosave = autosave_mgr(env)) {
       (void)mem.write_bytes(autosave + kAutoSaveSlotA, st.savepos_a);
       (void)mem.write_bytes(autosave + kAutoSaveSlotB, st.savepos_b);
     }
@@ -590,6 +577,7 @@ std::string_view active_game_version() noexcept {
 }  // namespace
 
 MemfileFeature& memfile_feature() noexcept { return g_memfile; }
+MemfileStore& MemfileFeature::store() noexcept { return g_memfile_store; }
 
 MemfilePool& MemfileFeature::pool() noexcept { return g_memfile_pool; }
 
@@ -607,7 +595,7 @@ void MemfileFeature::set_status(std::string_view msg) noexcept {
 void MemfileFeature::clear_slot(usize idx) noexcept {
   if (idx >= kMemfileSlots)
     return;
-  slots_[idx].clear();
+  store().slots[idx].clear();
 }
 
 void MemfileFeature::format_slot_text(usize idx, StringSink& out) const noexcept {
@@ -616,16 +604,14 @@ void MemfileFeature::format_slot_text(usize idx, StringSink& out) const noexcept
   out.append("slot ");
   out.append_int(static_cast<i64>(idx + 1));
   out.append(": ");
-  const auto& s = slots_[idx];
+  const auto& s = store().slots[idx];
   if (!s.occupied) {
     out.append("(empty)");
     return;
   }
   out.append(s.map.view());
-  if (s.child == 1)
-    out.append(" (C)");
-  else if (s.child == 0)
-    out.append(" (A)");
+  if (s.is_child.has_value())
+    out.append(*s.is_child ? " (C)" : " (A)");
 }
 
 bool MemfileFeature::save_slot(usize idx) noexcept {
@@ -648,8 +634,8 @@ bool MemfileFeature::save_slot(usize idx) noexcept {
     return false;
   }
 
-  staging_slot_.clear();
-  auto& s = staging_slot_;
+  store().staging.clear();
+  auto& s = store().staging;
   s.occupied = true;
   s.map = *map;
   if (auto start = gd->get_str(kFieldStartPos); start.has_value())
@@ -680,7 +666,7 @@ bool MemfileFeature::save_slot(usize idx) noexcept {
     s.have_time = true;
   }
   if (auto child = gd->get_bool(game::field::kIsChildhood); child.has_value())
-    s.child = *child ? 1 : 0;
+    s.is_child = *child;
 
   if (session_)
     capture_session_fields(s, g_memfile_pool);
@@ -711,8 +697,8 @@ bool MemfileFeature::save_slot(usize idx) noexcept {
   }
 
   // Direct commit when GameDataMgr async save is unavailable (e.g., host test).
-  slots_[idx] = std::move(staging_slot_);
-  staging_slot_.clear();
+  store().slots[idx] = std::move(store().staging);
+  store().staging.clear();
   set_status("saved");
   render::post_noticef("memfile %u saved", static_cast<unsigned>(idx + 1));
   return true;
@@ -720,7 +706,7 @@ bool MemfileFeature::save_slot(usize idx) noexcept {
 
 void MemfileFeature::start_gd_load(usize idx, bool fast) noexcept {
   const auto env = game::active_env();
-  const auto& s = slots_[idx];
+  const auto& s = store().slots[idx];
   uptr mgr = 0;
   u32 buf_size = 0;
   if (env.valid() && s.save_buf && !s.save_buf.empty() && env.build->gd_request_load &&
@@ -748,8 +734,8 @@ void MemfileFeature::start_gd_load(usize idx, bool fast) noexcept {
       fw.timeout.start(kResetTimeout);
       state_ = fw;
     } else {
-      if (s.child == 0 || s.child == 1)
-        (void)gd->set_bool(game::field::kIsChildhood, s.child == 1);
+      if (s.is_child.has_value())
+        (void)gd->set_bool(game::field::kIsChildhood, *s.is_child);
       (void)gd->set_bool(kFieldAlreadyResetLoad, true);
       if (s.have_pos) {
         (void)gd->set_bool(kFieldOverrideTraverse, true);
@@ -773,7 +759,7 @@ void MemfileFeature::start_gd_load(usize idx, bool fast) noexcept {
 bool MemfileFeature::load_slot(usize idx) noexcept {
   if (idx >= kMemfileSlots)
     return false;
-  if (!slots_[idx].occupied) {
+  if (!store().slots[idx].occupied) {
     render::post_notice("that memfile is empty");
     return false;
   }
@@ -784,15 +770,15 @@ bool MemfileFeature::load_slot(usize idx) noexcept {
   state_ = Idle{};
   cancel_held_restore();
 
-  const auto& s = slots_[idx];
+  const auto& s = store().slots[idx];
   auto gd = game::active_gamedata();
   if (!gd.has_value())
     return false;
 
   const auto cur_map = gd->get_str(game::field::kCurrentMap);
-  const i32 cur_child = gd->get_bool(game::field::kIsChildhood).value_or(true) ? 1 : 0;
+  const bool cur_child = gd->get_bool(game::field::kIsChildhood).value_or(true);
   const bool same_map_age = cur_map.has_value() && *cur_map == s.map.view() &&
-                            (s.child < 0 || cur_child == s.child);
+                            (!s.is_child.has_value() || cur_child == *s.is_child);
   const bool fast = fast_reload_ && same_map_age;
 
   set_status(fast ? "loading (fast)..." : "loading...");
@@ -814,7 +800,7 @@ bool MemfileFeature::load_slot(usize idx) noexcept {
 
 void MemfileFeature::begin_post_load(usize idx, bool fast) noexcept {
   const auto env = game::active_env();
-  const auto& s = slots_[idx];
+  const auto& s = store().slots[idx];
 
   if (session_)
     restore_session_fields(s);
@@ -848,7 +834,7 @@ void MemfileFeature::begin_post_load(usize idx, bool fast) noexcept {
 void MemfileFeature::finish_camera_restore(usize idx, bool fast) noexcept {
   set_status("loaded");
   render::post_noticef("memfile %u loaded", static_cast<unsigned>(idx + 1));
-  if (!fast && slots_[idx].have_camera) {
+  if (!fast && store().slots[idx].have_camera) {
     CameraGuard cg{};
     cg.slot_idx = idx;
     cg.frames_left = kCameraGuardFrames;
@@ -905,9 +891,9 @@ void MemfileFeature::on_frame(bool menu_open) noexcept {
                                          ? written
                                          : saving_staging_.size();
               saving_staging_.shrink(final_sz);
-              staging_slot_.save_buf = std::move(saving_staging_);
-              slots_[sg.slot_idx] = std::move(staging_slot_);
-              staging_slot_.clear();
+              store().staging.save_buf = std::move(saving_staging_);
+              store().slots[sg.slot_idx] = std::move(store().staging);
+              store().staging.clear();
               set_status("saved");
               render::post_noticef("memfile %u saved", static_cast<unsigned>(sg.slot_idx + 1));
               next = NextAction::GoIdle;
@@ -915,7 +901,7 @@ void MemfileFeature::on_frame(bool menu_open) noexcept {
             }
             if (sg.timeout.tick()) {
               saving_staging_.reset();
-              staging_slot_.clear();
+              store().staging.clear();
               set_status("save timed out");
               render::post_notice("memfile save timed out");
               next = NextAction::GoIdle;
@@ -939,7 +925,7 @@ void MemfileFeature::on_frame(bool menu_open) noexcept {
             }
             (void)quests_feature().sync_on_load();
 
-            const auto& s = slots_[lg.slot_idx];
+            const auto& s = store().slots[lg.slot_idx];
             if (auto gd = game::active_gamedata(); gd.has_value()) {
               if (lg.fast_reload) {
                 if (env.valid()) {
@@ -953,8 +939,8 @@ void MemfileFeature::on_frame(bool menu_open) noexcept {
                 state_ = fw;
                 return;
               }
-              if (s.child == 0 || s.child == 1)
-                (void)gd->set_bool(game::field::kIsChildhood, s.child == 1);
+              if (s.is_child.has_value())
+                (void)gd->set_bool(game::field::kIsChildhood, *s.is_child);
               (void)gd->set_bool(kFieldAlreadyResetLoad, true);
               if (s.have_pos) {
                 (void)gd->set_bool(kFieldOverrideTraverse, true);
@@ -1017,16 +1003,16 @@ void MemfileFeature::on_frame(bool menu_open) noexcept {
           [&](RestoreActors& ra) {
             const bool first = (ra.pass == 0);
             const bool last = (ra.pass + 1 >= kActorRestorePasses);
-            restore_actors_pass(slots_[ra.slot_idx], first, last);
-            place_link_from_slot(slots_[ra.slot_idx]);
+            restore_actors_pass(store().slots[ra.slot_idx], first, last);
+            place_link_from_slot(store().slots[ra.slot_idx]);
             ++ra.pass;
             if (last) {
               const usize idx = ra.slot_idx;
               const bool fast = ra.fast_reload;
-              if (slots_[idx].held.valid) {
-                begin_held_restore(slots_[idx]);
+              if (store().slots[idx].held.valid) {
+                begin_held_restore(store().slots[idx]);
                 state_ = RestoreHeld{idx, fast};
-              } else if (slots_[idx].have_camera) {
+              } else if (store().slots[idx].have_camera) {
                 RestoreCamera rc{};
                 rc.slot_idx = idx;
                 rc.fast_reload = fast;
@@ -1040,10 +1026,10 @@ void MemfileFeature::on_frame(bool menu_open) noexcept {
             }
           },
           [&](RestoreHeld& rh) {
-            if (!step_held_restore(slots_[rh.slot_idx])) {
+            if (!step_held_restore(store().slots[rh.slot_idx])) {
               const usize idx = rh.slot_idx;
               const bool fast = rh.fast_reload;
-              if (slots_[idx].have_camera) {
+              if (store().slots[idx].have_camera) {
                 RestoreCamera rc{};
                 rc.slot_idx = idx;
                 rc.fast_reload = fast;
@@ -1057,7 +1043,7 @@ void MemfileFeature::on_frame(bool menu_open) noexcept {
             }
           },
           [&](RestoreCamera& rc) {
-            const auto& s = slots_[rc.slot_idx];
+            const auto& s = store().slots[rc.slot_idx];
             if (env.valid())
               apply_camera_state(env, s);
             ++rc.frames;
@@ -1092,9 +1078,9 @@ void MemfileFeature::on_frame(bool menu_open) noexcept {
               return;
             }
             --cg.frames_left;
-            if (cg.reapplies < kCameraGuardReapplies && camera_angle_exceeded(slots_[cg.slot_idx])) {
+            if (cg.reapplies < kCameraGuardReapplies && camera_angle_exceeded(store().slots[cg.slot_idx])) {
               if (env.valid())
-                apply_camera_state(env, slots_[cg.slot_idx]);
+                apply_camera_state(env, store().slots[cg.slot_idx]);
               ++cg.reapplies;
             }
           },
@@ -1123,11 +1109,11 @@ void MemfileFeature::on_frame(bool menu_open) noexcept {
 
 bool MemfileFeature::export_slot(usize idx, platform::IFileSystem& fs, std::string_view path,
                                  std::string_view name) noexcept {
-  if (idx >= kMemfileSlots || !slots_[idx].occupied) {
+  if (idx >= kMemfileSlots || !store().slots[idx].occupied) {
     render::post_notice("that memfile is empty");
     return false;
   }
-  auto buf = encode_szm_alloc(slots_[idx], name, active_game_version(), PACKAGE_VERSION, g_memfile_pool);
+  auto buf = encode_szm_alloc(store().slots[idx], name, active_game_version(), PACKAGE_VERSION, g_memfile_pool);
   if (!buf) {
     set_status(szm_error_message(buf.error()));
     render::post_notice(szm_error_message(buf.error()));
@@ -1151,47 +1137,43 @@ bool MemfileFeature::import_slot(usize idx, platform::IFileSystem& fs,
                                  std::string_view path) noexcept {
   if (idx >= kMemfileSlots)
     return false;
-  auto fh = fs.open_file(path, platform::OpenMode::Read);
-  if (!fh.has_value()) {
-    set_status("couldn't read memfile");
-    render::post_notice("couldn't open that memfile");
+  // The decode goes into the staging slot (not a ~11 KiB local): it's only in use while a save
+  // is being captured.
+  if (std::holds_alternative<SavingGd>(state_)) {
+    set_status("busy saving");
     return false;
   }
-  i64 fsz = 0;
-  {
-    platform::ScopedFile guard(fs, *fh);
-    auto fsize = fs.file_size(guard.handle());
-    if (!fsize.has_value() || *fsize <= 0 || *fsize > static_cast<i64>(kGdMaxSaveBuf + (1u << 20))) {
-      set_status("couldn't read memfile");
-      render::post_notice("couldn't read that memfile");
-      return false;
-    }
-    fsz = *fsize;
-  }
-  auto buf = MemfileBuf::alloc(g_memfile_pool, static_cast<usize>(fsz));
-  if (!buf) {
-    set_status(szm_error_message(SzmError::OutOfMemory));
-    render::post_notice(szm_error_message(SzmError::OutOfMemory));
+  auto fail = [this](std::string_view msg) noexcept {
+    set_status(msg);
+    render::post_notice(msg);
     return false;
-  }
-  auto n = fs.read_file(path, buf.span());
-  if (!n.has_value()) {
-    set_status("couldn't read memfile");
-    render::post_notice("couldn't read that memfile");
-    return false;
-  }
-  MemfileSlot loaded{};
+  };
+  auto file = fs.open_scoped_file(path, platform::OpenMode::Read);
+  if (!file.has_value())
+    return fail("couldn't open that memfile");
+  const auto fsize = file->size();
+  if (!fsize.has_value() || *fsize <= 0 || *fsize > static_cast<i64>(kGdMaxSaveBuf + (1u << 20)))
+    return fail("couldn't read that memfile");
+  auto buf = MemfileBuf::alloc(g_memfile_pool, static_cast<usize>(*fsize));
+  if (!buf)
+    return fail(szm_error_message(SzmError::OutOfMemory));
+  const auto n = file->read_at(0, buf.span());
+  if (!n.has_value())
+    return fail("couldn't read that memfile");
+  auto& loaded = store().staging;
+  loaded.clear();
   auto res = decode_szm({buf.data(), *n}, loaded, active_game_version(), g_memfile_pool);
-  if (!res.has_value() && res.error() == SzmError::OutOfMemory && slots_[idx].occupied) {
-    slots_[idx].clear();
+  if (!res.has_value() && res.error() == SzmError::OutOfMemory && store().slots[idx].occupied) {
+    store().slots[idx].clear();
+    loaded.clear();
     res = decode_szm({buf.data(), *n}, loaded, active_game_version(), g_memfile_pool);
   }
   if (!res.has_value()) {
-    set_status(szm_error_message(res.error()));
-    render::post_notice(szm_error_message(res.error()));
-    return false;
+    loaded.clear();
+    return fail(szm_error_message(res.error()));
   }
-  slots_[idx] = std::move(loaded);
+  store().slots[idx] = std::move(loaded);
+  loaded.clear();
   set_status("imported");
   return true;
 }

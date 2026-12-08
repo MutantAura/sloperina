@@ -3,6 +3,7 @@
 #include "app/binds.hpp"
 #include "app/lang.hpp"
 #include "app/settings.hpp"
+#include "app/ui/builder.hpp"
 #include "core/state_machine.hpp"
 #include "core/string.hpp"
 
@@ -44,12 +45,6 @@ void format_int_value(const IntRangeData& ir, i32 val, StringSink& out) noexcept
     out.append_int(val);
 }
 
-i32 effective_max(const IntRangeData& ir) noexcept {
-  if (ir.dynamic_max)
-    return ir.dynamic_max(ir.ctx);
-  return ir.max_val;
-}
-
 render::GamePic effective_icon(const MenuItem& it) noexcept {
   if (const auto* ch = std::get_if<ChoiceData>(&it.data)) {
     if (ch->has_binding() && !ch->choice_icons.empty()) {
@@ -61,21 +56,17 @@ render::GamePic effective_icon(const MenuItem& it) noexcept {
   return it.icon;
 }
 
-FixedString<128> expand_text(std::string_view raw) noexcept {
-  const std::string_view translated = tr(raw);
-  FixedString<128> out;
+// Translates `raw` and expands its "{bind_*}" placeholders.
+template <usize N>
+FixedString<N> expand_tr(std::string_view raw) noexcept {
+  FixedString<N> out;
   auto sink = out.sink();
-  binds().expand(translated, sink);
+  binds().expand(tr(raw), sink);
   return out;
 }
 
-FixedString<256> expand_hint(std::string_view raw) noexcept {
-  const std::string_view translated = tr(raw);
-  FixedString<256> out;
-  auto sink = out.sink();
-  binds().expand(translated, sink);
-  return out;
-}
+FixedString<128> expand_text(std::string_view raw) noexcept { return expand_tr<128>(raw); }
+FixedString<256> expand_hint(std::string_view raw) noexcept { return expand_tr<256>(raw); }
 
 }  // namespace
 
@@ -88,21 +79,26 @@ void MenuSystem::reset() noexcept {
   nav_dir_ = 0;
   select_held_ = false;
   select_used_as_mod_ = false;
-  edit_fn_ = nullptr;
-  edit_ctx_ = nullptr;
-  edit_hint_ = {};
-  edit_alone_ = false;
+  stop_edit();
   (void)create_page("sloperinaGZ");
 }
 
-u16 MenuSystem::create_page(std::string_view title) noexcept {
+std::optional<u16> MenuSystem::create_page(std::string_view title) noexcept {
   if (pages_.full())
-    return 0;
-  const u16 id = static_cast<u16>(pages_.size());
-  MenuPage p{};
-  p.title = title;
-  pages_.push_back(p);
+    return std::nullopt;
+  const auto id = static_cast<u16>(pages_.size());
+  pages_.push_back(MenuPage{.title = title});
   return id;
+}
+
+void MenuSystem::rebuild_page(u16 page_id, SmallFn<void(MenuBuilder&)> build) noexcept {
+  MenuPage* p = page(page_id);
+  if (!p)
+    return;
+  p->items.clear();
+  MenuBuilder b(*this, page_id);
+  build(b);
+  ensure_valid_cursor(*p);
 }
 
 MenuPage* MenuSystem::page(u16 id) noexcept {
@@ -153,21 +149,23 @@ void MenuSystem::ensure_valid_cursor(MenuPage& p) noexcept {
   update_scroll(p);
 }
 
-void MenuSystem::update_scroll(MenuPage& p) noexcept {
-  const usize list_end = p.items.size() > p.footer ? p.items.size() - p.footer : 0;
-  const usize pin_top = p.pinned < list_end ? p.pinned : list_end;
-  const usize pin_bot = (p.pinned_end <= list_end - pin_top) ? p.pinned_end : 0;
-  const usize scroll_start = pin_top;
-  const usize scroll_end = list_end - pin_bot;
-  const usize scroll_count = scroll_end > scroll_start ? scroll_end - scroll_start : 0;
-
-  usize avail = effective_visible_rows();
+MenuSystem::ScrollLayout MenuSystem::compute_scroll_layout(const MenuPage& p) const noexcept {
+  ScrollLayout l;
+  l.list_end = p.items.size() > p.footer ? p.items.size() - p.footer : 0;
+  const usize pin_top = p.pinned < l.list_end ? p.pinned : l.list_end;
+  const usize pin_bot = (p.pinned_end <= l.list_end - pin_top) ? p.pinned_end : 0;
+  l.scroll_start = pin_top;
+  l.scroll_end = l.list_end - pin_bot;
+  l.scroll_count = l.scroll_end > l.scroll_start ? l.scroll_end - l.scroll_start : 0;
+  const usize rows = effective_visible_rows();
   const usize overhead = pin_top + pin_bot + (p.footer > 0 ? p.footer + 1 : 0);
-  if (avail > overhead + 1)
-    avail -= overhead;
-  else
-    avail = 1;
+  l.avail = rows > overhead + 1 ? rows - overhead : 1;
+  return l;
+}
 
+void MenuSystem::update_scroll(MenuPage& p) noexcept {
+  const auto [list_end, scroll_start, scroll_end, scroll_count, avail] = compute_scroll_layout(p);
+  (void)list_end;
   if (scroll_count <= avail) {
     p.scroll = 0;
     return;
@@ -257,16 +255,14 @@ void MenuSystem::refresh_page(u16 page_id) noexcept {
     ensure_valid_cursor(*p);
 }
 
-void MenuSystem::start_edit(MenuEditFn fn, void* ctx, std::string_view hint, bool alone) noexcept {
+void MenuSystem::start_edit(MenuEditFn fn, std::string_view hint, bool alone) noexcept {
   edit_fn_ = fn;
-  edit_ctx_ = ctx;
   edit_hint_ = hint;
   edit_alone_ = alone;
 }
 
 void MenuSystem::stop_edit() noexcept {
-  edit_fn_ = nullptr;
-  edit_ctx_ = nullptr;
+  edit_fn_ = {};
   edit_hint_ = {};
   edit_alone_ = false;
 }
@@ -296,25 +292,18 @@ void MenuSystem::adjust_item(int delta, bool big) noexcept {
   MenuItem& it = p->items[p->cursor];
   std::visit(Overloaded{
                  [delta](ToggleData& t) noexcept {
+                   // Master menu.c:324-325: d-left sets false, d-right sets true.
                    const bool next = (delta > 0);
-                   if (t.ptr) {
-                     // Master menu.c:324-325: d-left sets false, d-right sets true.
-                     if (*t.ptr != next) {
-                       *t.ptr = next;
-                       t.on_change();
-                     }
-                   } else if (t.get && t.set) {
-                     if (t.get(t.ctx) != next) {
-                       t.set(t.ctx, next);
-                       t.on_change();
-                     }
+                   if (t.has_binding() && t.read() != next) {
+                     t.write(next);
+                     t.on_change();
                    }
                  },
                  [delta, big](IntRangeData& ir) noexcept {
                    if (!ir.ptr)
                      return;
                    const i32 lo = ir.min_val;
-                   const i32 hi = effective_max(ir);
+                   const i32 hi = ir.max_val;
                    const i32 step = ir.step > 0 ? ir.step : 1;
                    const i32 mult = big ? (ir.big_step > 1 ? ir.big_step : 10) : 1;
                    const i32 cur = *ir.ptr;
@@ -359,10 +348,6 @@ void MenuSystem::adjust_item(int delta, bool big) noexcept {
                      ch.on_change();
                    }
                  },
-                 [delta](ActionData& act) noexcept {
-                   if (act.on_change)
-                     act.on_change(delta, act.ctx);
-                 },
                  [delta](DynamicValueData& dv) noexcept {
                    if (dv.on_change)
                      dv.on_change(delta);
@@ -379,22 +364,12 @@ void MenuSystem::activate_item() noexcept {
   MenuItem& it = p->items[p->cursor];
   std::visit(Overloaded{
                  [this](const SubmenuData& sm) noexcept {
-                   if (sm.target_page < pages_.size() && !stack_.full()) {
-                     stack_.push_back(sm.target_page);
-                     nav_dir_ = 1;
-                     if (auto* sub = page(sm.target_page)) {
-                       if (sub->on_enter)
-                         sub->on_enter();
-                       ensure_valid_cursor(*sub);
-                     }
-                   }
+                   if (!stack_.full())
+                     goto_page(sm.target_page);
                  },
                  [](ToggleData& t) noexcept {
-                   if (t.ptr) {
-                     *t.ptr = !(*t.ptr);
-                     t.on_change();
-                   } else if (t.get && t.set) {
-                     t.set(t.ctx, !t.get(t.ctx));
+                   if (t.has_binding()) {
+                     t.write(!t.read());
                      t.on_change();
                    }
                  },
@@ -435,7 +410,7 @@ void MenuSystem::handle_input(u32 fired, bool select_pressed, bool back_pressed)
   if (!open_)
     return;
   if (edit_fn_) {
-    if (back_pressed || !edit_fn_(edit_ctx_, fired, select_pressed ? btn::L : 0u, fired))
+    if (back_pressed || !edit_fn_(fired, select_pressed ? btn::L : 0u, fired))
       stop_edit();
     return;
   }
@@ -464,7 +439,7 @@ void MenuSystem::handle_binds(BindManager& bm, u32 held, u32 pressed) noexcept {
   }
   if (edit_fn_) {
     if (bm.triggered(Command::MenuReturn) || bm.triggered(Command::MenuBack) ||
-        !edit_fn_(edit_ctx_, held, pressed, pressed)) {
+        !edit_fn_(held, pressed, pressed)) {
       stop_edit();
     }
     return;
@@ -601,7 +576,7 @@ void MenuSystem::render(render::TextPanel& out, i32 scale) const noexcept {
     } else if (const auto* ir = std::get_if<IntRangeData>(&it.data)) {
       FixedString<32> tmp;
       auto s = tmp.sink();
-      format_int_value(*ir, effective_max(*ir), s);
+      format_int_value(*ir, ir->max_val, s);
       if (tmp.size() > widest_val.size())
         widest_val.assign(tmp.view());
     } else if (const auto* bd = std::get_if<BindData>(&it.data)) {
@@ -623,19 +598,7 @@ void MenuSystem::render(render::TextPanel& out, i32 scale) const noexcept {
   }
 
   // Emit visible rows: pinned top, scrolled middle, pinned bottom, optional gap + footer.
-  const usize list_end = p.items.size() > p.footer ? p.items.size() - p.footer : 0;
-  const usize pin_top = p.pinned < list_end ? p.pinned : list_end;
-  const usize pin_bot = (p.pinned_end <= list_end - pin_top) ? p.pinned_end : 0;
-  const usize scroll_start = pin_top;
-  const usize scroll_end = list_end - pin_bot;
-  const usize scroll_count = scroll_end > scroll_start ? scroll_end - scroll_start : 0;
-
-  usize avail = effective_visible_rows();
-  const usize overhead = pin_top + pin_bot + (p.footer > 0 ? p.footer + 1 : 0);
-  if (avail > overhead + 1)
-    avail -= overhead;
-  else
-    avail = 1;
+  const auto [list_end, scroll_start, scroll_end, scroll_count, avail] = compute_scroll_layout(p);
 
   const usize vis_end =
       (p.scroll + avail < scroll_count) ? (scroll_start + p.scroll + avail) : scroll_end;
@@ -679,11 +642,11 @@ void MenuSystem::render(render::TextPanel& out, i32 scale) const noexcept {
               out.set_row_meta(row, render::RowKind::Submenu, it.indent, sel, lbl.view(), ">");
             },
             [&](const ToggleData& t) noexcept {
-              if (!t.ptr && !t.get) {
+              if (!t.has_binding()) {
                 out.set_row_meta(row, render::RowKind::Item, it.indent, sel, lbl.view());
                 return;
               }
-              const bool on = t.ptr ? *t.ptr : t.get(t.ctx);
+              const bool on = t.read();
               out.put_text(30, row, on ? "[on]" : "[off]", on ? kColorOn : kColorOff);
               out.set_row_meta(row, on ? render::RowKind::ToggleOn : render::RowKind::ToggleOff,
                                it.indent, sel, lbl.view(), on ? "[on]" : "[off]");
@@ -736,22 +699,15 @@ void MenuSystem::render(render::TextPanel& out, i32 scale) const noexcept {
             [&](const BackData&) noexcept {
               out.set_row_meta(row, render::RowKind::Back, it.indent, sel, lbl.view());
             },
-            [&](const ActionData& act) noexcept {
-              FixedString<40> val;
-              if (act.format_value) {
-                auto sink = val.sink();
-                act.format_value(act.ctx, sink);
-              }
-              if (!val.empty())
-                out.put_text(28, row, val.view(), fg);
-              out.set_row_meta(row, render::RowKind::Item, it.indent, sel, lbl.view(), val.view());
+            [&](const ActionData&) noexcept {
+              out.set_row_meta(row, render::RowKind::Item, it.indent, sel, lbl.view());
             },
         },
         it.data);
     ++row;
   };
 
-  for (usize i = 0; i < pin_top; ++i)
+  for (usize i = 0; i < scroll_start; ++i)
     emit_item(i);
 
   out.scroll_first = static_cast<i32>(row);

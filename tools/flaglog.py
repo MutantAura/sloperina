@@ -4,7 +4,7 @@
 
 (StoryEvents.csv keeps the module's own cause column; this tool's goes in cause_from_scripts.)
 
-Flag logging (debug > flag logging; src/ootgz/flaglog.h) writes sd:/sloperinaGZ/flaglog/flags-NNN.csv: one row per
+Flag logging (debug > flag logging; src/features/debug/flaglog.hpp) writes sd:/sloperinaGZ/flaglog/flags-NNN.csv: one row per
 saved flag change, with the date and the names the module knows. This writes <name>-named.csv next to each, with
 these columns added (name filled in where the module left it empty):
 
@@ -70,7 +70,7 @@ ADDED_COLUMNS = ["name", "group", "description", "cause", "set_by", "npc", "dial
 
 
 def murmur3(text):
-    """MurmurHash3_x86_32, seed 0: the game's field and Enum choice hashes (src/ootgz/gamedata.c)."""
+    """MurmurHash3_x86_32, seed 0: the game's field and Enum choice hashes (murmur3 in src/core/hash.hpp)."""
     data = text.encode()
     c1, c2, h = 0xCC9E2D51, 0x1B873593, 0
     mask = 0xFFFFFFFF

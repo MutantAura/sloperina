@@ -18,14 +18,6 @@ class IUiCanvas {
   virtual void draw_band(i32 x, i32 y, i32 w, i32 h, u32 rgba, i32 /*feather*/) noexcept {
     fill_rect(x, y, w, h, rgba);
   }
-  virtual void draw_line(i32 x0, i32 y0, i32 x1, i32 y1, i32 width, u32 rgba) noexcept;
-  virtual void draw_rect_turned(f32 cx, f32 cy, f32 w, f32 h, f32 /*angle_rad*/,
-                                u32 rgba) noexcept {
-    fill_rect(static_cast<i32>(cx - w * 0.5f), static_cast<i32>(cy - h * 0.5f),
-              static_cast<i32>(w), static_cast<i32>(h), rgba);
-  }
-  virtual void draw_icon(i32 /*x*/, i32 /*y*/, i32 /*size*/, i32 /*pic_id*/,
-                         f32 /*alpha*/ = 1.0f) noexcept {}
 };
 
 // Shared game-styled native UI panel layout renderers (used by both Switch 2 and host nativepreview).

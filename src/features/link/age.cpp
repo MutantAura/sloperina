@@ -6,6 +6,7 @@
 #include "app/runtime.hpp"
 #include "app/ui/builder.hpp"
 #include "app/ui/menu.hpp"
+#include "core/hash.hpp"
 #include "core/string.hpp"
 #include "features/scene/warp.hpp"
 #include "game/gamedata.hpp"
@@ -16,9 +17,9 @@ namespace gz::features {
 
 namespace {
 
-constexpr u32 kFieldOtherWeapon = 0xA1F7EE2Bu;     // PlayerStatus.AnotherEraEquipWeapon
-constexpr u32 kFieldOtherShield = 0x2342B619u;     // PlayerStatus.AnotherEraEquipShield
-constexpr u32 kFieldSetChildManually = 0x86724737u; // DebugParam.IsSetChildhoodManually
+constexpr u32 kFieldOtherWeapon = "PlayerStatus.AnotherEraEquipWeapon"_mmh3;
+constexpr u32 kFieldOtherShield = "PlayerStatus.AnotherEraEquipShield"_mmh3;
+constexpr u32 kFieldSetChildManually = "DebugParam.IsSetChildhoodManually"_mmh3;
 constexpr u32 kOverrideAfterReserved = 900;
 constexpr u32 kOverrideMaxFrames = 2400;
 
@@ -93,7 +94,7 @@ bool pick_reload_target(std::string_view map_name, std::string_view last_start,
   return true;
 }
 
-void act_reload(void*) noexcept { g_age.reload_scene(); }
+void act_reload() noexcept { g_age.reload_scene(); }
 
 }  // namespace
 
@@ -323,15 +324,17 @@ void AgeFeature::on_frame(bool menu_open) noexcept {
 }
 
 void AgeFeature::on_menu(app::MenuBuilder& root) noexcept {
-  static constinit i32 age_idx = 0;
   static constexpr std::array<std::string_view, 2> kAgeChoices = {{"child", "adult"}};
   root.submenu("link", [&](app::MenuBuilder& link) {
     link.submenu("status", [&](app::MenuBuilder& st) {
-      st.choice("age", age_idx, kAgeChoices,
-                [this]() noexcept {
-                  want(age_idx == 0 ? kAgeChild : kAgeAdult);
-                  reload_scene();
-                })
+      // Shows Link's actual age; choosing the other one changes it and reloads the map.
+      st.choice(
+            "age", [this]() noexcept -> i32 { return current() == kAgeAdult ? 1 : 0; },
+            [this](i32 i) noexcept {
+              want(i == 0 ? kAgeChild : kAgeAdult);
+              reload_scene();
+            },
+            kAgeChoices)
           .hint("change Link's age and reload the map");
     });
     link.submenu("scene interaction", [](app::MenuBuilder& sub) {
@@ -347,20 +350,13 @@ void AgeFeature::on_menu(app::MenuBuilder& root) noexcept {
         .back("return")
         .dynamic_value(
             "current",
-            [](void*, StringSink& out) noexcept {
-              if (auto gd = game::active_gamedata(); gd.has_value()) {
-                if (auto m = gd->get_str(game::field::kCurrentMap); m.has_value() && !m->empty()) {
-                  out.append(m->view());
-                  return;
-                }
-              }
-              out.append("-");
-            },
-            nullptr, false)
+            [](StringSink& out) noexcept {
+              const auto map = game::current_map();
+              out.append(map.empty() ? std::string_view{"-"} : map.view());
+            })
         .dynamic_value(
             "warp",
-            [](void*, StringSink& out) noexcept { out.append(warp_feature().state_text()); },
-            nullptr, false)
+            [](StringSink& out) noexcept { out.append(warp_feature().state_text()); })
         .footer_rows(2);
   });
 }

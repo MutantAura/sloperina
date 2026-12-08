@@ -35,7 +35,8 @@ inline constexpr usize kLoadListList = 0x2B0;
 inline constexpr u32 kHideFrames = 3;
 }  // namespace caption_abi
 
-// Optional host-test hooks for deterministic CaptionReloader testing (nullptr = live game).
+// Game operations used by CaptionReloader: the live game's by default (kLiveCaptionOps), or a
+// host test's stubs. Every entry is non-null.
 struct CaptionReloadOps {
   uptr (*caption_mgr)() noexcept = nullptr;
   bool (*is_mapped)(uptr addr, usize len) noexcept = nullptr;
@@ -51,11 +52,14 @@ struct CaptionReloadOps {
   void (*on_notice)(std::string_view msg) noexcept = nullptr;
 };
 
+extern const CaptionReloadOps kLiveCaptionOps;
+
 class CaptionReloader {
  public:
   constexpr CaptionReloader() noexcept = default;
 
-  void set_ops(const CaptionReloadOps* ops) noexcept { ops_ = ops; }
+  // nullptr restores the live game's operations.
+  void set_ops(const CaptionReloadOps* ops) noexcept { ops_ = ops ? ops : &kLiveCaptionOps; }
   void reset() noexcept;
 
   void request(bool changed_known = false, u32 changed_slots = 0) noexcept;
@@ -81,7 +85,7 @@ class CaptionReloader {
   void abort_reload() noexcept;
   bool start_empty_and_ask(uptr mgr) noexcept;
 
-  const CaptionReloadOps* ops_ = nullptr;
+  const CaptionReloadOps* ops_ = &kLiveCaptionOps;
   std::variant<Idle, Waiting, Hiding, Asking, Reading> state_{Idle{}};
   bool changed_known_ = false;
   u32 changed_slots_ = 0;
@@ -124,14 +128,13 @@ class SaveBackupFeature final : public app::Feature {
   FixedString<64> archive_folder{};
 
  private:
-  void rebuild_browser() noexcept;
+  // Lists the archive folders under `dir` on browser page `page_id` as restore actions.
+  void rebuild_browser(u16 page_id, std::string_view dir) noexcept;
 
   std::atomic<u32> commits_{0};
   u32 last_seen_commits_ = 0;
   bool internal_commit_ = false;
   CaptionReloader reloader_{};
-  u16 browser_page_id_ = 0xFFFFu;
-  FixedString<128> browser_dir_{};
 };
 
 SaveBackupFeature& savebackup_feature() noexcept;

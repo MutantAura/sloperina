@@ -1,7 +1,6 @@
 #include "features/link/link_menu.hpp"
 
 #include <array>
-#include <cstdio>
 #include <utility>
 
 #include "app/ui/builder.hpp"
@@ -20,54 +19,54 @@ namespace {
 
 constinit InventoryFeature g_inventory{};
 
-bool get_flag_item(void* ctx) noexcept {
-  const auto* fl = static_cast<const flag_t*>(ctx);
-  auto gd = game::active_gamedata();
-  if (!fl || !gd.has_value())
-    return false;
-  return fl->f[0].type == FT_BOOL ? gd->get_bool(fl->f[0].hash).value_or(false)
-                                  : (gd->get_int(fl->f[0].hash).value_or(0) != 0);
+// A bool- or int-typed GameData flag read / written as on-off.
+bool read_field(const game::GameData& gd, const field_t& f) noexcept {
+  if (f.type == FT_BOOL)
+    return gd.get_bool(f.hash).value_or(false);
+  if (f.type == FT_INT)
+    return gd.get_int(f.hash).value_or(0) != 0;
+  return false;
 }
 
-void set_flag_item(void* ctx, bool next) noexcept {
-  const auto* fl = static_cast<const flag_t*>(ctx);
-  auto gd = game::active_gamedata();
-  if (!fl || !gd.has_value())
+void write_field(const game::GameData& gd, const field_t& f, bool on) noexcept {
+  if (f.type == FT_BOOL)
+    (void)gd.set_bool(f.hash, on);
+  else if (f.type == FT_INT)
+    gd.set_int(f.hash, on ? 1 : 0);
+}
+
+// Owned-state get/set for each generated inventory row type (overloads, so one check row lambda
+// fits all of them).
+bool owned(const flag_t* fl) noexcept {
+  const auto gd = game::active_gamedata();
+  return gd.has_value() && read_field(*gd, fl->f[0]);
+}
+
+void set_owned(const flag_t* fl, bool next) noexcept {
+  const auto gd = game::active_gamedata();
+  if (!gd.has_value())
     return;
-  for (int k = 0; k < 2; ++k) {
-    if (fl->f[k].type == FT_BOOL)
-      (void)gd->set_bool(fl->f[k].hash, next);
-    else if (fl->f[k].type == FT_INT)
-      gd->set_int(fl->f[k].hash, next ? 1 : 0);
-  }
+  for (const field_t& f : fl->f)
+    write_field(*gd, f, next);
   if (fl->acquired)
     (void)gd->set_bool(fl->acquired, next);
   game::pouch_refresh_ui();
 }
 
-bool get_inv_item(void* ctx) noexcept {
-  const auto* it = static_cast<const inv_item_t*>(ctx);
-  auto gd = game::active_gamedata();
-  if (!it || !gd.has_value())
+bool owned(const inv_item_t* it) noexcept {
+  const auto gd = game::active_gamedata();
+  if (!gd.has_value())
     return false;
-  if (it->owned.type == FT_INT)
-    return gd->get_int(it->owned.hash).value_or(0) != 0;
-  if (it->owned.type == FT_BOOL)
-    return gd->get_bool(it->owned.hash).value_or(false);
-  if (it->acquired)
-    return gd->get_bool(it->acquired).value_or(false);
-  return false;
+  if (it->owned.type == FT_INT || it->owned.type == FT_BOOL)
+    return read_field(*gd, it->owned);
+  return it->acquired && gd->get_bool(it->acquired).value_or(false);
 }
 
-void set_inv_item(void* ctx, bool next) noexcept {
-  const auto* it = static_cast<const inv_item_t*>(ctx);
-  auto gd = game::active_gamedata();
-  if (!it || !gd.has_value())
+void set_owned(const inv_item_t* it, bool next) noexcept {
+  const auto gd = game::active_gamedata();
+  if (!gd.has_value())
     return;
-  if (it->owned.type == FT_INT)
-    gd->set_int(it->owned.hash, next ? 1 : 0);
-  else if (it->owned.type == FT_BOOL)
-    (void)gd->set_bool(it->owned.hash, next);
+  write_field(*gd, it->owned, next);
   if (it->acquired)
     (void)gd->set_bool(it->acquired, next);
   if (next && it->worn_slot && it->worn_item)
@@ -75,43 +74,38 @@ void set_inv_item(void* ctx, bool next) noexcept {
   game::pouch_refresh_ui();
 }
 
-bool get_bottle(void* ctx) noexcept {
-  const auto* b = static_cast<const bottle_t*>(ctx);
-  auto gd = game::active_gamedata();
-  if (!b || !gd.has_value())
-    return false;
-  return b->own.type == FT_BOOL ? gd->get_bool(b->own.hash).value_or(false)
-                                : (gd->get_int(b->own.hash).value_or(0) != 0);
+bool owned(const bottle_t* b) noexcept {
+  const auto gd = game::active_gamedata();
+  return gd.has_value() && read_field(*gd, b->own);
 }
 
-void set_bottle(void* ctx, bool next) noexcept {
-  const auto* b = static_cast<const bottle_t*>(ctx);
-  auto gd = game::active_gamedata();
-  if (!b || !gd.has_value())
+void set_owned(const bottle_t* b, bool next) noexcept {
+  const auto gd = game::active_gamedata();
+  if (!gd.has_value())
     return;
-  if (b->own.type == FT_BOOL)
-    (void)gd->set_bool(b->own.hash, next);
-  else if (b->own.type == FT_INT)
-    gd->set_int(b->own.hash, next ? 1 : 0);
+  write_field(*gd, b->own, next);
   if (b->available)
     (void)gd->set_bool(b->available, next);
   game::pouch_refresh_ui();
 }
 
-bool get_pouch_one(void* ctx) noexcept {
-  const auto* po = static_cast<const pouch_one_t*>(ctx);
-  return po && po->item && game::pouch_stock(po->item) > 0;
-}
+bool owned(const pouch_one_t* po) noexcept { return po->item && game::pouch_stock(po->item) > 0; }
 
-void set_pouch_one(void* ctx, bool next) noexcept {
-  const auto* po = static_cast<const pouch_one_t*>(ctx);
-  if (!po || !po->item)
+void set_owned(const pouch_one_t* po, bool next) noexcept {
+  if (!po->item)
     return;
   if (next)
     (void)game::pouch_add_now(po->item, false);
   else
     (void)game::pouch_remove_now(po->item);
   game::pouch_refresh_ui();
+}
+
+// A check row bound to one generated inventory entry.
+template <typename T>
+app::MenuBuilder& owned_check(app::MenuBuilder& m, std::string_view label, const T* p) noexcept {
+  return m.check(label, [p]() noexcept { return owned(p); },
+                 [p](bool on) noexcept { set_owned(p, on); });
 }
 
 render::GamePic icon_for_label(std::string_view l) noexcept {
@@ -186,7 +180,7 @@ render::GamePic icon_for_label(std::string_view l) noexcept {
   return P::None;
 }
 
-void act_reset_js_height(void*) noexcept {
+void act_reset_js_height() noexcept {
   if (auto p = game::link_js_height_ptr(); p.valid()) {
     (void)p.write(0.0f);
     render::post_notice("jump height reset");
@@ -268,22 +262,19 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
     link.submenu("status", [](app::MenuBuilder& sub) {
       sub.dynamic_value(
              "current health",
-             [](void*, StringSink& out) noexcept {
+             [](StringSink& out) noexcept {
                if (auto hp = game::link_health(); hp.has_value()) {
                  const i32 cur = hp->cur.read().value_or(0);
-                 char buf[24]{};
-                 const i32 whole = cur / 4;
-                 const i32 frac = cur % 4;
-                 if (frac == 0) std::snprintf(buf, sizeof(buf), "%d", whole);
-                 else if (frac == 1) std::snprintf(buf, sizeof(buf), "%d.25", whole);
-                 else if (frac == 2) std::snprintf(buf, sizeof(buf), "%d.5", whole);
-                 else std::snprintf(buf, sizeof(buf), "%d.75", whole);
-                 out.append(buf);
+                 // Quarter hearts: "3", "3.25", "3.5", "3.75".
+                 static constexpr std::array<std::string_view, 4> kQuarters = {"", ".25", ".5",
+                                                                               ".75"};
+                 out.append_int(cur / 4);
+                 out.append(kQuarters[static_cast<usize>(cur % 4 + 4) % 4]);
                } else {
                  out.append("N/A");
                }
              },
-             nullptr, true,
+             true,
              []() noexcept {
                if (auto hp = game::link_health(); hp.has_value()) {
                  const i32 mx = hp->max.read().value_or(12);
@@ -378,64 +369,50 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
         .back("return")
         .heading("position")
         .dynamic_value("x",
-                       [](void*, StringSink& out) noexcept {
+                       [](StringSink& out) noexcept {
                          if (auto p = game::link_drawn_pos(); p.has_value()) {
-                           char b[24]{};
-                           std::snprintf(b, sizeof(b), "%.2f", p->x);
-                           out.append(b);
+                           out.append_fixed(p->x, 2);
                          } else {
                            out.append("N/A");
                          }
                        })
         .dynamic_value("y",
-                       [](void*, StringSink& out) noexcept {
+                       [](StringSink& out) noexcept {
                          if (auto p = game::link_drawn_pos(); p.has_value()) {
-                           char b[24]{};
-                           std::snprintf(b, sizeof(b), "%.2f", p->y);
-                           out.append(b);
+                           out.append_fixed(p->y, 2);
                          } else {
                            out.append("N/A");
                          }
                        })
         .dynamic_value("z",
-                       [](void*, StringSink& out) noexcept {
+                       [](StringSink& out) noexcept {
                          if (auto p = game::link_drawn_pos(); p.has_value()) {
-                           char b[24]{};
-                           std::snprintf(b, sizeof(b), "%.2f", p->z);
-                           out.append(b);
+                           out.append_fixed(p->z, 2);
                          } else {
                            out.append("N/A");
                          }
                        })
         .dynamic_value("jump height",
-                       [](void*, StringSink& out) noexcept {
+                       [](StringSink& out) noexcept {
                          if (auto p = game::link_js_height_ptr(); p.valid()) {
-                           char b[24]{};
-                           std::snprintf(b, sizeof(b), "%.2f", p.read().value_or(0.0f));
-                           out.append(b);
+                           out.append_fixed(p.read().value_or(0.0f), 2);
                          } else {
                            out.append("N/A");
                          }
                        })
         .end_group()
         .dynamic_value("current age",
-                       [](void*, StringSink& out) noexcept {
+                       [](StringSink& out) noexcept {
                          const int a = age_feature().current();
                          out.append(a == kAgeChild ? "child" : (a == kAgeAdult ? "adult" : "N/A"));
                        })
         .dynamic_value("map",
-                       [](void*, StringSink& out) noexcept {
-                         if (auto gd = game::active_gamedata(); gd.has_value()) {
-                           if (auto m = gd->get_str(game::field::kCurrentMap);
-                               m.has_value() && !m->empty()) {
-                             out.append(m->view());
-                             return;
-                           }
-                         }
-                         out.append("N/A");
+                       [](StringSink& out) noexcept {
+                         const auto map = game::current_map();
+                         out.append(map.empty() ? std::string_view{"N/A"} : map.view());
                        })
         .dynamic_value("hookshot storage",
-                       [](void*, StringSink& out) noexcept {
+                       [](StringSink& out) noexcept {
                          if (auto hs = hsstore_feature().read_state(); hs.has_value())
                            out.append(hs->stored ? "stored" : (hs->active ? "active" : "no"));
                          else
@@ -449,7 +426,7 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
     auto add_inv_check = [](app::MenuBuilder& m, const inv_item_t* p,
                             std::string_view override_lbl = {}) {
       const std::string_view lbl = override_lbl.empty() ? std::string_view(p->label) : override_lbl;
-      m.check(lbl, get_inv_item, set_inv_item, const_cast<inv_item_t*>(p));
+      owned_check(m, lbl, p);
       if (const auto pic = icon_for_label(p->label); pic != render::GamePic::None)
         m.icon(pic);
     };
@@ -457,12 +434,12 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
                              std::string_view override_lbl = {},
                              render::GamePic pic = render::GamePic::None) {
       const std::string_view lbl = override_lbl.empty() ? std::string_view(p->label) : override_lbl;
-      m.check(lbl, get_flag_item, set_flag_item, const_cast<flag_t*>(p));
+      owned_check(m, lbl, p);
       if (pic != render::GamePic::None)
         m.icon(pic);
     };
     auto add_pouch_check = [](app::MenuBuilder& m, const pouch_one_t* p) {
-      m.check(p->label, get_pouch_one, set_pouch_one, const_cast<pouch_one_t*>(p));
+      owned_check(m, p->label, p);
       if (const auto pic = icon_for_label(p->label); pic != render::GamePic::None)
         m.icon(pic);
     };
@@ -511,8 +488,7 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
             "bottle a", "bottle b", "bottle c", "bottle d", "bottle e"};
         for (int i = 0; i < 5; ++i) {
           const auto* p = &data_bottles[i];
-          sub.check(kBottleLabels[i], get_bottle, set_bottle, const_cast<bottle_t*>(p))
-              .icon(render::GamePic::Bottle);
+          owned_check(sub, kBottleLabels[i], p).icon(render::GamePic::Bottle);
         }
       });
     });
@@ -527,13 +503,11 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
         const auto* p = &data_ammo[i];
         sub.dynamic_value(
                p->label,
-               [](void* ctx, StringSink& out) noexcept {
-                 const auto* am = static_cast<const ammo_t*>(ctx);
-                 auto gd = game::active_gamedata();
-                 const i32 cur = gd.has_value() ? gd->get_int(am->count).value_or(0) : 0;
-                 out.append_int(cur);
+               [p](StringSink& out) noexcept {
+                 const auto gd = game::active_gamedata();
+                 out.append_int(gd.has_value() ? gd->get_int(p->count).value_or(0) : 0);
                },
-               const_cast<ammo_t*>(p), true,
+               true,
                [p]() noexcept {
                  if (auto gd = game::active_gamedata(); gd.has_value()) {
                    const i32 cap = p->cap ? gd->get_int(p->cap).value_or(p->fixed) : p->fixed;
@@ -619,7 +593,7 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
         target.dynamic_value(
             u->name,
             [kind](StringSink& out) noexcept {
-              const auto& def = game::kUpgrades[static_cast<usize>(kind)];
+              const auto& def = game::kUpgrades[std::to_underlying(kind)];
               const i32 lvl = game::upgrade_level(kind);
               out.append((lvl >= 0 && lvl < static_cast<i32>(def.n_levels))
                              ? def.level_names[static_cast<usize>(lvl)]

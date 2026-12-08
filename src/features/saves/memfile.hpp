@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <optional>
 #include <span>
 #include <string_view>
 #include <variant>
@@ -185,7 +186,9 @@ struct MemfileHeld {
   u8 flags = 0;
   MemfileBuf actor_bb{};
   MemfileBuf ai_bb{};
-  MemfileCucco cucco{};
+  // Zeroed rather than MemfileCucco's game defaults so MemfileStore stays all-zero (.bss); it's
+  // only read for a held cucco, which read_cucco_state() fills from MemfileCucco{}.
+  MemfileCucco cucco{.active_node = 0, .air_val = 0.0f, .model_alpha = 0.0f};
 
   void clear() noexcept {
     actor_bb.reset();
@@ -252,7 +255,7 @@ struct MemfileSlot {
   u32 void_ring_phase = 0;
 
   u32 time_sec = 0;
-  i32 child = -1;  // 1 child, 0 adult, -1 unknown
+  std::optional<bool> is_child{};  // nullopt: unknown (all-zero, so slots stay in .bss)
 
   bool have_camera = false;
   bool have_component = false;
@@ -301,12 +304,17 @@ struct MemfileSlot {
     void_ring_face = 0;
     void_ring_phase = 0;
     time_sec = 0;
-    child = -1;
+    is_child.reset();
     have_camera = have_component = false;
     camera_actions = 0;
     view.fill(0.0f);
   }
 };
+
+// The .szm wire form of MemfileSlot::is_child: 1 child, 0 adult, -1 unknown.
+constexpr i32 szm_child(const MemfileSlot& s) noexcept {
+  return s.is_child.has_value() ? (*s.is_child ? 1 : 0) : -1;
+}
 
 enum class SzmError : u8 {
   NotAMemfile = 0,
@@ -354,6 +362,14 @@ void capture_camera_state(const game::GameEnv& env, MemfileSlot& st) noexcept;
 void apply_camera_state(const game::GameEnv& env, const MemfileSlot& st) noexcept;
 bool camera_angle_exceeded(const MemfileSlot& st) noexcept;
 
+// MemfileFeature's large buffers, kept in a separate all-zero global so they stay in .bss (the
+// feature has a vptr, which puts its whole object in .data).
+struct MemfileStore {
+  std::array<MemfileSlot, kMemfileSlots> slots{};
+  MemfileSlot staging{};
+  std::array<FixedString<kMemfileNameMax + 1>, kMemfileFilesMax> file_names{};
+};
+
 class MemfileFeature final : public app::Feature {
  public:
   constexpr MemfileFeature() noexcept = default;
@@ -394,8 +410,8 @@ class MemfileFeature final : public app::Feature {
   bool import_listed(i32 i, usize idx, platform::IFileSystem& fs) noexcept;
   bool delete_listed(i32 i, platform::IFileSystem& fs) noexcept;
 
-  const MemfileSlot& slot(usize idx) const noexcept { return slots_[idx % kMemfileSlots]; }
-  MemfileSlot& slot_mut(usize idx) noexcept { return slots_[idx % kMemfileSlots]; }
+  const MemfileSlot& slot(usize idx) const noexcept { return store().slots[idx % kMemfileSlots]; }
+  MemfileSlot& slot_mut(usize idx) noexcept { return store().slots[idx % kMemfileSlots]; }
   MemfilePool& pool() noexcept;
 
   bool fast_reload() const noexcept { return fast_reload_; }
@@ -467,10 +483,8 @@ class MemfileFeature final : public app::Feature {
   void build_sd_path(FixedString<256>& out, std::string_view name, std::string_view ext) const noexcept;
   void rebuild_browser_page() noexcept;
   void rebuild_delete_page() noexcept;
-  void rebuild_slot_page() noexcept;
+  static MemfileStore& store() noexcept;
 
-  std::array<MemfileSlot, kMemfileSlots> slots_{};
-  MemfileSlot staging_slot_{};
   MemfileBuf saving_staging_{};
   State state_{Idle{}};
 
@@ -482,7 +496,6 @@ class MemfileFeature final : public app::Feature {
 
   // SD folder browser state
   FixedString<kMemfileFolderLen> browsing_{};
-  std::array<FixedString<kMemfileNameMax + 1>, kMemfileFilesMax> file_names_{};
   i32 file_count_ = 0;
   i32 folder_count_ = 0;
   u16 browser_page_id_ = 0xFFFFu;

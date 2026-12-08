@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Send a script to sloperinaGZ's command file (src/ootgz/remote.h) and print what it did.
+"""Send a script to sloperinaGZ's command file (src/app/remote.hpp) and print what it did.
 
     python3 tools/remote.py "fire savepos" "wait 30" "fire loadpos"
     python3 tools/remote.py < setup.txt

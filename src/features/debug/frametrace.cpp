@@ -2,6 +2,7 @@
 
 #include <cstdio>
 
+#include "app/remote.hpp"
 #include "app/ui/builder.hpp"
 #include "platform/fs.hpp"
 #include "platform/log.hpp"
@@ -82,15 +83,11 @@ void FrameTraceFeature::on_menu(app::MenuBuilder& /*root*/) noexcept {
 bool FrameTraceFeature::on_remote(std::string_view cmd, std::string_view args,
                                   StringSink& out) noexcept {
   if (cmd == "frametrace") {
-    if (args == "off" || args == "0")
-      set_enabled(false);
-    else if (args == "on" || args == "1")
-      set_enabled(true);
-    else
-      set_enabled(!enabled);
+    bool on = enabled;
+    if (app::remote_toggle_flag("frametrace", args, on, out))
+      set_enabled(on);
     if (enabled)
       armed_ = true;
-    out.append(enabled ? "frametrace=on" : "frametrace=off");
     return true;
   }
   if (cmd == "rtlist") {

@@ -60,8 +60,8 @@ class CheatsFeature final : public app::Feature {
   void on_settings(app::SettingsVisitor& v) noexcept override;
   bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
 
-  bool& enabled(Cheat c) noexcept { return flags_[static_cast<usize>(c)]; }
-  bool enabled(Cheat c) const noexcept { return flags_[static_cast<usize>(c)]; }
+  bool& enabled(Cheat c) noexcept { return flags_[std::to_underlying(c)]; }
+  bool enabled(Cheat c) const noexcept { return flags_[std::to_underlying(c)]; }
 
   // Backward-compatible accessors for existing tests/callers.
   bool& inf_energy = flags_[static_cast<usize>(Cheat::Energy)];

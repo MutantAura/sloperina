@@ -50,7 +50,7 @@ inline constexpr u32 kClose = 0xE08Fu;
 inline constexpr u32 kTriforce = 0xE090u;
 }  // namespace glyph
 
-// Maps a button index (app::btn_idx::*) to its External font codepoint (0 if none, e.g. SL/SR).
+// Maps a button index (platform::btn_idx::*) to its External font codepoint (0 if none, e.g. SL/SR).
 u32 button_index_to_glyph(int button_index) noexcept;
 
 struct RasterGlyph {
@@ -70,34 +70,5 @@ bool game_font_ready() noexcept;
 const RasterGlyph* game_font_glyph(FontFace face, u32 codepoint, i32 pixel_height) noexcept;
 i32 game_font_ascent(FontFace face, i32 pixel_height) noexcept;
 i32 game_font_kern(FontFace face, u32 prev_cp, u32 cp, i32 pixel_height) noexcept;
-i32 game_font_measure(FontFace face, std::string_view text, i32 pixel_height) noexcept;
-i32 game_font_em_for_height(FontFace face, i32 target_height) noexcept;
-
-struct GlyphMetrics {
-  i32 advance = 0;
-  i32 lsb = 0;
-  i32 x0 = 0;
-  i32 y0 = 0;
-  i32 x1 = 0;
-  i32 y1 = 0;
-};
-
-// Lightweight TrueType font wrapper (host-testable).
-class GameFont {
- public:
-  constexpr GameFont() noexcept = default;
-
-  bool load(std::span<const u8> ttf_bytes, f32 pixel_height) noexcept;
-  constexpr bool loaded() const noexcept { return loaded_; }
-  constexpr f32 pixel_height() const noexcept { return pixel_height_; }
-
-  bool measure_glyph(u32 codepoint, GlyphMetrics& out) const noexcept;
-
- private:
-  std::span<const u8> ttf_{};
-  f32 pixel_height_ = 0.0f;
-  f32 scale_ = 0.0f;
-  bool loaded_ = false;
-};
 
 }  // namespace gz::render

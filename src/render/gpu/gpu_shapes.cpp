@@ -3,10 +3,12 @@
 #include <array>
 #include <string_view>
 
-#include "app/binds.hpp"
+#include "platform/buttons.hpp"
 #include "core/string.hpp"
 
 namespace gz::render::gpu {
+
+using namespace gz::render::theme;  // the UI palette (this file only)
 
 void paint_check_off(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
   const f32 s = static_cast<f32>(w);
@@ -267,7 +269,7 @@ f32 draw_or_measure_rich_text(f32 x, f32 y, std::string_view text, FontFace face
 
 f32 draw_or_measure_bind_glyphs(f32 x, f32 y, u32 bind, i32 px_h, GpuColor dim_col,
                                 GpuColor bright_col, bool draw) noexcept {
-  const int n = app::bind_length(bind);
+  const int n = platform::bind_length(bind);
   if (n == 0) {
     if (draw)
       push_text(x, y, "unbound", FontFace::Regular, px_h, dim_col);
@@ -282,13 +284,13 @@ f32 draw_or_measure_bind_glyphs(f32 x, f32 y, u32 bind, i32 px_h, GpuColor dim_c
         push_text(cx, y, "+", FontFace::Regular, px_h, dim_col);
       cx += measure_text("+", FontFace::Regular, px_h) + gap;
     }
-    const int bi = app::bind_button(bind, b);
+    const int bi = platform::bind_button(bind, b);
     const u32 cp = button_index_to_glyph(bi);
     const f32 gw = cp != 0 ? draw_or_measure_glyph(cp, cx, y, px_h, bright_col, false) : 0.0f;
     if (gw > 0.0f) {
       cx += draw_or_measure_glyph(cp, cx, y, px_h, bright_col, draw);
     } else {
-      const std::string_view bname = app::button_name(bi);
+      const std::string_view bname = platform::button_name(bi);
       if (draw)
         push_text(cx, y, bname, FontFace::Regular, px_h, bright_col);
       cx += measure_text(bname, FontFace::Regular, px_h);
@@ -321,9 +323,6 @@ f32 draw_or_measure_controls(f32 x, f32 y, i32 px_h, const TextPanel& panel, boo
   }
   return cx - x;
 }
-
-// --- Master nativeui.c scale, cursor animation & transition state -------------------------------
-
 
 void draw_centred_glyph(u32 cp, i32 em, f32 cx, f32 cy, GpuColor col, bool shadow) noexcept {
   if (em < 6) em = 6;

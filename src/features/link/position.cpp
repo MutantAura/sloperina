@@ -26,9 +26,6 @@ constexpr f64 kPi = 3.14159265358979;
 
 constinit PositionFeature g_position{};
 
-void act_save(void*) noexcept { g_position.save_now(); }
-void act_load(void*) noexcept { (void)g_position.load_now(); }
-
 void nudge_link_axis(int axis, f64 delta) noexcept {
   auto p = game::link_drawn_pos();
   if (!p.has_value())
@@ -39,47 +36,6 @@ void nudge_link_axis(int axis, f64 delta) noexcept {
   (void)g_position.goto_pos_quiet(x, y, z);
 }
 
-bool parse_f64_simple(std::string_view sv, f64& out) noexcept {
-  sv = trim_ascii(sv);
-  if (sv.empty())
-    return false;
-  bool neg = false;
-  if (sv.front() == '-') {
-    neg = true;
-    sv.remove_prefix(1);
-  } else if (sv.front() == '+') {
-    sv.remove_prefix(1);
-  }
-  if (sv.empty())
-    return false;
-  f64 whole = 0.0;
-  f64 frac = 0.0;
-  f64 div = 1.0;
-  bool seen_dot = false;
-  bool seen_digit = false;
-  for (char c : sv) {
-    if (c == '.') {
-      if (seen_dot)
-        return false;
-      seen_dot = true;
-    } else if (c >= '0' && c <= '9') {
-      seen_digit = true;
-      if (!seen_dot) {
-        whole = whole * 10.0 + static_cast<f64>(c - '0');
-      } else {
-        div *= 10.0;
-        frac += static_cast<f64>(c - '0') / div;
-      }
-    } else {
-      return false;
-    }
-  }
-  if (!seen_digit)
-    return false;
-  out = neg ? -(whole + frac) : (whole + frac);
-  return true;
-}
-
 }  // namespace
 
 PositionFeature& position_feature() noexcept { return g_position; }
@@ -87,11 +43,8 @@ PositionFeature& position_feature() noexcept { return g_position; }
 bool PositionFeature::in_saved_map() const noexcept {
   if (active_.map.empty())
     return true;
-  auto gd = game::active_gamedata();
-  if (!gd.has_value())
-    return true;
-  auto m = gd->get_str(game::field::kCurrentMap);
-  return !m.has_value() || m->empty() || m->view() == active_.map.view();
+  const auto m = game::current_map();
+  return m.empty() || m.view() == active_.map.view();
 }
 
 void PositionFeature::save_now() noexcept {
@@ -110,11 +63,7 @@ void PositionFeature::save_now() noexcept {
     slot_.fx = f->fx;
     slot_.fz = f->fz;
   }
-  slot_.map.clear();
-  if (auto gd = game::active_gamedata(); gd.has_value()) {
-    if (auto m = gd->get_str(game::field::kCurrentMap); m.has_value())
-      slot_.map.assign(m->view());
-  }
+  slot_.map.assign(game::current_map().view());
   saved_ = true;
   active_ = slot_;
   platform::log_raw("position saved");
@@ -128,11 +77,7 @@ void PositionFeature::set_saved(f64 x, f64 y, f64 z, f64 facing_degrees) noexcep
   slot_.z = z;
   slot_.fx = sinf(static_cast<f32>(rad));
   slot_.fz = cosf(static_cast<f32>(rad));
-  slot_.map.clear();
-  if (auto gd = game::active_gamedata(); gd.has_value()) {
-    if (auto m = gd->get_str(game::field::kCurrentMap); m.has_value())
-      slot_.map.assign(m->view());
-  }
+  slot_.map.assign(game::current_map().view());
   saved_ = true;
   active_ = slot_;
 }
@@ -148,11 +93,7 @@ bool PositionFeature::goto_pos(f64 x, f64 y, f64 z) noexcept {
   active_.z = z;
   active_.fx = 0.0;
   active_.fz = 0.0;
-  active_.map.clear();
-  if (auto gd = game::active_gamedata(); gd.has_value()) {
-    if (auto m = gd->get_str(game::field::kCurrentMap); m.has_value())
-      active_.map.assign(m->view());
-  }
+  active_.map.assign(game::current_map().view());
   pending_ = true;
   return true;
 }
@@ -304,9 +245,10 @@ void PositionFeature::on_menu(app::MenuBuilder& root) noexcept {
           .hint("hold Link's Y coordinate")
           .setting_toggle("lock Z", lock_feature().lock_z)
           .hint("hold Link's Z coordinate")
-          .action("save position ({bind_save_pos})", act_save)
+          .action("save position ({bind_save_pos})", []() noexcept { g_position.save_now(); })
           .hint("{bind_save_pos}: save Link's position")
-          .action("load position ({bind_load_pos})", act_load)
+          .action("load position ({bind_load_pos})",
+                  []() noexcept { (void)g_position.load_now(); })
           .hint("{bind_load_pos}: restore saved position");
     });
   });
@@ -317,29 +259,15 @@ bool PositionFeature::on_remote(std::string_view cmd, std::string_view args,
   if (!iequals(cmd, "pos") && !iequals(cmd, "place"))
     return false;
   if (iequals(cmd, "place")) {
-    f64 x = 0, y = 0, z = 0, deg = 0;
-    const usize s1 = args.find(' ');
-    if (s1 == std::string_view::npos) {
+    std::string_view rest = args;
+    const auto x = parse_f64(next_token(rest));
+    const auto y = parse_f64(next_token(rest));
+    const auto z = parse_f64(next_token(rest));
+    if (!x || !y || !z) {
       out.append("err: place <x> <y> <z> [deg]\n");
       return true;
     }
-    const std::string_view rest1 = trim_ascii(sv_slice(args, s1 + 1));
-    const usize s2 = rest1.find(' ');
-    if (s2 == std::string_view::npos) {
-      out.append("err: place <x> <y> <z> [deg]\n");
-      return true;
-    }
-    const std::string_view rest2 = trim_ascii(sv_slice(rest1, s2 + 1));
-    const usize s3 = rest2.find(' ');
-    const std::string_view z_sv = s3 == std::string_view::npos ? rest2 : sv_slice(rest2, 0, s3);
-    if (!parse_f64_simple(sv_slice(args, 0, s1), x) ||
-        !parse_f64_simple(sv_slice(rest1, 0, s2), y) || !parse_f64_simple(z_sv, z)) {
-      out.append("err: bad coords\n");
-      return true;
-    }
-    if (s3 != std::string_view::npos)
-      (void)parse_f64_simple(sv_slice(rest2, s3 + 1), deg);
-    set_saved(x, y, z, deg);
+    set_saved(*x, *y, *z, parse_f64(next_token(rest)).value_or(0.0));
     (void)load_now();
     out.append("place ok\n");
     return true;

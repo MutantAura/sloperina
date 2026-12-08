@@ -27,7 +27,6 @@ class FlagLogFeature final : public app::Feature {
   void diff_and_log(std::string_view source) noexcept;
 
   bool primed_ = false;
-  std::array<u32, 256> last_vals_{};
   FixedString<64> last_map_{};
 };
 

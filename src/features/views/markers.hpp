@@ -13,8 +13,9 @@ namespace gz::features {
 inline constexpr std::string_view kMarkersPath = "ootgz:/sloperinaGZ/markers.txt";
 inline constexpr usize kMarkersMax = 32;
 
+// All-zero by default (hidden, not shown), so the marker list stays in .bss.
 struct Marker {
-  bool shown = true;
+  bool hidden = false;
   Vec3 pos{};
   FixedString<64> map{};
   FixedString<32> name{};
@@ -36,10 +37,10 @@ class MarkersFeature final : public app::Feature {
   bool remove_marker(usize i) noexcept;
   bool rename_marker(usize i, std::string_view label) noexcept;
   bool goto_marker(usize i) noexcept;
-  void clear() noexcept { markers_.clear(); }
-  usize count() const noexcept { return markers_.size(); }
-  const Marker& at(usize i) const noexcept { return markers_[i]; }
-  Marker* at_mut(usize i) noexcept { return i < markers_.size() ? &markers_[i] : nullptr; }
+  void clear() noexcept;
+  usize count() const noexcept;
+  const Marker& at(usize i) const noexcept;
+  Marker* at_mut(usize i) noexcept;
 
   // Master-compatible #-header CSV float format: <0|1>, <x.2f>, <y.2f>, <z.2f>, <map>, <name>
   bool save_file(platform::IFileSystem& fs) const noexcept;
@@ -51,12 +52,8 @@ class MarkersFeature final : public app::Feature {
  private:
   void auto_save() noexcept;
   void rebuild_list_page() noexcept;
-  void rebuild_edit_page(usize idx) noexcept;
 
-  FixedVec<Marker, kMarkersMax> markers_{};
   u16 list_page_id_ = 0xFFFFu;
-  u16 edit_page_id_ = 0xFFFFu;
-  usize edit_idx_ = 0;
 };
 
 MarkersFeature& markers_feature() noexcept;

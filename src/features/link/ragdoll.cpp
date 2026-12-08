@@ -21,7 +21,7 @@ constexpr u32 kHitFlag = 0xF4;
 constexpr u32 kHitLevel = 0x2D1;
 
 constinit RagdollFeature g_ragdoll{};
-void on_trigger_action(void*) noexcept { (void)g_ragdoll.trigger(); }
+void on_trigger_action() noexcept { (void)g_ragdoll.trigger(); }
 
 }  // namespace
 

@@ -105,32 +105,39 @@ struct SzmWriter {
   }
 };
 
+// Section-body reader: BinaryReader with bool-returning reads (the decoders chain them with ||)
+// and the file's format version.
 struct SzmReader {
-  const u8* p = nullptr;
-  u32 n = 0;
-  u32 at = 0;
+  BinaryReader r{std::span<const u8>{}};
   u16 format = kSzmFormat;
 
+  std::span<const u8> rest() const noexcept { return r.peek_rest(); }
+
   bool read_raw(void* dst, u32 len) noexcept {
-    if (n - at < len)
+    const auto bytes = r.read_bytes(len);
+    if (!bytes)
       return false;
     if (len > 0)
-      std::memcpy(dst, p + at, len);
-    at += len;
+      std::memcpy(dst, bytes->data(), len);
     return true;
   }
 
   template <typename T>
   bool read(T& v) noexcept {
-    return read_raw(&v, static_cast<u32>(sizeof(T)));
+    const auto x = r.read_le<T>();
+    if (x)
+      v = *x;
+    return x.has_value();
   }
 
   bool read_sized(SzmReader& sub) noexcept {
     u32 len = 0;
-    if (!read(len) || n - at < len)
+    if (!read(len))
       return false;
-    sub = SzmReader{p + at, len, 0, format};
-    at += len;
+    const auto bytes = r.read_bytes(len);
+    if (!bytes)
+      return false;
+    sub = SzmReader{BinaryReader(*bytes), format};
     return true;
   }
 
@@ -165,7 +172,7 @@ bool decode_state(SzmReader& in, MemfileSlot& st) noexcept {
   st.have_magic = (flags & szm::kStateMagic) != 0;
   st.have_time = ((flags & szm::kStateTime) != 0) && st.time_sec < kDaySeconds;
   st.have_nayru = (flags & szm::kStateNayru) != 0;
-  st.child = (child == 0 || child == 1) ? child : -1;
+  st.is_child = (child == 0 || child == 1) ? std::optional<bool>(child == 1) : std::nullopt;
   return true;
 }
 
@@ -332,19 +339,20 @@ bool decode_held(SzmReader& in, MemfileSlot& st, MemfilePool& pool) noexcept {
   h.pack_name[kHeldNameLen - 1] = '\0';
   if (h.pack_name[0] == '\0' && h.instance_id == 0)
     return true;
-  if (abb.n > kHeldBbMax || aibb.n > kHeldBbMax)
+  const auto abb_bytes = abb.rest(), aibb_bytes = aibb.rest();
+  if (abb_bytes.size() > kHeldBbMax || aibb_bytes.size() > kHeldBbMax)
     return true;
-  if (abb.n > 0) {
-    h.actor_bb = MemfileBuf::alloc(pool, abb.n);
+  if (!abb_bytes.empty()) {
+    h.actor_bb = MemfileBuf::alloc(pool, abb_bytes.size());
     if (!h.actor_bb)
       return false;
-    std::memcpy(h.actor_bb.data(), abb.p, abb.n);
+    std::memcpy(h.actor_bb.data(), abb_bytes.data(), abb_bytes.size());
   }
-  if (aibb.n > 0) {
-    h.ai_bb = MemfileBuf::alloc(pool, aibb.n);
+  if (!aibb_bytes.empty()) {
+    h.ai_bb = MemfileBuf::alloc(pool, aibb_bytes.size());
     if (!h.ai_bb)
       return false;
-    std::memcpy(h.ai_bb.data(), aibb.p, aibb.n);
+    std::memcpy(h.ai_bb.data(), aibb_bytes.data(), aibb_bytes.size());
   }
   if ((h.flags & kHeldFCucco) != 0) {
     h.cucco.instance_id = h.instance_id;
@@ -509,7 +517,7 @@ Result<usize, SzmError> encode_szm(const MemfileSlot& st, std::string_view name,
     o.write(st.nayru_left);
     o.write(st.nayru_total);
     o.write(st.time_sec);
-    o.write(st.child);
+    o.write(szm_child(st));
     o.end_section(at);
   }
 
@@ -675,7 +683,7 @@ Result<usize, SzmError> encode_szm(const MemfileSlot& st, std::string_view name,
   h.header_size = static_cast<u16>(sizeof(SzmHeader));
   h.body_size = static_cast<u32>(total_size - sizeof(SzmHeader));
   h.body_crc = szm_crc32({out.data() + sizeof(SzmHeader), h.body_size});
-  h.child = static_cast<i8>(st.child);
+  h.child = static_cast<i8>(szm_child(st));
   copy_padded_str(h.game, sizeof(h.game), game_version);
   copy_padded_str(h.sloperina, sizeof(h.sloperina), sloperina_version);
   copy_padded_str(h.map, sizeof(h.map), st.map.view());
@@ -744,25 +752,19 @@ Result<void, SzmError> decode_szm(std::span<const u8> in, MemfileSlot& out_slot,
   bool seen_strs = false;
   bool seen_actors = false;
 
-  const u8* p = in.data();
-  const usize n = in.size();
-  for (usize at = h.header_size; at < n;) {
-    if (n - at < 8u) {
+  BinaryReader sections(in.subspan(h.header_size));
+  while (!sections.eof()) {
+    const auto tag_r = sections.read_le<u32>();
+    const auto size_r = sections.read_le<u32>();
+    const auto body_r = size_r.and_then([&](u32 n) { return sections.read_bytes(n); });
+    if (!tag_r || !body_r) {
       out_slot.clear();
       return Err(SzmError::Damaged);
     }
-    u32 tag = 0;
-    u32 size = 0;
-    std::memcpy(&tag, p + at, 4);
-    std::memcpy(&size, p + at + 4, 4);
-    at += 8;
-    if (size > n - at) {
-      out_slot.clear();
-      return Err(SzmError::Damaged);
-    }
-    const u8* body = p + at;
-    SzmReader sub{body, size, 0, h.format};
-    at += size;
+    const u32 tag = *tag_r;
+    const u32 size = *size_r;
+    const u8* body = body_r->data();
+    SzmReader sub{BinaryReader(*body_r), h.format};
 
     if (tag == szm::kGameData) {
       u32 magic = 0;

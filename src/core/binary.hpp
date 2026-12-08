@@ -15,6 +15,16 @@ enum class BinaryError : u8 {
   Overflow,
 };
 
+// Unchecked little-endian load of a T at `p` (the caller has bounds-checked).
+template <typename T>
+  requires std::is_trivially_copyable_v<T>
+inline T load_le(const u8* p) noexcept {
+  static_assert(std::endian::native == std::endian::little);
+  T v;
+  std::memcpy(&v, p, sizeof(T));
+  return v;
+}
+
 // Bounds-checked little-endian binary reader.
 class BinaryReader {
  public:
@@ -39,10 +49,7 @@ class BinaryReader {
 
   template <std::integral T>
   Result<T, BinaryError> read_be() noexcept {
-    auto r = read_le<T>();
-    if (!r.has_value())
-      return Err(r.error());
-    return std::byteswap(*r);
+    return read_le<T>().transform([](T v) { return std::byteswap(v); });
   }
 
   Result<std::span<const u8>, BinaryError> read_bytes(usize n) noexcept {
@@ -52,6 +59,9 @@ class BinaryReader {
     pos_ += n;
     return out;
   }
+
+  // The unread remainder, without consuming it.
+  constexpr std::span<const u8> peek_rest() const noexcept { return buf_.subspan(pos_); }
 
   Result<void, BinaryError> skip(usize n) noexcept {
     if (remaining() < n)

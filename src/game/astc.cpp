@@ -1,6 +1,7 @@
 // Full ASTC 4x4 LDR block decoder (MIT License, ported from K0lb3 texture2ddecoder / master:astc.c).
 #include "game/astc.hpp"
 
+#include <algorithm>
 #include <array>
 
 namespace gz::game {
@@ -55,7 +56,7 @@ u64 reverse_bits(u64 d, int len) noexcept {
   return r;
 }
 
-int clamp255(int n) noexcept { return n < 0 ? 0 : (n > 255 ? 255 : n); }
+constexpr int clamp255(int n) noexcept { return std::clamp(n, 0, 255); }
 
 void trits_of(unsigned T, int t[5]) noexcept {
   unsigned C = 0;

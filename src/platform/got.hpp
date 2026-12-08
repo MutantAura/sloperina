@@ -7,13 +7,6 @@
 
 namespace gz::platform {
 
-enum class GotError : u8 {
-  ImportNotFound,
-  ReadOnlyGot,
-  UnboundNoFallback,
-  Other,
-};
-
 // Find the GOT slot for an imported symbol in `module` (via MOD0 -> .dynamic -> .rela/.rela.plt).
 uptr* got_slot(uptr module_base, std::string_view symbol_name) noexcept;
 
@@ -21,17 +14,16 @@ uptr* got_slot(uptr module_base, std::string_view symbol_name) noexcept;
 const char* got_hook(uptr module_base, std::string_view symbol_name, void* replacement,
                      void* fallback_fn, void** out_next) noexcept;
 
-// Typed GOT hooker: verifies replacement, fallback, and returned trampoline share exact signature Fn.
+// Typed GOT hooker: replacement, fallback and trampoline share the exact signature Fn. `next` (the
+// function the replacement must forward to) is written before the GOT slot is swapped, so the
+// replacement never runs with it unset. Returns nullptr on success or an error message.
 template <typename Fn>
   requires(std::is_pointer_v<Fn> && std::is_function_v<std::remove_pointer_t<Fn>>)
-Result<Fn, const char*> got_hook(uptr module_base, std::string_view symbol_name, Fn replacement,
-                                 Fn fallback = nullptr) noexcept {
-  void* next = nullptr;
-  const char* err = got_hook(module_base, symbol_name, reinterpret_cast<void*>(replacement),
-                             reinterpret_cast<void*>(fallback), &next);
-  if (err)
-    return Err(err);
-  return reinterpret_cast<Fn>(next);
+[[nodiscard]] const char* got_hook(uptr module_base, std::string_view symbol_name, Fn replacement,
+                                   Fn& next, Fn fallback = nullptr) noexcept {
+  static_assert(sizeof(Fn) == sizeof(void*));
+  return got_hook(module_base, symbol_name, reinterpret_cast<void*>(replacement),
+                  reinterpret_cast<void*>(fallback), reinterpret_cast<void**>(&next));
 }
 
 // Look up an exported symbol in `module_base` via MOD0 -> .dynamic -> .dynsym.

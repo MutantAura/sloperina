@@ -17,14 +17,6 @@ struct DepthBarProbe {
   f32 distance = 0.0f;  // view-space distance (for nearest-enemy priority)
 };
 
-struct SceneDepthState {
-  const NvnTexture* depth_tex = nullptr;
-  i32 width = 0;
-  i32 height = 0;
-  bool valid = false;
-  bool primed = false;
-};
-
 // Called from nvn_hook's GetProcAddress wrapper: returns our wrapper for
 // nvnCommandBufferCopyTextureToTexture, or nullptr for all other procs.
 void* scene_depth_wrap(std::string_view name, void* proc) noexcept;
@@ -38,16 +30,11 @@ void scene_depth_ask_bars(std::span<const DepthBarProbe> bars) noexcept;
 // Returns smoothed occlusion alpha [0..1] for enemy bar `id` (1.0 when depth unavailable).
 f32 scene_depth_bar_alpha(uptr id, u64 now_ticks) noexcept;
 
-// Keeps the last captured depth copy valid while the game is paused (e.g. item wheel open).
+// While set (the item wheel covers the world), depth sampling pauses and bars keep their last
+// visibility.
 void scene_depth_set_keep_last(bool keep) noexcept;
 
-// Returns the captured depth texture for depth-tested world lines/tris (or nullptr if unavailable).
-const NvnTexture* scene_depth_lines(i32 area_w, i32 area_h, i32& out_w, i32& out_h,
-                                    bool& out_prime) noexcept;
-void scene_depth_mark_primed() noexcept;
-void scene_depth_lines_give_up() noexcept;
-
-const SceneDepthState& scene_depth_state() noexcept;
+// Forgets every bar's depth results (host tests).
 void scene_depth_reset() noexcept;
 
 }  // namespace gz::render

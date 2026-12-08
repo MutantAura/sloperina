@@ -1,6 +1,7 @@
 #include "game/game_patch.hpp"
 
 #include <array>
+#include <atomic>
 #include <cstring>
 
 #include "game/romfs.hpp"
@@ -60,9 +61,11 @@ constexpr std::array<std::string_view, kHookCount> kFsSymNames = {
 
 constinit std::array<void*, kHookCount> g_fs_next{};
 
+// A game file opened with patches applied: `frame` (claimed first, by compare-exchange) holds the
+// patched bytes served for `handle` (published last).
 struct OpenPatchSlot {
-  void* handle = nullptr;
-  u8* frame = nullptr;
+  std::atomic<void*> handle{nullptr};
+  std::atomic<u8*> frame{nullptr};
   usize size = 0;
 };
 
@@ -120,7 +123,7 @@ isize find_slot(nn::fs::FileHandle fh) noexcept {
   if (!fh.handle)
     return -1;
   for (usize i = 0; i < kOpenSlots; ++i) {
-    if (__atomic_load_n(&g_slots[i].handle, __ATOMIC_ACQUIRE) == fh.handle)
+    if (g_slots[i].handle.load(std::memory_order_acquire) == fh.handle)
       return static_cast<isize>(i);
   }
   return -1;
@@ -132,7 +135,7 @@ usize serve_slot(usize idx, i64 at, void* buf, usize size) noexcept {
   usize n = g_slots[idx].size - static_cast<usize>(at);
   if (n > size)
     n = size;
-  memcpy(buf, g_slots[idx].frame + static_cast<usize>(at), n);
+  memcpy(buf, g_slots[idx].frame.load(std::memory_order_acquire) + static_cast<usize>(at), n);
   return n;
 }
 
@@ -152,12 +155,12 @@ u32 wrap_open(nn::fs::FileHandle* out, const char* path, int mode) {
   u8* raw = frame.release();
   for (usize i = 0; i < kOpenSlots; ++i) {
     u8* empty = nullptr;
-    if (!__atomic_compare_exchange_n(&g_slots[i].frame, &empty, raw, false, __ATOMIC_ACQ_REL,
-                                     __ATOMIC_RELAXED)) {
+    if (!g_slots[i].frame.compare_exchange_strong(empty, raw, std::memory_order_acq_rel,
+                                                  std::memory_order_relaxed)) {
       continue;
     }
     g_slots[i].size = fsize;
-    __atomic_store_n(&g_slots[i].handle, out->handle, __ATOMIC_RELEASE);
+    g_slots[i].handle.store(out->handle, std::memory_order_release);
     return r;
   }
   free(raw);
@@ -168,13 +171,13 @@ void wrap_close(nn::fs::FileHandle fh) {
   const isize i = find_slot(fh);
   if (i >= 0) {
     const auto idx = static_cast<usize>(i);
-    u8* frame = g_slots[idx].frame;
+    u8* frame = g_slots[idx].frame.load(std::memory_order_acquire);
     const usize sz = g_slots[idx].size;
-    __atomic_store_n(&g_slots[idx].handle, static_cast<void*>(nullptr), __ATOMIC_RELEASE);
+    g_slots[idx].handle.store(nullptr, std::memory_order_release);
     if (frame && sz > 0)
       memset(frame, 0, sz);  // avoid leaving stale copies for anchor scans
     g_slots[idx].size = 0;
-    __atomic_store_n(&g_slots[idx].frame, static_cast<u8*>(nullptr), __ATOMIC_RELEASE);
+    g_slots[idx].frame.store(nullptr, std::memory_order_release);
     free(frame);
   }
   reinterpret_cast<CloseFn>(g_fs_next[kHookClose])(fh);

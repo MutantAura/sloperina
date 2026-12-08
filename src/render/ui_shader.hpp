@@ -1,7 +1,5 @@
 #pragma once
 
-#include <optional>
-#include <span>
 
 #include "core/types.hpp"
 
@@ -29,15 +27,5 @@ struct UiShaderProgram {
 // the solid and textured UI NVN shader programs. Safe to call on the game thread.
 bool ui_shader_load() noexcept;
 const UiShaderProgram* ui_shader_program(UiProgram which) noexcept;
-
-struct BnshShaderInfo {
-  u32 version = 0;
-  u32 variation_count = 0;
-  usize control_offset = 0;
-  usize code_offset = 0;
-};
-
-// Parses the header of a Nintendo Switch BNSH binary shader container (host-testable).
-std::optional<BnshShaderInfo> parse_bnsh_header(std::span<const u8> data) noexcept;
 
 }  // namespace gz::render

@@ -3,6 +3,7 @@
 #include <array>
 
 #include "core/types.hpp"
+#include "platform/buttons.hpp"
 #include "platform/nn_sdk.hpp"
 
 namespace gz::platform {
@@ -67,6 +68,21 @@ struct InputArbitrator {
   }
 };
 
+// ORs `buttons` into the state and overrides each stick the overlay drives.
+template <typename Sticks>
+constexpr void apply_overlay(nn::hid::NpadFullKeyState& st, u32 buttons,
+                             const Sticks& sticks) noexcept {
+  st.buttons |= buttons;
+  if (sticks.left) {
+    st.lx = sticks.values.lx;
+    st.ly = sticks.values.ly;
+  }
+  if (sticks.right) {
+    st.rx = sticks.values.rx;
+    st.ry = sticks.values.ry;
+  }
+}
+
 // Pure state-filtering function shared by NpadInput::filter_game_states and host unit tests.
 inline void filter_npad_states(const InputArbitrator& arb, void* states, int count) noexcept {
   if (!arb.any_active() || !states || count <= 0)
@@ -80,29 +96,11 @@ inline void filter_npad_states(const InputArbitrator& arb, void* states, int cou
       st->lx = st->ly = st->rx = st->ry = 0;
       continue;
     }
-    if (arb.force_active) {
-      st->buttons |= arb.force_buttons;
-      if (arb.force_sticks.left) {
-        st->lx = arb.force_sticks.values.lx;
-        st->ly = arb.force_sticks.values.ly;
-      }
-      if (arb.force_sticks.right) {
-        st->rx = arb.force_sticks.values.rx;
-        st->ry = arb.force_sticks.values.ry;
-      }
-    }
+    if (arb.force_active)
+      apply_overlay(*st, arb.force_buttons, arb.force_sticks);
     st->buttons &= ~static_cast<u64>(arb.hide_from_game);
-    if (arb.remote_active) {
-      st->buttons |= arb.remote_buttons;
-      if (arb.remote_sticks.left) {
-        st->lx = arb.remote_sticks.values.lx;
-        st->ly = arb.remote_sticks.values.ly;
-      }
-      if (arb.remote_sticks.right) {
-        st->rx = arb.remote_sticks.values.rx;
-        st->ry = arb.remote_sticks.values.ry;
-      }
-    }
+    if (arb.remote_active)
+      apply_overlay(*st, arb.remote_buttons, arb.remote_sticks);
     st->buttons |= arb.title_buttons;
   }
 }

@@ -4,6 +4,7 @@
 
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
+#include "core/hash.hpp"
 #include "core/string.hpp"
 #include "game/env.hpp"
 #include "game/gamedata.hpp"
@@ -30,8 +31,8 @@ constexpr std::array<AmmoField, 7> kAmmoFields = {{
     {Cheat::MagicBeans, 0xB003124Du, 0, 10},
 }};
 
-constexpr u32 kHashScrubSeeds = 0x600E29EBu;
-constexpr u32 kHashScrubSeedGot = 0xCFBB16F6u;
+constexpr u32 kHashScrubSeeds = "PouchData.Item_ScrubBusinessSeed.StockNum"_mmh3;
+constexpr u32 kHashScrubSeedGot = "IsGet.Item_ScrubBusinessSeed"_mmh3;
 constexpr i32 kScrubSeedsMax = 30;
 
 // aal::System -> GroupMgr BGM mute layout (1.0.0 & 1.1.1).

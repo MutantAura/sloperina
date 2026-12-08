@@ -1,18 +1,14 @@
 #include "game/save_pos.hpp"
 
 #include "game/env.hpp"
+#include "game/events.hpp"
 #include "game/link.hpp"
-
-extern "C" float atan2f(float y, float x);
+#include "platform/libc_imports.hpp"
 
 namespace gz::game {
 
 namespace {
 
-constexpr u32 kSceneCurrentOff = 0x1F0;
-constexpr u32 kSceneCountOff = 0x50;
-constexpr u32 kSceneComponentsOff = 0x58;
-constexpr u32 kSceneComponentsMax = 64;
 constexpr u32 kAutoSaveEntry = 12;
 
 constexpr std::array<u32, kSavePosSlots> kSlotOffsets = {0x198u, 0x178u};
@@ -29,7 +25,6 @@ constexpr u32 kActorFacingZOff = 0x348;
 constexpr u32 kPlayerGroundOff = 0x13D0;
 constexpr u32 kPlayerForcedOff = 0x1948;
 constexpr u32 kNanBits = 0x7FC00000u;
-constexpr u32 kEventRunningOff = 0x68;
 
 constexpr u32 kGroundStanding = 1u << 2;
 constexpr u32 kGroundNoValidNear = 1u << 24;
@@ -63,15 +58,6 @@ bool standing_on_body(platform::GamePtr<void> components) noexcept {
   return kind.has_value() && *kind == 1u;
 }
 
-bool event_running() noexcept {
-  const auto& env = active_env();
-  auto ev = env.main_ptr<void>(env.build->event_state_ptr).follow<void>(0);
-  if (!ev.has_value())
-    return true;
-  auto running = ev->read_at<uptr>(kEventRunningOff);
-  return !running.has_value() || *running != 0;
-}
-
 bool state_holds_point(i32 state) noexcept {
   return state < 0 || state == 0x22 || state == 0x23 || state == 0x24 || state == 0x56 ||
          state == 0x9C || state == 0xFF;
@@ -81,36 +67,15 @@ bool state_holds_point(i32 state) noexcept {
 
 uptr autosave_mgr_addr() noexcept {
   const auto& env = active_env();
-  if (!env)
+  const auto comps = scene_components(env);
+  if (!comps)
     return 0;
-  auto scene = env.main_ptr<void>(env.build->scene_mgr_ptr)
-                   .follow<void>(0)
-                   .and_then([](auto sm) { return sm.template follow<void>(kSceneCurrentOff); });
-  if (!scene.has_value())
-    return 0;
+  if (comps->scene == g_cached_scene && env.has_vtable(g_cached_mgr, env.build->vt_autosave))
+    return g_cached_mgr;
 
-  const uptr want_vt = env.main_base + env.build->vt_autosave;
-  if (scene->addr() == g_cached_scene && g_cached_mgr != 0) {
-    auto vt = env.ptr<uptr>(g_cached_mgr).read();
-    if (vt.has_value() && *vt == want_vt)
-      return g_cached_mgr;
-  }
-
-  g_cached_scene = scene->addr();
-  g_cached_mgr = 0;
-
-  auto count = scene->read_at<u32>(kSceneCountOff);
-  auto comps = scene->follow<void>(kSceneComponentsOff);
-  if (!count.has_value() || !comps.has_value() || *count <= kAutoSaveEntry ||
-      *count > kSceneComponentsMax) {
-    return 0;
-  }
-  auto comp = comps->follow<void>(kAutoSaveEntry * sizeof(uptr));
-  if (!comp.has_value())
-    return 0;
-  auto vt = comp->read_at<uptr>(0);
-  if (vt.has_value() && *vt == want_vt)
-    g_cached_mgr = comp->addr();
+  g_cached_scene = comps->scene;
+  const uptr mgr = comps->at(env, kAutoSaveEntry);
+  g_cached_mgr = env.has_vtable(mgr, env.build->vt_autosave) ? mgr : 0;
   return g_cached_mgr;
 }
 
@@ -182,7 +147,8 @@ void save_pos_frame() noexcept {
     return;
   if (*forced != kNanBits)
     return;
-  if (event_running() || standing_on_body(*components) ||
+  // Unreadable counts as running: never hold a point mid-event.
+  if (read_event_running().value_or(true) || standing_on_body(*components) ||
       state_holds_point(read_link_state(*components))) {
     return;
   }

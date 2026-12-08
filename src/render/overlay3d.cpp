@@ -1,7 +1,6 @@
 #include "render/overlay3d.hpp"
 
-extern "C" float cosf(float);
-extern "C" float sinf(float);
+#include "platform/libc_imports.hpp"
 
 namespace gz::render {
 
@@ -70,10 +69,6 @@ void Overlay3D::label(Vec3 pos, std::string_view text, u32 rgba) noexcept {
   l.rgba = rgba;
   l.text.assign(text);
   (void)list_.labels.push_back(l);
-}
-
-void Overlay3D::occluder(Vec3 center, Vec3 half_extents) noexcept {
-  (void)list_.occluders.push_back(GpuOccluder{center, half_extents});
 }
 
 std::optional<Vec2> project_world_point(const Mat44& vp, Vec3 world, i32 screen_w,

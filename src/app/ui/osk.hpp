@@ -37,9 +37,15 @@ class OskState {
   static constexpr i32 kTotalRows = 7;  // 0=text, 1..4=keys, 5=cmds, 6=return
   static constexpr i32 kCmdCount = 5;   // shift, space, back, del, ok
 
+  void replace_range(usize pos, usize len, std::string_view repl) noexcept;
   void insert_char(char ch) noexcept;
   void erase_before_cursor() noexcept;
   void erase_at_cursor() noexcept;
+  void move_row(i32 delta) noexcept;
+  void move_col(i32 delta) noexcept;
+  void move_cursor(i32 delta) noexcept;
+  void type_selected_key() noexcept;
+  OskResult confirm() noexcept;
 
   bool active_ = false;
   bool shift_ = false;

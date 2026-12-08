@@ -14,24 +14,11 @@ constexpr u32 kCancelBits = 0xFFFFu | (3u << 24);  // Buttons cancel chords; sti
 constexpr i32 kClearFrames = 30;
 constexpr i32 kGiveUpFrames = 360;
 
-constexpr std::array<std::string_view, btn_idx::kCount> kButtonNames = {{
-    "A",      "B",      "X",       "Y",      "L3",     "R3",     "L",       "R",
-    "ZL",     "ZR",     "plus",    "minus",  "d-left", "d-up",   "d-right", "d-down",
-    "ls-left","ls-up",  "ls-right","ls-down","rs-left","rs-up",  "rs-right","rs-down",
-    "SL",     "SR",
-}};
-
 constinit BindManager g_binds{};
 
 }  // namespace
 
 BindManager& binds() noexcept { return g_binds; }
-
-std::string_view button_name(int button_index) noexcept {
-  if (button_index < 0 || button_index >= static_cast<int>(btn_idx::kCount))
-    return {};
-  return kButtonNames[static_cast<usize>(button_index)];
-}
 
 FixedString<64> format_bind(u32 bind) noexcept {
   FixedString<64> out;
@@ -74,7 +61,7 @@ std::optional<u32> parse_bind(std::string_view text) noexcept {
     const std::string_view tok = sv_slice(text, start, pos - start);
     int found = -1;
     for (int b = 0; b < static_cast<int>(btn_idx::kCount); ++b) {
-      if (iequals(tok, kButtonNames[static_cast<usize>(b)])) {
+      if (iequals(tok, platform::kButtonNames[static_cast<usize>(b)])) {
         found = b;
         break;
       }
@@ -82,7 +69,7 @@ std::optional<u32> parse_bind(std::string_view text) noexcept {
     if (found < 0 || n >= static_cast<int>(kBindMax))
       return std::nullopt;
     if ((bind_to_mask(bind) & (1u << found)) == 0) {
-      bind = (bind & ~(0xFFu << (8 * n))) | (static_cast<u32>(found) << (8 * n));
+      bind = bind_append(bind, found);
       ++n;
     }
   }
@@ -104,18 +91,18 @@ void BindManager::update(u32 held_buttons, u32 pressed_buttons, u32 released_but
   std::array<u32, kCommandCount> masks{};
 
   for (usize i = 0; i < kCommandCount; ++i) {
-    const u32 b = binds_[i];
+    CmdState& c = cmds_[i];
+    const u32 b = c.bind;
     masks[i] = bind_to_mask(b);
-    u8& cs = component_state_[i];
+    u8& cs = c.component_state;
     const int n = bind_length(b);
-    if (!binds_enabled_ || disabled_[i] || n == 0) {
+    if (!binds_enabled_ || c.disabled || n == 0) {
       cs = 0;
-      active_now[i] = false;
       continue;
     }
     if (kCommandMeta[i].any_order) {
       const bool all = (held_buttons & masks[i]) == masks[i];
-      active_now[i] = all && (active_frames_[i] > 0 || (pressed_buttons & masks[i]) != 0);
+      active_now[i] = all && (c.active_frames > 0 || (pressed_buttons & masks[i]) != 0);
       cs = active_now[i] ? 1u : 0u;
       continue;
     }
@@ -153,18 +140,18 @@ void BindManager::update(u32 held_buttons, u32 pressed_buttons, u32 released_but
   for (usize i = 0; i < kCommandCount; ++i) {
     for (usize k = 0; active_now[i] && k < kCommandCount; ++k) {
       if (k != i && active_now[k] && masks[i] != masks[k] && (masks[i] & masks[k]) == masks[i]) {
-        component_state_[i] = 0;
+        cmds_[i].component_state = 0;
         active_now[i] = false;
       }
     }
   }
 
   for (usize i = 0; i < kCommandCount; ++i) {
-    active_frames_[i] = active_now[i] ? (active_frames_[i] + 1) : 0;
-    pressed_now_[i] = (active_frames_[i] == 1);
-    repeat_now_[i] = pressed_now_[i] ||
-                     (active_frames_[i] > kRepeatFirst &&
-                      ((active_frames_[i] - kRepeatFirst) % kRepeatEvery) == 1);
+    CmdState& c = cmds_[i];
+    c.active_frames = active_now[i] ? (c.active_frames + 1) : 0;
+    c.pressed_now = (c.active_frames == 1);
+    c.repeat_now = c.pressed_now || (c.active_frames > kRepeatFirst &&
+                                     ((c.active_frames - kRepeatFirst) % kRepeatEvery) == 1);
   }
 }
 
@@ -175,79 +162,79 @@ bool BindManager::raw_press(Command cmd, u32 held_buttons, u32 pressed_buttons) 
 
 void BindManager::start_record(Command cmd) noexcept {
   recording_ = static_cast<int>(cmd);
-  record_state_ = 1;
+  record_state_ = RecordState::WaitRelease;
   record_frames_ = 0;
   record_bind_ = kBindNone;
   record_chooser_ = held_now_;
   binds_enabled_ = false;
 }
 
+void BindManager::finish_record() noexcept {
+  recording_ = -1;
+  record_state_ = RecordState::Idle;
+  binds_enabled_ = true;
+}
+
 bool BindManager::record_frame(u32 held_buttons, u32 pressed_buttons) noexcept {
   if (recording_ < 0)
     return false;
+  CmdState& c = cmds_[static_cast<usize>(recording_)];
   ++record_frames_;
-  if (record_state_ == 1) {
-    if (held_buttons == 0) {
-      record_state_ = 2;
-      record_frames_ = 0;
-    } else if (record_chooser_ != 0 && (held_buttons & record_chooser_) == record_chooser_ &&
-               record_frames_ >= kClearFrames) {
-      if (!kCommandMeta[static_cast<usize>(recording_)].required) {
-        binds_[static_cast<usize>(recording_)] = kBindNone;
-        core_settings().dirty = true;
+  switch (record_state_) {
+    case RecordState::WaitRelease:
+      if (held_buttons == 0) {
+        record_state_ = RecordState::WaitPress;
+        record_frames_ = 0;
+      } else if (record_chooser_ != 0 && (held_buttons & record_chooser_) == record_chooser_ &&
+                 record_frames_ >= kClearFrames) {
+        if (!kCommandMeta[static_cast<usize>(recording_)].required) {
+          c.bind = kBindNone;
+          core_settings().dirty = true;
+        }
+        finish_record();
+        return false;
       }
-      recording_ = -1;
-      record_state_ = 0;
-      binds_enabled_ = true;
-      return false;
-    }
-    return true;
-  }
-  if (record_state_ == 4) {
-    if (raw_press(Command::MenuSelect, held_buttons, pressed_buttons)) {
-      if (binds_[static_cast<usize>(recording_)] != record_bind_) {
-        binds_[static_cast<usize>(recording_)] = record_bind_;
-        core_settings().dirty = true;
+      return true;
+    case RecordState::Confirm:
+      if (raw_press(Command::MenuSelect, held_buttons, pressed_buttons)) {
+        if (c.bind != record_bind_) {
+          c.bind = record_bind_;
+          core_settings().dirty = true;
+        }
+        finish_record();
+        return false;
       }
-      recording_ = -1;
-      record_state_ = 0;
-      binds_enabled_ = true;
-      return false;
-    }
-    if (raw_press(Command::MenuBack, held_buttons, pressed_buttons) ||
-        raw_press(Command::MenuReturn, held_buttons, pressed_buttons)) {
-      recording_ = -1;
-      record_state_ = 0;
-      binds_enabled_ = true;
-      return false;
-    }
-    return true;
+      if (raw_press(Command::MenuBack, held_buttons, pressed_buttons) ||
+          raw_press(Command::MenuReturn, held_buttons, pressed_buttons)) {
+        finish_record();
+        return false;
+      }
+      return true;
+    case RecordState::WaitPress:
+      if (pressed_buttons == 0) {
+        if (record_frames_ < kGiveUpFrames)
+          return true;
+        finish_record();
+        return false;
+      }
+      record_state_ = RecordState::Capturing;
+      [[fallthrough]];
+    case RecordState::Capturing:
+      for (int b = 0; b < static_cast<int>(btn_idx::kCount); ++b) {
+        if ((pressed_buttons & (1u << b)) != 0 && (bind_to_mask(record_bind_) & (1u << b)) == 0)
+          record_bind_ = bind_append(record_bind_, b);
+      }
+      if (held_buttons == 0)
+        record_state_ = RecordState::Confirm;
+      return true;
+    case RecordState::Idle:
+      break;
   }
-  if (record_state_ == 2) {
-    if (pressed_buttons == 0) {
-      if (record_frames_ < kGiveUpFrames)
-        return true;
-      recording_ = -1;
-      record_state_ = 0;
-      binds_enabled_ = true;
-      return false;
-    }
-    record_state_ = 3;
-  }
-  int n = bind_length(record_bind_);
-  for (int b = 0; b < static_cast<int>(btn_idx::kCount) && n < static_cast<int>(kBindMax); ++b) {
-    if ((pressed_buttons & (1u << b)) != 0 && (bind_to_mask(record_bind_) & (1u << b)) == 0) {
-      record_bind_ = (record_bind_ & ~(0xFFu << (8 * n))) | (static_cast<u32>(b) << (8 * n));
-      ++n;
-    }
-  }
-  if (held_buttons == 0)
-    record_state_ = 4;
-  return true;
+  return false;
 }
 
 FixedString<64> BindManager::record_text() const noexcept {
-  if (record_state_ < 3) {
+  if (record_state_ < RecordState::Capturing) {
     FixedString<64> s;
     s.append("press buttons...");
     return s;
@@ -257,10 +244,11 @@ FixedString<64> BindManager::record_text() const noexcept {
 
 std::string_view BindManager::record_hint() const noexcept {
   switch (record_state_) {
-    case 1: return "let go of everything (L held: unbound)";
-    case 2: return "press the new buttons in order (nothing for 6 seconds: no change)";
-    case 3: return "let go of them all when done";
-    default: return "L: keep this bind   B: cancel (no change)";
+    case RecordState::WaitRelease: return "let go of everything ({bind_select} held: unbound)";
+    case RecordState::WaitPress:
+      return "press the new buttons in order (nothing for 6 seconds: no change)";
+    case RecordState::Capturing: return "let go of them all when done";
+    default: return "{bind_select}: keep this bind   {bind_back}: cancel (no change)";
   }
 }
 
@@ -274,7 +262,7 @@ void BindManager::expand(std::string_view text, StringSink& out) const noexcept 
         bool matched = false;
         for (usize c = 0; c < kCommandCount; ++c) {
           if (kCommandMeta[c].key == key) {
-            const auto fmt = format_bind(binds_[c]);
+            const auto fmt = format_bind(cmds_[c].bind);
             out.append(fmt.view());
             matched = true;
             break;

@@ -16,7 +16,8 @@ enum class LinkRecordStatus : u8 {
   Ready = 1,
 };
 
-// Optional host-test overrides for deterministic levitation unit tests (nullptr = live game).
+// Game operations used by levitation: the live game's by default (kLiveLevitateOps), or a host
+// test's stubs (set_test_ops). Every entry is non-null.
 struct LevitateTestOps {
   uptr (*cct_motion_record)() noexcept = nullptr;
   bool (*cct_noclip_begin)() noexcept = nullptr;
@@ -37,6 +38,8 @@ struct LevitateTestOps {
   u64 (*tick_now)() noexcept = nullptr;
   u64 (*tick_freq)() noexcept = nullptr;
 };
+
+extern const LevitateTestOps kLiveLevitateOps;
 
 class LevitateFeature final : public app::Feature {
  public:
@@ -65,7 +68,8 @@ class LevitateFeature final : public app::Feature {
   Vec3 step_position(Vec3 cur, u32 held_buttons) noexcept;
 
   // Host-test helpers.
-  void set_test_ops(const LevitateTestOps* ops) noexcept { ops_ = ops; }
+  // nullptr restores the live game's operations.
+  void set_test_ops(const LevitateTestOps* ops) noexcept { ops_ = ops ? ops : &kLiveLevitateOps; }
   void reset_for_test() noexcept;
   void start_float_for_test(uptr rec, bool has_motion) noexcept;
   void step_float_for_test(f64 dt, bool menu_open) noexcept;
@@ -115,7 +119,7 @@ class LevitateFeature final : public app::Feature {
   bool read_camera_forward(f64& fx, f64& fz) const noexcept;
   bool stick_way(f64& ux, f64& uz, f64& tilt) const noexcept;
 
-  const LevitateTestOps* ops_ = nullptr;
+  const LevitateTestOps* ops_ = &kLiveLevitateOps;
 
   // Legacy step_position state.
   f32 hold_y_ = 0.0f;

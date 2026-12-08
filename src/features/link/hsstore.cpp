@@ -164,10 +164,13 @@ void HsStoreFeature::on_menu(app::MenuBuilder& root) noexcept {
       sub.setting_toggle("show hookshot hook", show_overlay)
           .hint("draw the hookshot hook position and tether in 3D");
     });
-    link.submenu("actions", [&](app::MenuBuilder& sub) {
-      sub.setting_toggle("force hookshot storage", force_storage)
-          .hint("force hookshot storage state (1.0.0)");
-    });
+    // Forcing storage needs the hookshot-hit vtable, only known for 1.0.0.
+    if (const auto& env = game::active_env(); env.valid() && env.build->hs_hit_vt) {
+      link.submenu("actions", [&](app::MenuBuilder& sub) {
+        sub.setting_toggle("force hookshot storage", force_storage)
+            .hint("force hookshot storage state");
+      });
+    }
   });
 }
 

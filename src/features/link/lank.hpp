@@ -32,7 +32,10 @@ class LankFeature final : public app::Feature {
   bool on_remote(std::string_view cmd, std::string_view args,
                  StringSink& out) noexcept override;
 
-  int mode_chosen() const noexcept { return chosen_; }
+  // Derived from the persisted flags, so a settings load is always reflected.
+  int mode_chosen() const noexcept {
+    return lank_enabled ? kLankModeLank : (lonk_enabled ? kLankModeLonk : kLankModeOff);
+  }
   void mode_choose(int mode) noexcept;
   int mode_applied() const noexcept { return applied_; }
   bool apply() noexcept;
@@ -41,7 +44,6 @@ class LankFeature final : public app::Feature {
   bool lonk_enabled = false;
 
  private:
-  int chosen_ = kLankModeOff;
   int applied_ = kLankModeOff;
   bool set_override_ = false;
   bool registered_ = false;

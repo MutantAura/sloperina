@@ -3,6 +3,7 @@
 #include <array>
 #include <atomic>
 #include <string_view>
+#include <type_traits>
 
 #include "core/alloc.hpp"
 #include "platform/got.hpp"
@@ -51,12 +52,6 @@ struct NvnFns {
   int (*tex_width)(const NvnTexture*) = nullptr;
   int (*tex_height)(const NvnTexture*) = nullptr;
   int (*tex_format)(const NvnTexture*) = nullptr;
-  // Optional 3D overlay ClearColor procs.
-  void (*cmd_set_render_targets)(NvnCommandBuffer*, int, NvnTexture* const*, const void* const*,
-                                 const NvnTexture*, const void*) = nullptr;
-  void (*cmd_set_scissor)(NvnCommandBuffer*, int, int, int, int) = nullptr;
-  void (*cmd_clear_color)(NvnCommandBuffer*, int, const float*, int) = nullptr;
-  usize (*cmd_free)(const NvnCommandBuffer*) = nullptr;
 };
 
 struct RenderSlot {
@@ -84,7 +79,6 @@ constinit bool g_ready = false;
 constinit bool g_failed = false;
 constinit u32 g_fail_code = 0;
 constinit std::atomic<u32> g_presents{0};
-constinit std::atomic<bool> g_frozen{false};
 constinit std::atomic<bool> g_texdump_req{false};
 constinit std::atomic<const NvnTraceHooks*> g_trace_hooks{nullptr};
 
@@ -123,8 +117,7 @@ bool load_nvn_procs() noexcept {
     dst = reinterpret_cast<Fn>(g_real_getproc(g_device, name));
     return dst != nullptr;
   };
-  const bool ok =
-         g_fn.pool.load(g_device, g_real_getproc) &&
+  return g_fn.pool.load(g_device, g_real_getproc) &&
          load(g_fn.cmd_init, "nvnCommandBufferInitialize") &&
          load(g_fn.cmd_add_command, "nvnCommandBufferAddCommandMemory") &&
          load(g_fn.cmd_add_control, "nvnCommandBufferAddControlMemory") &&
@@ -138,13 +131,6 @@ bool load_nvn_procs() noexcept {
          load(g_fn.tex_width, "nvnTextureGetWidth") &&
          load(g_fn.tex_height, "nvnTextureGetHeight") &&
          load(g_fn.tex_format, "nvnTextureGetFormat");
-  if (ok) {
-    (void)load(g_fn.cmd_set_render_targets, "nvnCommandBufferSetRenderTargets");
-    (void)load(g_fn.cmd_set_scissor, "nvnCommandBufferSetScissor");
-    (void)load(g_fn.cmd_clear_color, "nvnCommandBufferClearColor");
-    (void)load(g_fn.cmd_free, "nvnCommandBufferGetCommandMemoryFree");
-  }
-  return ok;
 }
 
 bool init_render_slots() noexcept {
@@ -294,6 +280,27 @@ bool hook_device_init(NvnDevice* dev, const void* builder) {
   return ok;
 }
 
+// Stores the real proc in `Real` and returns `Hook` to hand the game in its place.
+template <auto& Real, auto Hook>
+void* install_proc(void* proc) noexcept {
+  Real = reinterpret_cast<std::remove_reference_t<decltype(Real)>>(proc);
+  return reinterpret_cast<void*>(Hook);
+}
+
+struct ProcHook {
+  std::string_view name;
+  void* (*install)(void*) noexcept;
+};
+
+constexpr std::array<ProcHook, 6> kProcHooks = {{
+    {"nvnQueuePresentTexture", &install_proc<g_real_present, &hook_present>},
+    {"nvnWindowBuilderSetTextures", &install_proc<g_real_set_textures, &hook_set_textures>},
+    {"nvnDeviceInitialize", &install_proc<g_real_device_init, &hook_device_init>},
+    {"nvnCommandBufferSetRenderTargets", &install_proc<g_real_set_rt, &hook_set_rt>},
+    {"nvnCommandBufferEndRecording", &install_proc<g_real_end_rec, &hook_end_rec>},
+    {"nvnQueueSubmitCommands", &install_proc<g_real_submit, &hook_submit>},
+}};
+
 void* hook_getproc(NvnDevice* dev, const char* name) {
   if (dev && !g_device)
     g_device = dev;
@@ -301,29 +308,9 @@ void* hook_getproc(NvnDevice* dev, const char* name) {
   if (!proc || !name)
     return proc;
   const std::string_view sv(name);
-  if (sv == "nvnQueuePresentTexture") {
-    g_real_present = reinterpret_cast<PresentFn>(proc);
-    return reinterpret_cast<void*>(&hook_present);
-  }
-  if (sv == "nvnWindowBuilderSetTextures") {
-    g_real_set_textures = reinterpret_cast<SetTexturesFn>(proc);
-    return reinterpret_cast<void*>(&hook_set_textures);
-  }
-  if (sv == "nvnDeviceInitialize") {
-    g_real_device_init = reinterpret_cast<DeviceInitFn>(proc);
-    return reinterpret_cast<void*>(&hook_device_init);
-  }
-  if (sv == "nvnCommandBufferSetRenderTargets") {
-    g_real_set_rt = reinterpret_cast<SetRtFn>(proc);
-    return reinterpret_cast<void*>(&hook_set_rt);
-  }
-  if (sv == "nvnCommandBufferEndRecording") {
-    g_real_end_rec = reinterpret_cast<EndRecFn>(proc);
-    return reinterpret_cast<void*>(&hook_end_rec);
-  }
-  if (sv == "nvnQueueSubmitCommands") {
-    g_real_submit = reinterpret_cast<QueueSubmitFn>(proc);
-    return reinterpret_cast<void*>(&hook_submit);
+  for (const auto& [proc_name, install] : kProcHooks) {
+    if (sv == proc_name)
+      return install(proc);
   }
   if (void* depth_proc = scene_depth_wrap(sv, proc))
     return depth_proc;
@@ -348,10 +335,6 @@ const char* nvn_hook_game(uptr main_base) noexcept {
 }
 
 u32 nvn_present_count() noexcept { return g_presents.load(std::memory_order_relaxed); }
-
-void nvn_freeze(bool enable) noexcept { g_frozen.store(enable, std::memory_order_release); }
-bool nvn_is_frozen() noexcept { return g_frozen.load(std::memory_order_acquire); }
-void nvn_present_held() noexcept {}
 
 void nvn_set_trace_hooks(const NvnTraceHooks* hooks) noexcept {
   g_trace_hooks.store(hooks, std::memory_order_release);

@@ -71,11 +71,11 @@ enum class InputDisplayStyle : i32 {
 
 struct MemoryWatch {
   uptr addr = 0;
-  WatchType type = WatchType::U32;
+  WatchType type = WatchType::U8;  // all-zero defaults keep the watch list in .bss
   FixedString<24> label{};
   bool locked = false;
   u64 locked_raw = 0;
-  bool visible = true;
+  bool hidden = false;
 };
 
 struct BuiltinWatchEntry {
@@ -88,6 +88,13 @@ struct BuiltinWatchEntry {
   FixedString<kWatchLabelMax + 1> custom_label{};
 };
 
+// WatchesFeature's watch lists, kept in a separate all-zero global so they stay in .bss (the
+// feature has a vptr, which puts its whole object in .data).
+struct WatchesStore {
+  std::array<BuiltinWatchEntry, kBuiltinWatchCount> builtins{};
+  FixedVec<MemoryWatch, 16> custom{};
+};
+
 class WatchesFeature final : public app::Feature {
  public:
   constexpr WatchesFeature() noexcept = default;
@@ -95,7 +102,6 @@ class WatchesFeature final : public app::Feature {
   std::string_view name() const noexcept override { return "watches"; }
   void on_init() noexcept override;
   void on_frame(bool menu_open) noexcept override;
-  void on_hud(render::TextPanel& hud) noexcept override;
   void on_ui_frame(render::CpuUiFrame& ui) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& v) noexcept override;
@@ -103,9 +109,9 @@ class WatchesFeature final : public app::Feature {
 
   // Custom memory watches (host-testable).
   bool add_watch(uptr addr, WatchType type, std::string_view label) noexcept;
-  void clear_watches() noexcept { custom_.clear(); }
-  usize watch_count() const noexcept { return custom_.size(); }
-  MemoryWatch* watch_at(usize i) noexcept { return i < custom_.size() ? &custom_[i] : nullptr; }
+  void clear_watches() noexcept { store().custom.clear(); }
+  usize watch_count() const noexcept { return store().custom.size(); }
+  MemoryWatch* watch_at(usize i) noexcept { return i < store().custom.size() ? &store().custom[i] : nullptr; }
   void apply_locks(platform::IMemory& mem) noexcept;
   static FixedString<48> format_watch(const MemoryWatch& w, platform::IMemory& mem) noexcept;
 
@@ -139,7 +145,6 @@ class WatchesFeature final : public app::Feature {
   };
 
   bool show_hud = true;
-  bool show_in_freecam = true;
   bool show_timer = false;
   bool timer_running = false;
   render::PanelCorner watches_corner = render::PanelCorner::BottomLeft;
@@ -161,7 +166,6 @@ class WatchesFeature final : public app::Feature {
   void ensure_builtins_init() noexcept;
   void format_builtin_value(BuiltinWatch id, StringSink& out) const noexcept;
 
-  std::array<BuiltinWatchEntry, kBuiltinWatchCount> builtins_{};
   bool builtins_ready_ = false;
 
   FixedString<64> map_name_{"?"};
@@ -183,7 +187,7 @@ class WatchesFeature final : public app::Feature {
   u32 lag_frames_ = 0;
   f32 js_height_ = 0.0f;
   bool has_js_height_ = false;
-  FixedVec<MemoryWatch, 16> custom_{};
+  static WatchesStore& store() noexcept;
 };
 
 WatchesFeature& watches_feature() noexcept;

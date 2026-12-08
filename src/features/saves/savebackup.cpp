@@ -1,8 +1,8 @@
 #include "features/saves/savebackup.hpp"
 
 #include <array>
-#include <cstdio>
 #include <cstring>
+#include <utility>
 
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
@@ -16,7 +16,6 @@
 #include "game/nav_state.hpp"
 #include "game/pouch.hpp"
 #include "platform/fs.hpp"
-#include "platform/got.hpp"
 #include "platform/input.hpp"
 #include "platform/log.hpp"
 #include "platform/time.hpp"
@@ -25,8 +24,6 @@ namespace gz::features {
 
 namespace {
 
-using CommitFn = u32 (*)(const char*);
-constinit CommitFn g_next_commit = nullptr;
 constinit SaveBackupFeature g_savebackup{};
 
 constexpr std::string_view kBackupsRoot = "ootgz:/sloperinaGZ/save-backups";
@@ -34,12 +31,14 @@ constexpr std::string_view kArchivesRoot = "ootgz:/sloperinaGZ/save-archives";
 constexpr std::array<std::string_view, 3> kBackupKindLabels = {
     {"all saves", "manual only", "autosave only"}};
 
-u32 hook_commit_save_data(const char* mount) {
-  const u32 rc = g_next_commit ? g_next_commit(mount) : 0u;
-  if (rc == 0 && mount && std::string_view(mount) == "save")
+void on_save_commit(std::string_view mount) noexcept {
+  if (mount == "save")
     g_savebackup.note_commit();
-  return rc;
 }
+
+// Restore-browser rows: the folder paths their actions restore from (labels view the name part).
+constexpr usize kBrowserRows = 40;
+constinit std::array<FixedString<256>, kBrowserRows> g_browser_paths{};
 
 bool copy_file_chunked(platform::IFileSystem& fs, std::string_view src,
                        std::string_view dst) noexcept {
@@ -97,9 +96,13 @@ bool files_equal(platform::IFileSystem& fs, std::string_view a, std::string_view
   if (!sza.has_value() || !szb.has_value() || *sza != *szb)
     return false;
 
+  // Compared in heap chunks: this runs on the game thread, whose stack is small.
   constexpr usize kChunk = 4096;
-  u8 ba[kChunk];
-  u8 bb[kChunk];
+  GameBuf buf = GameBuf::alloc(2 * kChunk);
+  if (!buf)
+    return false;
+  u8* ba = buf.data();
+  u8* bb = buf.data() + kChunk;
   i64 off = 0;
   while (off < *sza) {
     const usize want = static_cast<usize>((*sza - off) > static_cast<i64>(kChunk) ? kChunk
@@ -141,7 +144,7 @@ bool copy_tree(platform::IFileSystem& fs, std::string_view src_dir, std::string_
     if (!n.has_value() || *n == 0)
       break;
     const std::string_view name = entry.name_view();
-    if (name.empty() || name == "." || name == "..")
+    if (name.empty() || entry.is_dot_entry())
       continue;
     if (skip_options && iequals(name, "option.sav"))
       continue;
@@ -155,32 +158,42 @@ bool copy_tree(platform::IFileSystem& fs, std::string_view src_dir, std::string_
     } else {
       if (!copy_file_chunked(fs, sp.view(), dp.view()))
         ok = false;
-      else if (commit_each && g_next_commit)
-        (void)g_next_commit("save");
+      else if (commit_each)
+        (void)platform::commit_save_data("save");
     }
   }
   return ok;
 }
 
+// "YYYY-MM-DD_hh-mm-ss" (sorts chronologically), or "0000-00-00_<ms>" without a wall clock.
 void format_timestamp(FixedString<32>& out) noexcept {
+  out.clear();
   const auto cal = platform::now_calendar();
-  char buf[32]{};
   if (cal.has_value() && cal->year >= 2000) {
-    std::snprintf(buf, sizeof(buf), "%04d-%02d-%02d_%02d-%02d-%02d", cal->year, cal->month,
-                  cal->day, cal->hour, cal->minute, cal->second);
+    const std::array<std::pair<i32, char>, 6> parts = {{{cal->year, '-'},
+                                                        {cal->month, '-'},
+                                                        {cal->day, '_'},
+                                                        {cal->hour, '-'},
+                                                        {cal->minute, '-'},
+                                                        {cal->second, '\0'}}};
+    for (usize i = 0; i < parts.size(); ++i) {
+      out.append_int_padded(parts[i].first, i == 0 ? 4 : 2, '0');
+      if (parts[i].second)
+        out.push_back(parts[i].second);
+    }
   } else {
-    const u64 ms = platform::monotonic_ms();
-    std::snprintf(buf, sizeof(buf), "0000-00-00_%09llu", static_cast<unsigned long long>(ms));
+    out.append("0000-00-00_");
+    out.append_int_padded(platform::monotonic_ms(), 9, '0');
   }
-  out.assign(buf);
 }
 
 u32 compute_changed_caption_slots(platform::IFileSystem& fs, std::string_view src_dir,
                                   std::string_view dst_root) noexcept {
   u32 mask = 0;
   for (u32 slot = 0; slot < 12; ++slot) {
-    char rel[32]{};
-    std::snprintf(rel, sizeof(rel), "slot_%02u/caption.sav", slot);
+    FixedString<32> rel("slot_");
+    rel.append_int_padded(slot, 2, '0');
+    rel.append("/caption.sav");
     FixedString<256> sa{};
     FixedString<256> sb{};
     join_path(sa, src_dir, rel);
@@ -262,7 +275,24 @@ bool live_game_busy() noexcept {
   return gd.has_value() && gd->get_bool(game::field::kIsLoadingBanc).value_or(false);
 }
 
+void live_notice(std::string_view) noexcept { platform::log_raw("savebackup: captions reloaded"); }
+
 }  // namespace
+
+constinit const CaptionReloadOps kLiveCaptionOps = {
+    .caption_mgr = live_caption_mgr,
+    .is_mapped = live_is_mapped,
+    .caption_empty = live_caption_empty,
+    .caption_empty_entry = live_caption_empty_entry,
+    .caption_request = live_caption_request,
+    .find_load_list = live_find_load_list,
+    .find_confirm = live_find_confirm,
+    .hide_load_rows = live_hide_load_rows,
+    .refresh_load_list = live_refresh_load_list,
+    .on_load_screen = live_on_load_screen,
+    .game_busy = live_game_busy,
+    .on_notice = live_notice,
+};
 
 // -----------------------------------------------------------------------------
 // CaptionReloader
@@ -299,9 +329,7 @@ void CaptionReloader::abort_reload() noexcept {
 }
 
 bool CaptionReloader::start_empty_and_ask(uptr mgr) noexcept {
-  auto is_mapped = [&](uptr a, usize n) noexcept {
-    return ops_ && ops_->is_mapped ? ops_->is_mapped(a, n) : live_is_mapped(a, n);
-  };
+  const auto is_mapped = ops_->is_mapped;
   if (!is_mapped(mgr, caption_abi::kCapSize)) {
     abort_reload();
     return false;
@@ -330,10 +358,7 @@ bool CaptionReloader::start_empty_and_ask(uptr mgr) noexcept {
           lists_ok = false;
           break;
         }
-        if (ops_ && ops_->caption_empty_entry)
-          ops_->caption_empty_entry(entry, i, l != 0);
-        else
-          live_caption_empty_entry(entry, i, l != 0);
+        ops_->caption_empty_entry(entry, i, l != 0);
       }
     }
     if (lists_ok) {
@@ -342,23 +367,15 @@ bool CaptionReloader::start_empty_and_ask(uptr mgr) noexcept {
     }
   }
 
-  if (!partial_done) {
-    if (ops_ && ops_->caption_empty)
-      ops_->caption_empty(mgr);
-    else
-      live_caption_empty(mgr);
-  }
+  if (!partial_done)
+    ops_->caption_empty(mgr);
 
   // Restore MQ mode (1.0.0 caption_empty clears it) and reset latest slot to -1.
   m[caption_abi::kCapMqMode] = saved_mq;
   const i32 latest = -1;
   std::memcpy(m + caption_abi::kCapLatest, &latest, 4);
 
-  if (ops_ && ops_->caption_request)
-    ops_->caption_request(mgr);
-  else
-    live_caption_request(mgr);
-
+  ops_->caption_request(mgr);
   if ((m[caption_abi::kCapRequest] & 1u) != 0)
     state_ = Reading{0};
   else
@@ -370,14 +387,8 @@ void CaptionReloader::tick() noexcept {
   if (!active())
     return;
 
-  auto get_mgr = [&]() noexcept {
-    return ops_ && ops_->caption_mgr ? ops_->caption_mgr() : live_caption_mgr();
-  };
-  auto is_mapped = [&](uptr a, usize n) noexcept {
-    return ops_ && ops_->is_mapped ? ops_->is_mapped(a, n) : live_is_mapped(a, n);
-  };
-  const uptr mgr = get_mgr();
-  if (!mgr || !is_mapped(mgr, caption_abi::kCapSize)) {
+  const uptr mgr = ops_->caption_mgr();
+  if (!mgr || !ops_->is_mapped(mgr, caption_abi::kCapSize)) {
     abort_reload();
     return;
   }
@@ -387,28 +398,18 @@ void CaptionReloader::tick() noexcept {
       Overloaded{
           [](Idle&) {},
           [&](Waiting&) {
-            const bool busy = ops_ && ops_->game_busy ? ops_->game_busy() : live_game_busy();
-            if (busy || m[caption_abi::kCapState] != caption_abi::kCapLoaded)
+            if (ops_->game_busy() || m[caption_abi::kCapState] != caption_abi::kCapLoaded)
               return;
-
-            const bool on_load =
-                ops_ && ops_->on_load_screen ? ops_->on_load_screen() : live_on_load_screen();
-            if (on_load) {
-              const uptr confirm =
-                  ops_ && ops_->find_confirm ? ops_->find_confirm() : live_find_confirm();
-              if (confirm != 0)
+            if (ops_->on_load_screen()) {
+              if (ops_->find_confirm() != 0)
                 return;  // Wait for confirmation dialog to close.
-              const uptr list_scr =
-                  ops_ && ops_->find_load_list ? ops_->find_load_list() : live_find_load_list();
-              if (list_scr != 0 && is_mapped(list_scr + caption_abi::kLoadListList, 8)) {
+              const uptr list_scr = ops_->find_load_list();
+              if (list_scr != 0 && ops_->is_mapped(list_scr + caption_abi::kLoadListList, 8)) {
                 uptr list_obj = 0;
                 std::memcpy(&list_obj,
                             reinterpret_cast<const u8*>(list_scr + caption_abi::kLoadListList), 8);
                 if (list_obj != 0) {
-                  if (ops_ && ops_->hide_load_rows)
-                    ops_->hide_load_rows(list_obj);
-                  else
-                    live_hide_load_rows(list_obj);
+                  ops_->hide_load_rows(list_obj);
                   in_place_ = true;
                   hold_input_ = true;
                   state_ = Hiding{0};
@@ -424,10 +425,7 @@ void CaptionReloader::tick() noexcept {
             (void)start_empty_and_ask(mgr);
           },
           [&](Asking&) {
-            if (ops_ && ops_->caption_request)
-              ops_->caption_request(mgr);
-            else
-              live_caption_request(mgr);
+            ops_->caption_request(mgr);
             if ((m[caption_abi::kCapRequest] & 1u) != 0)
               state_ = Reading{0};
           },
@@ -439,19 +437,12 @@ void CaptionReloader::tick() noexcept {
             ++r.frames;
             if (m[caption_abi::kCapState] == caption_abi::kCapLoaded &&
                 (m[caption_abi::kCapRequest] & 1u) == 0) {
-              if (in_place_) {
-                if (ops_ && ops_->refresh_load_list)
-                  (void)ops_->refresh_load_list();
-                else
-                  (void)live_refresh_load_list();
-              }
+              if (in_place_)
+                (void)ops_->refresh_load_list();
               hold_input_ = false;
               in_place_ = false;
               state_ = Idle{};
-              if (ops_ && ops_->on_notice)
-                ops_->on_notice("save captions reloaded");
-              else
-                platform::log_raw("savebackup: captions reloaded");
+              ops_->on_notice("save captions reloaded");
             }
           },
       },
@@ -465,12 +456,7 @@ void CaptionReloader::tick() noexcept {
 SaveBackupFeature& savebackup_feature() noexcept { return g_savebackup; }
 
 const char* SaveBackupFeature::on_module_init(uptr main_base) noexcept {
-  auto res = platform::got_hook<CommitFn>(main_base, "_ZN2nn2fs14CommitSaveDataEPKc",
-                                          &hook_commit_save_data);
-  if (!res.has_value())
-    return res.error();
-  g_next_commit = *res;
-  return nullptr;
+  return platform::hook_save_commits(main_base, on_save_commit);
 }
 
 void SaveBackupFeature::on_input(platform::InputArbitrator& arb) noexcept {
@@ -500,43 +486,33 @@ bool SaveBackupFeature::mirror_now(platform::IFileSystem& fs, std::string_view s
 }
 
 void SaveBackupFeature::prune_backups(platform::IFileSystem& fs, usize keep) noexcept {
-  auto dh = fs.open_dir(kBackupsRoot, platform::OpenDirMode::Directories);
-  if (!dh.has_value())
-    return;
-  platform::ScopedDir sd(fs, *dh);
-
-  constexpr usize kMaxDirs = 160;
-  std::array<FixedString<96>, kMaxDirs> names{};
-  usize count = 0;
-  platform::DirEntry e{};
-  while (count < kMaxDirs) {
-    auto n = fs.read_dir(*dh, {&e, 1});
-    if (!n.has_value() || *n == 0)
-      break;
-    const std::string_view sv = e.name_view();
-    if (e.type != platform::DirEntryType::Directory || sv.empty() || sv == "." || sv == "..")
-      continue;
-    names[count++].assign(sv);
-  }
-  if (count <= keep)
-    return;
-
-  // Simple insertion sort ascending (ISO timestamps sort chronologically).
-  for (usize i = 1; i < count; ++i) {
-    auto key = names[i];
-    usize j = i;
-    while (j > 0 && names[j - 1].view() > key.view()) {
-      names[j] = names[j - 1];
-      --j;
+  // Deletes the oldest folder (ISO timestamps sort chronologically) one directory pass at a time:
+  // backups are pruned after each new one, so this is normally a single pass, and needs no list
+  // of every name on the game thread's stack.
+  for (;;) {
+    auto dir = fs.open_scoped_dir(kBackupsRoot, platform::OpenDirMode::Directories);
+    if (!dir.has_value())
+      return;
+    usize count = 0;
+    FixedString<96> oldest{};
+    platform::DirEntry e{};
+    while (true) {
+      auto n = dir->read({&e, 1});
+      if (!n.has_value() || *n == 0)
+        break;
+      const std::string_view sv = e.name_view();
+      if (e.type != platform::DirEntryType::Directory || sv.empty() || e.is_dot_entry())
+        continue;
+      if (count++ == 0 || sv < oldest.view())
+        oldest.assign(sv);
     }
-    names[j] = key;
-  }
-
-  const usize to_delete = count - keep;
-  for (usize i = 0; i < to_delete; ++i) {
+    dir->close();
+    if (count <= keep)
+      return;
     FixedString<256> path{};
-    join_path(path, kBackupsRoot, names[i].view());
-    (void)fs.delete_tree(path.view());
+    join_path(path, kBackupsRoot, oldest.view());
+    if (!fs.delete_tree(path.view()).has_value())
+      return;
   }
 }
 
@@ -561,7 +537,7 @@ bool SaveBackupFeature::archive_now(platform::IFileSystem& fs, std::string_view 
       auto n = fs.read_dir(*dh, {&e, 1});
       if (!n.has_value() || *n == 0)
         break;
-      if (e.type == platform::DirEntryType::Directory)
+      if (e.type == platform::DirEntryType::Directory && !e.is_dot_entry())
         ++num;
     }
   }
@@ -569,12 +545,11 @@ bool SaveBackupFeature::archive_now(platform::IFileSystem& fs, std::string_view 
   FixedString<32> ts{};
   format_timestamp(ts);
   FixedString<256> dst{};
-  char prefix[16]{};
-  std::snprintf(prefix, sizeof(prefix), "#%03u - ", num);
   auto s = dst.sink();
   s.append(base.view());
-  s.push_back('/');
-  s.append(prefix);
+  s.append("/#");
+  s.append_int_padded(num, 3, '0');
+  s.append(" - ");
   s.append(!custom_name.empty() ? custom_name : std::string_view("save"));
   s.append(" - ");
   s.append(ts.view());
@@ -612,49 +587,32 @@ void SaveBackupFeature::on_frame(bool /*menu_open*/) noexcept {
   if (backup_kinds == 2 && !is_autosave)
     return;
 
-  FixedString<64> loc{};
-  if (auto gd = game::active_gamedata(); gd.has_value()) {
-    if (auto m = gd->get_str(game::field::kCurrentMap); m.has_value())
-      loc.assign(m->view());
-  }
-  (void)mirror_now(platform::sd_fs(), "save:/", loc.view());
+  (void)mirror_now(platform::sd_fs(), "save:/", game::current_map().view());
 }
 
-void SaveBackupFeature::rebuild_browser() noexcept {
-  if (browser_page_id_ == 0xFFFFu)
-    return;
-  auto& ms = app::menu_system();
-  auto* page = ms.page(browser_page_id_);
-  if (!page)
-    return;
-  page->items.clear();
-  app::MenuBuilder sub(ms, browser_page_id_);
-  const std::string_view dir = browser_dir_.empty() ? kBackupsRoot : browser_dir_.view();
-  sub.heading(dir);
-
-  auto& fs = platform::sd_fs();
-  if (auto dh = fs.open_dir(dir, platform::OpenDirMode::Directories); dh.has_value()) {
-    platform::ScopedDir sd(fs, *dh);
-    platform::DirEntry e{};
-    int shown = 0;
-    while (shown < 40) {
-      auto n = fs.read_dir(*dh, {&e, 1});
-      if (!n.has_value() || *n == 0)
-        break;
-      const std::string_view nm = e.name_view();
-      if (e.type != platform::DirEntryType::Directory || nm.empty() || nm == "." || nm == "..")
-        continue;
-      ++shown;
-      // Static storage pool for dynamic entry paths is bounded by kMaxItems.
-      static FixedString<256> s_paths[40]{};
-      join_path(s_paths[shown - 1], dir, nm);
-      const char* p = s_paths[shown - 1].c_str();
-      sub.action(s_paths[shown - 1].view(), [p]() noexcept {
-        (void)g_savebackup.restore_from(platform::sd_fs(), p);
-      });
+void SaveBackupFeature::rebuild_browser(u16 page_id, std::string_view dir) noexcept {
+  app::menu_system().rebuild_page(page_id, [dir](app::MenuBuilder& sub) noexcept {
+    sub.heading(dir);
+    auto& fs = platform::sd_fs();
+    if (auto d = fs.open_scoped_dir(dir, platform::OpenDirMode::Directories); d.has_value()) {
+      platform::DirEntry e{};
+      for (usize shown = 0; shown < kBrowserRows;) {
+        auto n = d->read({&e, 1});
+        if (!n.has_value() || *n == 0)
+          break;
+        const std::string_view nm = e.name_view();
+        if (e.type != platform::DirEntryType::Directory || nm.empty() || e.is_dot_entry())
+          continue;
+        FixedString<256>& path = g_browser_paths[shown++];
+        join_path(path, dir, nm);
+        const char* p = path.c_str();
+        sub.action(sv_slice(path.view(), path.size() - nm.size()), [p]() noexcept {
+          (void)g_savebackup.restore_from(platform::sd_fs(), p);
+        });
+      }
     }
-  }
-  sub.back();
+    sub.back();
+  });
 }
 
 void SaveBackupFeature::on_menu(app::MenuBuilder& root) noexcept {
@@ -665,7 +623,7 @@ void SaveBackupFeature::on_menu(app::MenuBuilder& root) noexcept {
                     aa.heading("automatic save archive options")
                         .setting_toggle("enable", auto_backup)
                         .hint("automatically mirror saves to SD on commit")
-                        .choice("back up option", backup_kinds, kBackupKindLabels)
+                        .setting_choice("back up option", backup_kinds, kBackupKindLabels)
                         .indent(2)
                         .hint("which saves are backed up automatically")
                         .setting_toggle("hard saves numbered", hard_numbered)
@@ -679,23 +637,17 @@ void SaveBackupFeature::on_menu(app::MenuBuilder& root) noexcept {
           .heading("save archives")
           .submenu("manage archives",
                    [&](app::MenuBuilder& mg) {
-                     mg.submenu("named archives",
-                                [&](app::MenuBuilder& br) {
-                                  browser_page_id_ = br.page_id();
-                                  br.on_enter([]() noexcept {
-                                    g_savebackup.browser_dir_.assign(kArchivesRoot);
-                                    g_savebackup.rebuild_browser();
-                                  });
-                                })
+                     // Each browser page rebuilds itself from its own folder on entry.
+                     auto browser = [](std::string_view dir) noexcept {
+                       return [dir](app::MenuBuilder& br) noexcept {
+                         br.on_enter([pid = br.page_id(), dir]() noexcept {
+                           g_savebackup.rebuild_browser(pid, dir);
+                         });
+                       };
+                     };
+                     mg.submenu("named archives", browser(kArchivesRoot))
                          .gfx_icon(render::gfx_icon::kFolder)
-                         .submenu("automatic archives",
-                                  [&](app::MenuBuilder& br) {
-                                    br.on_enter([pid = br.page_id()]() noexcept {
-                                      g_savebackup.browser_page_id_ = pid;
-                                      g_savebackup.browser_dir_.assign(kBackupsRoot);
-                                      g_savebackup.rebuild_browser();
-                                    });
-                                  })
+                         .submenu("automatic archives", browser(kBackupsRoot))
                          .gfx_icon(render::gfx_icon::kFolder);
                    })
           .action("archive now",

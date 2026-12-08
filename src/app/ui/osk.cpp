@@ -1,5 +1,7 @@
 #include "app/ui/osk.hpp"
 
+#include <array>
+
 #include "app/binds.hpp"
 #include "app/settings.hpp"
 #include "platform/swkbd.hpp"
@@ -9,23 +11,27 @@ namespace gz::app::ui {
 namespace {
 
 // Exact master osk.c key rows.
-constexpr std::string_view kRowsLower[4] = {
+constexpr std::array<std::string_view, 4> kRowsLower = {{
     "1234567890",
     "qwertyuiop",
     "asdfghjkl-",
     "zxcvbnm,.",
-};
+}};
 
-constexpr std::string_view kRowsUpper[4] = {
+constexpr std::array<std::string_view, 4> kRowsUpper = {{
     "1234567890",
     "QWERTYUIOP",
     "ASDFGHJKL_",
     "ZXCVBNM,.",
-};
+}};
 
-constexpr std::string_view kCmds[5] = {
-    "shift", "space", "back", "del", "ok",
-};
+constexpr std::array<std::string_view, 5> kCmds = {{"shift", "space", "back", "del", "ok"}};
+
+// Column clamped to the row's length (rows are not all the same width).
+constexpr i32 clamp_col(i32 col, std::string_view row) noexcept {
+  const i32 last = static_cast<i32>(row.size()) - 1;
+  return col < last ? col : last;
+}
 
 constinit OskState g_osk{};
 
@@ -49,34 +55,66 @@ void OskState::open(std::string_view title, std::string_view initial, usize max_
   active_ = true;
 }
 
+void OskState::replace_range(usize pos, usize len, std::string_view repl) noexcept {
+  FixedString<64> next;
+  next.append(sv_slice(text_.view(), 0, pos));
+  next.append(repl);
+  next.append(sv_slice(text_.view(), pos + len));
+  text_ = next;
+}
+
 void OskState::insert_char(char ch) noexcept {
   if (text_.size() >= max_len_)
     return;
-  FixedString<64> next;
-  next.append(sv_slice(text_.view(), 0, cursor_));
-  next.push_back(ch);
-  next.append(sv_slice(text_.view(), cursor_));
-  text_ = next;
+  replace_range(cursor_, 0, std::string_view(&ch, 1));
   ++cursor_;
 }
 
 void OskState::erase_before_cursor() noexcept {
   if (cursor_ == 0 || text_.empty())
     return;
-  FixedString<64> next;
-  next.append(sv_slice(text_.view(), 0, cursor_ - 1));
-  next.append(sv_slice(text_.view(), cursor_));
-  text_ = next;
+  replace_range(cursor_ - 1, 1, {});
   --cursor_;
 }
 
 void OskState::erase_at_cursor() noexcept {
   if (cursor_ >= text_.size())
     return;
-  FixedString<64> next;
-  next.append(sv_slice(text_.view(), 0, cursor_));
-  next.append(sv_slice(text_.view(), cursor_ + 1));
-  text_ = next;
+  replace_range(cursor_, 1, {});
+}
+
+void OskState::move_row(i32 delta) noexcept {
+  nav_row_ = (nav_row_ + delta + kTotalRows) % kTotalRows;
+}
+
+void OskState::move_cursor(i32 delta) noexcept {
+  if (delta < 0 && cursor_ > 0)
+    --cursor_;
+  else if (delta > 0 && cursor_ < text_.size())
+    ++cursor_;
+}
+
+void OskState::move_col(i32 delta) noexcept {
+  if (nav_row_ == 0) {
+    move_cursor(delta);
+  } else if (nav_row_ >= 1 && nav_row_ <= kKeyRows) {
+    const i32 len = static_cast<i32>(kRowsLower[nav_row_ - 1].size());
+    key_col_ = (clamp_col(key_col_, kRowsLower[nav_row_ - 1]) + len + delta) % len;
+  } else if (nav_row_ == 5) {
+    cmd_col_ = (cmd_col_ + kCmdCount + delta) % kCmdCount;
+  }
+}
+
+void OskState::type_selected_key() noexcept {
+  const auto row_str = (shift_ ? kRowsUpper : kRowsLower)[nav_row_ - 1];
+  insert_char(row_str[static_cast<usize>(clamp_col(key_col_, row_str))]);
+}
+
+OskResult OskState::confirm() noexcept {
+  active_ = false;
+  if (on_commit_)
+    on_commit_();
+  return OskResult::Confirmed;
 }
 
 OskResult OskState::update(u32 fired) noexcept {
@@ -84,53 +122,28 @@ OskResult OskState::update(u32 fired) noexcept {
     return OskResult::Cancelled;
 
   if ((fired & btn::DUp) != 0)
-    nav_row_ = (nav_row_ + kTotalRows - 1) % kTotalRows;
+    move_row(-1);
   if ((fired & btn::DDown) != 0)
-    nav_row_ = (nav_row_ + 1) % kTotalRows;
-  if ((fired & btn::DLeft) != 0) {
-    if (nav_row_ == 0 && cursor_ > 0)
-      --cursor_;
-    else if (nav_row_ >= 1 && nav_row_ <= kKeyRows) {
-      const i32 len = static_cast<i32>(kRowsLower[nav_row_ - 1].size());
-      key_col_ = (key_col_ + len - 1) % len;
-    } else if (nav_row_ == 5) {
-      cmd_col_ = (cmd_col_ + kCmdCount - 1) % kCmdCount;
-    }
-  }
-  if ((fired & btn::DRight) != 0) {
-    if (nav_row_ == 0 && cursor_ < text_.size())
-      ++cursor_;
-    else if (nav_row_ >= 1 && nav_row_ <= kKeyRows) {
-      const i32 len = static_cast<i32>(kRowsLower[nav_row_ - 1].size());
-      key_col_ = (key_col_ + 1) % len;
-    } else if (nav_row_ == 5) {
-      cmd_col_ = (cmd_col_ + 1) % kCmdCount;
-    }
-  }
+    move_row(1);
+  if ((fired & btn::DLeft) != 0)
+    move_col(-1);
+  if ((fired & btn::DRight) != 0)
+    move_col(1);
 
-  if ((fired & btn::L) != 0 && cursor_ > 0)
-    --cursor_;
-  if ((fired & btn::R) != 0 && cursor_ < text_.size())
-    ++cursor_;
+  if ((fired & btn::L) != 0)
+    move_cursor(-1);
+  if ((fired & btn::R) != 0)
+    move_cursor(1);
   if ((fired & btn::Y) != 0)
     shift_ = !shift_;
   if ((fired & btn::X) != 0)
     erase_before_cursor();
 
-  if ((fired & btn::A) != 0 && nav_row_ >= 1 && nav_row_ <= kKeyRows) {
-    const auto row_str = (shift_ ? kRowsUpper : kRowsLower)[nav_row_ - 1];
-    const i32 col = key_col_ < static_cast<i32>(row_str.size())
-                        ? key_col_
-                        : static_cast<i32>(row_str.size()) - 1;
-    insert_char(row_str[static_cast<usize>(col)]);
-  }
+  if ((fired & btn::A) != 0 && nav_row_ >= 1 && nav_row_ <= kKeyRows)
+    type_selected_key();
 
-  if ((fired & btn::Plus) != 0) {
-    active_ = false;
-    if (on_commit_)
-      on_commit_();
-    return OskResult::Confirmed;
-  }
+  if ((fired & btn::Plus) != 0)
+    return confirm();
 
   if ((fired & btn::B) != 0) {
     active_ = false;
@@ -150,44 +163,17 @@ OskResult OskState::update_binds(BindManager& bm) noexcept {
   }
 
   if (bm.repeated(Command::MenuUp))
-    nav_row_ = (nav_row_ + kTotalRows - 1) % kTotalRows;
+    move_row(-1);
   if (bm.repeated(Command::MenuDown))
-    nav_row_ = (nav_row_ + 1) % kTotalRows;
-
-  if (bm.repeated(Command::MenuLeft)) {
-    if (nav_row_ == 0) {
-      if (cursor_ > 0)
-        --cursor_;
-    } else if (nav_row_ >= 1 && nav_row_ <= kKeyRows) {
-      const i32 len = static_cast<i32>(kRowsLower[nav_row_ - 1].size());
-      if (key_col_ >= len)
-        key_col_ = len - 1;
-      key_col_ = (key_col_ + len - 1) % len;
-    } else if (nav_row_ == 5) {
-      cmd_col_ = (cmd_col_ + kCmdCount - 1) % kCmdCount;
-    }
-  }
-  if (bm.repeated(Command::MenuRight)) {
-    if (nav_row_ == 0) {
-      if (cursor_ < text_.size())
-        ++cursor_;
-    } else if (nav_row_ >= 1 && nav_row_ <= kKeyRows) {
-      const i32 len = static_cast<i32>(kRowsLower[nav_row_ - 1].size());
-      if (key_col_ >= len)
-        key_col_ = len - 1;
-      key_col_ = (key_col_ + 1) % len;
-    } else if (nav_row_ == 5) {
-      cmd_col_ = (cmd_col_ + 1) % kCmdCount;
-    }
-  }
+    move_row(1);
+  if (bm.repeated(Command::MenuLeft))
+    move_col(-1);
+  if (bm.repeated(Command::MenuRight))
+    move_col(1);
 
   if (bm.triggered(Command::MenuSelect)) {
     if (nav_row_ >= 1 && nav_row_ <= kKeyRows) {
-      const auto row_str = (shift_ ? kRowsUpper : kRowsLower)[nav_row_ - 1];
-      const i32 col = key_col_ < static_cast<i32>(row_str.size())
-                          ? key_col_
-                          : static_cast<i32>(row_str.size()) - 1;
-      insert_char(row_str[static_cast<usize>(col)]);
+      type_selected_key();
     } else if (nav_row_ == 5) {
       switch (cmd_col_) {
         case 0:
@@ -203,10 +189,7 @@ OskResult OskState::update_binds(BindManager& bm) noexcept {
           erase_at_cursor();
           break;
         case 4:
-          active_ = false;
-          if (on_commit_)
-            on_commit_();
-          return OskResult::Confirmed;
+          return confirm();
       }
     } else if (nav_row_ == 6) {
       active_ = false;
@@ -257,7 +240,7 @@ void OskState::render(render::TextPanel& panel) const noexcept {
   }
 
   // Rows 3..6: 4 keyboard rows.
-  const auto* rows = shift_ ? kRowsUpper : kRowsLower;
+  const auto& rows = shift_ ? kRowsUpper : kRowsLower;
   for (i32 r = 0; r < kKeyRows; ++r) {
     FixedString<40> line;
     const auto rstr = rows[r];
@@ -268,9 +251,7 @@ void OskState::render(render::TextPanel& panel) const noexcept {
     }
     const usize prow = static_cast<usize>(3 + r);
     const bool row_sel = (nav_row_ == r + 1);
-    const i32 clamped_col = key_col_ < static_cast<i32>(rstr.size())
-                                ? key_col_
-                                : static_cast<i32>(rstr.size()) - 1;
+    const i32 clamped_col = clamp_col(key_col_, rstr);
     panel.put_text(2, prow, line.view(), row_sel ? 0xFFFFFFu : 0xECE8DEu);
     panel.set_row_meta(prow, render::RowKind::Item, 0, row_sel, line.view());
     panel.row_meta[prow].grid = true;

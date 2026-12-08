@@ -16,6 +16,7 @@
 #include "game/game_patch.hpp"
 #include "game/gamedata.hpp"
 #include "game/nav_state.hpp"
+#include "game/pause_mgr.hpp"
 #include "game/patch_abi.hpp"
 #include "game/save_pos.hpp"
 #include "platform/fs.hpp"
@@ -94,14 +95,21 @@ const char* verify_patch(uptr main_base, const game::BuildOffsets& build) noexce
   return nullptr;
 }
 
-void action_reset_binds(void*) noexcept {
+void reset_binds() noexcept {
   binds().reset_defaults();
   core_settings().dirty = true;
   platform::log_raw("binds reset to defaults");
 }
 
-constinit i32 g_size_idx = 0;
-constinit i32 g_opacity_idx = 6;
+void reload_language() noexcept {
+  const i32 idx = core_settings().lang_index;
+  const std::string_view code =
+      (idx >= 0 && static_cast<usize>(idx) < kLangCodes.size()) ? kLangCodes[idx] : "en";
+  if (!lang_table().load_from_fs(platform::sd_fs(), code))
+    platform::log_printf("language %.*s: no lang file, using english", static_cast<int>(code.size()),
+                         code.data());
+}
+
 constinit FixedString<64> g_about_heading{};
 constinit FixedString<64> g_about_date{};
 
@@ -114,17 +122,7 @@ constexpr std::array<std::string_view, 11> kOpacityOptions = {
     "0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%",
 };
 
-void sync_menu_setting_indices() noexcept {
-  const i32 sc = core_settings().menu_scale;
-  g_size_idx = (sc == 32 || sc == 2) ? 1 : (sc == 40 ? 2 : ((sc == 48 || sc == 3) ? 3 : 0));
-  i32 op = core_settings().menu_opacity / 10;
-  if (op < 0) op = 0;
-  if (op > 10) op = 10;
-  g_opacity_idx = op;
-}
-
 void build_menu_tree() noexcept {
-  sync_menu_setting_indices();
   g_about_heading.assign("sloperinaGZ - ");
   g_about_heading.append(kBuildVersion);
   g_about_date.assign("Build Date: ");
@@ -168,68 +166,68 @@ void build_menu_tree() noexcept {
                })
       .submenu("about", noop);
 
-  for (Feature* f : feature_registry()) {
-    if (f)
-      f->on_menu(root);
-  }
+  for_each_feature([&](Feature& f) { f.on_menu(root); });
 
   root.submenu("settings", [](MenuBuilder& sub) {
-    sub.submenu("menu settings", [](MenuBuilder& ms_sub) {
-      ms_sub.choice("language", core_settings().lang_index, kLangCodes,
-                    []() noexcept { core_settings().dirty = true; })
+    auto& cs = core_settings();
+    sub.submenu("menu settings", [&cs](MenuBuilder& ms_sub) {
+      ms_sub.setting_choice("language", cs.lang_index, kLangCodes, reload_language)
           .hint("language for the menu")
-          .choice("size", g_size_idx, kSizeOptions,
-                  []() noexcept {
-                    core_settings().menu_scale = kSizeValues[static_cast<usize>(g_size_idx)];
-                    core_settings().dirty = true;
-                  })
+          .choice(
+              "size",
+              []() noexcept -> i32 {
+                const i32 sc = core_settings().menu_scale;
+                return (sc == 32 || sc == 2) ? 1 : sc == 40 ? 2 : (sc == 48 || sc == 3) ? 3 : 0;
+              },
+              [](i32 i) noexcept { core_settings().menu_scale = kSizeValues[static_cast<usize>(i)]; },
+              kSizeOptions, []() noexcept { core_settings().dirty = true; })
           .hint("size of the menu and watches")
-          .choice("background opacity", g_opacity_idx, kOpacityOptions,
-                  []() noexcept {
-                    core_settings().menu_opacity = g_opacity_idx * 10;
-                    core_settings().dirty = true;
-                  })
+          .choice(
+              "background opacity",
+              []() noexcept { return clamp(core_settings().menu_opacity / 10, 0, 10); },
+              [](i32 i) noexcept { core_settings().menu_opacity = i * 10; }, kOpacityOptions,
+              []() noexcept { core_settings().dirty = true; })
           .hint("how dark the menu and watch backgrounds are")
-          .setting_toggle("hide in game menus", core_settings().hide_in_game_menus)
+          .setting_toggle("hide in game menus", cs.hide_in_game_menus)
           .hint("hide watches and overlays while the game's menus are open")
-          .setting_toggle("hide over item wheel", core_settings().hide_over_item_wheel)
+          .setting_toggle("hide over item wheel", cs.hide_over_item_wheel)
           .hint("hide watches while the item wheel is open")
-          .setting_toggle("hide world overlays over item wheel",
-                          core_settings().hide_world_over_item_wheel)
+          .setting_toggle("hide world overlays over item wheel", cs.hide_world_over_item_wheel)
           .hint("hide 3D overlays while the item wheel is open")
-          .setting_toggle("watches while exploring", core_settings().watches_while_exploring)
+          .setting_toggle("watches while exploring", cs.watches_while_exploring)
           .hint("keep watches visible in free camera / explorer")
-          .setting_toggle("input display while exploring",
-                          core_settings().input_display_while_exploring)
+          .setting_toggle("input display while exploring", cs.input_display_while_exploring)
           .hint("keep the input display visible in free camera / explorer")
-          .setting_toggle("switch keyboard", core_settings().system_keyboard)
+          .setting_toggle("switch keyboard", cs.system_keyboard)
           .hint("use the Switch system keyboard when entering text")
-          .setting_toggle("watch box header", core_settings().watch_box_header)
+          .setting_toggle("watch box header", cs.watch_box_header)
           .hint("show the 'watches' title above the watches box");
     });
-    sub.submenu("frame advance", [](MenuBuilder& fa) {
+    sub.submenu("frame advance", [&cs](MenuBuilder& fa) {
       fa.heading("frame advance options")
-          .setting_toggle("enabled", core_settings().frame_advance)
-          .hint("{bind_fa}: pause / step 1 frame   {bind_fa_run}: run again")
-          .setting_toggle("in pause screen", core_settings().frame_advance_in_pause)
+          .setting_toggle("enabled", cs.frame_advance)
+          .hint("{bind_advance}: pause / step 1 frame   {bind_run}: run again")
+          .setting_toggle("in pause screen", cs.frame_advance_in_pause)
           .hint("allow frame advance while the game's pause screen is open")
-          .setting_toggle("pause icon", core_settings().pause_display)
+          .setting_toggle("buffer input", cs.fa_buffer_input)
+          .hint("buttons pressed while paused reach the game on the next frame")
+          .setting_toggle("pause icon", cs.pause_display)
           .hint("show the pause icon in the top-left while paused")
           .end_group();
     });
     sub.submenu("rebind commands", [](MenuBuilder& rb) {
       for (usize g = 0; g < kCommandGroupCount; ++g) {
         rb.heading(kCommandGroupNames[g]);
-        for (usize i = 0; i < kCommandCount; ++i) {
-          if (static_cast<usize>(kCommandMeta[i].group) == g)
-            rb.bind_item(kCommandMeta[i].id);
+        for (const CommandMeta& meta : kCommandMeta) {
+          if (std::to_underlying(meta.group) == g)
+            rb.bind_item(meta.id);
         }
       }
       rb.end_group()
-          .action("restore defaults", action_reset_binds)
+          .action("restore defaults", reset_binds)
           .hint("{bind_select}: restore all default bindings");
     });
-    sub.setting_toggle("remote control", core_settings().remote_control)
+    sub.setting_toggle("remote control", cs.remote_control)
         .hint("allow scripts via sd:/sloperinaGZ/remote/");
   });
 
@@ -254,13 +252,227 @@ void first_frame() noexcept {
                        static_cast<unsigned long long>(g_runtime.main_base));
 
   (void)load_settings(platform::sd_fs());
+  reload_language();
   (void)render::ui_shader_load();
   (void)render::game_font_load();
-  for (Feature* f : feature_registry()) {
-    if (f)
-      f->on_init();
-  }
+  for_each_feature([](Feature& f) { f.on_init(); });
   build_menu_tree();
+}
+
+// Menu-group binds work only while the menu (or the on-screen keyboard) has the input, all others
+// only while it doesn't; frame advance additionally needs its setting.
+void sync_bind_enables(BindManager& bm, bool menu_open) noexcept {
+  for (const CommandMeta& meta : kCommandMeta) {
+    const bool is_menu_cmd = meta.group == CommandGroup::Menu;
+    bm.set_enabled(meta.id, is_menu_cmd ? menu_open : !menu_open);
+  }
+  bm.set_enabled(Command::MenuOpen, true);
+  const bool fa = core_settings().frame_advance && !menu_open;
+  bm.set_enabled(Command::FrameAdvance, fa);
+  bm.set_enabled(Command::FrameRun, fa);
+}
+
+bool menu_has_input(MenuSystem& ms) noexcept { return ms.is_open() || ui::osk().active(); }
+
+// --- Frame advance ---------------------------------------------------------------------------
+//
+// A tap of FrameAdvance (menu closed) holds the game thread in this hook; each further tap lets
+// exactly one frame through, FrameRun lets the game run again. While held, the menu, remote
+// scripts and on_pause_tick() keep running. Unless "in pause screen" is set, the game's own pause
+// screen keeps the button and FA can't start. With "buffer input", buttons pressed and stick
+// directions held while paused are forced into the frame let through (master ootgz.c). A camera
+// tool (Feature::wants_world_freeze) needs frames drawn, so while one is active the game runs with
+// its world stopped by the PauseMgr instead of being held.
+
+struct FrameAdvanceState {
+  bool paused = false;
+  bool tool_frozen = false;
+  u32 buffered_buttons = 0;
+  platform::StickOverride buffered_sticks{};
+};
+
+constinit FrameAdvanceState g_fa{};
+
+constexpr i32 kFaStickDeadzone = 6000;
+constexpr u32 kFaButtonBits = 0xFFFFu;  // the buttons, not the stick-direction bits above them
+
+bool camera_tool_active() noexcept {
+  return any_feature([](const Feature& f) { return f.wants_world_freeze(); });
+}
+
+void fa_buffer_input(const platform::NpadInput& inp, const BindManager& bm) noexcept {
+  const u32 held = inp.held();
+  u32 for_game = held & ~bm.mask(Command::FrameAdvance) & kFaButtonBits;
+  if (bm.held(Command::FrameRun, held))
+    for_game &= ~bm.mask(Command::FrameRun);
+  g_fa.buffered_buttons |= for_game;
+
+  auto deflected = [](i32 x, i32 y) noexcept {
+    return x > kFaStickDeadzone || x < -kFaStickDeadzone || y > kFaStickDeadzone ||
+           y < -kFaStickDeadzone;
+  };
+  const auto st = inp.sticks();
+  auto& buf = g_fa.buffered_sticks;
+  if (deflected(st.lx, st.ly)) {
+    buf.left = true;
+    buf.values.lx = st.lx;
+    buf.values.ly = st.ly;
+  }
+  if (deflected(st.rx, st.ry)) {
+    buf.right = true;
+    buf.values.rx = st.rx;
+    buf.values.ry = st.ry;
+  }
+}
+
+void fa_release_buffered_input(platform::InputArbitrator& arb) noexcept {
+  arb.force_buttons = g_fa.buffered_buttons;
+  arb.force_sticks = g_fa.buffered_sticks;
+  arb.force_active = g_fa.buffered_buttons != 0 || g_fa.buffered_sticks.left ||
+                     g_fa.buffered_sticks.right;
+}
+
+bool game_paused() noexcept {
+  const auto gd = game::active_gamedata();
+  return gd.has_value() && gd->game_paused();
+}
+
+// Decides whether frame advance pauses / runs this frame, and stops or restarts the world for a
+// camera tool. Returns true if the game thread should be held.
+bool fa_update(const BindManager& bm, bool menu_open) noexcept {
+  const auto& cs = core_settings();
+  if (!cs.frame_advance) {
+    g_fa.paused = false;
+  } else if (!menu_open) {
+    if (bm.triggered(Command::FrameRun))
+      g_fa.paused = false;
+    else if (bm.triggered(Command::FrameAdvance) && (g_fa.paused || cs.frame_advance_in_pause ||
+                                                     !game_paused()))
+      g_fa.paused = true;
+  }
+
+  const bool tool_wanted = g_fa.paused && camera_tool_active();
+  if (tool_wanted && !g_fa.tool_frozen && game::pause_freeze(true)) {
+    g_fa.tool_frozen = true;
+    platform::log_raw("frame advance: camera tool, world stopped");
+  } else if (!tool_wanted && g_fa.tool_frozen) {
+    (void)game::pause_freeze(false);
+    g_fa.tool_frozen = false;
+  }
+  return g_fa.paused && !g_fa.tool_frozen;
+}
+
+void fa_hold_game(platform::NpadInput& inp, BindManager& bm, MenuSystem& ms) noexcept {
+  auto& arb = inp.arbitrator();
+  // The frame let through has played: its buffered input is done with.
+  arb.clear_force();
+  g_fa.buffered_buttons = 0;
+  g_fa.buffered_sticks = {};
+
+  while (g_fa.paused && core_settings().frame_advance) {
+    platform::svc::sleep_ns(8'000'000);  // ~8 ms poll while holding game thread
+    platform::safe_mem().begin_frame();
+    inp.update();
+    sync_bind_enables(bm, ms.is_open());
+    bm.update(inp.held());
+    if (!bm.is_recording() && bm.triggered(Command::MenuOpen))
+      ms.toggle_open();
+    inp.set_block_game(true);
+    if (ms.is_open()) {
+      ms.handle_binds(bm, inp.held(), inp.pressed());
+    } else {
+      if (bm.triggered(Command::FrameRun)) {
+        g_fa.paused = false;
+        break;
+      }
+      if (bm.triggered(Command::FrameAdvance)) {  // release exactly 1 game frame
+        if (core_settings().fa_buffer_input)
+          fa_release_buffered_input(arb);
+        break;
+      }
+      if (core_settings().fa_buffer_input)
+        fa_buffer_input(inp, bm);
+    }
+    // A camera tool switched on from the menu: let the game draw with its world stopped.
+    if (camera_tool_active() && game::pause_freeze(true)) {
+      g_fa.tool_frozen = true;
+      break;
+    }
+    for_each_feature([](Feature& f) { f.on_pause_tick(); });
+    remote_controller().tick(platform::sd_fs(), arb);
+    auto& ui_buf = render::cpu_ui_channel().write_buf_carry();
+    ui_buf.pause_icon.visible = core_settings().pause_display;
+    ui_buf.pause_icon.stepping = false;
+    ms.render(ui_buf.menu, core_settings().menu_scale);
+    render::cpu_ui_channel().publish();
+  }
+}
+
+void publish_ui_frame(MenuSystem& ms, const BindManager& bm) noexcept {
+  const auto& cs = core_settings();
+  const bool wheel_open = game::wheel_phase() > 0;
+  const bool game_menu_up = [&]() noexcept {
+    if (auto gd = game::active_gamedata(); gd.has_value())
+      return gd->game_menu_screen();
+    return false;
+  }();
+  const bool hide_hud = (cs.hide_in_game_menus && game_menu_up) ||
+                        (cs.hide_over_item_wheel && wheel_open);
+  render::scene_depth_set_keep_last(wheel_open && !cs.hide_world_over_item_wheel);
+
+  auto& ui_buf = render::cpu_ui_channel().write_buf();
+  ui_buf.opacity = static_cast<f32>(cs.menu_opacity) / 100.0f;
+  ui_buf.scale_units = cs.menu_scale;
+  ui_buf.pause_icon.visible = g_fa.paused && cs.pause_display;
+  ui_buf.pause_icon.stepping = false;
+  ui_buf.watches.visible = false;
+  ui_buf.watches.show_header = cs.watch_box_header;
+  ui_buf.watches.count = 0;
+  ui_buf.input_display.visible = false;
+  ui_buf.guide.visible = false;
+  ui_buf.splash.visible = false;
+  if (ui::osk().active())
+    ui::osk().render(ui_buf.menu);
+  else
+    ms.render(ui_buf.menu, cs.menu_scale);
+  ui_buf.notice.clear();
+  if (!hide_hud)
+    for_each_feature([&](Feature& f) { f.on_ui_frame(ui_buf); });
+  // Camera tools (free camera, placer) clear the screen unless asked otherwise (master
+  // tools_hide_panels()); the menu always shows them so they can be moved.
+  if (!ms.is_open() && camera_tool_active()) {
+    if (!cs.watches_while_exploring)
+      ui_buf.watches.visible = false;
+    if (!cs.input_display_while_exploring)
+      ui_buf.input_display.visible = false;
+  }
+  render::tick_notices(ui_buf.log_notices);
+  // Master startup splash: bottom-right, no background, 8s duration with 30-frame fade-out.
+  constexpr u64 kSplashFrames = 8u * 60u;
+  constexpr u64 kSplashFade = 30u;
+  if (!ms.is_open() && !render::has_active_notices() && g_runtime.frames_run <= kSplashFrames) {
+    ui_buf.splash.visible = true;
+    const u64 rem = kSplashFrames - g_runtime.frames_run;
+    ui_buf.splash.alpha =
+        (rem < kSplashFade) ? (static_cast<f32>(rem) / static_cast<f32>(kSplashFade)) : 1.0f;
+    FixedString<96> prompt(format_bind(bm.bind(Command::MenuOpen)).view());
+    prompt.append(": open the menu");
+    copy_to_array(ui_buf.splash.title, g_about_heading.view());
+    copy_to_array(ui_buf.splash.date, g_about_date.view());
+    copy_to_array(ui_buf.splash.url, "practicerom.com/oothd");
+    copy_to_array(ui_buf.splash.prompt, prompt.view());
+  }
+  render::cpu_ui_channel().publish();
+}
+
+void publish_overlay3d() noexcept {
+  auto& ov_list = render::overlay3d_channel().write_buf();
+  ov_list.clear();
+  render::Overlay3D ov(ov_list);
+  if (auto vp = game::camera_view_proj(); vp.has_value())
+    ov.set_camera(*vp);
+  for_each_feature([&](Feature& f) { f.on_overlay(ov); });
+  render::overlay3d_channel().publish();
 }
 
 void on_frame() noexcept {
@@ -273,18 +485,13 @@ void on_frame() noexcept {
   platform::safe_mem().begin_frame();
   auto& inp = platform::npad_input();
   inp.update();
+  auto& arb = inp.arbitrator();
+  if (!g_fa.paused)
+    arb.clear_force();
 
   auto& ms = menu_system();
   auto& bm = binds();
-  const bool menu_open_now = ms.is_open() || ui::osk().active();
-  for (usize ci = 0; ci < kCommandCount; ++ci) {
-    const auto cmd = static_cast<Command>(ci);
-    const bool is_menu_cmd = kCommandMeta[ci].group == CommandGroup::Menu;
-    bm.set_enabled(cmd, is_menu_cmd ? menu_open_now : !menu_open_now);
-  }
-  bm.set_enabled(Command::MenuOpen, true);
-  bm.set_enabled(Command::FrameAdvance, core_settings().frame_advance && !menu_open_now);
-  bm.set_enabled(Command::FrameRun, core_settings().frame_advance && !menu_open_now);
+  sync_bind_enables(bm, menu_has_input(ms));
   bm.update(inp.held());
 
   bool menu_toggled_this_frame = false;
@@ -293,57 +500,15 @@ void on_frame() noexcept {
     menu_toggled_this_frame = true;
   }
 
-  // Frame advance: when enabled and menu is closed, L pauses & steps one frame at a time;
-  // L + L3 resumes normal play.
-  static constinit bool fa_paused = false;
-  if (!core_settings().frame_advance) {
-    fa_paused = false;
-  } else if (!ms.is_open()) {
-    if (bm.triggered(Command::FrameRun)) {
-      fa_paused = false;
-    } else if (bm.triggered(Command::FrameAdvance)) {
-      fa_paused = true;
-    }
-  }
+  if (fa_update(bm, ms.is_open()))
+    fa_hold_game(inp, bm, ms);
 
-  while (fa_paused && core_settings().frame_advance) {
-    platform::svc::sleep_ns(8'000'000);  // ~8 ms poll while holding game thread
-    inp.update();
-    bm.set_enabled(Command::FrameAdvance, !ms.is_open());
-    bm.set_enabled(Command::FrameRun, !ms.is_open());
-    bm.update(inp.held());
-    if (!bm.is_recording() && bm.triggered(Command::MenuOpen))
-      ms.toggle_open();
-    inp.set_block_game(true);
-    if (ms.is_open()) {
-      ms.handle_binds(bm, inp.held(), inp.pressed());
-    } else {
-      if (bm.triggered(Command::FrameRun)) {
-        fa_paused = false;
-        break;
-      }
-      if (bm.triggered(Command::FrameAdvance))
-        break;  // release for exactly 1 game frame
-    }
-    for (Feature* f : feature_registry()) {
-      if (f)
-        f->on_pause_tick();
-    }
-    remote_controller().tick(platform::sd_fs());
-    auto& ui_buf = render::cpu_ui_channel().write_buf();
-    ui_buf.pause_icon.visible = core_settings().pause_display;
-    ui_buf.pause_icon.stepping = false;
-    ms.render(ui_buf.menu, core_settings().menu_scale);
-    render::cpu_ui_channel().publish();
-  }
-
-  auto& arb = inp.arbitrator();
-  arb.block_game = ms.is_open() || ui::osk().active();
+  arb.block_game = menu_has_input(ms);
   arb.hide_from_game = 0;
-  for (Feature* f : feature_registry()) {
-    if (f)
-      f->on_input(arb);
-  }
+  // A one-button frame advance bind is never seen by the game while frame advance is on.
+  if (core_settings().frame_advance && bind_length(bm.bind(Command::FrameAdvance)) == 1)
+    arb.hide_from_game |= bm.mask(Command::FrameAdvance);
+  for_each_feature([&](Feature& f) { f.on_input(arb); });
 
   if (ui::osk().active()) {
     (void)ui::osk().update_binds(bm);
@@ -358,88 +523,13 @@ void on_frame() noexcept {
   render::game_image_frame();
   settings_log_frame(platform::sd_fs());
 
-  for (Feature* f : feature_registry()) {
-    if (f)
-      f->on_frame(ms.is_open());
-  }
-  remote_controller().tick(platform::sd_fs());
+  for_each_feature([&](Feature& f) { f.on_frame(ms.is_open()); });
+  remote_controller().tick(platform::sd_fs(), arb);
   job_queue().tick();
 
-  const bool wheel_open = game::wheel_phase() > 0;
-  const bool game_menu_up = [&]() noexcept {
-    if (auto gd = game::active_gamedata(); gd.has_value())
-      return gd->game_menu_screen();
-    return false;
-  }();
-  const bool hide_hud = (core_settings().hide_in_game_menus && game_menu_up) ||
-                        (core_settings().hide_over_item_wheel && wheel_open);
-  render::scene_depth_set_keep_last(wheel_open && !core_settings().hide_world_over_item_wheel);
-
-  auto& ui_buf = render::cpu_ui_channel().write_buf();
-  ui_buf.opacity = static_cast<f32>(core_settings().menu_opacity) / 100.0f;
-  ui_buf.scale_units = core_settings().menu_scale;
-  ui_buf.pause_icon.visible = false;
-  ui_buf.watches.visible = false;
-  ui_buf.watches.show_header = core_settings().watch_box_header;
-  ui_buf.watches.count = 0;
-  ui_buf.input_display.visible = false;
-  ui_buf.guide.visible = false;
-  ui_buf.splash.visible = false;
-  if (ui::osk().active()) {
-    ui::osk().render(ui_buf.menu);
-  } else {
-    ms.render(ui_buf.menu, core_settings().menu_scale);
-  }
-  ui_buf.notice.clear();
-  if (!hide_hud) {
-    for (Feature* f : feature_registry()) {
-      if (f) {
-        f->on_hud(ui_buf.notice);
-        f->on_ui_frame(ui_buf);
-      }
-    }
-  }
-  render::tick_notices(ui_buf.log_notices);
-  // Master startup splash: bottom-right, no background, 8s duration with 30-frame fade-out.
-  constexpr u64 kSplashFrames = 8u * 60u;
-  constexpr u64 kSplashFade = 30u;
-  if (!ms.is_open() && !render::has_active_notices() && g_runtime.frames_run <= kSplashFrames) {
-    ui_buf.splash.visible = true;
-    const u64 rem = kSplashFrames - g_runtime.frames_run;
-    ui_buf.splash.alpha =
-        (rem < kSplashFade) ? (static_cast<f32>(rem) / static_cast<f32>(kSplashFade)) : 1.0f;
-    FixedString<64> title;
-    title.append("sloperinaGZ - ");
-    title.append(kBuildVersion);
-    FixedString<64> date;
-    date.append("Build Date: ");
-    date.append(kBuildWhen);
-    FixedString<96> prompt;
-    const auto bname = format_bind(bm.bind(Command::MenuOpen));
-    prompt.append(bname.view());
-    prompt.append(": open the menu");
-    copy_to_array(ui_buf.splash.title, title.view());
-    copy_to_array(ui_buf.splash.date, date.view());
-    copy_to_array(ui_buf.splash.url, "practicerom.com/oothd");
-    copy_to_array(ui_buf.splash.prompt, prompt.view());
-  }
-  render::cpu_ui_channel().publish();
-
-  auto& ov_list = render::overlay3d_channel().write_buf();
-  ov_list.clear();
-  render::Overlay3D ov(ov_list);
-  if (auto vp = game::camera_view_proj(); vp.has_value())
-    ov.set_camera(*vp);
-  for (Feature* f : feature_registry()) {
-    if (f)
-      f->on_overlay(ov);
-  }
-  render::overlay3d_channel().publish();
-
-  for (Feature* f : feature_registry()) {
-    if (f)
-      f->on_frame_end();
-  }
+  publish_ui_frame(ms, bm);
+  publish_overlay3d();
+  for_each_feature([](Feature& f) { f.on_frame_end(); });
 }
 
 }  // namespace
@@ -495,12 +585,10 @@ __attribute__((used)) void ootgz_module_init() {
   if (input_err)
     gz::platform::log_raw(input_err);
 
-  for (gz::app::Feature* f : gz::app::feature_registry()) {
-    if (!f)
-      continue;
-    if (const char* ferr = f->on_module_init(main_base))
+  gz::app::for_each_feature([main_base](gz::app::Feature& f) {
+    if (const char* ferr = f.on_module_init(main_base))
       gz::platform::log_raw(ferr);
-  }
+  });
 }
 
 }  // extern "C"

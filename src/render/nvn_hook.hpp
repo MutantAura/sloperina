@@ -19,11 +19,6 @@ const char* nvn_hook_game(uptr main_base) noexcept;
 
 u32 nvn_present_count() noexcept;
 
-// Clean-frame freeze/hold for frame advance & camera tools.
-void nvn_freeze(bool enable) noexcept;
-bool nvn_is_frozen() noexcept;
-void nvn_present_held() noexcept;
-
 // Registers optional NVN command tracing hooks (nullptr disables).
 void nvn_set_trace_hooks(const NvnTraceHooks* hooks) noexcept;
 

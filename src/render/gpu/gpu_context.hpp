@@ -14,8 +14,6 @@
 
 namespace gz::render::gpu {
 
-using namespace gz::render::theme;
-
 inline constexpr usize kMaxQuads = 2048;
 inline constexpr i32 kAtlasW = 1024;
 inline constexpr i32 kAtlasH = 1024;
@@ -39,7 +37,8 @@ struct Quad {
   f32 m01 = 0.0f;
   f32 m10 = 0.0f;
   f32 m11 = 0.0f;
-  GpuColor c[4]{};
+  // Transparent by default (GpuColor{} is opaque white) so g_quads stays all-zero, in .bss.
+  GpuColor c[4]{{0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}};
   f32 u0 = 0.0f, v0 = 0.0f, u1 = 0.0f, v1 = 0.0f;
   bool textured = false;
   bool custom_xform = false;  // false -> identity 2x2 matrix (keeps g_quads in .bss)
@@ -137,8 +136,9 @@ void push_atlas_entry(const AtlasEntry* ae, f32 x, f32 y, f32 w, f32 h, GpuColor
 const AtlasEntry* get_atlas_glyph(const RasterGlyph& rg) noexcept;
 
 f32 measure_text(std::string_view text, FontFace face, i32 px_h) noexcept;
+// Draws `text` scaled uniformly by `scale` about its left edge / vertical centre.
 void push_text_scaled(f32 x, f32 y, std::string_view text, FontFace face, i32 px_h, GpuColor c,
-                      f32 sx, f32 sy = 1.0f) noexcept;
+                      f32 scale = 1.0f) noexcept;
 void push_text(f32 x, f32 y, std::string_view text, FontFace face, i32 px_h, GpuColor c) noexcept;
 void push_line(f32 x0, f32 y0, f32 x1, f32 y1, f32 width, GpuColor col) noexcept;
 void push_tri_2d(f32 ax, f32 ay, f32 bx, f32 by, f32 cx, f32 cy, GpuColor col) noexcept;

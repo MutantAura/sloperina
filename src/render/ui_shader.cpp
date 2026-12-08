@@ -200,40 +200,10 @@ bool ui_shader_load() noexcept {
 const UiShaderProgram* ui_shader_program(UiProgram which) noexcept {
   if (!g_loaded.load(std::memory_order_acquire))
     return nullptr;
-  const int idx = static_cast<int>(which);
+  const int idx = std::to_underlying(which);
   if (idx < 0 || idx >= static_cast<int>(UiProgram::Count))
     return nullptr;
   return &g_programs[static_cast<usize>(idx)];
-}
-
-std::optional<BnshShaderInfo> parse_bnsh_header(std::span<const u8> data) noexcept {
-  if (data.size() < 0x40)
-    return std::nullopt;
-  if (data[0] != 'B' || data[1] != 'N' || data[2] != 'S' || data[3] != 'H')
-    return std::nullopt;
-
-  BinaryReader r(data);
-  if (!r.skip(8))
-    return std::nullopt;
-  auto ver = r.read_le<u32>();
-  if (!ver.has_value())
-    return std::nullopt;
-
-  BnshShaderInfo info{};
-  info.version = *ver;
-  for (usize off = 0x20; off + 0x20 <= data.size(); off += 4) {
-    if (data[off] == 'G' && data[off + 1] == 'R' && data[off + 2] == 'S' &&
-        data[off + 3] == 'C') {
-      BinaryReader gr(data.subspan(off));
-      if (gr.skip(0x10)) {
-        if (auto vc = gr.read_le<u32>(); vc.has_value())
-          info.variation_count = *vc;
-      }
-      info.control_offset = off;
-      return info;
-    }
-  }
-  return info;
 }
 
 }  // namespace gz::render

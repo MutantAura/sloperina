@@ -52,11 +52,25 @@ class StringSink {
 
   template <std::integral T>
   usize append_int(T val, int base = 10) noexcept {
+    return append_int_padded(val, 0, ' ', base);
+  }
+
+  // Right-aligns `val` in at least `width` columns: fill ' ' matches printf("%*d"), fill '0'
+  // zero-pads the magnitude after any '-' sign (printf("%0*d")).
+  template <std::integral T>
+  usize append_int_padded(T val, usize width, char fill = ' ', int base = 10) noexcept {
     std::array<char, 68> tmp{};
     auto [ptr, ec] = std::to_chars(tmp.data(), tmp.data() + tmp.size(), val, base);
     if (ec != std::errc{})
       return 0;
-    return append({tmp.data(), static_cast<usize>(ptr - tmp.data())});
+    std::string_view digits{tmp.data(), static_cast<usize>(ptr - tmp.data())};
+    usize written = 0;
+    if (fill == '0' && !digits.empty() && digits.front() == '-') {
+      written += push_back('-') ? 1u : 0u;
+      digits.remove_prefix(1);
+      width = width > 0 ? width - 1 : 0;
+    }
+    return written + append_padded(digits, width, fill);
   }
 
   template <std::unsigned_integral T>
@@ -72,28 +86,11 @@ class StringSink {
           tmp[i] = static_cast<char>(tmp[i] - ('a' - 'A'));
       }
     }
-    usize written = 0;
-    for (usize i = digits; i < min_width; ++i) {
-      if (push_back('0'))
-        ++written;
-    }
-    written += append({tmp.data(), digits});
-    return written;
+    return append_padded({tmp.data(), digits}, min_width, '0');
   }
 
   usize append_uint_padded(u64 val, usize min_width) noexcept {
-    std::array<char, 24> tmp{};
-    auto [ptr, ec] = std::to_chars(tmp.data(), tmp.data() + tmp.size(), val, 10);
-    if (ec != std::errc{})
-      return 0;
-    const usize digits = static_cast<usize>(ptr - tmp.data());
-    usize written = 0;
-    for (usize i = digits; i < min_width; ++i) {
-      if (push_back('0'))
-        ++written;
-    }
-    written += append({tmp.data(), digits});
-    return written;
+    return append_int_padded(val, min_width, '0');
   }
 
   usize append_hex_padded(u64 val, usize width, bool uppercase = true) noexcept {
@@ -140,6 +137,13 @@ class StringSink {
   constexpr operator std::string_view() const noexcept { return view(); }
 
  private:
+  constexpr usize append_padded(std::string_view digits, usize width, char fill) noexcept {
+    usize written = 0;
+    for (usize i = digits.size(); i < width && push_back(fill); ++i)
+      ++written;
+    return written + append(digits);
+  }
+
   char* data_ = nullptr;
   usize cap_ = 0;
   usize* len_ = &local_len_;
@@ -191,19 +195,16 @@ class FixedString {
       buf_[--len_] = '\0';
   }
 
-  constexpr usize append(std::string_view sv) noexcept {
-    const usize avail = (Capacity - 1) - len_;
-    const usize n = sv.size() < avail ? sv.size() : avail;
-    for (usize i = 0; i < n; ++i)
-      buf_[len_ + i] = sv[i];
-    len_ += n;
-    buf_[len_] = '\0';
-    return n;
-  }
+  constexpr usize append(std::string_view sv) noexcept { return sink().append(sv); }
 
   template <std::integral T>
   usize append_int(T val, int base = 10) noexcept {
     return sink().append_int(val, base);
+  }
+
+  template <std::integral T>
+  usize append_int_padded(T val, usize width, char fill = ' ', int base = 10) noexcept {
+    return sink().append_int_padded(val, width, fill, base);
   }
 
   template <std::unsigned_integral T>
@@ -357,6 +358,53 @@ constexpr std::optional<i64> parse_i64(std::string_view s, u32 base = 10) noexce
   if (*mag == static_cast<u64>(INT64_MAX) + 1ull)
     return INT64_MIN;
   return -static_cast<i64>(*mag);
+}
+
+// Parses a plain decimal real ("-12", "3.5", "+.25"); no exponents, inf or nan. Whitespace around
+// the number is ignored; anything else fails.
+constexpr std::optional<f64> parse_f64(std::string_view s) noexcept {
+  s = trim_ascii(s);
+  bool neg = false;
+  if (!s.empty() && (s.front() == '-' || s.front() == '+')) {
+    neg = s.front() == '-';
+    s.remove_prefix(1);
+  }
+  f64 val = 0.0;
+  f64 place = 0.0;  // 0 until the '.' has been seen
+  bool any_digit = false;
+  for (char c : s) {
+    if (c == '.' && place == 0.0) {
+      place = 0.1;
+    } else if (c >= '0' && c <= '9') {
+      any_digit = true;
+      if (place == 0.0) {
+        val = val * 10.0 + static_cast<f64>(c - '0');
+      } else {
+        val += static_cast<f64>(c - '0') * place;
+        place *= 0.1;
+      }
+    } else {
+      return std::nullopt;
+    }
+  }
+  if (!any_digit)
+    return std::nullopt;
+  return neg ? -val : val;
+}
+
+constexpr std::optional<f32> parse_f32(std::string_view s) noexcept {
+  return parse_f64(s).transform([](f64 v) { return static_cast<f32>(v); });
+}
+
+// Pops the next whitespace-separated token off the front of `rest` (empty when none remain).
+constexpr std::string_view next_token(std::string_view& rest) noexcept {
+  rest = trim_ascii(rest);
+  usize n = 0;
+  while (n < rest.size() && !ascii_space(rest[n]))
+    ++n;
+  const std::string_view tok = sv_slice(rest, 0, n);
+  rest = trim_ascii(sv_slice(rest, n));
+  return tok;
 }
 
 }  // namespace gz

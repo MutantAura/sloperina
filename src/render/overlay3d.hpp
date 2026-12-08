@@ -11,6 +11,8 @@
 
 namespace gz::render {
 
+// Every overlay colour (the `rgba` fields and arguments) is packed 0xAARRGGBB (rgba_to_gpu()).
+
 struct OverlayLine {
   Vec3 a{};
   Vec3 b{};
@@ -37,8 +39,7 @@ struct OverlayBar {
   i32 max_hp = 0;
   f32 hp_frac = 0.0f;
   f32 trail_frac = 0.0f;
-  u32 fill_rgba = 0;
-  u32 trail_rgba = 0;
+  // The bar's colours are fixed by the renderer (master's red fill and gold damage trail).
   i32 probe_slot = 0;
   bool xray = false;
   FixedString<32> label{};
@@ -50,16 +51,10 @@ struct OverlayLabel {
   FixedString<32> text{};
 };
 
-struct GpuOccluder {
-  Vec3 center{};
-  Vec3 half_extents{};
-};
-
 inline constexpr usize kMaxOverlayLines = 2048;
 inline constexpr usize kMaxOverlayTris = 512;
 inline constexpr usize kMaxOverlayBars = 32;
 inline constexpr usize kMaxOverlayLabels = 64;
-inline constexpr usize kMaxOverlayOccluders = 4;
 
 struct Overlay3DList {
   Mat44 view_proj = Mat44::zero();
@@ -68,7 +63,6 @@ struct Overlay3DList {
   FixedVec<OverlayTri, kMaxOverlayTris> tris{};
   FixedVec<OverlayBar, kMaxOverlayBars> bars{};
   FixedVec<OverlayLabel, kMaxOverlayLabels> labels{};
-  FixedVec<GpuOccluder, kMaxOverlayOccluders> occluders{};
 
   void clear() noexcept {
     has_camera = false;
@@ -76,7 +70,6 @@ struct Overlay3DList {
     tris.clear();
     bars.clear();
     labels.clear();
-    occluders.clear();
   }
 };
 
@@ -110,13 +103,11 @@ class Overlay3D {
             f32 width = 2.0f, bool xray = false) noexcept;
   void bar(const OverlayBar& b) noexcept;
   void label(Vec3 pos, std::string_view text, u32 rgba) noexcept;
-  void occluder(Vec3 center, Vec3 half_extents) noexcept;
 
   usize line_count() const noexcept { return list_.lines.size(); }
   usize tri_count() const noexcept { return list_.tris.size(); }
   usize bar_count() const noexcept { return list_.bars.size(); }
   usize label_count() const noexcept { return list_.labels.size(); }
-  usize occluder_count() const noexcept { return list_.occluders.size(); }
 
  private:
   Overlay3DList& list_;

@@ -1,4 +1,4 @@
-#include "render/native_ui.hpp"
+#include "host/native_ui.hpp"
 
 #include "core/string.hpp"
 #include "render/font_bitmap.hpp"
@@ -16,32 +16,6 @@ u32 apply_alpha(u32 rgba, f32 mult) noexcept {
 }
 
 }  // namespace
-
-void IUiCanvas::draw_line(i32 x0, i32 y0, i32 x1, i32 y1, i32 width, u32 rgba) noexcept {
-  const i32 dx = x1 > x0 ? (x1 - x0) : (x0 - x1);
-  const i32 dy = y1 > y0 ? (y1 - y0) : (y0 - y1);
-  const i32 sx = x0 < x1 ? 1 : -1;
-  const i32 sy = y0 < y1 ? 1 : -1;
-  i32 err = dx - dy;
-  const i32 w = width > 1 ? width : 1;
-  const i32 half = w / 2;
-  i32 x = x0;
-  i32 y = y0;
-  for (int steps = 0; steps < 4096; ++steps) {
-    fill_rect(x - half, y - half, w, w, rgba);
-    if (x == x1 && y == y1)
-      break;
-    const i32 e2 = 2 * err;
-    if (e2 > -dy) {
-      err -= dy;
-      x += sx;
-    }
-    if (e2 < dx) {
-      err += dx;
-      y += sy;
-    }
-  }
-}
 
 void render_native_menu(IUiCanvas& canvas, const TextPanel& panel, i32 /*screen_w*/,
                         i32 /*screen_h*/, f32 opacity) noexcept {

@@ -35,14 +35,10 @@ void HitViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
   if (mode <= 0)
     return;
 
-  FixedVec<game::ActorInfo, 128> actors{};
-  (void)game::collect_actors(actors);
   const uptr link = game::link_actor();
-
-  for (usize i = 0; i < actors.size(); ++i) {
-    const auto& a = actors[i];
+  game::for_each_actor([&](const game::ActorInfo& a) noexcept {
     if (link_only && a.ptr != link)
-      continue;
+      return;
     const u32 col = classify_actor_color(a.name.view(), a.invincible);
     const f32 r = (a.ptr == link) ? 0.45f : 0.65f;
     const f32 h = (a.ptr == link) ? 1.55f : 1.4f;
@@ -55,18 +51,18 @@ void HitViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
       ov.quad({lo.x, hi.y, lo.z}, {hi.x, hi.y, lo.z}, {hi.x, hi.y, hi.z}, {lo.x, hi.y, hi.z},
               fill, !xray, xray);
     }
-  }
+  });
 }
 
 void HitViewFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("scene", [this](app::MenuBuilder& v) {
     v.submenu("environment", [this](app::MenuBuilder& env) {
       env.submenu("hitboxes", [this](app::MenuBuilder& m) {
-        m.choice("show", mode, kHitModes, {})
+        m.setting_choice("show", mode, kHitModes, {})
             .hint("draw actor collision and attack hitboxes")
-            .toggle("only link's", link_only)
+            .setting_toggle("only link's", link_only)
             .indent(2)
-            .toggle("through walls", xray)
+            .setting_toggle("through walls", xray)
             .indent(2);
       });
     });
@@ -92,9 +88,7 @@ bool HitViewFeature::on_remote(std::string_view cmd, std::string_view args,
     return true;
   }
   if (cmd == "hitlist" || cmd == "hitparts") {
-    FixedVec<game::ActorInfo, 128> actors{};
-    (void)game::collect_actors(actors);
-    out.append_int(static_cast<i64>(actors.size()));
+    out.append_int(static_cast<i64>(game::for_each_actor([](const game::ActorInfo&) noexcept {})));
     return true;
   }
   return false;

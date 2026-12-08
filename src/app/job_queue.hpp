@@ -26,12 +26,10 @@ struct JobState {
 // One-step-per-frame deferred job queue with typed JobKey replacement/deduplication.
 class JobQueue {
  public:
-  using StepFn = bool (*)(void* ctx) noexcept;          // legacy: true = continue, false = done
   using KeyedStepFn = JobStatus (*)(JobState& state) noexcept;
 
   constexpr JobQueue() noexcept = default;
 
-  bool push(StepFn fn, void* ctx = nullptr) noexcept;
   bool submit(JobKey key, KeyedStepFn fn, std::array<u64, 4> args = {}) noexcept;
   bool is_pending(JobKey key) const noexcept;
   bool cancel(JobKey key) noexcept;
@@ -44,15 +42,15 @@ class JobQueue {
  private:
   struct Entry {
     JobKey key = 0;
-    StepFn legacy_fn = nullptr;
-    void* legacy_ctx = nullptr;
-    KeyedStepFn keyed_fn = nullptr;
+    KeyedStepFn fn = nullptr;
     JobState state{};
+    u32 serial = 0;  // distinguishes a re-submitted job from the entry it replaced
   };
 
   void erase_at(usize idx) noexcept;
 
   FixedVec<Entry, 32> jobs_{};
+  u32 next_serial_ = 0;
 };
 
 JobQueue& job_queue() noexcept;

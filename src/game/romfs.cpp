@@ -96,17 +96,19 @@ GameBuf romfs_read(std::string_view path) noexcept {
 namespace {
 
 constinit GameBuf g_zsdic_pack{};
+constinit ZstdDict g_zsdic{};
 constinit bool g_zsdic_tried = false;
 
-std::span<const u8> get_zs_dict() noexcept {
+// zs.zsdic from Pack/ZsDic.pack.zs, parsed once and kept for every later read.
+const ZstdDict* get_zs_dict() noexcept {
   if (!g_zsdic_tried) {
     g_zsdic_tried = true;
     if (GameBuf raw = romfs_read("content:/Pack/ZsDic.pack.zs"))
       g_zsdic_pack = zstd_decompress(raw.span());
+    if (g_zsdic_pack)
+      g_zsdic = ZstdDict::load(sarc_find_member(g_zsdic_pack.span(), "zs.zsdic"));
   }
-  if (!g_zsdic_pack)
-    return {};
-  return sarc_find_member(g_zsdic_pack.span(), "zs.zsdic");
+  return g_zsdic ? &g_zsdic : nullptr;
 }
 
 }  // namespace
@@ -117,11 +119,8 @@ GameBuf romfs_read_zs(std::string_view path) noexcept {
     return {};
 
   // Try plain zstd first; if it needs a dictionary (FHD dict_id_flag != 0), pass zs.zsdic.
-  std::span<const u8> dict{};
-  if (raw.size() >= 5 && (raw.data()[4] & 0x03u) != 0)
-    dict = get_zs_dict();
-
-  return zstd_decompress(raw.span(), dict);
+  const bool wants_dict = raw.size() >= 5 && (raw.data()[4] & 0x03u) != 0;
+  return zstd_decompress(raw.span(), wants_dict ? get_zs_dict() : nullptr);
 }
 
 }  // namespace gz::game

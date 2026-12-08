@@ -2,6 +2,7 @@
 
 #include <cstdio>
 
+#include "app/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "game/gamedata.hpp"
@@ -18,6 +19,9 @@ namespace gz::features {
 namespace {
 
 constinit FlagLogFeature g_flaglog{};
+// Each watched flag's last value; outside the feature (which has a vptr, so lives in .data) to
+// stay in .bss.
+constinit std::array<u32, 256> g_last_vals{};
 constexpr std::string_view kFlagLogDir = "ootgz:/sloperinaGZ/flaglog";
 
 }  // namespace
@@ -34,9 +38,9 @@ void FlagLogFeature::diff_and_log(std::string_view source) noexcept {
   if (auto m = gd->get_str(game::field::kCurrentMap); m.has_value())
     last_map_ = *m;
 
-  const usize limit = static_cast<usize>(flagnames_count) < last_vals_.size()
+  const usize limit = static_cast<usize>(flagnames_count) < g_last_vals.size()
                           ? static_cast<usize>(flagnames_count)
-                          : last_vals_.size();
+                          : g_last_vals.size();
   for (usize i = 0; i < limit; ++i) {
     u32 cur = 0;
     if (auto b = gd->get_bool(flagnames[i].hash); b.has_value())
@@ -46,12 +50,12 @@ void FlagLogFeature::diff_and_log(std::string_view source) noexcept {
     else
       continue;
 
-    if (primed_ && cur != last_vals_[i]) {
+    if (primed_ && cur != g_last_vals[i]) {
       platform::log_printf("flaglog[%.*s]: %s %u -> %u (%s)", static_cast<int>(source.size()),
-                           source.data(), flagnames[i].name, last_vals_[i], cur,
+                           source.data(), flagnames[i].name, g_last_vals[i], cur,
                            last_map_.c_str());
     }
-    last_vals_[i] = cur;
+    g_last_vals[i] = cur;
   }
   primed_ = true;
 }
@@ -63,11 +67,11 @@ void FlagLogFeature::on_frame_end() noexcept { diff_and_log("sloperinaGZ"); }
 void FlagLogFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("debug", [this](app::MenuBuilder& d) {
     d.submenu("flag logging", [this](app::MenuBuilder& m) {
-      m.toggle("record flag changes", enabled)
+      m.setting_toggle("record flag changes", enabled)
           .hint("log GameData flag changes to the SD card")
-          .toggle("record player status", log_player_status)
+          .setting_toggle("record player status", log_player_status)
           .hint("log player status changes")
-          .toggle("record story events", log_story)
+          .setting_toggle("record story events", log_story)
           .hint("log story event flag changes");
     });
   });
@@ -83,13 +87,7 @@ bool FlagLogFeature::on_remote(std::string_view cmd, std::string_view args,
                                StringSink& out) noexcept {
   if (cmd != "flaglog")
     return false;
-  if (args == "on" || args == "1")
-    enabled = true;
-  else if (args == "off" || args == "0")
-    enabled = false;
-  else if (args.empty())
-    enabled = !enabled;
-  out.append(enabled ? "flaglog=on" : "flaglog=off");
+  (void)app::remote_toggle_flag("flaglog", args, enabled, out);
   return true;
 }
 

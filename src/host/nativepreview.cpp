@@ -1,4 +1,4 @@
-// Host PC preview of render/native_ui using a software CpuCanvas implementing IUiCanvas.
+// Host PC preview of host/native_ui using a software CpuCanvas implementing IUiCanvas.
 // Outputs a 1280x720 PPM image (default: obj/host/nativepreview.ppm).
 #include <algorithm>
 #include <cstdio>
@@ -7,7 +7,7 @@
 
 #include "render/cpu_ui.hpp"
 #include "render/font_bitmap.hpp"
-#include "render/native_ui.hpp"
+#include "host/native_ui.hpp"
 
 using namespace gz;
 using namespace gz::render;

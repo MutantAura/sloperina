@@ -6,6 +6,7 @@
 #include "game/camera.hpp"
 #include "game/env.hpp"
 #include "game/link.hpp"
+#include "game/offsets.hpp"
 
 namespace gz::features {
 
@@ -17,8 +18,6 @@ constexpr u32 kCameraTurnOff = 0x7F0u;
 constexpr f32 kCameraTurnedDeg = 5.0f;
 
 uptr resolve_camera_component(const game::GameEnv& env) noexcept {
-  if (!env.build->player_camera_component || !env.build->player_camera_state)
-    return 0;
   auto try_actor = [&](uptr actor) noexcept -> uptr {
     if (!actor || (actor & 7u) != 0 ||
         !env.mem->is_mapped(actor + kActorComps, 8u, platform::MemPerm::Read)) {
@@ -26,12 +25,12 @@ uptr resolve_camera_component(const game::GameEnv& env) noexcept {
     }
     auto comps = env.mem->read_ptr(actor + kActorComps);
     if (!comps || (*comps & 7u) != 0 ||
-        !env.mem->is_mapped(*comps + env.build->player_camera_component, 8u,
+        !env.mem->is_mapped(*comps + game::off::kPlayerCameraComponent, 8u,
                             platform::MemPerm::Read)) {
       return 0;
     }
-    auto comp = env.mem->read_ptr(*comps + env.build->player_camera_component);
-    const usize state_span = env.build->player_camera_state + kCameraBegin + kCameraBytes;
+    auto comp = env.mem->read_ptr(*comps + game::off::kPlayerCameraComponent);
+    const usize state_span = game::off::kPlayerCameraState + kCameraBegin + kCameraBytes;
     const usize need = state_span > kCameraCompHead ? state_span : kCameraCompHead;
     if (!comp || (*comp & 7u) != 0 ||
         !env.mem->is_mapped(*comp, need, platform::MemPerm::ReadWrite)) {
@@ -46,12 +45,10 @@ uptr resolve_camera_component(const game::GameEnv& env) noexcept {
 }
 
 uptr resolve_camera_state(const game::GameEnv& env) noexcept {
-  if (!env.build->player_camera_state)
-    return 0;
   const uptr comp = resolve_camera_component(env);
   if (!comp)
     return 0;
-  const uptr st = comp + env.build->player_camera_state;
+  const uptr st = comp + game::off::kPlayerCameraState;
   if (!env.mem->is_mapped(st + kCameraBegin, kCameraBytes, platform::MemPerm::ReadWrite))
     return 0;
   return st;

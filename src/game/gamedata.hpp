@@ -179,6 +179,12 @@ class GameData {
 
  private:
   std::optional<uptr> value_addr(GdKind kind, u32 hash) const noexcept;
+  template <typename T>
+  std::optional<T> read_value(GdKind kind, u32 hash) const noexcept;
+  // Writes `value` and the shadow copy the game keeps right after it (at + sizeof(T)).
+  template <typename T>
+  bool write_shadowed(GdKind kind, u32 hash, const T& value) const noexcept;
+  std::optional<FixedString<64>> read_string_at(uptr field) const noexcept;
 
   platform::IMemory& mem_;
   uptr main_;
@@ -187,5 +193,8 @@ class GameData {
 
 // Convenience accessor for the active runtime GameData on Switch 2.
 std::optional<GameData> active_gamedata() noexcept;
+
+// Sequence_CurrentBanc: the loaded map's name ("" while unknown).
+FixedString<64> current_map() noexcept;
 
 }  // namespace gz::game

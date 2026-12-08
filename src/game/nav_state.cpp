@@ -1,6 +1,7 @@
 #include "game/nav_state.hpp"
 
 #include "game/env.hpp"
+#include "game/offsets.hpp"
 
 namespace gz::game {
 
@@ -36,7 +37,7 @@ bool read_cstr(uptr addr, FixedString<N>& out) noexcept {
 
 bool screen_is_named(uptr screen_addr, std::string_view want) noexcept {
   const auto& env = active_env();
-  auto name_ptr = env.ptr<void>(screen_addr).read_at<uptr>(env.build->ui_screen_name);
+  auto name_ptr = env.ptr<void>(screen_addr).read_at<uptr>(off::kUiScreenName);
   if (!name_ptr.has_value())
     return false;
   FixedString<40> name;
@@ -82,7 +83,7 @@ i32 wheel_phase() noexcept {
   if (!scr)
     return -1;
   return env.ptr<void>(scr)
-      .read_at<u32>(env.build->ui_screen_phase)
+      .read_at<u32>(off::kUiScreenPhase)
       .transform([](u32 v) { return static_cast<i32>(v >> 16); })
       .value_or(-1);
 }
@@ -97,8 +98,8 @@ bool dialog_read(DialogInfo& out) noexcept {
     return false;
 
   auto wp = env.ptr<void>(w);
-  auto raw = wp.read_at<u32>(env.build->msgdlg_state);
-  auto cursor = wp.read_at<u32>(env.build->msgdlg_cursor);
+  auto raw = wp.read_at<u32>(off::kMsgDlgState);
+  auto cursor = wp.read_at<u32>(off::kMsgDlgCursor);
   if (!raw.has_value() || !cursor.has_value())
     return false;
 
@@ -116,7 +117,7 @@ bool dialog_read(DialogInfo& out) noexcept {
     out.cursor = static_cast<i32>(*cursor & 0xFFu);
 
   if (out.state != DialogState::Closed) {
-    auto msg_ptr = wp.read_at<uptr>(env.build->msgdlg_message);
+    auto msg_ptr = wp.read_at<uptr>(off::kMsgDlgMessage);
     if (msg_ptr.has_value()) {
       FixedString<128> full;
       if (read_cstr(*msg_ptr, full)) {

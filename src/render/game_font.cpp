@@ -1,6 +1,7 @@
 #include "render/game_font.hpp"
 
 #include <array>
+#include <bit>
 #include <string_view>
 #include <atomic>
 #include <cstring>
@@ -95,23 +96,26 @@ constinit std::array<RasterGlyph, kMaxCachedGlyphs> g_cache{};
 constinit usize g_cache_count = 0;
 constinit std::atomic<bool> g_ready{false};
 
-u32 be32(const u8* p) noexcept {
-  return (static_cast<u32>(p[0]) << 24) | (static_cast<u32>(p[1]) << 16) |
-         (static_cast<u32>(p[2]) << 8) | static_cast<u32>(p[3]);
+u32 load_be32(const u8* p) noexcept {
+  u32 v = 0;
+  std::memcpy(&v, p, sizeof(v));
+  return std::byteswap(v);
 }
 
+// BFOTF: big-endian words XORed with a key derived from the header. XORing each word's raw bytes
+// with the byte-swapped key does the same in place, with no per-word endian conversion.
 bool unscramble_bfotf(u8* data, usize size) noexcept {
   if (size < 16)
     return false;
-  const u32 key = be32(data + 4) ^ static_cast<u32>(size - 8);
-  if ((be32(data) ^ key) != kScrambleMagic)
+  const u32 key = load_be32(data + 4) ^ static_cast<u32>(size - 8);
+  if ((load_be32(data) ^ key) != kScrambleMagic)
     return false;
+  const u32 raw_key = std::byteswap(key);
   for (usize i = 8; i + 4 <= size; i += 4) {
-    const u32 w = be32(data + i) ^ key;
-    data[i + 0] = static_cast<u8>(w >> 24);
-    data[i + 1] = static_cast<u8>(w >> 16);
-    data[i + 2] = static_cast<u8>(w >> 8);
-    data[i + 3] = static_cast<u8>(w);
+    u32 w = 0;
+    std::memcpy(&w, data + i, sizeof(w));
+    w ^= raw_key;
+    std::memcpy(data + i, &w, sizeof(w));
   }
   return true;
 }
@@ -177,7 +181,7 @@ u32 button_index_to_glyph(int button_index) noexcept {
 i32 game_font_ascent(FontFace face, i32 pixel_height) noexcept {
   if (!game_font_ready())
     return pixel_height;
-  const int fi = static_cast<int>(face);
+  const int fi = std::to_underlying(face);
   if (fi < 0 || fi >= 3 || !g_face_loaded[fi])
     return pixel_height;
   const f32 scale = stbtt_ScaleForPixelHeight(&g_faces[fi], static_cast<f32>(pixel_height));
@@ -189,7 +193,7 @@ i32 game_font_ascent(FontFace face, i32 pixel_height) noexcept {
 i32 game_font_kern(FontFace face, u32 prev_cp, u32 cp, i32 pixel_height) noexcept {
   if (!game_font_ready() || prev_cp == 0 || cp == 0 || pixel_height <= 0)
     return 0;
-  const int fi = static_cast<int>(face);
+  const int fi = std::to_underlying(face);
   if (fi < 0 || fi >= 3 || !g_face_loaded[fi])
     return 0;
   const f32 scale = stbtt_ScaleForPixelHeight(&g_faces[fi], static_cast<f32>(pixel_height));
@@ -198,41 +202,10 @@ i32 game_font_kern(FontFace face, u32 prev_cp, u32 cp, i32 pixel_height) noexcep
   return static_cast<i32>(static_cast<f32>(k) * scale);
 }
 
-i32 game_font_measure(FontFace face, std::string_view text, i32 pixel_height) noexcept {
-  if (text.empty() || pixel_height <= 0)
-    return 0;
-  if (!game_font_ready())
-    return static_cast<i32>(text.size()) * ((pixel_height * 5) / 8);
-  i32 total = 0;
-  u32 prev = 0;
-  for (usize i = 0; i < text.size(); ++i) {
-    const u32 cp = static_cast<u8>(text[i]);
-    total += game_font_kern(face, prev, cp, pixel_height);
-    if (const auto* g = game_font_glyph(face, cp, pixel_height))
-      total += g->advance;
-    prev = cp;
-  }
-  return total;
-}
-
-i32 game_font_em_for_height(FontFace face, i32 target_height) noexcept {
-  if (!game_font_ready() || target_height <= 0)
-    return target_height;
-  const int fi = static_cast<int>(face);
-  if (fi < 0 || fi >= 3 || !g_face_loaded[fi])
-    return target_height;
-  int asc = 0, desc = 0, gap = 0;
-  stbtt_GetFontVMetrics(&g_faces[fi], &asc, &desc, &gap);
-  const int span = asc - desc;
-  if (span <= 0)
-    return target_height;
-  return static_cast<i32>((static_cast<i64>(target_height) * span) / (asc > 0 ? asc : span));
-}
-
 const RasterGlyph* game_font_glyph(FontFace face, u32 codepoint, i32 pixel_height) noexcept {
   if (!game_font_ready() || pixel_height <= 0)
     return nullptr;
-  const int fi = static_cast<int>(face);
+  const int fi = std::to_underlying(face);
   if (fi < 0 || fi >= 3 || !g_face_loaded[fi])
     return nullptr;
   const u32 key = (static_cast<u32>(fi) << 28) |
@@ -288,37 +261,6 @@ const RasterGlyph* game_font_glyph(FontFace face, u32 codepoint, i32 pixel_heigh
     }
   }
   return &g;
-}
-
-bool GameFont::load(std::span<const u8> ttf_bytes, f32 pixel_height) noexcept {
-  loaded_ = false;
-  if (ttf_bytes.size() < 12 || pixel_height <= 0.0f)
-    return false;
-
-  const u32 tag = (static_cast<u32>(ttf_bytes[0]) << 24) |
-                  (static_cast<u32>(ttf_bytes[1]) << 16) |
-                  (static_cast<u32>(ttf_bytes[2]) << 8) | static_cast<u32>(ttf_bytes[3]);
-  if (tag != 0x00010000u && tag != 0x4F54544Fu && tag != 0x74727565u && tag != 0x74746366u)
-    return false;
-
-  ttf_ = ttf_bytes;
-  pixel_height_ = pixel_height;
-  scale_ = pixel_height / 1000.0f;
-  loaded_ = true;
-  return true;
-}
-
-bool GameFont::measure_glyph(u32 codepoint, GlyphMetrics& out) const noexcept {
-  if (!loaded_ || codepoint < 0x20u)
-    return false;
-  const i32 adv = static_cast<i32>(pixel_height_ * 0.6f);
-  out.advance = adv > 1 ? adv : 1;
-  out.lsb = 0;
-  out.x0 = 0;
-  out.y0 = 0;
-  out.x1 = out.advance;
-  out.y1 = static_cast<i32>(pixel_height_);
-  return true;
 }
 
 }  // namespace gz::render

@@ -16,25 +16,20 @@ void JobQueue::erase_at(usize idx) noexcept {
   jobs_.pop_back();
 }
 
-bool JobQueue::push(StepFn fn, void* ctx) noexcept {
-  if (!fn)
-    return false;
-  return jobs_.push_back(Entry{.key = 0, .legacy_fn = fn, .legacy_ctx = ctx});
-}
-
 bool JobQueue::submit(JobKey key, KeyedStepFn fn, std::array<u64, 4> args) noexcept {
   if (!fn)
     return false;
+  const Entry e{.key = key, .fn = fn, .state = JobState{.step = 0, .args = args},
+                .serial = ++next_serial_};
   if (key != 0) {
-    for (usize i = 0; i < jobs_.size(); ++i) {
-      if (jobs_[i].key == key) {
-        jobs_[i] = Entry{.key = key, .keyed_fn = fn, .state = JobState{.step = 0, .args = args}};
+    for (auto& job : jobs_) {
+      if (job.key == key) {
+        job = e;
         return true;
       }
     }
   }
-  return jobs_.push_back(
-      Entry{.key = key, .keyed_fn = fn, .state = JobState{.step = 0, .args = args}});
+  return jobs_.push_back(e);
 }
 
 bool JobQueue::is_pending(JobKey key) const noexcept {
@@ -62,17 +57,18 @@ bool JobQueue::cancel(JobKey key) noexcept {
 void JobQueue::tick() noexcept {
   if (jobs_.empty())
     return;
-  Entry& front = jobs_[0];
-  bool done = true;
-  if (front.keyed_fn) {
-    done = (front.keyed_fn(front.state) == JobStatus::Done);
-    if (!done)
-      ++front.state.step;
-  } else if (front.legacy_fn) {
-    done = !front.legacy_fn(front.legacy_ctx);
-  }
-  if (done)
+  // The step runs on a copy: it may submit (replace) or cancel its own key, or submit others,
+  // which would leave a reference into jobs_ pointing at a different entry.
+  Entry job = jobs_[0];
+  const bool done = job.fn(job.state) == JobStatus::Done;
+  if (jobs_.empty() || jobs_[0].serial != job.serial)
+    return;  // replaced or cancelled while running: the new state stands
+  if (done) {
     erase_at(0);
+  } else {
+    jobs_[0].state = job.state;
+    ++jobs_[0].state.step;
+  }
 }
 
 }  // namespace gz::app

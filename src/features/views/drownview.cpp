@@ -1,5 +1,6 @@
 #include "features/views/drownview.hpp"
 
+#include "app/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "core/containers.hpp"
@@ -28,20 +29,17 @@ void DrownViewFeature::on_frame(bool /*menu_open*/) noexcept {
   if (!env.valid())
     return;
 
-  FixedVec<game::ActorInfo, 128> actors{};
-  (void)game::collect_actors(actors);
-  for (usize i = 0; i < actors.size(); ++i) {
-    const auto& a = actors[i];
+  // The first drownable animal found: its respawn point.
+  game::for_each_actor(FnRef<bool(const game::ActorInfo&)>([&](const game::ActorInfo& a) noexcept {
     if (!is_drownable_animal(a.name.view()))
-      continue;
+      return true;
     telem_.active = true;
-    f32 home[3]{};
-    if (env.mem->read_bytes(a.ptr + 0x2ECu, {reinterpret_cast<u8*>(home), sizeof(home)})) {
-      telem_.respawn_pos = {home[0], home[1], home[2]};
+    if (const auto home = env.mem->read<Vec3>(a.ptr + 0x2ECu); home.has_value()) {
+      telem_.respawn_pos = *home;
       telem_.has_respawn_pos = true;
     }
-    break;
-  }
+    return false;
+  }));
 }
 
 void DrownViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
@@ -67,11 +65,7 @@ void DrownViewFeature::on_settings(app::SettingsVisitor& s) noexcept {
 bool DrownViewFeature::on_remote(std::string_view cmd, std::string_view args,
                                  StringSink& out) noexcept {
   if (cmd == "drown") {
-    if (args == "on" || args == "1")
-      shown = true;
-    else if (args == "off" || args == "0")
-      shown = false;
-    out.append(shown ? "on" : "off");
+    (void)app::remote_toggle_flag("drown", args, shown, out);
     return true;
   }
   if (cmd == "aidump") {

@@ -11,17 +11,22 @@
 namespace gz::app {
 
 // Fluent builder for declarative menu construction (dissolves monolithic menus.c).
+//
+// A builder whose page could not be created (all kMaxMenuPages used) has page_id() == kNoPage and
+// silently ignores every call, so feature on_menu() code never needs to check.
 class MenuBuilder {
  public:
+  static constexpr u16 kNoPage = 0xFFFFu;
+
   constexpr MenuBuilder(MenuSystem& sys, u16 page_id) noexcept : sys_(sys), page_id_(page_id) {}
 
   constexpr u16 page_id() const noexcept { return page_id_; }
 
+  // --- Structure -------------------------------------------------------------------------------
+
   MenuBuilder& heading(std::string_view text) noexcept {
-    if (auto* p = sys_.page(page_id_)) {
-      p->items.push_back(MenuItem{.label = text, .indent = 0, .data = HeadingData{}});
+    if (push(MenuItem{.label = text, .indent = 0, .data = HeadingData{}}))
       grouping_ = true;
-    }
     return *this;
   }
 
@@ -31,80 +36,213 @@ class MenuBuilder {
   }
 
   MenuBuilder& label(std::string_view text, bool plain = false) noexcept {
-    if (auto* p = sys_.page(page_id_)) {
-      p->items.push_back(MenuItem{.label = text,
-                                  .indent = grouping_ ? u8{1} : u8{0},
-                                  .data = LabelData{.plain = plain}});
-    }
+    push(item(text, LabelData{.plain = plain}));
     return *this;
   }
 
   MenuBuilder& blank() noexcept { return label("", false); }
 
+  MenuBuilder& back(std::string_view text = "return") noexcept {
+    grouping_ = false;
+    push(MenuItem{.label = text, .indent = 0, .data = BackData{}});
+    return *this;
+  }
+
+  // Returns a builder for the submenu `title` on this page, creating it if needed; a submenu with
+  // the same title is reused so several features can add to e.g. "debug".
+  MenuBuilder submenu(std::string_view title) noexcept {
+    if (MenuPage* p = page()) {
+      for (const auto& it : p->items) {
+        if (const auto* sm = std::get_if<SubmenuData>(&it.data); sm && it.label == title)
+          return MenuBuilder(sys_, sm->target_page);
+      }
+    }
+    if (!page())
+      return MenuBuilder(sys_, kNoPage);
+    const auto sub_id = sys_.create_page(title);
+    if (!sub_id.has_value())
+      return MenuBuilder(sys_, kNoPage);
+    push(item(title, SubmenuData{.target_page = *sub_id}));
+    return MenuBuilder(sys_, *sub_id);
+  }
+
+  template <typename BuildFn>
+    requires std::is_invocable_v<BuildFn&, MenuBuilder&>
+  MenuBuilder& submenu(std::string_view title, BuildFn&& build_sub) noexcept {
+    MenuBuilder sub = submenu(title);
+    if (sub.page())
+      build_sub(sub);
+    return *this;
+  }
+
+  // --- Widgets ---------------------------------------------------------------------------------
+
+  MenuBuilder& toggle(std::string_view text, bool& bound, SmallAction<> on_change = {}) noexcept {
+    push(item(text, ToggleData{.ptr = &bound, .on_change = on_change}));
+    return *this;
+  }
+
+  // A toggle backed by a persisted setting: also marks the settings file dirty on change.
+  MenuBuilder& setting_toggle(std::string_view text, bool& bound,
+                              SmallAction<16> on_change = {}) noexcept {
+    return toggle(text, bound, [on_change]() noexcept {
+      core_settings().dirty = true;
+      on_change();
+    });
+  }
+
+  MenuBuilder& check(std::string_view text, SmallFn<bool(), 16> get,
+                     SmallFn<void(bool), 16> set) noexcept {
+    push(item(text, ToggleData{.get = get, .set = set}));
+    return *this;
+  }
+
+  MenuBuilder& int_range(std::string_view text, i32& bound, i32 min_v, i32 max_v, i32 step = 1,
+                         SmallAction<> on_change = {}) noexcept {
+    push(item(text, IntRangeData{.ptr = &bound,
+                                 .min_val = min_v,
+                                 .max_val = max_v,
+                                 .step = step,
+                                 .on_change = on_change}));
+    return *this;
+  }
+
+  MenuBuilder& setting_int_range(std::string_view text, i32& bound, i32 min_v, i32 max_v,
+                                 i32 step = 1) noexcept {
+    return int_range(text, bound, min_v, max_v, step, mark_dirty);
+  }
+
+  MenuBuilder& choice(std::string_view text, i32& bound,
+                      std::span<const std::string_view> options,
+                      SmallAction<> on_change = {}) noexcept {
+    push(item(text, ChoiceData{.ptr = &bound, .options = options, .on_change = on_change}));
+    return *this;
+  }
+
+  template <typename Enum>
+    requires std::is_enum_v<Enum>
+  MenuBuilder& choice(std::string_view text, Enum& bound,
+                      std::span<const std::string_view> options,
+                      SmallAction<> on_change = {}) noexcept {
+    Enum* ptr = &bound;
+    push(item(text, ChoiceData{.options = options,
+                               .on_change = on_change,
+                               .get = [ptr]() noexcept -> i32 {
+                                 return static_cast<i32>(std::to_underlying(*ptr));
+                               },
+                               .set = [ptr](i32 v) noexcept { *ptr = static_cast<Enum>(v); }}));
+    return *this;
+  }
+
+  // A choice over an index computed from / written back to some other state.
+  MenuBuilder& choice(std::string_view text, SmallFn<i32(), 8> get, SmallFn<void(i32), 8> set,
+                      std::span<const std::string_view> options,
+                      SmallAction<> on_change = {}) noexcept {
+    push(item(text, ChoiceData{.options = options, .on_change = on_change, .get = get, .set = set}));
+    return *this;
+  }
+
+  // Choices backed by a persisted setting: also mark the settings file dirty on change.
+  template <typename T>
+    requires(std::same_as<T, i32> || std::is_enum_v<T>)
+  MenuBuilder& setting_choice(std::string_view text, T& bound,
+                              std::span<const std::string_view> options,
+                              SmallAction<16> on_change = {}) noexcept {
+    return choice(text, bound, options, [on_change]() noexcept {
+      core_settings().dirty = true;
+      on_change();
+    });
+  }
+
+  MenuBuilder& action(std::string_view text, SmallAction<> fn) noexcept {
+    push(item(text, ActionData{.fn = fn}));
+    return *this;
+  }
+
+  MenuBuilder& bind_item(Command cmd) noexcept {
+    // No fixed hint: MenuSystem's default_hint_for() follows the current MenuSelect bind.
+    push(item(kCommandMeta[std::to_underlying(cmd)].label, BindData{.cmd = cmd}));
+    return *this;
+  }
+
+  MenuBuilder& dynamic_value(std::string_view text, SmallFn<void(StringSink&)> format,
+                             bool selectable = false, SmallAction<> on_activate = {},
+                             SmallFn<void(int)> on_change = {}) noexcept {
+    push(item(text, DynamicValueData{.format = format,
+                                     .selectable = selectable,
+                                     .on_activate = on_activate,
+                                     .on_change = on_change}));
+    return *this;
+  }
+
+  // --- Modifiers of the last row ---------------------------------------------------------------
+
+  MenuBuilder& hint(std::string_view text) noexcept {
+    if (MenuItem* it = last_item())
+      it->hint = text;
+    return *this;
+  }
+
   MenuBuilder& indent(u8 level) noexcept {
-    if (auto* p = sys_.page(page_id_); p && !p->items.empty())
-      p->items.back().indent = level;
+    if (MenuItem* it = last_item())
+      it->indent = level;
+    return *this;
+  }
+
+  MenuBuilder& icon(render::GamePic pic) noexcept {
+    if (MenuItem* it = last_item())
+      it->icon = pic;
     return *this;
   }
 
   MenuBuilder& gfx_icon(u8 code) noexcept {
-    if (auto* p = sys_.page(page_id_); p && !p->items.empty())
-      p->items.back().gfx_icon = code;
+    if (MenuItem* it = last_item())
+      it->gfx_icon = code;
     return *this;
   }
 
   MenuBuilder& grid(bool g = true, u8 squeeze_from = 0) noexcept {
-    if (auto* p = sys_.page(page_id_); p && !p->items.empty()) {
-      p->items.back().grid = g;
-      p->items.back().squeeze_from = squeeze_from;
+    if (MenuItem* it = last_item()) {
+      it->grid = g;
+      it->squeeze_from = squeeze_from;
     }
     return *this;
   }
 
   MenuBuilder& choice_icons(std::span<const render::GamePic> icons) noexcept {
-    if (auto* p = sys_.page(page_id_); p && !p->items.empty()) {
-      if (auto* ch = std::get_if<ChoiceData>(&p->items.back().data))
-        ch->choice_icons = icons;
-    }
+    if (auto* ch = last_as<ChoiceData>())
+      ch->choice_icons = icons;
     return *this;
   }
 
   MenuBuilder& on_fill(SmallAction<> fn) noexcept {
-    if (auto* p = sys_.page(page_id_); p && !p->items.empty()) {
-      if (auto* ir = std::get_if<IntRangeData>(&p->items.back().data))
-        ir->on_fill = fn;
-    }
+    if (auto* ir = last_as<IntRangeData>())
+      ir->on_fill = fn;
     return *this;
   }
 
   MenuBuilder& number_format(void (*fmt)(i32 val, StringSink& out) noexcept) noexcept {
-    if (auto* p = sys_.page(page_id_); p && !p->items.empty()) {
-      if (auto* ir = std::get_if<IntRangeData>(&p->items.back().data))
-        ir->format = fmt;
-    }
-    return *this;
-  }
-
-  MenuBuilder& number_max(i32 (*max_fn)(void* ctx) noexcept, void* ctx = nullptr) noexcept {
-    if (auto* p = sys_.page(page_id_); p && !p->items.empty()) {
-      if (auto* ir = std::get_if<IntRangeData>(&p->items.back().data)) {
-        ir->dynamic_max = max_fn;
-        ir->ctx = ctx;
-      }
-    }
+    if (auto* ir = last_as<IntRangeData>())
+      ir->format = fmt;
     return *this;
   }
 
   MenuBuilder& number_wrap(bool w) noexcept {
-    if (auto* p = sys_.page(page_id_); p && !p->items.empty()) {
-      if (auto* ir = std::get_if<IntRangeData>(&p->items.back().data))
-        ir->wrap = w;
-    }
+    if (auto* ir = last_as<IntRangeData>())
+      ir->wrap = w;
     return *this;
   }
 
+  MenuBuilder& on_change(SmallFn<void(int)> fn) noexcept {
+    if (auto* dv = last_as<DynamicValueData>())
+      dv->on_change = fn;
+    return *this;
+  }
+
+  // --- Page-level settings ---------------------------------------------------------------------
+
   MenuBuilder& pinned(usize top, usize bottom = 0) noexcept {
-    if (auto* p = sys_.page(page_id_)) {
+    if (MenuPage* p = page()) {
       p->pinned = top;
       p->pinned_end = bottom;
     }
@@ -112,14 +250,14 @@ class MenuBuilder {
   }
 
   MenuBuilder& footer_rows(usize n) noexcept {
-    if (auto* p = sys_.page(page_id_))
+    if (MenuPage* p = page())
       p->footer = n;
     return *this;
   }
 
   MenuBuilder& inner_list(i32 first, i32 rows, i32 total, i32 top,
                           std::string_view widest = {}) noexcept {
-    if (auto* p = sys_.page(page_id_)) {
+    if (MenuPage* p = page()) {
       p->inner_first = first;
       p->inner_rows = rows;
       p->inner_items = total;
@@ -129,219 +267,37 @@ class MenuBuilder {
     return *this;
   }
 
-  MenuBuilder& toggle(std::string_view text, bool& bound, SmallAction<> on_change = {}) noexcept {
-    if (auto* p = sys_.page(page_id_)) {
-      p->items.push_back(MenuItem{
-          .label = text,
-          .indent = grouping_ ? u8{1} : u8{0},
-          .data = ToggleData{.ptr = &bound, .on_change = on_change},
-      });
-    }
-    return *this;
-  }
-
-  MenuBuilder& toggle(std::string_view text, bool& bound, void (*on_change)(void*) noexcept,
-                      void* ctx = nullptr) noexcept {
-    return toggle(text, bound, SmallAction<>(on_change, ctx));
-  }
-
-  // Convenience toggle that automatically marks settings dirty on change.
-  MenuBuilder& setting_toggle(std::string_view text, bool& bound) noexcept {
-    return toggle(text, bound, []() noexcept { core_settings().dirty = true; });
-  }
-
-  MenuBuilder& check(std::string_view text, bool (*get)(void*) noexcept,
-                     void (*set)(void*, bool) noexcept, void* ctx = nullptr) noexcept {
-    if (auto* p = sys_.page(page_id_)) {
-      p->items.push_back(MenuItem{
-          .label = text,
-          .indent = grouping_ ? u8{1} : u8{0},
-          .data = ToggleData{.ptr = nullptr, .on_change = {}, .get = get, .set = set, .ctx = ctx},
-      });
-    }
-    return *this;
-  }
-
-  MenuBuilder& int_range(std::string_view text, i32& bound, i32 min_v, i32 max_v, i32 step = 1,
-                         SmallAction<> on_change = {}) noexcept {
-    if (auto* p = sys_.page(page_id_)) {
-      p->items.push_back(MenuItem{
-          .label = text,
-          .indent = grouping_ ? u8{1} : u8{0},
-          .data = IntRangeData{.ptr = &bound,
-                               .min_val = min_v,
-                               .max_val = max_v,
-                               .step = step,
-                               .on_change = on_change},
-      });
-    }
-    return *this;
-  }
-
-  MenuBuilder& int_range(std::string_view text, i32& bound, i32 min_v, i32 max_v, i32 step,
-                         void (*on_change)(void*) noexcept, void* ctx = nullptr) noexcept {
-    return int_range(text, bound, min_v, max_v, step, SmallAction<>(on_change, ctx));
-  }
-
-  MenuBuilder& setting_int_range(std::string_view text, i32& bound, i32 min_v, i32 max_v,
-                                 i32 step = 1) noexcept {
-    return int_range(text, bound, min_v, max_v, step,
-                     []() noexcept { core_settings().dirty = true; });
-  }
-
-  MenuBuilder& action(std::string_view text, SmallAction<> fn) noexcept {
-    if (auto* p = sys_.page(page_id_)) {
-      p->items.push_back(MenuItem{
-          .label = text,
-          .indent = grouping_ ? u8{1} : u8{0},
-          .data = ActionData{.fn = fn},
-      });
-    }
-    return *this;
-  }
-
-  MenuBuilder& action(std::string_view text, void (*fn)(void*) noexcept,
-                      void* ctx = nullptr) noexcept {
-    return action(text, SmallAction<>(fn, ctx));
-  }
-
-  MenuBuilder& bind_item(Command cmd) noexcept {
-    if (auto* p = sys_.page(page_id_)) {
-      const auto& meta = kCommandMeta[static_cast<usize>(cmd)];
-      p->items.push_back(MenuItem{
-          .label = meta.label,
-          .hint = "L: rebind   L held: unbind",
-          .indent = grouping_ ? u8{1} : u8{0},
-          .data = BindData{.cmd = cmd},
-      });
-    }
-    return *this;
-  }
-
-  MenuBuilder& back(std::string_view text = "return") noexcept {
-    grouping_ = false;
-    if (auto* p = sys_.page(page_id_)) {
-      p->items.push_back(MenuItem{.label = text, .indent = 0, .data = BackData{}});
-    }
-    return *this;
-  }
-
-  MenuBuilder& hint(std::string_view text) noexcept {
-    if (auto* p = sys_.page(page_id_); p && !p->items.empty())
-      p->items.back().hint = text;
-    return *this;
-  }
-
-  MenuBuilder& icon(render::GamePic pic) noexcept {
-    if (auto* p = sys_.page(page_id_); p && !p->items.empty())
-      p->items.back().icon = pic;
-    return *this;
-  }
-
   MenuBuilder& on_enter(SmallAction<> fn) noexcept {
-    if (auto* p = sys_.page(page_id_))
+    if (MenuPage* p = page())
       p->on_enter = fn;
     return *this;
   }
 
-  MenuBuilder& choice(std::string_view text, i32& bound,
-                      std::span<const std::string_view> options,
-                      SmallAction<> on_change = {}) noexcept {
-    if (auto* p = sys_.page(page_id_)) {
-      p->items.push_back(MenuItem{
-          .label = text,
-          .indent = grouping_ ? u8{1} : u8{0},
-          .data = ChoiceData{.ptr = &bound, .options = options, .on_change = on_change},
-      });
-    }
-    return *this;
-  }
-
-  template <typename Enum>
-    requires std::is_enum_v<Enum>
-  MenuBuilder& choice(std::string_view text, Enum& bound,
-                      std::span<const std::string_view> options,
-                      SmallAction<> on_change = {}) noexcept {
-    if (auto* p = sys_.page(page_id_)) {
-      Enum* ptr = &bound;
-      p->items.push_back(MenuItem{
-          .label = text,
-          .indent = grouping_ ? u8{1} : u8{0},
-          .data = ChoiceData{.ptr = nullptr,
-                             .options = options,
-                             .on_change = on_change,
-                             .get = [ptr]() noexcept -> i32 {
-                               return static_cast<i32>(std::to_underlying(*ptr));
-                             },
-                             .set = [ptr](i32 v) noexcept { *ptr = static_cast<Enum>(v); }},
-      });
-    }
-    return *this;
-  }
-
-  MenuBuilder& dynamic_value(std::string_view text, SmallFn<void(StringSink&)> format,
-                             bool selectable = false, SmallAction<> on_activate = {},
-                             SmallFn<void(int)> on_change = {}) noexcept {
-    if (auto* p = sys_.page(page_id_)) {
-      p->items.push_back(MenuItem{
-          .label = text,
-          .indent = grouping_ ? u8{1} : u8{0},
-          .data = DynamicValueData{.format = format,
-                                   .selectable = selectable,
-                                   .on_activate = on_activate,
-                                   .on_change = on_change},
-      });
-    }
-    return *this;
-  }
-
-  MenuBuilder& dynamic_value(std::string_view text,
-                             void (*format)(void* ctx, StringSink& out) noexcept,
-                             void* ctx = nullptr, bool selectable = false,
-                             SmallAction<> on_activate = {}) noexcept {
-    return dynamic_value(
-        text,
-        SmallFn<void(StringSink&)>(
-            [format, ctx](StringSink& out) noexcept {
-              if (format)
-                format(ctx, out);
-            }),
-        selectable, on_activate);
-  }
-
-  MenuBuilder& on_change(SmallFn<void(int)> fn) noexcept {
-    if (auto* p = sys_.page(page_id_); p && !p->items.empty()) {
-      if (auto* dv = std::get_if<DynamicValueData>(&p->items.back().data))
-        dv->on_change = fn;
-    }
-    return *this;
-  }
-
-  template <typename BuildFn>
-  MenuBuilder& submenu(std::string_view title, BuildFn&& build_sub) noexcept {
-    if (auto* p = sys_.page(page_id_)) {
-      for (const auto& item : p->items) {
-        if (const auto* sm = std::get_if<SubmenuData>(&item.data); sm && item.label == title) {
-          MenuBuilder sub(sys_, sm->target_page);
-          build_sub(sub);
-          return *this;
-        }
-      }
-    }
-    const u16 sub_id = sys_.create_page(title);
-    if (auto* p = sys_.page(page_id_)) {
-      p->items.push_back(MenuItem{
-          .label = title,
-          .indent = grouping_ ? u8{1} : u8{0},
-          .data = SubmenuData{.target_page = sub_id},
-      });
-    }
-    MenuBuilder sub(sys_, sub_id);
-    build_sub(sub);
-    return *this;
-  }
-
  private:
+  static void mark_dirty() noexcept { core_settings().dirty = true; }
+
+  MenuPage* page() const noexcept { return sys_.page(page_id_); }
+
+  MenuItem item(std::string_view text, MenuItemPayload data) const noexcept {
+    return MenuItem{.label = text, .indent = grouping_ ? u8{1} : u8{0}, .data = data};
+  }
+
+  bool push(const MenuItem& it) noexcept {
+    MenuPage* p = page();
+    return p && p->items.push_back(it);
+  }
+
+  MenuItem* last_item() noexcept {
+    MenuPage* p = page();
+    return (p && !p->items.empty()) ? &p->items.back() : nullptr;
+  }
+
+  template <typename T>
+  T* last_as() noexcept {
+    MenuItem* it = last_item();
+    return it ? std::get_if<T>(&it->data) : nullptr;
+  }
+
   MenuSystem& sys_;
   u16 page_id_;
   bool grouping_ = false;

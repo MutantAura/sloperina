@@ -2,7 +2,9 @@
 
 #include <array>
 #include <concepts>
-#include <cstring>
+#include <cstddef>
+#include <new>
+#include <optional>
 #include <span>
 #include <string_view>
 #include <type_traits>
@@ -22,11 +24,18 @@ inline constexpr usize kMaxItemsPerPage = 64;
 inline constexpr usize kMaxMenuDepth = 8;
 
 // Zero-heap, trivially-copyable small-buffer callable for MenuBuilder actions & callbacks.
+//
+// The callable is placement-new'd into `storage_` (beginning its lifetime) and reached through
+// std::launder. Copying a SmallFn copies the byte array, which implicitly creates the (trivially
+// copyable, implicit-lifetime) callable in the copy, so SmallFn itself stays trivially copyable and
+// can sit inside the MenuItemPayload variant.
 template <typename Sig, usize MaxSize = 24>
 class SmallFn;
 
 template <typename R, typename... Args, usize MaxSize>
 class SmallFn<R(Args...), MaxSize> {
+  static constexpr usize kAlign = 8;
+
  public:
   constexpr SmallFn() noexcept = default;
   constexpr SmallFn(std::nullptr_t) noexcept {}
@@ -35,85 +44,35 @@ class SmallFn<R(Args...), MaxSize> {
     requires(!std::same_as<std::decay_t<F>, SmallFn> &&
              !std::same_as<std::decay_t<F>, std::nullptr_t> &&
              std::is_trivially_copyable_v<std::decay_t<F>> &&
-             sizeof(std::decay_t<F>) <= MaxSize && alignof(std::decay_t<F>) <= 8 &&
+             std::is_trivially_destructible_v<std::decay_t<F>> &&
+             sizeof(std::decay_t<F>) <= MaxSize && alignof(std::decay_t<F>) <= kAlign &&
              std::is_invocable_r_v<R, const std::decay_t<F>&, Args...>)
   SmallFn(F fn) noexcept {
     using Fn = std::decay_t<F>;
-    std::memcpy(storage_.data(), &fn, sizeof(Fn));
-    invoke_ = [](const void* buf, Args... args) noexcept -> R {
-      alignas(Fn) u8 tmp[sizeof(Fn)];
-      std::memcpy(tmp, buf, sizeof(Fn));
-      if constexpr (std::is_void_v<R>) {
-        (*reinterpret_cast<const Fn*>(tmp))(static_cast<Args&&>(args)...);
-      } else {
-        return (*reinterpret_cast<const Fn*>(tmp))(static_cast<Args&&>(args)...);
-      }
+    ::new (static_cast<void*>(storage_)) Fn(fn);
+    invoke_ = [](const std::byte* buf, Args... args) noexcept -> R {
+      const Fn& f = *std::launder(reinterpret_cast<const Fn*>(buf));
+      return static_cast<R>(f(static_cast<Args&&>(args)...));
     };
   }
 
   constexpr explicit operator bool() const noexcept { return invoke_ != nullptr; }
   R operator()(Args... args) const noexcept {
     if (invoke_)
-      return invoke_(storage_.data(), static_cast<Args&&>(args)...);
+      return invoke_(storage_, static_cast<Args&&>(args)...);
     if constexpr (!std::is_void_v<R>)
       return R{};
   }
 
  private:
-  alignas(8) std::array<u8, MaxSize> storage_{};
-  R (*invoke_)(const void*, Args...) noexcept = nullptr;
+  alignas(kAlign) std::byte storage_[MaxSize]{};
+  R (*invoke_)(const std::byte*, Args...) noexcept = nullptr;
 };
 
 template <usize MaxSize = 24>
-class SmallAction {
- public:
-  constexpr SmallAction() noexcept = default;
-  constexpr SmallAction(std::nullptr_t) noexcept {}
+using SmallAction = SmallFn<void(), MaxSize>;
 
-  // Legacy (fn, ctx) constructor for gradual migration.
-  SmallAction(void (*fn)(void*) noexcept, void* ctx) noexcept {
-    if (!fn)
-      return;
-    struct Legacy {
-      void (*fn)(void*) noexcept;
-      void* ctx;
-    };
-    static_assert(sizeof(Legacy) <= MaxSize);
-    const Legacy leg{fn, ctx};
-    std::memcpy(storage_.data(), &leg, sizeof(Legacy));
-    invoke_ = [](const void* buf) noexcept {
-      Legacy l{};
-      std::memcpy(&l, buf, sizeof(Legacy));
-      l.fn(l.ctx);
-    };
-  }
-
-  template <typename F>
-    requires(!std::same_as<std::decay_t<F>, SmallAction> &&
-             !std::same_as<std::decay_t<F>, std::nullptr_t> &&
-             std::is_trivially_copyable_v<std::decay_t<F>> &&
-             sizeof(std::decay_t<F>) <= MaxSize && alignof(std::decay_t<F>) <= 8 &&
-             std::is_invocable_v<const std::decay_t<F>&>)
-  SmallAction(F fn) noexcept {
-    using Fn = std::decay_t<F>;
-    std::memcpy(storage_.data(), &fn, sizeof(Fn));
-    invoke_ = [](const void* buf) noexcept {
-      alignas(Fn) u8 tmp[sizeof(Fn)];
-      std::memcpy(tmp, buf, sizeof(Fn));
-      (*reinterpret_cast<const Fn*>(tmp))();
-    };
-  }
-
-  constexpr explicit operator bool() const noexcept { return invoke_ != nullptr; }
-  void operator()() const noexcept {
-    if (invoke_)
-      invoke_(storage_.data());
-  }
-
- private:
-  alignas(8) std::array<u8, MaxSize> storage_{};
-  void (*invoke_)(const void*) noexcept = nullptr;
-};
+static_assert(std::is_trivially_copyable_v<SmallAction<>>);
 
 struct LabelData {
   bool plain = false;  // true = normal white, false = dim
@@ -125,9 +84,17 @@ struct SubmenuData {
 struct ToggleData {
   bool* ptr = nullptr;
   SmallAction<> on_change{};
-  bool (*get)(void* ctx) noexcept = nullptr;
-  void (*set)(void* ctx, bool on) noexcept = nullptr;
-  void* ctx = nullptr;
+  SmallFn<bool(), 16> get{};
+  SmallFn<void(bool), 16> set{};
+
+  bool has_binding() const noexcept { return ptr != nullptr || (bool(get) && bool(set)); }
+  bool read() const noexcept { return ptr ? *ptr : get(); }
+  void write(bool on) const noexcept {
+    if (ptr)
+      *ptr = on;
+    else
+      set(on);
+  }
 };
 struct IntRangeData {
   i32* ptr = nullptr;
@@ -139,14 +106,9 @@ struct IntRangeData {
   SmallAction<> on_change{};
   SmallAction<> on_fill{};
   void (*format)(i32 val, StringSink& out) noexcept = nullptr;
-  i32 (*dynamic_max)(void* ctx) noexcept = nullptr;
-  void* ctx = nullptr;
 };
 struct ActionData {
   SmallAction<> fn{};
-  void (*on_change)(int delta, void* ctx) noexcept = nullptr;
-  void (*format_value)(void* ctx, StringSink& out) noexcept = nullptr;
-  void* ctx = nullptr;
 };
 struct BackData {};
 struct BindData {
@@ -180,6 +142,11 @@ struct DynamicValueData {
 using MenuItemPayload = std::variant<LabelData, HeadingData, SubmenuData, ToggleData, IntRangeData,
                                      ActionData, BackData, BindData, ChoiceData, DynamicValueData>;
 
+// Under -fno-exceptions a non-trivial alternative makes std::visit emit the
+// valueless_by_exception -> abort() path (rejected by the lib/imports.txt link check).
+static_assert(std::is_trivially_copyable_v<MenuItemPayload> &&
+              std::is_trivially_destructible_v<MenuItemPayload>);
+
 struct MenuItem {
   std::string_view label{};
   std::string_view hint{};
@@ -205,18 +172,24 @@ struct MenuPage {
   i32 inner_items = 0;
   i32 inner_top = 0;
   std::string_view inner_widest{};
-  bool scroll_text = false;
 };
 
-using MenuEditFn = bool (*)(void* ctx, u32 held, u32 pressed, u32 fired) noexcept;
+// Modal per-frame input handler for a row being edited in place; returns false to stop editing.
+using MenuEditFn = SmallFn<bool(u32 held, u32 pressed, u32 fired), 24>;
+
+class MenuBuilder;
 
 class MenuSystem {
  public:
   constexpr MenuSystem() noexcept = default;
 
   void reset() noexcept;
-  u16 create_page(std::string_view title) noexcept;
+  // nullopt once all kMaxMenuPages are in use.
+  std::optional<u16> create_page(std::string_view title) noexcept;
   MenuPage* page(u16 id) noexcept;
+  // Clears `page_id`'s items and repopulates them through `build`, keeping the cursor in range
+  // (for dynamic pages such as SD browsers that are rebuilt on entry).
+  void rebuild_page(u16 page_id, SmallFn<void(MenuBuilder&)> build) noexcept;
   void finalize_pages() noexcept;
 
   bool is_open() const noexcept { return open_; }
@@ -227,9 +200,9 @@ class MenuSystem {
   void goto_page(u16 page_id) noexcept;
   void refresh_page(u16 page_id) noexcept;
 
-  void start_edit(MenuEditFn fn, void* ctx, std::string_view hint, bool alone = false) noexcept;
+  void start_edit(MenuEditFn fn, std::string_view hint, bool alone = false) noexcept;
   void stop_edit() noexcept;
-  bool is_editing() const noexcept { return edit_fn_ != nullptr; }
+  bool is_editing() const noexcept { return static_cast<bool>(edit_fn_); }
 
   void handle_input(u32 fired, bool select_pressed, bool back_pressed) noexcept;
   void handle_binds(BindManager& bm, u32 held, u32 pressed) noexcept;
@@ -248,6 +221,17 @@ class MenuSystem {
       return dv->selectable;
     return true;
   }
+
+  // Rows of a page split into pinned-top / scrolled / pinned-bottom bands and how many scrolled
+  // rows fit on screen.
+  struct ScrollLayout {
+    usize list_end = 0;
+    usize scroll_start = 0;
+    usize scroll_end = 0;
+    usize scroll_count = 0;
+    usize avail = 1;
+  };
+  ScrollLayout compute_scroll_layout(const MenuPage& p) const noexcept;
 
   void ensure_valid_cursor(MenuPage& p) noexcept;
   void update_scroll(MenuPage& p) noexcept;
@@ -268,8 +252,7 @@ class MenuSystem {
   mutable i8 nav_dir_ = 0;
   bool select_held_ = false;
   bool select_used_as_mod_ = false;
-  MenuEditFn edit_fn_ = nullptr;
-  void* edit_ctx_ = nullptr;
+  MenuEditFn edit_fn_{};
   std::string_view edit_hint_{};
   bool edit_alone_ = false;
 };

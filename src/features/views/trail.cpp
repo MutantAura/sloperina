@@ -1,5 +1,6 @@
 #include "features/views/trail.hpp"
 
+#include "app/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "game/actors.hpp"
@@ -90,13 +91,12 @@ bool TrailFeature::on_remote(std::string_view cmd, std::string_view args,
                              StringSink& out) noexcept {
   if (cmd != "trail")
     return false;
-  if (args == "on" || args == "1")
-    shown = true;
-  else if (args == "off" || args == "0")
-    shown = false;
-  else if (args == "clear")
+  if (args == "clear") {
     clear();
-  out.append(shown ? "on" : "off");
+    out.append("trail cleared");
+  } else {
+    (void)app::remote_toggle_flag("trail", args, shown, out);
+  }
   return true;
 }
 

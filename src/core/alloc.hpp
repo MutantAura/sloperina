@@ -86,9 +86,13 @@ class GameBuf {
     }
     return *this;
   }
-  ~GameBuf() noexcept { reset(); }
+  // constexpr (with the free guarded) so a GameBuf may live inside a constinit global.
+  constexpr ~GameBuf() noexcept {
+    if (data_)
+      reset();
+  }
 
-  static GameBuf alloc(usize size, usize align = 16) noexcept {
+  [[nodiscard]] static GameBuf alloc(usize size, usize align = 16) noexcept {
     if (size == 0 || align == 0 || (align & (align - 1)) != 0)
       return {};
     const usize rounded = (size + align - 1u) & ~(align - 1u);

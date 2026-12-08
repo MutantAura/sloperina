@@ -5,6 +5,7 @@
 #include "core/alloc.hpp"
 #include "core/string.hpp"
 #include "game/env.hpp"
+#include "game/offsets.hpp"
 #include "game/patch_abi.hpp"
 #include "platform/libc_imports.hpp"
 #include "platform/memory.hpp"
@@ -87,15 +88,15 @@ bool submit_event_request(std::string_view event_name, SetupFn&& setup) noexcept
 
 }  // namespace
 
-bool event_running() noexcept {
+std::optional<bool> read_event_running() noexcept {
   const auto& env = active_env();
   if (!env)
-    return false;
-  auto running = env.main_ptr(env.build->event_mgr_ptr)
-                     .follow()
-                     .and_then([](auto holder) { return holder.follow(); })
-                     .and_then([](auto mgr) { return mgr.template read_at<uptr>(0x68u); });
-  return running.has_value() && *running != 0;
+    return std::nullopt;
+  return to_optional(env.main_ptr(env.build->event_mgr_ptr)
+                         .follow()
+                         .and_then([](auto holder) { return holder.follow(); })
+                         .and_then([](auto mgr) { return mgr.template read_at<uptr>(0x68u); }))
+      .transform([](uptr event) { return event != 0; });
 }
 
 bool request_banc_change(std::string_view map_name, std::string_view spawn_name,
@@ -123,13 +124,13 @@ bool request_event(std::string_view event_name) noexcept {
 bool request_event_from(std::string_view event_name, const Mat34& starter_mtx,
                         uptr starter_actor) noexcept {
   const auto& env = active_env();
-  if (!env || env.build->event_req_starter_mtx + 0x38u != kEventReqSubA)
+  if (!env || off::kEventReqStarterMtx + 0x38u != kEventReqSubA)
     return false;
   return submit_event_request(event_name, [&](const GameEnv& e) noexcept {
-    u8* starter = g_request.data() + e.build->event_req_starter_mtx;
+    u8* starter = g_request.data() + off::kEventReqStarterMtx;
     memcpy(starter, &starter_mtx.m[0][0], 12 * sizeof(f32));
     if (starter_actor != 0) {
-      auto entry = e.ptr(starter_actor).follow(e.build->actor_handle_entry);
+      auto entry = e.ptr(starter_actor).follow(off::kActorHandleEntry);
       if (entry.has_value()) {
         if (auto id = entry->read_at<u32>(0x48u); id.has_value()) {
           const uptr entry_addr = entry->addr();

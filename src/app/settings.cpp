@@ -82,14 +82,12 @@ class SaveVisitor final : public SettingsVisitor {
   bool is_loading() const noexcept override { return false; }
 
   void visit(std::string_view key, bool& value) noexcept override {
-    sink_.append(key);
-    sink_.append("=");
-    sink_.append(value ? "1\n" : "0\n");
+    write_key(key, value ? "1" : "0");
   }
 
   void visit(std::string_view key, i32& value) noexcept override {
     sink_.append(key);
-    sink_.append("=");
+    sink_.push_back('=');
     sink_.append_int(value);
     sink_.push_back('\n');
   }
@@ -102,23 +100,23 @@ class SaveVisitor final : public SettingsVisitor {
   }
 
   void visit_bind(std::string_view key, u32& bind_value) noexcept override {
-    sink_.append(key);
-    sink_.append("=");
-    const auto formatted = format_bind(bind_value);
-    sink_.append(formatted.view());
-    sink_.push_back('\n');
+    write_key(key, format_bind(bind_value).view());
   }
 
   void visit_string(std::string_view key, FixedString<64>& value) noexcept override {
-    sink_.append(key);
-    sink_.append("=");
-    sink_.append(value.view());
-    sink_.push_back('\n');
+    write_key(key, value.view());
   }
 
   usize written() const noexcept { return sink_.size(); }
 
  private:
+  void write_key(std::string_view key, std::string_view value) noexcept {
+    sink_.append(key);
+    sink_.push_back('=');
+    sink_.append(value);
+    sink_.push_back('\n');
+  }
+
   StringSink sink_;
 };
 
@@ -145,22 +143,23 @@ void visit_all_settings(SettingsVisitor& v) noexcept {
     if (v.is_loading())
       binds().set_bind(kCommandMeta[i].id, b);
   }
-  for (Feature* f : feature_registry()) {
-    if (f)
-      f->on_settings(v);
-  }
+  for_each_feature([&](Feature& f) { f.on_settings(v); });
 }
 
 constinit u32 g_log_flush_countdown = 0;
 constinit i64 g_log_file_offset = 0;
 constinit bool g_log_file_created = false;
 
+// settings.ini is read and written through these (.bss, not ~14 KiB of game-thread stack).
+constinit std::array<char, 8192> g_settings_io{};
+constinit FixedVec<IniEntry, 192> g_ini_entries{};
+
 }  // namespace
 
 CoreSettings& core_settings() noexcept { return g_core_settings; }
 
 Result<void, platform::FsError> load_settings(platform::IFileSystem& fs) noexcept {
-  std::array<u8, 8192> buf{};
+  const std::span<u8> buf(reinterpret_cast<u8*>(g_settings_io.data()), g_settings_io.size());
   bool migrated = false;
   auto n = fs.read_file(kSettingsPath, buf);
   if (!n.has_value()) {
@@ -170,8 +169,9 @@ Result<void, platform::FsError> load_settings(platform::IFileSystem& fs) noexcep
     migrated = true;
   }
 
-  const std::string_view text(reinterpret_cast<const char*>(buf.data()), *n);
-  FixedVec<IniEntry, 192> entries{};
+  const std::string_view text(g_settings_io.data(), *n);
+  auto& entries = g_ini_entries;
+  entries.clear();
   LineTokenizer tok(text);
   while (auto line = tok.next()) {
     if (auto entry = parse_ini_line(*line); entry.has_value())
@@ -188,13 +188,12 @@ Result<void, platform::FsError> save_settings(platform::IFileSystem& fs) noexcep
   if (!dir.has_value())
     return Err(dir.error());
 
-  std::array<char, 8192> buf{};
-  SaveVisitor sv(buf);
+  SaveVisitor sv(g_settings_io);
   visit_all_settings(sv);
 
   auto wr = fs.write_file(
       kSettingsPath,
-      std::span<const u8>(reinterpret_cast<const u8*>(buf.data()), sv.written()));
+      std::span<const u8>(reinterpret_cast<const u8*>(g_settings_io.data()), sv.written()));
   if (!wr.has_value())
     return Err(wr.error());
   g_core_settings.dirty = false;

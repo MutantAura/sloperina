@@ -1,12 +1,18 @@
 #pragma once
 
 #include <array>
+#include <atomic>
 #include <cstddef>
+#include <cstring>
 #include <span>
 #include <string_view>
+#include <utility>
 
+#include "core/alloc.hpp"
 #include "core/containers.hpp"
+#include "core/string.hpp"
 #include "core/types.hpp"
+#include "platform/sd_ipc.hpp"
 
 namespace gz::platform {
 
@@ -55,11 +61,10 @@ struct DirEntry {
   u8 pad1[3]{};
   i64 size = 0;
 
-  std::string_view name_view() const noexcept {
-    usize n = 0;
-    while (n < sizeof(name) && name[n] != '\0')
-      ++n;
-    return {name, n};
+  std::string_view name_view() const noexcept { return cstr_view(name, sizeof(name)); }
+  bool is_dot_entry() const noexcept {
+    const auto n = name_view();
+    return n == "." || n == "..";
   }
 };
 static_assert(sizeof(DirEntry) == 0x310 && offsetof(DirEntry, size) == 0x308,
@@ -88,59 +93,72 @@ class IFileSystem {
   virtual bool is_mounted() const noexcept = 0;
 
   // One-shot helpers
-  virtual Result<void, FsError> create_dir(std::string_view path) noexcept = 0;
-  virtual Result<usize, FsError> read_file(std::string_view path, std::span<u8> out) noexcept = 0;
-  virtual Result<void, FsError> write_file(std::string_view path, std::span<const u8> data) noexcept = 0;
-  virtual Result<void, FsError> delete_file(std::string_view path) noexcept = 0;
+  [[nodiscard]] virtual Result<void, FsError> create_dir(std::string_view path) noexcept = 0;
+  [[nodiscard]] virtual Result<usize, FsError> read_file(std::string_view path, std::span<u8> out) noexcept = 0;
+  [[nodiscard]] virtual Result<void, FsError> write_file(std::string_view path, std::span<const u8> data) noexcept = 0;
+  [[nodiscard]] virtual Result<void, FsError> delete_file(std::string_view path) noexcept = 0;
 
   // Streaming / offset file operations
-  virtual Result<void, FsError> create_file(std::string_view path, i64 size) noexcept = 0;
-  virtual Result<FsFileHandle, FsError> open_file(std::string_view path, OpenModes mode) noexcept = 0;
-  virtual Result<i64, FsError> file_size(FsFileHandle h) noexcept = 0;
-  virtual Result<usize, FsError> read_at(FsFileHandle h, i64 offset, std::span<u8> out) noexcept = 0;
-  virtual Result<void, FsError> write_at(FsFileHandle h, i64 offset, std::span<const u8> data,
+  [[nodiscard]] virtual Result<void, FsError> create_file(std::string_view path, i64 size) noexcept = 0;
+  [[nodiscard]] virtual Result<FsFileHandle, FsError> open_file(std::string_view path, OpenModes mode) noexcept = 0;
+  [[nodiscard]] virtual Result<i64, FsError> file_size(FsFileHandle h) noexcept = 0;
+  [[nodiscard]] virtual Result<usize, FsError> read_at(FsFileHandle h, i64 offset, std::span<u8> out) noexcept = 0;
+  [[nodiscard]] virtual Result<void, FsError> write_at(FsFileHandle h, i64 offset, std::span<const u8> data,
                                          bool flush = true) noexcept = 0;
   virtual void close_file(FsFileHandle h) noexcept = 0;
 
   // Directory enumeration & recursive deletion
-  virtual Result<FsDirHandle, FsError> open_dir(std::string_view path,
+  [[nodiscard]] virtual Result<FsDirHandle, FsError> open_dir(std::string_view path,
                                                 OpenDirMode mode = OpenDirMode::All) noexcept = 0;
-  virtual Result<usize, FsError> read_dir(FsDirHandle h, std::span<DirEntry> out) noexcept = 0;
+  [[nodiscard]] virtual Result<usize, FsError> read_dir(FsDirHandle h, std::span<DirEntry> out) noexcept = 0;
   virtual void close_dir(FsDirHandle h) noexcept = 0;
-  virtual Result<void, FsError> delete_tree(std::string_view path) noexcept = 0;
+  [[nodiscard]] virtual Result<void, FsError> delete_tree(std::string_view path) noexcept = 0;
   virtual bool can_delete_tree() const noexcept = 0;
 
-  Result<ScopedFile, FsError> open_scoped_file(std::string_view path, OpenModes mode) noexcept;
+  [[nodiscard]] Result<ScopedFile, FsError> open_scoped_file(std::string_view path, OpenModes mode) noexcept;
   Result<ScopedDir, FsError> open_scoped_dir(std::string_view path,
                                              OpenDirMode mode = OpenDirMode::All) noexcept;
 };
 
-// Move-only RAII wrapper for an open streaming file handle.
-class ScopedFile {
+// Move-only RAII ownership of an IFileSystem handle, closed through `Close` on scope exit.
+template <typename H, void (IFileSystem::*Close)(H) noexcept>
+class ScopedFsHandle {
  public:
-  constexpr ScopedFile() noexcept = default;
-  ScopedFile(IFileSystem& fs, FsFileHandle handle) noexcept : fs_(&fs), handle_(handle) {}
-  ScopedFile(const ScopedFile&) = delete;
-  ScopedFile& operator=(const ScopedFile&) = delete;
-
-  ScopedFile(ScopedFile&& o) noexcept : fs_(o.fs_), handle_(o.handle_) {
-    o.fs_ = nullptr;
-    o.handle_ = {};
-  }
-  ScopedFile& operator=(ScopedFile&& o) noexcept {
+  constexpr ScopedFsHandle() noexcept = default;
+  ScopedFsHandle(IFileSystem& fs, H handle) noexcept : fs_(&fs), handle_(handle) {}
+  ScopedFsHandle(const ScopedFsHandle&) = delete;
+  ScopedFsHandle& operator=(const ScopedFsHandle&) = delete;
+  ScopedFsHandle(ScopedFsHandle&& o) noexcept
+      : fs_(std::exchange(o.fs_, nullptr)), handle_(std::exchange(o.handle_, H{})) {}
+  ScopedFsHandle& operator=(ScopedFsHandle&& o) noexcept {
     if (this != &o) {
       close();
-      fs_ = o.fs_;
-      handle_ = o.handle_;
-      o.fs_ = nullptr;
-      o.handle_ = {};
+      fs_ = std::exchange(o.fs_, nullptr);
+      handle_ = std::exchange(o.handle_, H{});
     }
     return *this;
   }
-  ~ScopedFile() noexcept { close(); }
+  ~ScopedFsHandle() noexcept { close(); }
 
   explicit operator bool() const noexcept { return fs_ != nullptr && static_cast<bool>(handle_); }
-  FsFileHandle handle() const noexcept { return handle_; }
+  H handle() const noexcept { return handle_; }
+
+  void close() noexcept {
+    if (fs_ && handle_)
+      (fs_->*Close)(handle_);
+    fs_ = nullptr;
+    handle_ = {};
+  }
+
+ protected:
+  IFileSystem* fs_ = nullptr;
+  H handle_{};
+};
+
+// Move-only RAII wrapper for an open streaming file handle.
+class ScopedFile : public ScopedFsHandle<FsFileHandle, &IFileSystem::close_file> {
+ public:
+  using ScopedFsHandle::ScopedFsHandle;
 
   Result<i64, FsError> size() noexcept {
     return fs_ ? fs_->file_size(handle_) : Err(FsError::IoError);
@@ -151,60 +169,16 @@ class ScopedFile {
   Result<void, FsError> write_at(i64 offset, std::span<const u8> data, bool flush = true) noexcept {
     return fs_ ? fs_->write_at(handle_, offset, data, flush) : Err(FsError::IoError);
   }
-
-  void close() noexcept {
-    if (fs_ && handle_)
-      fs_->close_file(handle_);
-    fs_ = nullptr;
-    handle_ = {};
-  }
-
- private:
-  IFileSystem* fs_ = nullptr;
-  FsFileHandle handle_{};
 };
 
 // Move-only RAII wrapper for an open directory handle.
-class ScopedDir {
+class ScopedDir : public ScopedFsHandle<FsDirHandle, &IFileSystem::close_dir> {
  public:
-  constexpr ScopedDir() noexcept = default;
-  ScopedDir(IFileSystem& fs, FsDirHandle handle) noexcept : fs_(&fs), handle_(handle) {}
-  ScopedDir(const ScopedDir&) = delete;
-  ScopedDir& operator=(const ScopedDir&) = delete;
-
-  ScopedDir(ScopedDir&& o) noexcept : fs_(o.fs_), handle_(o.handle_) {
-    o.fs_ = nullptr;
-    o.handle_ = {};
-  }
-  ScopedDir& operator=(ScopedDir&& o) noexcept {
-    if (this != &o) {
-      close();
-      fs_ = o.fs_;
-      handle_ = o.handle_;
-      o.fs_ = nullptr;
-      o.handle_ = {};
-    }
-    return *this;
-  }
-  ~ScopedDir() noexcept { close(); }
-
-  explicit operator bool() const noexcept { return fs_ != nullptr && static_cast<bool>(handle_); }
-  FsDirHandle handle() const noexcept { return handle_; }
+  using ScopedFsHandle::ScopedFsHandle;
 
   Result<usize, FsError> read(std::span<DirEntry> out) noexcept {
     return fs_ ? fs_->read_dir(handle_, out) : Err(FsError::IoError);
   }
-
-  void close() noexcept {
-    if (fs_ && handle_)
-      fs_->close_dir(handle_);
-    fs_ = nullptr;
-    handle_ = {};
-  }
-
- private:
-  IFileSystem* fs_ = nullptr;
-  FsDirHandle handle_{};
 };
 
 inline Result<ScopedFile, FsError> IFileSystem::open_scoped_file(std::string_view path,
@@ -221,6 +195,48 @@ inline Result<ScopedDir, FsError> IFileSystem::open_scoped_dir(std::string_view 
   if (!h.has_value())
     return Err(h.error());
   return ScopedDir(*this, *h);
+}
+
+// Appends `data` to the end of `path`, creating the file if needed.
+inline Result<void, FsError> append_file(IFileSystem& fs, std::string_view path,
+                                         std::span<const u8> data) noexcept {
+  constexpr auto kMode = OpenMode::Write | OpenMode::AllowAppend;
+  auto file = fs.open_scoped_file(path, kMode);
+  if (!file.has_value()) {
+    if (auto made = fs.create_file(path, 0); !made.has_value())
+      return Err(made.error());
+    file = fs.open_scoped_file(path, kMode);
+    if (!file.has_value())
+      return Err(file.error());
+  }
+  auto size = file->size();
+  if (!size.has_value())
+    return Err(size.error());
+  return file->write_at(*size, data);
+}
+
+// Reads a whole file into a fresh heap buffer followed by `pad` zero bytes (e.g. 1 for a NUL
+// terminator); files larger than `max_size` fail with BufferTooSmall. The returned size excludes
+// the padding.
+inline Result<GameBuf, FsError> read_file_alloc(IFileSystem& fs, std::string_view path,
+                                                usize max_size, usize pad = 0) noexcept {
+  auto file = fs.open_scoped_file(path, OpenMode::Read);
+  if (!file.has_value())
+    return Err(file.error());
+  auto size = file->size();
+  if (!size.has_value())
+    return Err(size.error());
+  if (*size <= 0 || static_cast<u64>(*size) > max_size)
+    return Err(FsError::BufferTooSmall);
+  const auto n = static_cast<usize>(*size);
+  GameBuf buf = GameBuf::alloc(n + pad);
+  if (!buf)
+    return Err(FsError::IoError);
+  auto got = file->read_at(0, buf.span().first(n));
+  if (!got.has_value())
+    return Err(got.error());
+  std::memset(buf.data() + *got, 0, n + pad - *got);
+  return GameBuf(buf.release(), *got);
 }
 
 enum class PathRoute : i8 {
@@ -281,6 +297,15 @@ inline PathRoute route_sd_path(std::string_view path, bool kaihen_active,
 // Base address of the loaded Nintendo SDK module (resolved from nn::fs::OpenFile).
 uptr sdk_module() noexcept;
 
+// Save-data commit interception: hooks main's import of nn::fs::CommitSaveData so `observer` hears
+// of every successful commit (with its mount name). Returns nullptr or an error message.
+using SaveCommitObserver = void (*)(std::string_view mount) noexcept;
+const char* hook_save_commits(uptr main_base, SaveCommitObserver observer) noexcept;
+
+// Commits `mount` through the real nn::fs::CommitSaveData without notifying the observer; false if
+// the hook isn't installed or the commit failed.
+bool commit_save_data(const char* mount) noexcept;
+
 class SdFs final : public IFileSystem {
  public:
   static constexpr usize kMaxPrivateHandles = 64;
@@ -290,24 +315,24 @@ class SdFs final : public IFileSystem {
   bool mount() noexcept override;
   bool is_mounted() const noexcept override { return mounted_; }
 
-  Result<void, FsError> create_dir(std::string_view path) noexcept override;
-  Result<usize, FsError> read_file(std::string_view path, std::span<u8> out) noexcept override;
-  Result<void, FsError> write_file(std::string_view path, std::span<const u8> data) noexcept override;
-  Result<void, FsError> delete_file(std::string_view path) noexcept override;
+  [[nodiscard]] Result<void, FsError> create_dir(std::string_view path) noexcept override;
+  [[nodiscard]] Result<usize, FsError> read_file(std::string_view path, std::span<u8> out) noexcept override;
+  [[nodiscard]] Result<void, FsError> write_file(std::string_view path, std::span<const u8> data) noexcept override;
+  [[nodiscard]] Result<void, FsError> delete_file(std::string_view path) noexcept override;
 
-  Result<void, FsError> create_file(std::string_view path, i64 size) noexcept override;
-  Result<FsFileHandle, FsError> open_file(std::string_view path, OpenModes mode) noexcept override;
-  Result<i64, FsError> file_size(FsFileHandle h) noexcept override;
-  Result<usize, FsError> read_at(FsFileHandle h, i64 offset, std::span<u8> out) noexcept override;
-  Result<void, FsError> write_at(FsFileHandle h, i64 offset, std::span<const u8> data,
+  [[nodiscard]] Result<void, FsError> create_file(std::string_view path, i64 size) noexcept override;
+  [[nodiscard]] Result<FsFileHandle, FsError> open_file(std::string_view path, OpenModes mode) noexcept override;
+  [[nodiscard]] Result<i64, FsError> file_size(FsFileHandle h) noexcept override;
+  [[nodiscard]] Result<usize, FsError> read_at(FsFileHandle h, i64 offset, std::span<u8> out) noexcept override;
+  [[nodiscard]] Result<void, FsError> write_at(FsFileHandle h, i64 offset, std::span<const u8> data,
                                  bool flush = true) noexcept override;
   void close_file(FsFileHandle h) noexcept override;
 
-  Result<FsDirHandle, FsError> open_dir(std::string_view path,
+  [[nodiscard]] Result<FsDirHandle, FsError> open_dir(std::string_view path,
                                         OpenDirMode mode = OpenDirMode::All) noexcept override;
-  Result<usize, FsError> read_dir(FsDirHandle h, std::span<DirEntry> out) noexcept override;
+  [[nodiscard]] Result<usize, FsError> read_dir(FsDirHandle h, std::span<DirEntry> out) noexcept override;
   void close_dir(FsDirHandle h) noexcept override;
-  Result<void, FsError> delete_tree(std::string_view path) noexcept override;
+  [[nodiscard]] Result<void, FsError> delete_tree(std::string_view path) noexcept override;
   bool can_delete_tree() const noexcept override;
 
   // Initializes dynamic nn::fs directory symbols from sdk_module() (called lazily).
@@ -315,7 +340,7 @@ class SdFs final : public IFileSystem {
 
   // Host-test helper: bind a mock kaiHEN session without calling nn::fs::MountSdCard.
   void set_kaihen_session_for_test(u32 session) noexcept {
-    kaihen_session_ = session;
+    kaihen_session_.store(session, std::memory_order_release);
     mounted_ = (session != 0);
   }
 
@@ -328,15 +353,30 @@ class SdFs final : public IFileSystem {
 
   void lock() noexcept;
   void unlock() noexcept;
+  // Holds the handle-slot lock until the returned guard leaves scope.
+  [[nodiscard]] auto locked() noexcept {
+    lock();
+    return ScopeExit([this]() noexcept { unlock(); });
+  }
   u32 session() const noexcept;
+  // The shared prologue of every path operation: mounts the SD card for an SD path, then picks
+  // the route (filling `wire` for PrivateSd); Rejected becomes InvalidPath.
+  Result<PathRoute, FsError> route(std::string_view path, char (&wire)[0x301]) noexcept;
+  // kaiHEN path command `command` on `wire`, under the lock.
+  u32 private_path_call(u32 command, const char (&wire)[0x301], const void* input = nullptr,
+                        usize input_size = 0, u32* out_handle = nullptr) noexcept;
+  // Opens `wire` (command 8: file, 9: directory) and gives it a tagged handle slot.
+  void* private_open(u32 command, const char (&wire)[0x301], int mode, u8 kind) noexcept;
+  // An IPC call on the tagged handle `token` (kSdIpcBad when it's stale), under the lock.
+  u32 private_handle_call(void* token, u8 kind, SdIpcRequest req) noexcept;
   bool is_tagged(void* p) const noexcept;
   void* alloc_slot(u32 ipc_handle, u8 kind) noexcept;
   HandleSlot* lookup_slot(void* token, u8 kind) noexcept;
   void close_private(void* token, u8 kind) noexcept;
 
   bool mounted_ = false;
-  u32 kaihen_session_ = 0;
-  unsigned char lock_flag_ = 0;
+  std::atomic<u32> kaihen_session_{0};
+  std::atomic_flag lock_flag_{};
   std::array<HandleSlot, kMaxPrivateHandles> slots_{};
 };
 

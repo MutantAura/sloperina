@@ -1,10 +1,12 @@
 #include "game/phive.hpp"
 
 #include <array>
+#include <cstddef>
+#include <optional>
 
+#include "core/containers.hpp"
 #include "game/env.hpp"
 #include "game/link.hpp"
-#include "platform/libc_imports.hpp"
 #include "platform/log.hpp"
 #include "platform/memory.hpp"
 
@@ -18,14 +20,47 @@ constexpr u32 kCctVtSetRotation = 0x110;
 constexpr uptr kMainCodeSize = 0x3C80000u;
 constexpr i32 kPhiveLayerGround = 0x1A;
 
+// The phive raycast hit/collector the game's ground cast fills (0x180 bytes); field names beyond
+// pos/normal are descriptive guesses, the values are what the game's own callers set.
+struct RaycastHitBuf {
+  uptr vt;                       // 0x000
+  std::array<u8, 0x1C> pad0;     // 0x008
+  Vec3 pos;                      // 0x024
+  Vec3 normal;                   // 0x030
+  f32 fraction;                  // 0x03C: -1 = no hit yet
+  std::array<u8, 0x20> pad1;     // 0x040
+  uptr filter;                   // 0x060: -> filter_vt (embedded filter object)
+  std::array<u8, 0x28> pad2;     // 0x068
+  u32 flag_90;                   // 0x090
+  std::array<u8, 0x80> pad3;     // 0x094
+  u32 flag_114;                  // 0x114
+  std::array<u8, 0x10> pad4;     // 0x118
+  uptr filter_vt;                // 0x128
+  u32 filter_kind;               // 0x130
+  u32 pad5;                      // 0x134
+  std::array<u64, 4> masks;      // 0x138
+  u64 filter_enable;             // 0x158
+  std::array<u8, 0x20> pad6;     // 0x160
+};
+static_assert(sizeof(RaycastHitBuf) == 0x180 && alignof(RaycastHitBuf) == 8);
+static_assert(offsetof(RaycastHitBuf, pos) == 0x24 && offsetof(RaycastHitBuf, normal) == 0x30);
+static_assert(offsetof(RaycastHitBuf, fraction) == 0x3C && offsetof(RaycastHitBuf, filter) == 0x60);
+static_assert(offsetof(RaycastHitBuf, flag_90) == 0x90 && offsetof(RaycastHitBuf, flag_114) == 0x114);
+static_assert(offsetof(RaycastHitBuf, filter_vt) == 0x128 && offsetof(RaycastHitBuf, masks) == 0x138);
+static_assert(offsetof(RaycastHitBuf, filter_enable) == 0x158);
+
+constexpr u64 kRayMaskA = 0x003FFFFFull;
+constexpr u64 kRayMaskB = 0x07FFFFFFEEFFFFFFull;
+
 struct SavedBody {
   uptr body = 0;
   bool no_hit = false;
 };
 
 constinit CctHandles g_owner{};
-constinit std::array<SavedBody, kMaxSavedBodies> g_saved{};
-constinit usize g_saved_count = 0;
+using BodyList = FixedVec<uptr, kMaxSavedBodies>;
+
+constinit FixedVec<SavedBody, kMaxSavedBodies> g_saved{};
 constinit bool g_restore_wait_logged = false;
 constinit const CctTestHooks* g_hooks = nullptr;
 
@@ -67,6 +102,30 @@ void do_set_velocity(const GameEnv& env, uptr body, const Vec3* vel) noexcept {
   call_game<void(uptr, const Vec3*)>(env.main_base, env.build->cct_set_velocity, body, vel);
 }
 
+// Actor -> components (+0x270) -> ... -> CCT property, and its body (+0x20), each checked
+// against its vtable.
+struct CctChain {
+  uptr property = 0;
+  uptr body = 0;
+};
+
+std::optional<CctChain> cct_chain(const GameEnv& env, uptr actor) noexcept {
+  auto prop = env.ptr(actor)
+                  .follow(0x270u)
+                  .and_then([](auto p) { return p.follow(0x50u); })
+                  .and_then([](auto p) { return p.follow(0x20u); })
+                  .and_then([](auto p) { return p.follow(0x10u); })
+                  .and_then([](auto p) { return p.follow(0x08u); });
+  if (!prop)
+    return std::nullopt;
+  auto body = prop->follow(0x20u);
+  if (!body || !env.has_vtable(prop->addr(), env.build->vt_cct_property) ||
+      !env.has_vtable(body->addr(), env.build->vt_cct_body)) {
+    return std::nullopt;
+  }
+  return CctChain{prop->addr(), body->addr()};
+}
+
 bool resolve_cct(CctHandles& out) noexcept {
   const auto& env = active_env();
   if (!env)
@@ -75,28 +134,12 @@ bool resolve_cct(CctHandles& out) noexcept {
   if (!actor)
     return false;
 
-  auto cur = env.ptr(actor);
-  constexpr std::array<u32, 5> kChain = {0x270u, 0x50u, 0x20u, 0x10u, 0x08u};
-  for (u32 off : kChain) {
-    auto next_p = cur.follow(off);
-    if (!next_p.has_value())
-      return false;
-    cur = *next_p;
-  }
-  const uptr prop = cur.addr();
-  auto body_p = cur.follow(0x20u);
-  if (!body_p.has_value())
+  const auto chain = cct_chain(env, actor);
+  if (!chain)
     return false;
-  const uptr body = body_p->addr();
-
+  const uptr prop = chain->property, body = chain->body;
   if (!writable(env, prop, 0x60) || !writable(env, body, 0x320))
     return false;
-  auto prop_vt = env.ptr<uptr>(prop).read();
-  auto body_vt = env.ptr<uptr>(body).read();
-  if (!prop_vt.has_value() || *prop_vt != env.main_base + env.build->vt_cct_property ||
-      !body_vt.has_value() || *body_vt != env.main_base + env.build->vt_cct_body) {
-    return false;
-  }
 
   // Validate attached-body lists before trusting the controller.
   auto lists = env.ptr(prop).follow(0x58u);
@@ -143,20 +186,20 @@ bool body_no_hit(const GameEnv& env, uptr body) noexcept {
   return flags.has_value() && (*flags & (1ull << 11)) != 0;
 }
 
-usize attached_bodies(const GameEnv& env, uptr prop, std::span<uptr> out) noexcept {
+BodyList attached_bodies(const GameEnv& env, uptr prop) noexcept {
+  BodyList out;
   auto lists = env.ptr(prop).follow(0x58u);
   if (!lists.has_value())
-    return 0;
+    return out;
   auto count = lists->read_at<u32>(0x10u);
   auto entries = lists->follow(0x18u);
   if (!count.has_value() || !entries.has_value())
-    return 0;
-  usize n = 0;
-  for (u32 i = 0; i < *count && n < out.size(); ++i) {
+    return out;
+  for (u32 i = 0; i < *count && !out.full(); ++i) {
     if (auto b = entries->follow(i * sizeof(uptr)); b.has_value())
-      out[n++] = b->addr();
+      out.push_back(b->addr());
   }
-  return n;
+  return out;
 }
 
 bool body_switched(const CctHandles& current) noexcept {
@@ -194,8 +237,7 @@ void cct_set_test_hooks(const CctTestHooks* hooks) noexcept { g_hooks = hooks; }
 
 void cct_reset_state_for_test() noexcept {
   g_owner = {};
-  g_saved = {};
-  g_saved_count = 0;
+  g_saved.clear();
   g_restore_wait_logged = false;
 }
 
@@ -283,24 +325,13 @@ uptr cct_motion_record() noexcept {
   if (!actor)
     return 0;
 
-  auto cur = env.ptr(actor);
-  constexpr std::array<u32, 5> kChain = {0x270u, 0x50u, 0x20u, 0x10u, 0x08u};
-  for (u32 off : kChain) {
-    auto next_p = cur.follow(off);
-    if (!next_p.has_value())
-      return 0;
-    cur = *next_p;
-  }
-  auto body = cur.follow(0x20u);
-  if (!body.has_value() || (body->addr() & 7u) != 0)
+  const auto chain = cct_chain(env, actor);
+  if (!chain || (chain->body & 7u) != 0)
     return 0;
-  if (cur.read_at<uptr>(0).value_or(0) != env.main_base + env.build->vt_cct_property ||
-      body->read_at<uptr>(0).value_or(0) != env.main_base + env.build->vt_cct_body) {
-    return 0;
-  }
+  const auto body = env.ptr(chain->body);
 
-  auto flags = body->read_at<u64>(0x70u);
-  auto raw_id = body->follow(0x78u).and_then([](auto h) { return h.template read_at<u64>(8u); });
+  auto flags = body.read_at<u64>(0x70u);
+  auto raw_id = body.follow(0x78u).and_then([](auto h) { return h.template read_at<u64>(8u); });
   if (!flags.has_value() || !raw_id.has_value() || *raw_id == ~0ull)
     return 0;
   const u32 world_idx = static_cast<u32>((*flags >> 5) & 1u);
@@ -311,7 +342,7 @@ uptr cct_motion_record() noexcept {
 
   const uptr world = phive_world_ptr(world_idx);
   const uptr hknp_body = phive_hknp_body_at(world, body_idx);
-  if (!hknp_body || env.ptr(hknp_body).read_at<uptr>(0xB8u).value_or(0) != body->addr())
+  if (!hknp_body || env.ptr(hknp_body).read_at<uptr>(0xB8u).value_or(0) != body.addr())
     return 0;
 
   auto motion_id = env.ptr(hknp_body).read_at<u32>(0x80u);
@@ -470,11 +501,10 @@ bool cct_noclip_begin() noexcept {
       follow_body(env, cur);
     return same_cct(g_owner, cur);
   }
-  std::array<uptr, kMaxSavedBodies> bodies{};
-  g_saved_count = attached_bodies(env, cur.property, bodies);
+  g_saved.clear();
+  for (uptr b : attached_bodies(env, cur.property))
+    g_saved.push_back(SavedBody{b, body_no_hit(env, b)});
   const bool original = body_no_hit(env, cur.body);
-  for (usize i = 0; i < g_saved_count; ++i)
-    g_saved[i] = SavedBody{bodies[i], body_no_hit(env, bodies[i])};
   g_owner = cur;
   g_restore_wait_logged = false;
   if (!original)
@@ -482,7 +512,7 @@ bool cct_noclip_begin() noexcept {
   platform::log_printf("levitate: controller %#lx, body %#lx of %u, collision bypass on (was %d)",
                        static_cast<unsigned long>(g_owner.property),
                        static_cast<unsigned long>(g_owner.body),
-                       static_cast<unsigned>(g_saved_count), original ? 1 : 0);
+                       static_cast<unsigned>(g_saved.size()), original ? 1 : 0);
   return true;
 }
 
@@ -530,14 +560,13 @@ void cct_noclip_end() noexcept {
     return;
   }
   if (cur.actor == g_owner.actor && cur.property == g_owner.property) {
-    std::array<uptr, kMaxSavedBodies> bodies{};
-    const usize n = attached_bodies(env, cur.property, bodies);
+    const BodyList bodies = attached_bodies(env, cur.property);
     usize restored = 0;
     for (int pass = 0; pass < 2; ++pass) {
-      for (usize i = 0; i < g_saved_count; ++i) {
-        for (usize j = 0; j < n; ++j) {
-          if (bodies[j] == g_saved[i].body && body_no_hit(env, g_saved[i].body) != g_saved[i].no_hit) {
-            do_force_no_hit(env, g_saved[i].body, g_saved[i].no_hit);
+      for (const SavedBody& saved : g_saved) {
+        for (uptr b : bodies) {
+          if (b == saved.body && body_no_hit(env, saved.body) != saved.no_hit) {
+            do_force_no_hit(env, saved.body, saved.no_hit);
             ++restored;
           }
         }
@@ -549,7 +578,7 @@ void cct_noclip_end() noexcept {
     platform::log_printf("levitate: controller changed/unavailable; skipped stale collision restore");
   }
   g_owner = {};
-  g_saved_count = 0;
+  g_saved.clear();
 }
 
 bool phive_raycast_ready() noexcept {
@@ -569,42 +598,26 @@ std::optional<RaycastHit> phive_ground_cast(Vec3 from, Vec3 to) noexcept {
   if (!env || !phive_raycast_ready())
     return std::nullopt;
 
-  alignas(8) std::array<u8, 0x180> hit{};
-  const uptr vt_hit = env.main_base + env.build->vt_raycast_hit;
-  const f32 neg_one = -1.0f;
-  const uptr filter_ptr = reinterpret_cast<uptr>(hit.data() + 0x128);
-  const u32 one = 1u;
-  const uptr vt_filter = env.main_base + env.build->vt_raycast_filter;
-  const u32 three = 3u;
-  const u64 mask_a = 0x003FFFFFull;
-  const u64 mask_b = 0x07FFFFFFEEFFFFFFull;
-  const u64 one64 = 1ull;
-
-  memcpy(hit.data() + 0x000, &vt_hit, sizeof(vt_hit));
-  memcpy(hit.data() + 0x03C, &neg_one, sizeof(neg_one));
-  memcpy(hit.data() + 0x060, &filter_ptr, sizeof(filter_ptr));
-  memcpy(hit.data() + 0x090, &one, sizeof(one));
-  memcpy(hit.data() + 0x114, &one, sizeof(one));
-  memcpy(hit.data() + 0x128, &vt_filter, sizeof(vt_filter));
-  memcpy(hit.data() + 0x130, &three, sizeof(three));
-  memcpy(hit.data() + 0x138, &mask_a, sizeof(mask_a));
-  memcpy(hit.data() + 0x140, &mask_b, sizeof(mask_b));
-  memcpy(hit.data() + 0x148, &mask_a, sizeof(mask_a));
-  memcpy(hit.data() + 0x150, &mask_b, sizeof(mask_b));
-  memcpy(hit.data() + 0x158, &one64, sizeof(one64));
+  RaycastHitBuf hit{};
+  hit.vt = env.main_base + env.build->vt_raycast_hit;
+  hit.fraction = -1.0f;
+  hit.filter = reinterpret_cast<uptr>(&hit.filter_vt);
+  hit.flag_90 = 1u;
+  hit.flag_114 = 1u;
+  hit.filter_vt = env.main_base + env.build->vt_raycast_filter;
+  hit.filter_kind = 3u;
+  hit.masks = {kRayMaskA, kRayMaskB, kRayMaskA, kRayMaskB};
+  hit.filter_enable = 1u;
 
   const std::array<f32, 3> f_arr{from.x, from.y, from.z};
   const std::array<f32, 3> t_arr{to.x, to.y, to.z};
   const bool ok = call_game<bool(const f32*, const f32*, void*, const void*, i32, i32)>(
-      env.main_base, env.build->phive_raycast, f_arr.data(), t_arr.data(), hit.data(), nullptr,
+      env.main_base, env.build->phive_raycast, f_arr.data(), t_arr.data(), &hit, nullptr,
       kPhiveLayerGround, 0);
   if (!ok)
     return std::nullopt;
 
-  RaycastHit res{};
-  memcpy(&res.pos, hit.data() + 0x24, sizeof(Vec3));
-  memcpy(&res.normal, hit.data() + 0x30, sizeof(Vec3));
-  return res;
+  return RaycastHit{.pos = hit.pos, .normal = hit.normal};
 }
 
 }  // namespace gz::game

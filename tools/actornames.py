@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write src/ootgz/actornames.c: the actors debug > actors > spawn by name offers (FINDINGS 9.29).
+"""Write src/game/generated/actornames.c: the actors debug > actors > spawn by name offers (FINDINGS 9.29).
 
     python3 tools/actornames.py <1.0.0 .nup> <1.1.1 .nup>
 

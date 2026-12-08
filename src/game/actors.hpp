@@ -3,8 +3,10 @@
 #include <optional>
 #include <span>
 #include <string_view>
+#include <type_traits>
 
 #include "core/containers.hpp"
+#include "core/fn_ref.hpp"
 #include "core/math.hpp"
 #include "core/string.hpp"
 #include "core/types.hpp"
@@ -50,8 +52,18 @@ enum class SpawnPollResult : u8 {
   Failed,
 };
 
-// Collects up to `out.capacity()` active actors from ActorMgr's red-black tree.
-usize collect_actors(FixedVec<ActorInfo, 128>& out) noexcept;
+// Calls `fn` with each readable actor in ActorMgr's red-black tree as it's walked (no list copied
+// onto the stack); `fn` returns false to stop early. Returns how many actors `fn` saw.
+usize for_each_actor(FnRef<bool(const ActorInfo&)> fn) noexcept;
+// The same for a `fn` that never stops early.
+template <typename Fn>
+  requires std::is_void_v<std::invoke_result_t<Fn&, const ActorInfo&>>
+usize for_each_actor(Fn&& fn) noexcept {
+  return for_each_actor(FnRef<bool(const ActorInfo&)>([&fn](const ActorInfo& a) noexcept {
+    fn(a);
+    return true;
+  }));
+}
 
 // Finds running actors whose name matches `name` (exact).
 usize actors_named(std::string_view name, std::span<uptr> out) noexcept;

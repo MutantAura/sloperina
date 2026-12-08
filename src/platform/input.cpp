@@ -61,10 +61,10 @@ bool read_npad_style(u32 npad_id, u32& out_held, StickState& out_sticks, bool& o
 template <typename StateT>
 struct HidHookSlot {
   using Fn = int (*)(StateT*, int, const u32&);
-  static inline constinit void* next = nullptr;
+  static inline constinit Fn next = nullptr;
 
   static int wrapper(StateT* out, int count, const u32& id) {
-    const int n = reinterpret_cast<Fn>(next)(out, count, id);
+    const int n = next(out, count, id);
     g_npad_input.filter_game_states(out, n < count ? n : count);
     return n;
   }
@@ -120,10 +120,8 @@ const char* NpadInput::hook_game(uptr main_base) noexcept {
   auto hook_one = [&]<typename StateT>(std::string_view sym) {
     using Slot = HidHookSlot<StateT>;
     using Fn = typename Slot::Fn;
-    Fn fallback = static_cast<Fn>(&nn::hid::GetNpadStates);
-    const char* err = got_hook(main_base, sym, reinterpret_cast<void*>(&Slot::wrapper),
-                               reinterpret_cast<void*>(fallback), &Slot::next);
-    if (err)
+    if (const char* err = got_hook<Fn>(main_base, sym, &Slot::wrapper, Slot::next,
+                                       static_cast<Fn>(&nn::hid::GetNpadStates)))
       last_err = err;
   };
 

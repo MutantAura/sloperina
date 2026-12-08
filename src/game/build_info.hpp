@@ -62,9 +62,7 @@ struct BuildOffsets {
   ReqOff frame_site;
   ReqOff gd_unlock;
   ReqOff gd_mgr_ptr;
-  ReqOff gd_getint;
   ReqOff gd_setint;
-  ReqOff vt_int_field;
   ReqOff vt_bool_type;
   ReqOff vt_float_type;
   ReqOff vt_enum_type;
@@ -74,7 +72,6 @@ struct BuildOffsets {
   OptOff pouch_notify;
   OptOff pouch_notify_ptr;
   ReqOff pouch_remove;
-  ReqOff equip_slot_fn;
   ReqOff equip_all_fn;
   ReqOff vt_equip;
   ReqOff vt_equip_owner;
@@ -85,8 +82,6 @@ struct BuildOffsets {
   ReqOff vt_map_screen;
 
   ReqOff event_mgr_ptr;
-  ReqOff actor_handle_entry;
-  ReqOff event_req_starter_mtx;
   ReqOff event_req_ctor;
   ReqOff event_req_submit;
   ReqOff event_req_sub_dtor;
@@ -112,25 +107,17 @@ struct BuildOffsets {
   ReqOff vt_autosave;
   ReqOff vt_safety_mgr;
   OptOff hs_hit_vt;
-  ReqOff safety_search;
   ReqOff abyss_check;
   ReqOff trail_site;
   ReqOff trail_slot;
 
-  ReqOff voxel_mgr_ptr;
-  ReqOff voxel_formats;
   ReqOff phive_raycast;
   ReqOff vt_raycast_hit;
   ReqOff vt_raycast_filter;
 
-  ReqOff event_state_ptr;
-  ReqOff event_flows;
-  ReqOff ragdoll_controller;
-
   ReqOff caption_mgr_ptr;
   ReqOff caption_empty;
   ReqOff caption_request;
-  ReqOff caption_update;
   ReqOff caption_empty_entry;
   ReqOff vt_load_list;
   ReqOff load_list_hide_rows;
@@ -150,11 +137,7 @@ struct BuildOffsets {
   ReqOff navi_get;
   ReqOff navi_on_load;
 
-  ReqOff player_camera_holder;
-  ReqOff player_camera_component;
-  ReqOff player_camera_state;
   ReqOff player_camera_snap;
-  ReqOff player_camera_arrive;
   ReqOff player_nayru_reset;
 
   ReqOff vt_warp_mgr;
@@ -162,24 +145,11 @@ struct BuildOffsets {
   ReqOff challenge_select_saved;
 
   ReqOff actor_force_set_pos;
-  ReqOff actor_request_delete;
   ReqOff preactor_update_flags;
 
   ReqOff global_random_ptr;
   ReqOff vt_timer_mgr;
   ReqOff vt_minigame_mgr;
-
-  ReqOff link_velocity;
-  ReqOff player_zr_item;
-  ReqOff player_held_kind;
-  ReqOff player_lock_state;
-  ReqOff player_on_ground;
-  ReqOff player_actions_1;
-  ReqOff player_actions_2;
-  ReqOff player_actions_3;
-  ReqOff action_main_slot;
-  ReqOff action_weapon_slot;
-  ReqOff action_id;
 
   ReqOff gd_set_string16;
   ReqOff death_request;
@@ -192,33 +162,13 @@ struct BuildOffsets {
   ReqOff owned_horse_mgr_get;
   ReqOff owned_horse_register;
 
-  ReqOff guard_param;
-  ReqOff guard_alert_mode;
-  ReqOff guard_in_dark;
-  ReqOff guard_on_duty;
-  ReqOff guard_los_range;
-  ReqOff guard_los_below;
-  ReqOff guard_los_above;
-  ReqOff guard_los_angle;
-  ReqOff bone_find;
-
   ReqOff door_close_node_vtable;
-  ReqOff frame_counter_node_vtable;
-  ReqOff generic_counter_node_vtable;
   ReqOff pause_mgr_ptr;
 
-  ReqOff ui_screen_name;
-  ReqOff msgdlg_state;
-  ReqOff msgdlg_cursor;
-  ReqOff msgdlg_message;
-  ReqOff ui_screen_phase;
-
   ReqOff actor_link_set;
-  ReqOff lifter_drop;
   ReqOff lifter_force_lift;
   ReqOff player_lift_anim;
   ReqOff bsa_set_action_verb;
-  ReqOff ai_controller_update;
   ReqOff aal_system_ptr;
 
   std::array<LinkPath, 5> link_paths;

@@ -1,5 +1,6 @@
 #include "features/views/enemyhp.hpp"
 
+#include "app/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "core/containers.hpp"
@@ -37,29 +38,20 @@ void EnemyHpFeature::on_overlay(render::Overlay3D& ov) noexcept {
     return;
   }
 
-  FixedVec<game::ActorInfo, 128> actors{};
-  (void)game::collect_actors(actors);
   const uptr link = game::link_actor();
   const auto link_pos = game::link_drawn_pos();
   constexpr f32 kRangeSq = 30.0f * 30.0f;
 
   i32 probe_slot = 0;
-  for (usize i = 0; i < actors.size(); ++i) {
-    const auto& a = actors[i];
+  game::for_each_actor([&](const game::ActorInfo& a) noexcept {
     if (a.ptr == link || !a.has_life || a.max_hp <= 0 || a.hp <= 0)
-      continue;
+      return;
     if (!is_enemy_actor(a.name.view()))
-      continue;
-    if (link_pos.has_value()) {
-      const f32 dx = a.pos.x - link_pos->x;
-      const f32 dy = a.pos.y - link_pos->y;
-      const f32 dz = a.pos.z - link_pos->z;
-      if (dx * dx + dy * dy + dz * dz > kRangeSq)
-        continue;
-    }
+      return;
+    if (link_pos.has_value() && (a.pos - *link_pos).len_sq() > kRangeSq)
+      return;
 
-    const f32 frac =
-        a.hp >= a.max_hp ? 1.0f : (a.hp <= 0 ? 0.0f : static_cast<f32>(a.hp) / static_cast<f32>(a.max_hp));
+    const f32 frac = a.hp >= a.max_hp ? 1.0f : static_cast<f32>(a.hp) / static_cast<f32>(a.max_hp);
 
     // Find or allocate drain-trail tracker for this enemy.
     TrackedEnemy* tr = nullptr;
@@ -105,23 +97,21 @@ void EnemyHpFeature::on_overlay(render::Overlay3D& ov) noexcept {
     bar.max_hp = a.max_hp;
     bar.hp_frac = frac;
     bar.trail_frac = trail_frac;
-    bar.fill_rgba = 0xD02B21FFu;
-    bar.trail_rgba = 0xF5DB9EFFu;
     bar.probe_slot = xray ? -1 : (probe_slot < 32 ? probe_slot++ : -1);
     bar.xray = xray;
     bar.label.append_int(a.hp);
     bar.label.push_back('/');
     bar.label.append_int(a.max_hp);
     ov.bar(bar);
-  }
+  });
 }
 
 void EnemyHpFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("scene", [this](app::MenuBuilder& v) {
     v.heading("enemies")
-        .toggle("display enemy health", shown)
+        .setting_toggle("display enemy health", shown)
         .hint("show health bars above nearby enemies")
-        .toggle("display through walls", xray)
+        .setting_toggle("display through walls", xray)
         .indent(2)
         .hint("draw enemy health bars even when behind walls");
   });
@@ -136,13 +126,12 @@ bool EnemyHpFeature::on_remote(std::string_view cmd, std::string_view args,
                                StringSink& out) noexcept {
   if (cmd != "enemyhp")
     return false;
-  if (args == "on" || args == "1")
-    shown = true;
-  else if (args == "off" || args == "0")
-    shown = false;
-  else if (args == "xray")
+  if (args == "xray") {
     xray = !xray;
-  out.append(shown ? "on" : "off");
+    out.append(xray ? "xray=on" : "xray=off");
+  } else {
+    (void)app::remote_toggle_flag("enemyhp", args, shown, out);
+  }
   return true;
 }
 

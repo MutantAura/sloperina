@@ -129,16 +129,12 @@ u32 fnv1a_str(std::string_view s) noexcept {
   return h;
 }
 
-bool starts_with(std::string_view s, std::string_view prefix) noexcept {
-  return s.starts_with(prefix);
-}
-
 bool is_cucco_name(std::string_view s) noexcept {
-  return starts_with(s, "Animal_Kokko") || starts_with(s, "Npc_Kokko");
+  return s.starts_with("Animal_Kokko") || s.starts_with("Npc_Kokko");
 }
 
 bool is_enemy_name(std::string_view s) noexcept {
-  return starts_with(s, "Enemy_");
+  return s.starts_with("Enemy_");
 }
 
 bool read_cstr(platform::IMemory& mem, uptr addr, FixedString<64>& out) noexcept {
@@ -653,14 +649,14 @@ void restore_actors_pass(const MemfileSlot& slot, bool first, bool last) noexcep
     if (!match) {
       // Dead-enemy deletion: if an enemy within dead radius wasn't present at save time, remove it.
       if (first && !slot.actors_truncated && is_enemy_name(name.view()) && slot.have_pos &&
-          env.build->actor_request_delete) {
+          env.build->actor_delete) {
         std::array<f32, 3> apos{};
         if (mem.read_bytes(actor + kActorPos, {reinterpret_cast<u8*>(apos.data()), 12})) {
           const f32 dx = apos[0] - static_cast<f32>(slot.x);
           const f32 dy = apos[1] - static_cast<f32>(slot.y);
           const f32 dz = apos[2] - static_cast<f32>(slot.z);
           if (dx * dx + dy * dy + dz * dz <= kActorDeadRadiusSq) {
-            game::call_game<void(uptr, u32)>(env.main_base, env.build->actor_request_delete, actor,
+            game::call_game<void(uptr, u32)>(env.main_base, env.build->actor_delete, actor,
                                              u32{0});
           }
         }
@@ -669,8 +665,8 @@ void restore_actors_pass(const MemfileSlot& slot, bool first, bool last) noexcep
     }
 
     if ((match->flags & kActorFDead) != 0) {
-      if (first && env.build->actor_request_delete) {
-        game::call_game<void(uptr, u32)>(env.main_base, env.build->actor_request_delete, actor,
+      if (first && env.build->actor_delete) {
+        game::call_game<void(uptr, u32)>(env.main_base, env.build->actor_delete, actor,
                                          u32{0});
       }
       return;

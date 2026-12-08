@@ -3,8 +3,12 @@
 #include <array>
 #include <atomic>
 #include <cstring>
+#include <optional>
+#include <span>
 
 #include "core/alloc.hpp"
+#include "core/binary.hpp"
+#include "core/math.hpp"
 #include "core/string.hpp"
 #include "game/astc.hpp"
 #include "game/romfs.hpp"
@@ -142,14 +146,7 @@ constinit std::atomic<u32> g_atlas_version{0};
 constinit std::array<u32, kIconSizePx * kIconSizePx * 4> g_sums{};
 constinit std::array<u16, kIconSizePx * kIconSizePx> g_counts{};
 
-u64 read_le(const u8* p, usize n) noexcept {
-  u64 v = 0;
-  for (usize i = 0; i < n; ++i)
-    v |= static_cast<u64>(p[i]) << (8u * i);
-  return v;
-}
-
-f32 clamp01(f32 v) noexcept { return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v); }
+constexpr f32 clamp01(f32 v) noexcept { return clampf(v, 0.0f, 1.0f); }
 
 void compute_alpha_box(const u8* rgba, std::array<f32, 4>& out_box) noexcept {
   i32 x0 = kIconSizePx, y0 = kIconSizePx, x1 = 0, y1 = 0;
@@ -278,7 +275,56 @@ constinit ControllerPicBatch g_ctrl_batch{};
 constinit std::atomic<bool> g_ctrl_ready{false};
 constinit bool g_ctrl_tried = false;
 
-bool load_controllers_from_pictures_cache() noexcept {
+// sd:/sloperinaGZ/cache/pictures-<build>.bin: a 1040-byte header ("PIC1", data size at +16, 40-byte
+// image records from +32), then the image data.
+constexpr usize kPicHeaderBytes = 1040;
+constexpr u32 kPicMagic = 0x31434950u;  // "PIC1"
+constexpr usize kPicHeartRecord = 8;    // CollectHeartBase_00
+
+struct PicRecord {
+  u64 file_off = 0;  // absolute offset of the image in the file
+  u64 size = 0;
+  i32 width = 0;
+  i32 height = 0;
+  i32 format = 0;
+  std::array<u8, 8> layout{};
+  std::array<u8, 4> swizzle{};
+};
+
+struct PicturesCache {
+  platform::IFileSystem& fs;
+  platform::FsFileHandle fh;
+  std::array<u8, kPicHeaderBytes> hdr;
+  u64 hdr_size;
+  u64 data_total;
+
+  // Record `i`, or nullopt when it is empty or runs past the data.
+  std::optional<PicRecord> record(usize i, u64 max_size) const noexcept {
+    const u8* r = hdr.data() + 32u + i * 40u;
+    const u64 off = load_le<u64>(r + 0u);
+    PicRecord rec{.file_off = hdr_size + off,
+                  .size = load_le<u64>(r + 8u),
+                  .width = load_le<i32>(r + 16u),
+                  .height = load_le<i32>(r + 20u),
+                  .format = load_le<i32>(r + 24u)};
+    std::memcpy(rec.layout.data(), r + 28u, rec.layout.size());
+    std::memcpy(rec.swizzle.data(), r + 36u, rec.swizzle.size());
+    if (rec.width <= 0 || rec.height <= 0 || rec.size == 0 || rec.size > max_size ||
+        off + rec.size > data_total) {
+      return std::nullopt;
+    }
+    return rec;
+  }
+
+  bool read(const PicRecord& rec, std::span<u8> dst) const noexcept {
+    auto n = fs.read_at(fh, static_cast<i64>(rec.file_off), dst.first(static_cast<usize>(rec.size)));
+    return n.has_value() && *n == rec.size;
+  }
+};
+
+// Calls fn(const PicturesCache&) for each pictures cache with a valid header until one returns true.
+template <typename Fn>
+bool with_pictures_cache(Fn&& fn) noexcept {
   auto& fs = platform::sd_fs();
   if (!fs.is_mounted() && !fs.mount())
     return false;
@@ -292,61 +338,51 @@ bool load_controllers_from_pictures_cache() noexcept {
       continue;
     platform::ScopedFile sf(fs, *fh);
     auto fsz = fs.file_size(*fh);
-    if (!fsz.has_value() || *fsz < 1040)
+    if (!fsz.has_value() || *fsz < static_cast<i64>(kPicHeaderBytes))
       continue;
-    std::array<u8, 1040> hdr{};
-    auto got = fs.read_at(*fh, 0, hdr);
-    if (!got.has_value() || *got < 1040u)
+    PicturesCache cache{.fs = fs, .fh = *fh, .hdr = {}, .hdr_size = 0, .data_total = 0};
+    auto got = fs.read_at(*fh, 0, cache.hdr);
+    if (!got.has_value() || *got < kPicHeaderBytes)
       continue;
-    const u32 magic = static_cast<u32>(read_le(hdr.data(), 4));
-    const u64 data_total = read_le(hdr.data() + 16u, 8);
-    if (magic != 0x31434950u || static_cast<u64>(*fsz) < data_total + 64u)
+    cache.data_total = load_le<u64>(cache.hdr.data() + 16u);
+    if (load_le<u32>(cache.hdr.data()) != kPicMagic ||
+        static_cast<u64>(*fsz) < cache.data_total + 64u) {
       continue;
-    const u64 hdr_size = static_cast<u64>(*fsz) - data_total;
-
-    std::array<SharedPicDesc, 3> descs{};
-    std::array<u64, 3> file_offs{};
-    usize total_packed = 0;
-    bool ok = true;
-    for (usize i = 0; i < 3; ++i) {
-      const usize rec = 32u + i * 40u;
-      const u64 img_off = read_le(hdr.data() + rec + 0u, 8);
-      const u64 img_sz = read_le(hdr.data() + rec + 8u, 8);
-      const i32 w = static_cast<i32>(read_le(hdr.data() + rec + 16u, 4));
-      const i32 h = static_cast<i32>(read_le(hdr.data() + rec + 20u, 4));
-      const i32 fmt = static_cast<i32>(read_le(hdr.data() + rec + 24u, 4));
-      if (w <= 0 || h <= 0 || img_sz == 0 || img_sz > (4u << 20) || img_off + img_sz > data_total) {
-        ok = false;
-        break;
-      }
-      file_offs[i] = hdr_size + img_off;
-      descs[i].offset = total_packed;
-      descs[i].size = img_sz;
-      descs[i].width = w;
-      descs[i].height = h;
-      descs[i].format = fmt;
-      for (usize k = 0; k < 8; ++k)
-        descs[i].layout[k] = hdr[rec + 28u + k];
-      for (usize k = 0; k < 4; ++k)
-        descs[i].swizzle[k] = hdr[rec + 36u + k];
-      total_packed = (total_packed + static_cast<usize>(img_sz) + 0xFFFu) & ~usize{0xFFFu};
     }
-    if (!ok || total_packed == 0)
-      continue;
+    cache.hdr_size = static_cast<u64>(*fsz) - cache.data_total;
+    if (fn(static_cast<const PicturesCache&>(cache)))
+      return true;
+  }
+  return false;
+}
+
+bool load_controllers_from_pictures_cache() noexcept {
+  return with_pictures_cache([](const PicturesCache& cache) noexcept {
+    std::array<SharedPicDesc, 3> descs{};
+    std::array<PicRecord, 3> recs{};
+    usize total_packed = 0;
+    for (usize i = 0; i < 3; ++i) {
+      const auto rec = cache.record(i, 4u << 20);
+      if (!rec)
+        return false;
+      recs[i] = *rec;
+      descs[i] = SharedPicDesc{.offset = total_packed,
+                               .size = rec->size,
+                               .width = rec->width,
+                               .height = rec->height,
+                               .format = rec->format,
+                               .layout = rec->layout,
+                               .swizzle = rec->swizzle};
+      total_packed = (total_packed + static_cast<usize>(rec->size) + 0xFFFu) & ~usize{0xFFFu};
+    }
     GameBuf buf = GameBuf::alloc(total_packed, 0x1000u);
     if (!buf)
-      continue;
+      return false;
     std::memset(buf.data(), 0, buf.size());
     for (usize i = 0; i < 3; ++i) {
-      auto n = fs.read_at(*fh, static_cast<i64>(file_offs[i]),
-                          {buf.data() + descs[i].offset, static_cast<usize>(descs[i].size)});
-      if (!n.has_value() || *n != descs[i].size) {
-        ok = false;
-        break;
-      }
+      if (!cache.read(recs[i], buf.span().subspan(static_cast<usize>(descs[i].offset))))
+        return false;
     }
-    if (!ok)
-      continue;
     g_ctrl_buf = std::move(buf);
     g_ctrl_batch.mem = g_ctrl_buf.data();
     g_ctrl_batch.size = g_ctrl_buf.size();
@@ -355,55 +391,21 @@ bool load_controllers_from_pictures_cache() noexcept {
     g_ctrl_ready.store(true, std::memory_order_release);
     platform::log_raw("game_image: loaded 3 controller pictures from cache");
     return true;
-  }
-  return false;
+  });
 }
 
 bool load_heart_from_pictures_cache(u8* dst_rgba) noexcept {
-  auto& fs = platform::sd_fs();
-  if (!fs.is_mounted() && !fs.mount())
-    return false;
-  constexpr std::array<std::string_view, 2> kPaths = {
-      "sd:/sloperinaGZ/cache/pictures-1.0.0.bin",
-      "sd:/sloperinaGZ/cache/pictures-1.1.1.bin",
-  };
-  for (std::string_view path : kPaths) {
-    auto fh = fs.open_file(path, platform::OpenMode::Read);
-    if (!fh.has_value())
-      continue;
-    platform::ScopedFile sf(fs, *fh);
-    auto fsz = fs.file_size(*fh);
-    if (!fsz.has_value() || *fsz < 1040)
-      continue;
-    std::array<u8, 1040> hdr{};
-    auto got = fs.read_at(*fh, 0, hdr);
-    if (!got.has_value() || *got < 1040u)
-      continue;
-    const u32 magic = static_cast<u32>(read_le(hdr.data(), 4));
-    const u64 data_total = read_le(hdr.data() + 16u, 8);
-    if (magic != 0x31434950u || static_cast<u64>(*fsz) < data_total + 64u)
-      continue;
-    const u64 hdr_size = static_cast<u64>(*fsz) - data_total;
-    // images[8] = CollectHeartBase_00 (stride 40 bytes starting at offset 32).
-    const usize rec = 32u + 8u * 40u;
-    const u64 img_off = read_le(hdr.data() + rec + 0u, 8);
-    const u64 img_sz = read_le(hdr.data() + rec + 8u, 8);
-    const i32 w = static_cast<i32>(read_le(hdr.data() + rec + 16u, 4));
-    const i32 h = static_cast<i32>(read_le(hdr.data() + rec + 20u, 4));
-    const i32 fmt = static_cast<i32>(read_le(hdr.data() + rec + 24u, 4));
-    const u8 layout0 = hdr[rec + 28u];
-    if (fmt != 0x79 || w <= 0 || h <= 0 || img_sz == 0 || img_sz > (1u << 20))
-      continue;
-    GameBuf raw = GameBuf::alloc(static_cast<usize>(img_sz), 16u);
-    if (!raw)
-      continue;
-    auto n = fs.read_at(*fh, static_cast<i64>(hdr_size + img_off), raw.span());
-    if (!n.has_value() || *n != img_sz)
-      continue;
-    decode_astc_icon_blocks(raw.data(), img_sz, w, h, layout0, true, dst_rgba);
+  return with_pictures_cache([dst_rgba](const PicturesCache& cache) noexcept {
+    const auto rec = cache.record(kPicHeartRecord, 1u << 20);
+    if (!rec || rec->format != 0x79)
+      return false;
+    GameBuf raw = GameBuf::alloc(static_cast<usize>(rec->size), 16u);
+    if (!raw || !cache.read(*rec, raw.span()))
+      return false;
+    decode_astc_icon_blocks(raw.data(), rec->size, rec->width, rec->height, rec->layout[0], true,
+                            dst_rgba);
     return true;
-  }
-  return false;
+  });
 }
 
 bool decode_bntx_icon(std::span<const u8> bntx, u8* dst_rgba) noexcept {
@@ -412,31 +414,31 @@ bool decode_bntx_icon(std::span<const u8> bntx, u8* dst_rgba) noexcept {
   if (bntx[0] != 'B' || bntx[1] != 'N' || bntx[2] != 'T' || bntx[3] != 'X')
     return false;
 
-  const u32 platform = static_cast<u32>(read_le(bntx.data() + 0x20u, 4));
-  const u32 tex_count = static_cast<u32>(read_le(bntx.data() + 0x24u, 4));
-  const u64 records_off = read_le(bntx.data() + 0x28u, 8);
+  const u32 platform = load_le<u32>(bntx.data() + 0x20u);
+  const u32 tex_count = load_le<u32>(bntx.data() + 0x24u);
+  const u64 records_off = load_le<u64>(bntx.data() + 0x28u);
   if (tex_count == 0 || records_off + 8u > bntx.size())
     return false;
 
-  const u64 rec = read_le(bntx.data() + records_off, 8);
+  const u64 rec = load_le<u64>(bntx.data() + records_off);
   if (rec + 0x80u > bntx.size())
     return false;
   if (bntx[rec] != 'B' || bntx[rec + 1] != 'R' || bntx[rec + 2] != 'T' || bntx[rec + 3] != 'I')
     return false;
 
-  const u32 fmt = static_cast<u32>(read_le(bntx.data() + rec + 0x1Cu, 4));
+  const u32 fmt = load_le<u32>(bntx.data() + rec + 0x1Cu);
   if (fmt != kBntxAstc4x4Unorm && fmt != kBntxAstc4x4Srgb)
     return false;
 
-  const i32 tex_w = static_cast<i32>(read_le(bntx.data() + rec + 0x24u, 4));
-  const i32 tex_h = static_cast<i32>(read_le(bntx.data() + rec + 0x28u, 4));
+  const i32 tex_w = load_le<i32>(bntx.data() + rec + 0x24u);
+  const i32 tex_h = load_le<i32>(bntx.data() + rec + 0x28u);
   const u8 layout0 = bntx[rec + 0x34u];
-  const u64 data_size = read_le(bntx.data() + rec + 0x50u, 4);  // BRTI +0x50 is u32 image size!
-  const u64 levels_off = read_le(bntx.data() + rec + 0x70u, 8);
+  const u64 data_size = load_le<u32>(bntx.data() + rec + 0x50u);  // BRTI +0x50 is u32 image size!
+  const u64 levels_off = load_le<u64>(bntx.data() + rec + 0x70u);
   if (tex_w <= 0 || tex_h <= 0 || tex_w > 2048 || tex_h > 2048 || levels_off + 8u > bntx.size())
     return false;
 
-  const u64 data_off = read_le(bntx.data() + levels_off, 8);
+  const u64 data_off = load_le<u64>(bntx.data() + levels_off);
   if (data_off + data_size > bntx.size())
     return false;
 
@@ -562,20 +564,6 @@ void game_image_frame() noexcept {
       return;
     }
   }
-}
-
-bool game_image_ready(GamePic pic) noexcept {
-  const i32 slot = game_image_icon_slot(pic);
-  if (slot < 0 || slot >= kIconAtlasSlots)
-    return false;
-  return g_slots[static_cast<usize>(slot)].ready.load(std::memory_order_acquire);
-}
-
-bool game_image_lost(GamePic pic) noexcept {
-  const i32 slot = game_image_icon_slot(pic);
-  if (slot < 0 || slot >= kIconAtlasSlots)
-    return true;
-  return g_slots[static_cast<usize>(slot)].lost.load(std::memory_order_acquire);
 }
 
 std::array<f32, 4> game_image_icon_box(GamePic pic) noexcept {

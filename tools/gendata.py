@@ -636,7 +636,7 @@ def write_places(out, place_maps):
 
 
 def murmur3(text):
-    """MurmurHash3_x86_32, seed 0: the game's field and Enum choice hashes (src/ootgz/gamedata.c)."""
+    """MurmurHash3_x86_32, seed 0: the game's field and Enum choice hashes (murmur3 in src/core/hash.hpp)."""
     data, mask = text.encode(), 0xFFFFFFFF
     c1, c2, h = 0xCC9E2D51, 0x1B873593, 0
 
@@ -660,7 +660,7 @@ FLAG_TYPES = ("Bool", "Int", "Enum", "Float")
 
 
 def write_flag_names():
-    """src/ootgz/flagnames.c: the names of the fields the flag log records (Bool, Int, Enum and Float saved to the
+    """src/game/generated/flagnames.c: the names of the fields the flag log records (Bool, Int, Enum and Float saved to the
     slot and not cleared on an area change; every String64; the quests of story.json) and of their Enum choices, sorted by hash for a binary search (flagnames.h)."""
     fields = [f for f in read_json("gamedata_fields.json") if f.get("n") and (
               (f["t"] in FLAG_TYPES and f.get("s") == 0 and not f.get("r", 0) & 1) or f["t"] == "String64")]
@@ -696,7 +696,7 @@ SESSION_SKIP_WORDS = ("ForMessage", "Request", "PlayingEvent", "EventFlowTermina
 
 
 def write_session_fields():
-    """src/ootgz/memfilefields.c: the unsaved fields a memfile also restores (memfile.c, memfilefields.h): named ones
+    """src/game/generated/memfilefields.c: the unsaved fields a memfile also restores (features/saves/memfile.cpp, game/generated/memfilefields.h): named ones
     the game doesn't save to the slot (save file -1), including area-scoped battle/room/gimmick flags, excluding
     engine/UI/sequence machinery (above). Sorted by hash for a binary search."""
     fields = [f for f in read_json("gamedata_fields.json")

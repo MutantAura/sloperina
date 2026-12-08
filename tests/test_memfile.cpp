@@ -32,7 +32,7 @@ MemfileSlot make_full_slot(MemfilePool& pool) {
   s.have_nayru = true;
   s.nayru_left = 120.5f;
   s.nayru_total = 300.0f;
-  s.child = 1;
+  s.is_child = true;
 
   // GDAT with valid 0x01020304 magic
   s.save_buf = MemfileBuf::alloc(pool, 64);
@@ -190,7 +190,7 @@ int main() {
     assert(dst.have_magic && dst.magic == 48);
     assert(dst.have_time && dst.time_sec == 43200);
     assert(dst.have_nayru && dst.nayru_left == 120.5f && dst.nayru_total == 300.0f);
-    assert(dst.child == 1);
+    assert(dst.is_child == true);
     assert(dst.save_buf && dst.save_buf.size() == 64);
     assert(std::memcmp(dst.save_buf.data(), src.save_buf.data(), 64) == 0);
 

@@ -15,4 +15,9 @@ int snprintf(char* buf, std::size_t size, const char* fmt, ...);
 int vsnprintf(char* buf, std::size_t size, const char* fmt, std::va_list ap);
 void* aligned_alloc(std::size_t align, std::size_t size);
 void free(void* p);
+float sinf(float x);
+float cosf(float x);
+float tanf(float x);
+float atan2f(float y, float x);
+float hypotf(float x, float y);
 }

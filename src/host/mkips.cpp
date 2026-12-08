@@ -3,6 +3,7 @@
 #include <array>
 #include <cstdio>
 #include <cstring>
+#include <memory>
 #include <span>
 #include <string_view>
 
@@ -63,32 +64,20 @@ constexpr u32 insn_tbnz(int rt, u32 bit, u32 from, u32 to) noexcept {
          static_cast<u32>(rt);
 }
 
-constexpr u32 insn_stp_x(int a, int b, u32 off) noexcept {
-  return 0xA9000000u | (((off / 8u) & 0x7Fu) << 15) | (static_cast<u32>(b) << 10) | (31u << 5) |
+// Load/store direction: the L bit (1 << 22) is the only difference between stp/ldp and str/ldr.
+enum class Mem : u32 { Store = 0, Load = 1u << 22 };
+
+// stp/ldp (signed offset, base sp); `quad` selects Q registers (16-byte scale) over X registers.
+constexpr u32 insn_pair(Mem m, bool quad, int a, int b, u32 off) noexcept {
+  const u32 scale = quad ? 16u : 8u;
+  return (quad ? 0xAD000000u : 0xA9000000u) | static_cast<u32>(m) |
+         (((off / scale) & 0x7Fu) << 15) | (static_cast<u32>(b) << 10) | (31u << 5) |
          static_cast<u32>(a);
 }
 
-constexpr u32 insn_ldp_x(int a, int b, u32 off) noexcept {
-  return 0xA9400000u | (((off / 8u) & 0x7Fu) << 15) | (static_cast<u32>(b) << 10) | (31u << 5) |
-         static_cast<u32>(a);
-}
-
-constexpr u32 insn_stp_q(int a, int b, u32 off) noexcept {
-  return 0xAD000000u | (((off / 16u) & 0x7Fu) << 15) | (static_cast<u32>(b) << 10) | (31u << 5) |
-         static_cast<u32>(a);
-}
-
-constexpr u32 insn_ldp_q(int a, int b, u32 off) noexcept {
-  return 0xAD400000u | (((off / 16u) & 0x7Fu) << 15) | (static_cast<u32>(b) << 10) | (31u << 5) |
-         static_cast<u32>(a);
-}
-
-constexpr u32 insn_str_x_sp(int t, u32 off) noexcept {
-  return 0xF9000000u | ((off / 8u) << 10) | (31u << 5) | static_cast<u32>(t);
-}
-
-constexpr u32 insn_ldr_x_sp(int t, u32 off) noexcept {
-  return 0xF9400000u | ((off / 8u) << 10) | (31u << 5) | static_cast<u32>(t);
+// str/ldr Xt, [sp, #off] (unsigned offset).
+constexpr u32 insn_mem_x_sp(Mem m, int t, u32 off) noexcept {
+  return 0xF9000000u | static_cast<u32>(m) | ((off / 8u) << 10) | (31u << 5) | static_cast<u32>(t);
 }
 
 constexpr u32 insn_sub_sp(u32 imm) noexcept { return 0xD10003FFu | (imm << 10); }
@@ -106,24 +95,24 @@ usize build_trail_stub(const BuildOffsets& build, u32 at, std::span<u32> code) n
   const usize cbz = n++;
   code[n++] = insn_sub_sp(kTrailFrame);
   for (int r = 0; r < 16; r += 2)
-    code[n++] = insn_stp_x(r, r + 1, static_cast<u32>(8 * r));
-  code[n++] = insn_stp_x(18, 30, 0x80);
+    code[n++] = insn_pair(Mem::Store, false, r, r + 1, static_cast<u32>(8 * r));
+  code[n++] = insn_pair(Mem::Store, false, 18, 30, 0x80);
   code[n++] = kMrsX17Nzcv;
-  code[n++] = insn_str_x_sp(kX17, 0x90);
+  code[n++] = insn_mem_x_sp(Mem::Store, kX17, 0x90);
   for (int r = 0; r < 32; r += 2)
-    code[n++] = insn_stp_q(r, r + 1, static_cast<u32>(0xA0 + 16 * r));
+    code[n++] = insn_pair(Mem::Store, true, r, r + 1, static_cast<u32>(0xA0 + 16 * r));
   code[n++] = kMovX0X26;
   code[n++] = insn_fmov_d(2, 1);
   code[n++] = insn_fmov_d(1, 3);
   code[n++] = insn_fmov_d(0, 4);
   code[n++] = kBlrX16;
-  code[n++] = insn_ldr_x_sp(kX17, 0x90);
+  code[n++] = insn_mem_x_sp(Mem::Load, kX17, 0x90);
   code[n++] = kMsrNzcvX17;
   for (int r = 0; r < 32; r += 2)
-    code[n++] = insn_ldp_q(r, r + 1, static_cast<u32>(0xA0 + 16 * r));
-  code[n++] = insn_ldp_x(18, 30, 0x80);
+    code[n++] = insn_pair(Mem::Load, true, r, r + 1, static_cast<u32>(0xA0 + 16 * r));
+  code[n++] = insn_pair(Mem::Load, false, 18, 30, 0x80);
   for (int r = 0; r < 16; r += 2)
-    code[n++] = insn_ldp_x(r, r + 1, static_cast<u32>(8 * r));
+    code[n++] = insn_pair(Mem::Load, false, r, r + 1, static_cast<u32>(8 * r));
   code[n++] = insn_add_sp(kTrailFrame);
   const usize skip_at = n;
   code[n++] = kLdpX16X17Post;
@@ -134,21 +123,37 @@ usize build_trail_stub(const BuildOffsets& build, u32 at, std::span<u32> code) n
   return n;
 }
 
-void write_record(FILE* f, u32 main_off, std::span<const u8> data) {
+struct FileCloser {
+  void operator()(FILE* f) const noexcept {
+    if (f)
+      std::fclose(f);
+  }
+};
+using FilePtr = std::unique_ptr<FILE, FileCloser>;
+
+bool write_record(FILE* f, u32 main_off, std::span<const u8> data) {
   std::array<u8, 6> hdr{};
   BinaryWriter w(hdr);
-  (void)w.write_be32(main_off + kNsoHeader);
-  (void)w.write_be16(static_cast<u16>(data.size()));
-  std::fwrite(hdr.data(), 1, hdr.size(), f);
-  std::fwrite(data.data(), 1, data.size(), f);
+  if (!w.write_be32(main_off + kNsoHeader) || !w.write_be16(static_cast<u16>(data.size())))
+    return false;
+  return std::fwrite(hdr.data(), 1, hdr.size(), f) == hdr.size() &&
+         std::fwrite(data.data(), 1, data.size(), f) == data.size();
 }
 
-void write_insns(FILE* f, u32 main_off, std::span<const u32> insns) {
+bool write_insns(FILE* f, u32 main_off, std::span<const u32> insns) {
   std::array<u8, 512> buf{};
   BinaryWriter w(buf);
-  for (u32 insn : insns)
-    (void)w.write_le(insn);
-  write_record(f, main_off, w.written());
+  for (u32 insn : insns) {
+    if (!w.write_le(insn))
+      return false;
+  }
+  return write_record(f, main_off, w.written());
+}
+
+// Writes `b <to>` over the instruction at `from`.
+bool write_branch(FILE* f, u32 from, u32 to) {
+  const std::array<u32, 1> code = {{insn_b(from, to)}};
+  return write_insns(f, from, code);
 }
 
 }  // namespace
@@ -218,18 +223,17 @@ int main(int argc, char** argv) {
       insn_br(kX16),
       insn_b(stub_at + 16u, build->gd_unlock),
   }};
-  const std::array<u32, 1> site = {{insn_b(build->frame_site, stub_at)}};
 
-  FILE* f = std::fopen(argv[1], "wb");
-  if (!f) {
+  FilePtr file(std::fopen(argv[1], "wb"));
+  if (!file) {
     std::perror(argv[1]);
     return 1;
   }
-
-  std::fwrite("IPS32", 1, 5, f);
-  write_record(f, build->cave_start, marker);
-  write_insns(f, stub_at, stub);
-  write_insns(f, build->frame_site, site);
+  FILE* f = file.get();
+  bool ok = std::fwrite("IPS32", 1, 5, f) == 5;
+  ok = ok && write_record(f, build->cave_start, marker);
+  ok = ok && write_insns(f, stub_at, stub);
+  ok = ok && write_branch(f, build->frame_site, stub_at);
 
   u32 at = stores_at;
   if (build->pair) {
@@ -255,9 +259,7 @@ int main(int argc, char** argv) {
         kLdpX16X17Post,
         insn_b(at + 64u, back),
     }};
-    write_insns(f, at, pair_code);
-    const std::array<u32, 1> branch = {{insn_b(site_at, at)}};
-    write_insns(f, site_at, branch);
+    ok = ok && write_insns(f, at, pair_code) && write_branch(f, site_at, at);
     at += static_cast<u32>(kPairInsns * 4u);
   }
 
@@ -276,9 +278,7 @@ int main(int argc, char** argv) {
         kLdpX16X17Post,
         insn_b(at + 32u, back),
     }};
-    write_insns(f, at, store_code);
-    const std::array<u32, 1> branch = {{insn_b(site_at, at)}};
-    write_insns(f, site_at, branch);
+    ok = ok && write_insns(f, at, store_code) && write_branch(f, site_at, at);
     at += static_cast<u32>(kStoreInsns * 4u);
   }
 
@@ -293,9 +293,7 @@ int main(int argc, char** argv) {
         insn_b(a + 16u, site_at + 4u),
         kRet,
     }};
-    write_insns(f, a, no_void_code);
-    const std::array<u32, 1> branch = {{insn_b(site_at, a)}};
-    write_insns(f, site_at, branch);
+    ok = ok && write_insns(f, a, no_void_code) && write_branch(f, site_at, a);
   }
 
   if (build->trail_site) {
@@ -306,16 +304,14 @@ int main(int argc, char** argv) {
         (build->trail_slot & 7u) || !build->trail_slot) {
       std::fprintf(stderr, "no room for the trail stub, or no trail slot, for %.*s\n",
                    static_cast<int>(build->version.size()), build->version.data());
-      std::fclose(f);
       return 1;
     }
-    write_insns(f, a, std::span<const u32>(code.data(), n));
-    const std::array<u32, 1> branch = {{insn_b(build->trail_site, a)}};
-    write_insns(f, build->trail_site, branch);
+    ok = ok && write_insns(f, a, std::span<const u32>(code.data(), n)) &&
+         write_branch(f, build->trail_site, a);
   }
 
-  std::fwrite("EEOF", 1, 4, f);
-  if (std::fclose(f) != 0) {
+  ok = ok && std::fwrite("EEOF", 1, 4, f) == 4;
+  if (std::fclose(file.release()) != 0 || !ok) {
     std::perror(argv[1]);
     return 1;
   }

@@ -6,10 +6,6 @@
 #include "platform/libc_imports.hpp"
 #include "platform/memory.hpp"
 
-extern "C" float sinf(float x);
-extern "C" float cosf(float x);
-extern "C" float tanf(float x);
-
 namespace gz::game {
 
 namespace {

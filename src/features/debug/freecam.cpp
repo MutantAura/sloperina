@@ -1,9 +1,9 @@
 #include "features/debug/freecam.hpp"
 
 #include <cmath>
-#include <cstdio>
 
 #include "app/binds.hpp"
+#include "app/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "game/camera.hpp"
@@ -154,26 +154,21 @@ void FreecamFeature::on_frame(bool menu_open) noexcept {
 
 void FreecamFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("debug", [this](app::MenuBuilder& d) {
-    d.toggle("free camera", enabled, [this]() noexcept { set_enabled(enabled); })
+    // A getter/setter pair: binding `enabled` directly would flip it before set_enabled() ran,
+    // which then returned early without attaching / detaching the camera.
+    d.check("free camera", [this]() noexcept { return enabled; },
+            [this](bool on) noexcept { set_enabled(on); })
         .hint("{bind_freecam}: toggle free camera");
   });
-}
-
-void FreecamFeature::on_settings(app::SettingsVisitor& s) noexcept {
-  s.visit("watches_in_free_camera", show_watches);
 }
 
 bool FreecamFeature::on_remote(std::string_view cmd, std::string_view args,
                                StringSink& out) noexcept {
   if (cmd != "freecam")
     return false;
-  if (args == "on" || args == "1")
-    set_enabled(true);
-  else if (args == "off" || args == "0")
-    set_enabled(false);
-  else if (args.empty())
-    set_enabled(!enabled);
-  out.append(enabled ? "freecam=on" : "freecam=off");
+  bool on = enabled;
+  if (app::remote_toggle_flag("freecam", args, on, out))
+    set_enabled(on);
   return true;
 }
 

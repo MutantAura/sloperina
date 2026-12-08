@@ -3,6 +3,7 @@
 #include "app/remote.hpp"
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
+#include "game/offsets.hpp"
 #include "game/env.hpp"
 #include "game/gamedata.hpp"
 #include "game/link.hpp"
@@ -11,7 +12,6 @@ namespace gz::features {
 
 namespace {
 
-constexpr u32 kActorComponents = 0x270;
 constexpr u32 kComponentsAs = 0x40;
 constexpr u32 kAsNext = 0x18;
 constexpr u32 kSlotsCount = 0x18;
@@ -52,7 +52,7 @@ void TPoseFeature::on_frame(bool /*menu_open*/) noexcept {
     return;
 
   auto& mem = *env.mem;
-  const uptr slots = chase(env, actor, {kActorComponents, kComponentsAs, kAsNext, kAsNext});
+  const uptr slots = chase(env, actor, {game::off::kActorComponents, kComponentsAs, kAsNext, kAsNext});
   if (!slots)
     return;
 

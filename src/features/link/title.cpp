@@ -49,17 +49,8 @@ bool gd_flag(u32 hash) noexcept {
 }
 
 void set_event_result(const char* val) noexcept {
-  const auto env = game::active_env();
-  auto gd = game::active_gamedata();
-  if (!env.valid() || !env.build->gd_set_string16 || !gd.has_value())
-    return;
-  const uptr mgr = gd->manager();
-  if (!mgr)
-    return;
-  const char* ptr = val;
-  game::call_game<void(void*, const char* const*, u32)>(
-      env.main_base, env.build->gd_set_string16, reinterpret_cast<void*>(mgr), &ptr,
-      kFieldEventResult);
+  if (auto gd = game::active_gamedata(); gd.has_value())
+    (void)gd->set_str16(kFieldEventResult, val);
 }
 
 }  // namespace

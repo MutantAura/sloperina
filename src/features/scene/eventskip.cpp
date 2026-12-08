@@ -1,32 +1,14 @@
 #include "features/scene/eventskip.hpp"
 
-#include <optional>
-
 #include "app/binds.hpp"
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
-#include "game/env.hpp"
-#include "game/offsets.hpp"
+#include "game/events.hpp"
 
 namespace gz::features {
 
 namespace {
 
-constexpr u32 kMgrEvent = 0x68;
-constexpr u32 kMgrFlags = 0xB8;
-constexpr u32 kMgrBusy = 1u << 14;
-constexpr isize kFlowCountOff = -8;
-constexpr u32 kFlowIndexOff = 0x60;
-constexpr u32 kFlowNameOff = 0x28;
-constexpr u32 kFlowPlayer = 0x220;
-constexpr u32 kFlowFlags = 0x3B8;
-constexpr u64 kFlowTimeline = 1ull << 25;
-constexpr u64 kFlowStop = 1ull << 11;
-constexpr u32 kEventEndRequested = 0xF24;
-constexpr u32 kPlayerRequests = 0x28;
-constexpr u32 kPlayerSkipReq = 1u << 5;
-constexpr u32 kPlayerState = 0x2C;
-constexpr u32 kPlayerSkipSlot = 11;
 constexpr u32 kRepeatFrames = 180;
 constexpr u32 kGiveUpFrames = kRepeatFrames * 10;
 
@@ -34,117 +16,22 @@ constinit EventSkipFeature g_eventskip{};
 
 void act_skip() noexcept { (void)g_eventskip.skip_now(); }
 
-uptr event_manager() noexcept {
-  const auto env = game::active_env();
-  const auto mgr = env.singleton(env.valid() ? u32{env.build->event_mgr_ptr} : 0u);
-  return mgr ? mgr->addr() : 0;
-}
-
-// The event manager's active event and its flow array (count validated, current index in range).
-struct FlowTable {
-  uptr ev = 0;
-  uptr flows = 0;
-  i32 count = 0;
-  u32 cur = 0;
-};
-
-std::optional<FlowTable> read_flow_table(platform::IMemory& mem, uptr mgr) noexcept {
-  auto ev = mem.read_ptr(mgr + kMgrEvent);
-  if (!ev.has_value() || *ev < 0x1000u)
-    return std::nullopt;
-  const uptr flows_at = *ev + game::off::kEventFlows;
-  auto flows = mem.read_ptr(flows_at);
-  auto count = mem.read<i32>(static_cast<uptr>(static_cast<isize>(flows_at) + kFlowCountOff));
-  auto cur = mem.read<u32>(flows_at + kFlowIndexOff);
-  if (!flows || *flows < 0x1000u || !count || *count < 1 || *count > 64 || !cur ||
-      *cur >= static_cast<u32>(*count)) {
-    return std::nullopt;
-  }
-  return FlowTable{*ev, *flows, *count, *cur};
-}
-
 }  // namespace
 
 EventSkipFeature& eventskip_feature() noexcept { return g_eventskip; }
 
 FixedString<64> EventSkipFeature::flow_name() const noexcept {
-  FixedString<64> out{};
-  const auto env = game::active_env();
-  const uptr mgr = event_manager();
-  if (!env.mem || !mgr)
-    return out;
-  auto& mem = *env.mem;
-  const auto table = read_flow_table(mem, mgr);
-  if (!table)
-    return out;
-  auto cur_flow = mem.read_ptr(table->flows + static_cast<usize>(table->cur) * 8u);
-  if (!cur_flow || *cur_flow < 0x1000u)
-    return out;
-  auto name_ptr = mem.read_ptr(*cur_flow + kFlowNameOff);
-  if (!name_ptr || *name_ptr < 0x1000u)
-    return out;
-  u8 buf[64]{};
-  if (mem.read_bytes(*name_ptr, {buf, 63}).has_value()) {
-    buf[63] = 0;
-    out.assign(reinterpret_cast<const char*>(buf));
-  }
-  return out;
+  return game::current_event_flow_name();
 }
 
 bool EventSkipFeature::skip_now() noexcept {
-  const auto env = game::active_env();
-  const uptr mgr = event_manager();
-  if (!env.mem || !mgr)
+  const game::EventSkip result = game::skip_current_event();
+  if (result == game::EventSkip::None)
     return false;
-  auto& mem = *env.mem;
-  const auto table = read_flow_table(mem, mgr);
-  if (!table)
-    return false;
-
-  bool skipped_timeline = false;
-  for (i32 i = 0; i < table->count; ++i) {
-    auto flow = mem.read_ptr(table->flows + static_cast<usize>(i) * 8u);
-    if (!flow || *flow < 0x1000u)
-      continue;
-    auto flags = mem.read<u64>(*flow + kFlowFlags);
-    auto player = mem.read_ptr(*flow + kFlowPlayer);
-    if (!flags || !player || *player < 0x1000u)
-      continue;
-
-    if ((*flags & kFlowTimeline) != 0) {
-      auto vt = mem.read_ptr(*player);
-      auto st = mem.read<u32>(*player + kPlayerState);
-      if (vt && *vt >= 0x1000u && st && *st == 3u) {
-        auto fn = mem.read_ptr(*vt + kPlayerSkipSlot * 8u);
-        if (fn && *fn >= 0x1000u) {
-          using SkipFn = void (*)(uptr);
-          reinterpret_cast<SkipFn>(*fn)(*player);
-          auto req = mem.read<u32>(*player + kPlayerRequests);
-          if (req && (*req & kPlayerSkipReq) != 0)
-            skipped_timeline = true;
-        }
-      }
-    }
-  }
-
-  if (skipped_timeline) {
-    waiting_ = true;
-    repeat_ = true;
-    waited_ = 0;
-    return true;
-  }
-
-  auto cur_flow = mem.read_ptr(table->flows + static_cast<usize>(table->cur) * 8u);
-  if (cur_flow && *cur_flow >= 0x1000u) {
-    if (auto flags = mem.read<u64>(*cur_flow + kFlowFlags); flags.has_value())
-      (void)mem.write<u64>(*cur_flow + kFlowFlags, *flags | kFlowStop);
-    (void)mem.write<u8>(table->ev + kEventEndRequested, 1u);
-    waiting_ = true;
-    repeat_ = false;
-    waited_ = 0;
-    return true;
-  }
-  return false;
+  waiting_ = true;
+  repeat_ = result == game::EventSkip::Timeline;
+  waited_ = 0;
+  return true;
 }
 
 void EventSkipFeature::on_frame(bool menu_open) noexcept {
@@ -152,16 +39,7 @@ void EventSkipFeature::on_frame(bool menu_open) noexcept {
     (void)skip_now();
   if (!waiting_)
     return;
-  const auto env = game::active_env();
-  const uptr mgr = event_manager();
-  if (!env.mem) {
-    waiting_ = false;
-    return;
-  }
-  auto& mem = *env.mem;
-  const bool running = mgr && mem.read_ptr(mgr + kMgrEvent).value_or(0) != 0;
-  const bool busy = mgr && (mem.read<u32>(mgr + kMgrFlags).value_or(0) & kMgrBusy) != 0;
-  if (!running && !busy) {
+  if (!game::event_active_or_busy()) {
     waiting_ = false;
     return;
   }

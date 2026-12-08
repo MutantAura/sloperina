@@ -148,6 +148,8 @@ class GameData {
 
   std::optional<FixedString<64>> get_str(u32 hash) const noexcept;
   bool set_str(u32 hash, std::string_view value) const noexcept;
+  // Sets a 16-byte string field through the game's own setter (NUL-terminated `value`).
+  bool set_str16(u32 hash, const char* value) const noexcept;
 
   std::optional<Vec3> get_vec3(u32 hash) const noexcept;
   bool set_vec3(u32 hash, const Vec3& value) const noexcept;

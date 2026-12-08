@@ -1,4 +1,5 @@
 #include "game/actors.hpp"
+#include "game/offsets.hpp"
 
 #include <array>
 
@@ -24,7 +25,6 @@ constexpr u32 kActorId = 0x18;
 constexpr u32 kActorName = 0x20;
 constexpr u32 kActorState = 0x2C;
 constexpr u32 kActorPackName = 0x260;
-constexpr u32 kActorComponents = 0x270;
 constexpr u32 kActorPos = 0x31C;
 constexpr u32 kActorPreActor = 0x3D8;
 
@@ -33,7 +33,6 @@ constexpr u32 kStateRunningLast = 3;
 
 constexpr u32 kComponentsDeath = 0x1C0;
 constexpr u32 kDeathActor = 0x18;
-constexpr u32 kComponentsLife = 0x2B8;
 constexpr u32 kComponentsQuadruped = 0x388;
 constexpr u32 kLifeCurrent = 0x1C10;
 constexpr u32 kLifeMax = 0x1C18;
@@ -132,13 +131,13 @@ bool read_actor_info(const GameEnv& env, platform::GamePtr<void> actor, ActorInf
     }
   }
 
-  auto comps = actor.follow(kActorComponents);
+  auto comps = actor.follow(off::kActorComponents);
   if (comps.has_value()) {
     if (auto death = comps->follow(kComponentsDeath); death.has_value()) {
       auto owner = death->read_at<uptr>(kDeathActor);
       info.killable = owner.has_value() && *owner == actor.addr();
     }
-    if (auto life = comps->follow(kComponentsLife); life.has_value()) {
+    if (auto life = comps->follow(off::kCompBase); life.has_value()) {
       bool vt_ok = true;
       if (env.build->vt_life) {
         auto vt = life->read_at<uptr>(0);
@@ -453,7 +452,7 @@ ActorKillResult actor_kill(uptr actor) noexcept {
     return ActorKillResult::NotAllowed;
 
   auto death = env.ptr(actor)
-                   .follow(kActorComponents)
+                   .follow(off::kActorComponents)
                    .and_then([](auto c) { return c.follow(kComponentsDeath); });
   if (death.has_value()) {
     auto owner = death->read_at<uptr>(kDeathActor);
@@ -562,7 +561,7 @@ bool actor_calm_horse(uptr horse) noexcept {
   if (!env || !horse)
     return false;
   auto quad = env.ptr(horse)
-                  .follow(kActorComponents)
+                  .follow(off::kActorComponents)
                   .and_then([](auto c) { return c.follow(kComponentsQuadruped); });
   if (!quad.has_value())
     return false;
@@ -570,6 +569,17 @@ bool actor_calm_horse(uptr horse) noexcept {
   if (!bits.has_value() || (*bits & kQuadrupedCanRodeo) == 0)
     return false;
   return quad->at_offset<u32>(kQuadrupedBits).write(*bits & ~kQuadrupedCanRodeo).has_value();
+}
+
+uptr actor_component(platform::IMemory& mem, uptr actor, u32 comp_off) noexcept {
+  const auto aligned = [&](uptr addr) noexcept -> uptr {
+    const auto p = mem.read_ptr(addr);
+    return (p && *p >= 0x1000u && (*p & 7u) == 0) ? *p : 0;
+  };
+  if (actor < 0x1000u || (actor & 7u) != 0)
+    return 0;
+  const uptr comps = aligned(actor + off::kActorComponents);
+  return comps ? aligned(comps + comp_off) : 0;
 }
 
 }  // namespace gz::game

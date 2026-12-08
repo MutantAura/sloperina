@@ -8,6 +8,8 @@
 #include "app/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
+#include "game/offsets.hpp"
+#include "game/actors.hpp"
 #include "game/env.hpp"
 #include "game/gamedata.hpp"
 #include "game/link.hpp"
@@ -20,8 +22,6 @@ namespace {
 
 constinit VoidMapFeature g_voidmap{};
 
-constexpr u32 kActorComps = 0x270u;
-constexpr u32 kProbeComp = 0x460u;
 constexpr u32 kProbeCPoint = 0xBA0u;
 constexpr u32 kProbeCHit = 0xBBCu;
 constexpr u32 kProbeFlags = 0xA8u;
@@ -35,16 +35,10 @@ constexpr f32 kBoundsWallHalf = 4.0f;
 
 // Link's ground-map probe (FINDINGS 9.8), if mapped.
 std::optional<uptr> link_probe(const game::GameEnv& env) noexcept {
-  const uptr link = game::link_actor();
-  if (!link)
+  const uptr probe = game::actor_component(*env.mem, game::link_actor(), game::off::kCompProbe);
+  if (!probe || !env.mem->is_mapped(probe, 0xBC0u, platform::MemPerm::Read))
     return std::nullopt;
-  const auto comps = env.mem->read_ptr(link + kActorComps);
-  if (!comps || (*comps & 7u) != 0)
-    return std::nullopt;
-  const auto probe = env.mem->read_ptr(*comps + kProbeComp);
-  if (!probe || (*probe & 7u) != 0 || !env.mem->is_mapped(*probe, 0xBC0u, platform::MemPerm::Read))
-    return std::nullopt;
-  return *probe;
+  return probe;
 }
 
 // One patch of a box side: corner c, edges u and v; outlined with a cross through its middle.

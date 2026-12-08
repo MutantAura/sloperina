@@ -6,6 +6,7 @@
 
 #include "app/job_queue.hpp"
 #include "core/string.hpp"
+#include "game/offsets.hpp"
 #include "game/actors.hpp"
 #include "game/env.hpp"
 #include "game/link.hpp"
@@ -38,7 +39,6 @@ constexpr std::array<BbTableDesc, kBbTablesN> kBbTables = {{
 
 // Actor & component offsets (same on 1.0.0 and 1.1.1).
 constexpr u32 kActorName = 0x228u;
-constexpr u32 kActorComps = 0x270u;
 constexpr u32 kActorHomePos = 0x2ECu;
 constexpr u32 kActorPos = 0x31Cu;
 constexpr u32 kActorRot = 0x328u;
@@ -52,7 +52,7 @@ constexpr u32 kCompAi = 0x48u;
 constexpr u32 kCompPhysics = 0x50u;
 constexpr u32 kCompBsa = 0x188u;
 constexpr u32 kCompModel = 0x260u;
-constexpr u32 kCompLife = 0x2B8u;
+constexpr u32 kCompLife = game::off::kCompBase;
 constexpr u32 kCompLiftable = 0x2C0u;
 constexpr u32 kCompLifter = 0x2C8u;
 
@@ -156,7 +156,8 @@ bool read_cstr(platform::IMemory& mem, uptr addr, FixedString<64>& out) noexcept
 
 uptr actor_component(platform::IMemory& mem, uptr actor, u32 comp_off, usize min_len,
                      platform::MemPerm perm) noexcept {
-  return mapped_ptr(mem, aptr(mem, actor + kActorComps) + comp_off, min_len, perm);
+  const uptr comp = game::actor_component(mem, actor, comp_off);
+  return (comp && mem.is_mapped(comp, min_len, perm)) ? comp : 0;
 }
 
 bool read_name(platform::IMemory& mem, uptr actor, FixedString<64>& out) noexcept {

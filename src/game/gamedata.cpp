@@ -183,6 +183,15 @@ std::optional<FixedString<64>> GameData::get_str(u32 hash) const noexcept {
   });
 }
 
+bool GameData::set_str16(u32 hash, const char* value) const noexcept {
+  const uptr mgr = manager();
+  if (!mgr || !build_.gd_set_string16)
+    return false;
+  call_game<void(void*, const char* const*, u32)>(main_, build_.gd_set_string16,
+                                                  reinterpret_cast<void*>(mgr), &value, hash);
+  return true;
+}
+
 bool GameData::set_str(u32 hash, std::string_view value) const noexcept {
   auto field_ptr_addr = value_addr(GdKind::String64, hash);
   if (!field_ptr_addr.has_value())

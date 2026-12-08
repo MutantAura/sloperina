@@ -4,6 +4,8 @@
 #include <atomic>
 #include <cstring>
 
+#include "core/binary.hpp"
+#include "core/containers.hpp"
 #include "game/romfs.hpp"
 #include "platform/fs.hpp"
 #include "platform/got.hpp"
@@ -20,8 +22,7 @@ constexpr usize kStoredBlockMax = 128 * 1024;
 constexpr usize kSearchBytesPerFrame = 8 * 1024 * 1024;
 constexpr usize kOpenSlots = 4;
 
-constinit std::array<GamePatch*, kMaxGamePatches> g_patches{};
-constinit usize g_patch_count = 0;
+constinit FixedVec<GamePatch*, kMaxGamePatches> g_patches{};
 
 constinit bool g_hooked = false;
 constinit bool g_searching = false;
@@ -72,15 +73,15 @@ struct OpenPatchSlot {
 constinit std::array<OpenPatchSlot, kOpenSlots> g_slots{};
 
 void mark_read(std::string_view path) noexcept {
-  for (usize i = 0; i < g_patch_count; ++i) {
-    if (!g_patches[i]->read && g_patches[i]->file == path)
-      g_patches[i]->read = true;
+  for (GamePatch* p : g_patches) {
+    if (!p->read && p->file == path)
+      p->read = true;
   }
 }
 
 bool any_on_for(std::string_view path) noexcept {
-  for (usize i = 0; i < g_patch_count; ++i) {
-    if (g_patches[i]->on && g_patches[i]->file == path)
+  for (const GamePatch* p : g_patches) {
+    if (p->on && p->file == path)
       return true;
   }
   return false;
@@ -95,8 +96,7 @@ GameBuf build_changed_frame(std::string_view path) noexcept {
     return {};
   }
   i32 changes = 0;
-  for (usize i = 0; i < g_patch_count; ++i) {
-    GamePatch* p = g_patches[i];
+  for (GamePatch* p : g_patches) {
     if (!p->on || !p->fix || p->file != path)
       continue;
     std::span<u8> target = data.span();
@@ -267,8 +267,7 @@ void start_search() noexcept {
   g_search_end = static_cast<uptr>(addr + size);
   g_region_start = g_region_end = g_search_at;
   g_search_max_region = 0;
-  for (usize i = 0; i < g_patch_count; ++i) {
-    const GamePatch* p = g_patches[i];
+  for (const GamePatch* p : g_patches) {
     if (!p->anchor)
       continue;
     if (p->max_region == 0) {
@@ -284,8 +283,7 @@ void start_search() noexcept {
 }
 
 void on_anchor_hit(u32 w, uptr hit) noexcept {
-  for (usize i = 0; i < g_patch_count; ++i) {
-    GamePatch* p = g_patches[i];
+  for (GamePatch* p : g_patches) {
     if (!p->anchor || p->anchor != w || !p->fix)
       continue;
     uptr lo = 0, hi = 0;
@@ -322,8 +320,8 @@ void search_step() noexcept {
     g_search_read += stop - g_search_at;
     for (uptr p = (g_search_at + 7u) & ~static_cast<uptr>(7u); p + 8 <= stop; p += 8) {
       const u64 w = *reinterpret_cast<const volatile u64*>(p);
-      for (usize i = 0; i < g_patch_count; ++i) {
-        const u32 a = g_patches[i]->anchor;
+      for (const GamePatch* patch : g_patches) {
+        const u32 a = patch->anchor;
         if (a && static_cast<u32>(w) == a)
           on_anchor_hit(a, p);
         if (a && static_cast<u32>(w >> 32) == a)
@@ -349,25 +347,21 @@ GameBuf game_patch_stored_frame(std::span<const u8> data) noexcept {
   if (!buf)
     return {};
 
-  u8* f = buf.data();
-  constexpr std::array<u8, 4> kZstdMagic = {0x28, 0xB5, 0x2F, 0xFD};
-  memcpy(f, kZstdMagic.data(), kZstdMagic.size());
-  usize at = kZstdMagic.size();
-  const auto put_le = [&](u64 value, int bytes) noexcept {
-    for (int i = 0; i < bytes; ++i)
-      f[at++] = static_cast<u8>((value >> (8 * i)) & 0xFFu);
+  constexpr std::array<u8, 5> kFrameHeader = {
+      0x28, 0xB5, 0x2F, 0xFD,  // zstd magic
+      0xE0,                    // single segment, 8-byte content size, no dictionary, no checksum
   };
-  f[at++] = 0xE0;  // single segment, 8-byte content size, no dictionary, no checksum
-  put_le(size, 8);
-
+  BinaryWriter w(buf.span());
+  (void)w.write_bytes(kFrameHeader);
+  (void)w.write_le<u64>(size);
   usize done = 0;
   do {
     const usize n = (size - done < kStoredBlockMax) ? (size - done) : kStoredBlockMax;
     const u32 header = (static_cast<u32>(n) << 3) | (done + n == size ? 1u : 0u);
-    put_le(header, 3);
-    if (n > 0)
-      memcpy(f + at, data.data() + done, n);
-    at += n;
+    const std::array<u8, 3> block = {static_cast<u8>(header), static_cast<u8>(header >> 8),
+                                     static_cast<u8>(header >> 16)};
+    (void)w.write_bytes(block);
+    (void)w.write_bytes(data.subspan(done, n));
     done += n;
   } while (done < size);
 
@@ -405,10 +399,7 @@ const char* game_patch_hook_game(uptr main_base) noexcept {
 bool game_patch_available() noexcept { return g_hooked; }
 
 bool game_patch_add(GamePatch* patch) noexcept {
-  if (!patch || g_patch_count >= kMaxGamePatches)
-    return false;
-  g_patches[g_patch_count++] = patch;
-  return true;
+  return patch && g_patches.push_back(patch);
 }
 
 void game_patch_set(GamePatch* patch, bool on) noexcept {

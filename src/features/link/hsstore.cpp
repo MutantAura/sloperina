@@ -5,6 +5,7 @@
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
+#include "game/offsets.hpp"
 #include "game/actors.hpp"
 #include "game/env.hpp"
 #include "game/link.hpp"
@@ -14,9 +15,7 @@ namespace gz::features {
 
 namespace {
 
-constexpr u32 kActorComponents = 0x270;
 constexpr u32 kComponentsAi = 0x3D8;
-constexpr u32 kComponentsHit = 0x2B8;
 constexpr u32 kAiBucketsPtr = 0x20;
 constexpr u32 kAiBucketCount = 0x2C;
 constexpr u32 kBucketStride = 0x38;
@@ -41,14 +40,9 @@ std::optional<HookshotState> HsStoreFeature::read_state() const noexcept {
   if (!env.mem || !actor)
     return std::nullopt;
   auto& mem = *env.mem;
-  const auto ai = env.ptr(actor).follow(kActorComponents).and_then([](auto comps) {
-    return comps.follow(kComponentsAi);
-  });
-  if (!ai)
-    return std::nullopt;
-
-  auto buckets = ai->follow(kAiBucketsPtr);
-  auto count = ai->read_at<u32>(kAiBucketCount);
+  const auto ai = env.ptr(game::actor_component(mem, actor, kComponentsAi));
+  auto buckets = ai.follow(kAiBucketsPtr);
+  auto count = ai.read_at<u32>(kAiBucketCount);
   if (!buckets || !count.has_value() || *count > 64u)
     return std::nullopt;
 
@@ -125,11 +119,9 @@ void HsStoreFeature::on_frame(bool /*menu_open*/) noexcept {
   const auto env = game::active_env();
   if (force_storage && env.valid() && env.build->hs_hit_vt && !prev_active_ &&
       st->active && st->hook_state == 0 && !st->stored) {
-    if (const auto hit = env.ptr(game::link_actor()).follow(kActorComponents).and_then([](auto comps) {
-          return comps.follow(kComponentsHit);
-        })) {
-      (void)hit->at_offset<u32>(0xF4).write(0u);
-      (void)hit->at_offset<u8>(0x2D1).write(u8{2});
+    if (const uptr hit = game::actor_component(*env.mem, game::link_actor(), game::off::kCompBase)) {
+      (void)env.mem->write<u32>(hit + 0xF4, 0u);
+      (void)env.mem->write<u8>(hit + 0x2D1, u8{2});
     }
   }
   prev_active_ = st->active;

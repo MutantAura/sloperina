@@ -7,6 +7,7 @@
 #include "core/containers.hpp"
 #include "game/env.hpp"
 #include "game/link.hpp"
+#include "game/offsets.hpp"
 #include "platform/log.hpp"
 #include "platform/memory.hpp"
 
@@ -96,7 +97,7 @@ void do_set_velocity(const GameEnv& env, uptr body, const Vec3* vel) noexcept {
   call_cct(env, &CctTestHooks::set_velocity, env.build->cct_set_velocity, body, vel);
 }
 
-// Actor -> components (+0x270) -> ... -> CCT property, and its body (+0x20), each checked
+// Actor -> components (off::kActorComponents) -> ... -> CCT property, and its body (+0x20), each checked
 // against its vtable.
 struct CctChain {
   uptr property = 0;
@@ -105,7 +106,7 @@ struct CctChain {
 
 std::optional<CctChain> cct_chain(const GameEnv& env, uptr actor) noexcept {
   auto prop = env.ptr(actor)
-                  .follow(0x270u)
+                  .follow(off::kActorComponents)
                   .and_then([](auto p) { return p.follow(0x50u); })
                   .and_then([](auto p) { return p.follow(0x20u); })
                   .and_then([](auto p) { return p.follow(0x10u); })
@@ -438,11 +439,11 @@ bool cct_clear_fall_distance(uptr expected_actor) noexcept {
   const uptr actor = link_actor();
   if (!expected_actor || !env || actor != expected_actor)
     return false;
-  auto comps = env.ptr(actor).follow(0x270u);
+  auto comps = env.ptr(actor).follow(off::kActorComponents);
   if (!comps.has_value())
     return false;
-  auto player = comps->follow(0x358u);
-  auto base = comps->follow(0x2B8u);
+  auto player = comps->follow(off::kCompPlayer);
+  auto base = comps->follow(off::kCompBase);
   if (!player.has_value() || !base.has_value() || !writable(env, player->addr(), 0x1910) ||
       !writable(env, base->addr(), 0x18A0)) {
     return false;

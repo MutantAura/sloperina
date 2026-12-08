@@ -19,6 +19,8 @@
 #include "features/scene/quests.hpp"
 #include "features/scene/timeofday.hpp"
 #include "features/scene/warp.hpp"
+#include "game/offsets.hpp"
+#include "game/actors.hpp"
 #include "game/camera.hpp"
 #include "game/env.hpp"
 #include "game/gamedata.hpp"
@@ -69,10 +71,6 @@ constexpr u32 kSceneWarpMgr = 22;
 constexpr u32 kAutoSaveSlotB = 0x178u;
 constexpr u32 kAutoSaveSlotA = 0x198u;
 
-constexpr u32 kActorComps = 0x270u;
-constexpr u32 kPlayerComponent = 0x348u;
-constexpr u32 kBaseComponent = 0x2B8u;
-constexpr u32 kProbeComponent = 0x460u;
 
 constexpr u32 kPlayerRestart = 0x18A4u;
 constexpr u32 kPlayerFallOrig = 0x18D4u;
@@ -259,11 +257,10 @@ bool player_and_base_components(const game::GameEnv& env, uptr& player_out,
   if (!link)
     return false;
   auto& mem = *env.mem;
-  const uptr comps = aptr(mem, link + kActorComps);
-  const uptr player =
-      mapped_ptr(mem, comps + kPlayerComponent, 0x1914u, platform::MemPerm::ReadWrite);
-  const uptr base = mapped_ptr(mem, comps + kBaseComponent, 0x18A4u, platform::MemPerm::ReadWrite);
-  if (!player || !base || mem.read_ptr(player + 0x18u).value_or(0) != link ||
+  const uptr player = game::actor_component(mem, link, game::off::kCompPlayer);
+  const uptr base = game::actor_component(mem, link, game::off::kCompBase);
+  if (!player || !base || !mem.is_mapped(player, 0x1914u, platform::MemPerm::ReadWrite) ||
+      !mem.is_mapped(base, 0x18A4u, platform::MemPerm::ReadWrite) || mem.read_ptr(player + 0x18u).value_or(0) != link ||
       mem.read_ptr(base + 0x1340u).value_or(0) != link) {
     return false;
   }
@@ -277,8 +274,8 @@ uptr probe_component(const game::GameEnv& env) noexcept {
   if (!link)
     return 0;
   auto& mem = *env.mem;
-  return mapped_ptr(mem, aptr(mem, link + kActorComps) + kProbeComponent, kProbeMapSize,
-                    platform::MemPerm::ReadWrite);
+  const uptr probe = game::actor_component(mem, link, game::off::kCompProbe);
+  return (probe && mem.is_mapped(probe, kProbeMapSize, platform::MemPerm::ReadWrite)) ? probe : 0;
 }
 
 uptr global_random_ptr(const game::GameEnv& env) noexcept {

@@ -5,6 +5,8 @@
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
 #include "features/link/levitate.hpp"
+#include "game/offsets.hpp"
+#include "game/actors.hpp"
 #include "game/env.hpp"
 #include "game/link.hpp"
 #include "game/phive.hpp"
@@ -14,8 +16,6 @@ namespace gz::features {
 
 namespace {
 
-constexpr u32 kActorComponents = 0x270;
-constexpr u32 kComponentsHit = 0x2B8;
 constexpr u32 kComponentsRagdoll = 0x17C;
 constexpr u32 kHitFlag = 0xF4;
 constexpr u32 kHitLevel = 0x2D1;
@@ -33,9 +33,7 @@ bool RagdollFeature::trigger() noexcept {
   if (!env.mem || !actor)
     return false;
   auto& mem = *env.mem;
-  auto hit = env.ptr(actor).follow(kActorComponents).and_then([](auto comps) {
-    return comps.follow(kComponentsHit);
-  });
+  const uptr hit = game::actor_component(mem, actor, game::off::kCompBase);
   if (!hit)
     return false;
 
@@ -44,8 +42,8 @@ bool RagdollFeature::trigger() noexcept {
   if (auto vel = game::cct_velocity(actor); vel.has_value())
     saved_vy_ = vel->y;
 
-  (void)mem.write<u32>(hit->addr() + kHitFlag, 0u);
-  if (!mem.write<u8>(hit->addr() + kHitLevel, 4u).has_value())
+  (void)mem.write<u32>(hit + kHitFlag, 0u);
+  if (!mem.write<u8>(hit + kHitLevel, 4u).has_value())
     return false;
   pending_frames_ = 3u;
   platform::log_raw("ragdoll: triggered HugeHit");
@@ -62,8 +60,8 @@ void RagdollFeature::on_frame(bool menu_open) noexcept {
     --pending_frames_;
     const auto env = game::active_env();
     const uptr actor = game::link_actor();
-    if (const auto comps = env.ptr(actor).follow(kActorComponents)) {
-      if (const auto hit = comps->follow(kComponentsHit))
+    if (const auto comps = env.ptr(actor).follow(game::off::kActorComponents)) {
+      if (const auto hit = comps->follow(game::off::kCompBase))
         (void)hit->at_offset<u8>(kHitLevel).write(pending_frames_ > 0 ? u8{4} : u8{0});
       if (pending_frames_ == 0 && saved_vy_ != 0.0f) {
         if (const auto rag = comps->follow(kComponentsRagdoll))

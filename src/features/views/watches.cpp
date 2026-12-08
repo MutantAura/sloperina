@@ -13,6 +13,8 @@
 #include "features/views/airwall.hpp"
 #include "features/views/drownview.hpp"
 #include "features/views/interactview.hpp"
+#include "game/offsets.hpp"
+#include "game/actors.hpp"
 #include "game/env.hpp"
 #include "game/gamedata.hpp"
 #include "game/link.hpp"
@@ -28,8 +30,6 @@ namespace {
 constinit WatchesFeature g_watches{};
 constinit WatchesStore g_watches_store{};
 
-constexpr u32 kActorComps = 0x270u;
-constexpr u32 kPlayerCompOff = 0x358u;  // JS height player component slot (1.0.0 & 1.1.1)
 constexpr u32 kPlayerJsHeightOff = 0x18E8u;
 constexpr u32 kFieldMagic = "PlayerStatus.MP"_mmh3;
 
@@ -131,15 +131,10 @@ namespace {
 
 // Address of the player component's JS height slot, or nullopt if any link in the chain is bad.
 std::optional<uptr> js_height_addr(uptr link_actor, platform::IMemory& mem) noexcept {
-  if (!link_actor || (link_actor & 7u) != 0)
+  const uptr player = game::actor_component(mem, link_actor, game::off::kCompPlayer);
+  if (!player)
     return std::nullopt;
-  auto comps = mem.read_ptr(link_actor + kActorComps);
-  if (!comps || (*comps & 7u) != 0)
-    return std::nullopt;
-  auto player = mem.read_ptr(*comps + kPlayerCompOff);
-  if (!player || (*player & 7u) != 0)
-    return std::nullopt;
-  return *player + kPlayerJsHeightOff;
+  return player + kPlayerJsHeightOff;
 }
 
 }  // namespace

@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "core/math.hpp"
+#include "game/actors.hpp"
 #include "game/camera.hpp"
 #include "game/env.hpp"
 #include "game/link.hpp"
@@ -12,32 +13,21 @@ namespace gz::features {
 
 namespace {
 
-constexpr u32 kActorComps = 0x270u;
 constexpr u32 kCameraBegin = 0x450u;
 constexpr u32 kCameraTurnOff = 0x7F0u;
 constexpr f32 kCameraTurnedDeg = 5.0f;
 
 uptr resolve_camera_component(const game::GameEnv& env) noexcept {
-  const uptr actor = game::link_actor();
-  if (!actor || (actor & 7u) != 0 ||
-      !env.mem->is_mapped(actor + kActorComps, 8u, platform::MemPerm::Read)) {
-    return 0;
-  }
-  auto comps = env.mem->read_ptr(actor + kActorComps);
-  if (!comps || (*comps & 7u) != 0 ||
-      !env.mem->is_mapped(*comps + game::off::kPlayerCameraComponent, 8u,
-                          platform::MemPerm::Read)) {
-    return 0;
-  }
-  auto comp = env.mem->read_ptr(*comps + game::off::kPlayerCameraComponent);
+  const uptr comp =
+      game::actor_component(*env.mem, game::link_actor(), game::off::kPlayerCameraComponent);
   const usize state_span = game::off::kPlayerCameraState + kCameraBegin + kCameraBytes;
   const usize need = state_span > kCameraCompHead ? state_span : kCameraCompHead;
-  if (!comp || (*comp & 7u) != 0 || !env.mem->is_mapped(*comp, need, platform::MemPerm::ReadWrite))
+  if (!comp || !env.mem->is_mapped(comp, need, platform::MemPerm::ReadWrite))
     return 0;
-  auto vt = env.mem->read_ptr(*comp);
+  auto vt = env.mem->read_ptr(comp);
   if (!vt || *vt < env.main_base || (*vt - env.main_base) >= 0x5000000u)
     return 0;
-  return *comp;
+  return comp;
 }
 
 uptr resolve_camera_state(const game::GameEnv& env) noexcept {

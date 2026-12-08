@@ -6,6 +6,12 @@
 // Main-binary addresses stay per-build in builds.hpp.
 namespace gz::game::off {
 
+// Actor -> component table pointer; components are pointers at these offsets in that table.
+inline constexpr u32 kActorComponents = 0x270;
+inline constexpr u32 kCompBase = 0x2B8;    // life / hit / fall (FINDINGS: "Life")
+inline constexpr u32 kCompPlayer = 0x358;  // player: restart point, JS height, Nayru, ground flags
+inline constexpr u32 kCompProbe = 0x460;   // ground-map probe
+
 // Actor starter-actor -> handle entry pointer.
 inline constexpr u32 kActorHandleEntry = 0x1B0;
 // Offset of the starter request mutex inside the event request object.

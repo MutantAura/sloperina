@@ -11,7 +11,15 @@
 #include "core/string.hpp"
 #include "core/types.hpp"
 
+namespace gz::platform {
+class IMemory;
+}
+
 namespace gz::game {
+
+// The component at `comp_off` in `actor`'s component table ([[actor+0x270]+comp_off], offsets in
+// game/offsets.hpp); 0 unless the actor, table and component pointers are 8-aligned and readable.
+uptr actor_component(platform::IMemory& mem, uptr actor, u32 comp_off) noexcept;
 
 struct ActorInfo {
   uptr ptr = 0;

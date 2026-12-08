@@ -1,4 +1,5 @@
 #include "game/link.hpp"
+#include "game/offsets.hpp"
 
 #include "game/env.hpp"
 #include "game/gamedata.hpp"
@@ -14,8 +15,6 @@ constexpr u32 kParamsHealthCur = 0x1C10;
 constexpr u32 kParamsHealthMax = 0x1C18;
 constexpr u32 kParamValue = 0x8;
 constexpr u32 kDispPosition = 0x29C;
-constexpr u32 kActorComponents = 0x270;
-constexpr u32 kComponentsPlayer = 0x358;
 constexpr u32 kActorFacingZOff = 0x328;
 constexpr u32 kActorFacingXOff = 0x330;
 constexpr u32 kPlayerActor = 0x18;
@@ -32,8 +31,8 @@ uptr link_player_component() noexcept {
     return 0;
 
   auto player = env.ptr(actor_addr)
-                    .follow(kActorComponents)
-                    .and_then([](auto comps) { return comps.follow(kComponentsPlayer); });
+                    .follow(off::kActorComponents)
+                    .and_then([](auto comps) { return comps.follow(off::kCompPlayer); });
   if (!player.has_value() || (player->addr() & 7u) != 0)
     return 0;
 

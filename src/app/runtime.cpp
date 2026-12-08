@@ -372,7 +372,7 @@ void fa_hold_game(platform::NpadInput& inp, BindManager& bm, MenuSystem& ms) noe
   g_fa.buffered_sticks = {};
 
   while (g_fa.paused && core_settings().frame_advance) {
-    platform::svc::sleep_ns(8'000'000);  // ~8 ms poll while holding game thread
+    platform::svc::sleep_ns(8'000'000);
     platform::safe_mem().begin_frame();
     inp.update();
     sync_bind_enables(bm, ms.is_open());
@@ -387,7 +387,7 @@ void fa_hold_game(platform::NpadInput& inp, BindManager& bm, MenuSystem& ms) noe
         g_fa.paused = false;
         break;
       }
-      if (bm.triggered(Command::FrameAdvance)) {  // release exactly 1 game frame
+      if (bm.triggered(Command::FrameAdvance)) {
         if (core_settings().fa_buffer_input)
           fa_release_buffered_input(arb);
         break;

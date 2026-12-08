@@ -146,7 +146,7 @@ void WarpFeature::on_frame(bool /*menu_open*/) noexcept {
           [&](ArmedFallback& armed) {
             auto reserved = gd->get_str(game::field::kReservedNextMap);
             if (reserved.has_value() && !reserved->empty()) {
-              // Skip dungeon entrance transitions (swapping under door transition black-screens).
+              // Skip dungeon entrance transitions.
               if (is_dungeon_map(reserved->view()))
                 return;
               (void)gd->set_str(game::field::kReservedNextMap, armed.map.view());

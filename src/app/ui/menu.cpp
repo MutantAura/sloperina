@@ -169,7 +169,7 @@ void MenuSystem::update_scroll(MenuPage& p) noexcept {
   }
   if (p.cursor >= scroll_start && p.cursor < scroll_end) {
     const usize rel = p.cursor - scroll_start;
-    // Pull immediately preceding unselectable heading/label into view (master menu.c).
+    // Pull immediately preceding unselectable heading/label into view.
     usize want_top = rel;
     while (want_top > 0 && !is_selectable(p.items[scroll_start + want_top - 1]))
       --want_top;
@@ -180,7 +180,7 @@ void MenuSystem::update_scroll(MenuPage& p) noexcept {
   }
   if (p.scroll + avail > scroll_count)
     p.scroll = scroll_count - avail;
-  // Never let a Heading end the visible window (master menu.c:1018-1021).
+  // Never let a Heading end the visible window.
   if (avail > 1 && p.scroll + avail <= scroll_count) {
     const usize last_vis = scroll_start + p.scroll + avail - 1;
     if (std::holds_alternative<HeadingData>(p.items[last_vis].data) && p.scroll > 0)
@@ -281,7 +281,7 @@ void MenuSystem::adjust_item(int delta, bool big) noexcept {
   MenuItem& it = p->items[p->cursor];
   std::visit(Overloaded{
                  [delta](ToggleData& t) noexcept {
-                   // Master menu.c:324-325: d-left sets false, d-right sets true.
+                   // d-left sets false, d-right sets true.
                    const bool next = (delta > 0);
                    if (t.has_binding() && t.read() != next) {
                      t.write(next);
@@ -298,7 +298,7 @@ void MenuSystem::adjust_item(int delta, bool big) noexcept {
                    const i32 cur = *ir.ptr;
                    i32 v = cur + delta * step * mult;
                    if (big) {
-                     // Master menu.c: big step stops at min/max unless already at the end, then wraps.
+                     // Big step stops at min/max unless already at the end, then wraps.
                      if (delta > 0) {
                        if (cur >= hi)
                          v = ir.wrap ? lo : hi;

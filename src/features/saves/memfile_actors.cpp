@@ -646,7 +646,6 @@ void restore_actors_pass(const MemfileSlot& slot, bool first, bool last) noexcep
       }
     }
 
-    // Restore HP.
     if ((match->flags & kActorFLife) != 0) {
       uptr cur_hp = 0, max_hp = 0;
       if (actor_life_addrs(env, actor, cur_hp, max_hp, true)) {
@@ -793,7 +792,6 @@ bool step_held_restore(const MemfileSlot& slot) noexcept {
         return true;
       }
       if (g_held_state.frames >= kHeldFindFrames || h.instance_id == 0) {
-        // Spawn a fresh copy if not found in the scene.
         const std::string_view pack(h.pack_name.data());
         if (!pack.empty() &&
             game::actor_spawn_handle(pack, Vec3{h.pos[0], h.pos[1], h.pos[2]}, 0.0f,

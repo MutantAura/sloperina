@@ -30,7 +30,6 @@ bool RagdollFeature::trigger() noexcept {
   const uptr actor = game::link_actor();
   if (!actor)
     return false;
-  // Capture vertical velocity before ragdoll transition so momentum transfers cleanly.
   saved_vy_ = game::cct_velocity(actor).transform([](Vec3 v) { return v.y; }).value_or(0.0f);
   if (!game::link_set_hit_level(kHugeHit))
     return false;

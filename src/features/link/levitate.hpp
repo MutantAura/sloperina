@@ -64,7 +64,6 @@ class LevitateFeature final : public app::Feature {
   std::string_view state_text() noexcept;
   void drop() noexcept;
 
-  // Legacy pure step function (kept for existing unit tests).
   Vec3 step_position(Vec3 cur, u32 held_buttons) noexcept;
 
   // Host-test helpers.
@@ -126,7 +125,6 @@ class LevitateFeature final : public app::Feature {
 
   const LevitateTestOps* ops_ = &kLiveLevitateOps;
 
-  // Legacy step_position state.
   f32 hold_y_ = 0.0f;
   bool holding_ = false;
 

@@ -53,7 +53,6 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
     const Vec2 p0 = to_screen(poly[0]);
     const Vec2 p1 = to_screen(poly[1]);
     const Vec2 p2 = to_screen(poly[2]);
-    // Frustum reject if all vertices are far off the same side of the screen.
     auto outside = [&](const Vec2& a, const Vec2& b, const Vec2& c) {
       return (a.x < -64.0f && b.x < -64.0f && c.x < -64.0f) ||
              (a.x > sw + 64.0f && b.x > sw + 64.0f && c.x > sw + 64.0f) ||
@@ -148,7 +147,7 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
   }
   scene_depth_ask_bars({depth_probes, n_probes});
 
-  // Sort back-to-front (farthest first so nearest bar draws on top, matching master overlayui.c).
+  // Sort back-to-front (farthest first).
   for (usize i = 1; i < n_pbars; ++i) {
     const ProjectedBar key = pbars[i];
     usize j = i;

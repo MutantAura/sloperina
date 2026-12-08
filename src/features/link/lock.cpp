@@ -32,7 +32,7 @@ void LockFeature::hold_set(bool on) noexcept {
 }
 
 void LockFeature::on_frame(bool /*menu_open*/) noexcept {
-  // Auto-unlock manual axis locks on map change so Link isn't pinned in a new scene.
+  // Release manual axis locks on map change.
   if (const auto cur_map = game::current_map(); !cur_map.empty()) {
     if (!last_map_.empty() && last_map_.view() != cur_map.view()) {
       lock_x = false;

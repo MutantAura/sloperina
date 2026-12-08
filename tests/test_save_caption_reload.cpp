@@ -259,7 +259,7 @@ void test_fs_mirror_archive_restore() {
   assert(sb.restore_from(fs, arch_path.view(), "save:"));
   assert(sb.caption_reloader().active());
 
-  // Verify caption.sav restored to CAP1, while option.sav remained OPT2!
+  // Verify caption.sav restored to CAP1, while option.sav remained OPT2.
   u8 out[16]{};
   auto r1 = fs.read_file("save:/slot_00/caption.sav", out);
   assert(r1.has_value() && *r1 == 4 && std::memcmp(out, "CAP1", 4) == 0);

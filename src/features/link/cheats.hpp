@@ -63,7 +63,6 @@ class CheatsFeature final : public app::Feature {
   bool& enabled(Cheat c) noexcept { return flags_[std::to_underlying(c)]; }
   bool enabled(Cheat c) const noexcept { return flags_[std::to_underlying(c)]; }
 
-  // Backward-compatible accessors for existing tests/callers.
   bool& inf_energy = flags_[static_cast<usize>(Cheat::Energy)];
   bool& inf_rupees = flags_[static_cast<usize>(Cheat::Rupees)];
   bool& inf_magic = flags_[static_cast<usize>(Cheat::Magic)];

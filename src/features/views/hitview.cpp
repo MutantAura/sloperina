@@ -45,7 +45,6 @@ void HitViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
     const Vec3 hi{a.pos.x + r, a.pos.y + h, a.pos.z + r};
     ov.box(lo, hi, col, !xray, 1.5f, xray);
     if (mode == 2) {
-      // Fill top & bottom caps when fill mode is selected.
       const u32 fill = (col & 0x00FFFFFFu) | 0x40000000u;
       ov.quad({lo.x, hi.y, lo.z}, {hi.x, hi.y, lo.z}, {hi.x, hi.y, hi.z}, {lo.x, hi.y, hi.z},
               fill, !xray, xray);

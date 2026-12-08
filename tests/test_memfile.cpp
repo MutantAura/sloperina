@@ -287,7 +287,7 @@ int main() {
     dst.clear();
   }
 
-  // Every PoolBuf freed cleanly back to full capacity!
+  // Every PoolBuf freed back to full capacity.
   assert(mf.pool().free_bytes() == initial_free);
 
   std::printf("test_memfile: all checks passed\n");

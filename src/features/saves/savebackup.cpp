@@ -287,10 +287,6 @@ constinit const CaptionReloadOps kLiveCaptionOps = {
     .on_notice = live_notice,
 };
 
-// -----------------------------------------------------------------------------
-// CaptionReloader
-// -----------------------------------------------------------------------------
-
 void CaptionReloader::reset() noexcept {
   state_ = Idle{};
   changed_known_ = false;
@@ -441,10 +437,6 @@ void CaptionReloader::tick() noexcept {
       },
       state_);
 }
-
-// -----------------------------------------------------------------------------
-// SaveBackupFeature
-// -----------------------------------------------------------------------------
 
 SaveBackupFeature& savebackup_feature() noexcept { return g_savebackup; }
 

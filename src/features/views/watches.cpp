@@ -334,7 +334,6 @@ void WatchesFeature::on_frame(bool menu_open) noexcept {
     hp_max_ = hp->max.read().value_or(0);
   }
 
-  // Apply special built-in locks.
   const auto& tod = store().builtins[std::to_underlying(BuiltinWatch::TimeOfDay)];
   if (tod.locked)
     timeofday_feature().set_seconds(tod.locked_u32);

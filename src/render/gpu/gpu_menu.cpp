@@ -480,7 +480,7 @@ void draw_row_unselect_cursor(const RowCtx& c, const RowMeta& rm) noexcept {
   }
 }
 
-// Game item icon (fitted to its alpha bounding box inside the row, matching master!).
+// Game item icon (fitted to its alpha bounding box inside the row).
 void draw_row_game_icon(const RowCtx& c, const RowMeta& rm, f32 ry, f32 icon_x) noexcept {
   const MenuMetrics& m = c.m;
   const f32 fp_px = m.fp_px;
@@ -643,7 +643,7 @@ void draw_row_item(RowCtx& c, const RowMeta& rm, f32 ry) noexcept {
   const FontFace face = rm.selected ? FontFace::Bold : FontFace::Regular;
   const u32 text_rgb = rm.selected ? kSelectedRgb : kNormalRgb;
 
-  // Left-aligned SDF checkbox for toggles (matching master nativeui.c!).
+  // Left-aligned SDF checkbox for toggles.
   if (is_toggle) {
     const f32 cby = ry + (m.item_row_h - m.check_size) * 0.5f;
     draw_checkbox(ind_x + 1.0f * fp_px, cby, m.check_size, rm.kind == RowKind::ToggleOn,

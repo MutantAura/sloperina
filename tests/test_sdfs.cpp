@@ -126,7 +126,7 @@ int main() {
     arb.force_sticks = {.left = true, .right = false, .values = {555, 666, 0, 0}};
     arb.hide_from_game = 0x40u;  // hide L (e.g. levitate)
     arb.remote_active = true;
-    arb.remote_buttons = 0x40u | 0x02u;  // script presses L + B (applied AFTER hide_from_game!)
+    arb.remote_buttons = 0x40u | 0x02u;  // script presses L + B (applied after hide_from_game)
     arb.remote_sticks = {.left = false, .right = true, .values = {0, 0, 777, 888}};
     arb.title_buttons = 0x08u;  // Y
 

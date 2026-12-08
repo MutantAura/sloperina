@@ -86,7 +86,7 @@ std::optional<Mat44> camera_view_proj() noexcept {
     return std::nullopt;
   const Vec3 fwd{df.x / flen, df.y / flen, df.z / flen};
 
-  // right = normalize(forward x world_up), matching master view.c
+  // right = normalize(forward x world_up)
   const f32 rlen = fast_sqrtf(fwd.z * fwd.z + fwd.x * fwd.x);
   if (rlen < 1e-4f)
     return std::nullopt;

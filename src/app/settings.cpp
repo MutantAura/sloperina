@@ -205,7 +205,7 @@ void settings_log_frame(platform::IFileSystem& fs) noexcept {
     --g_log_flush_countdown;
     return;
   }
-  g_log_flush_countdown = 30;  // flush ~2x/sec
+  g_log_flush_countdown = 30;
   std::array<char, 2048> chunk{};
   const usize n = platform::log_take_pending(chunk);
   if (n == 0)

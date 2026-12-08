@@ -77,7 +77,6 @@ void GuardViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
     }
   });
 
-  // Draw patrol rails for current map if enabled.
   if (show_rails) {
     const auto map = game::current_map();
     for (int i = 0; i < data_n_railmaps; ++i) {

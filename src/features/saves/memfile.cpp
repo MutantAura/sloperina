@@ -728,7 +728,6 @@ bool MemfileFeature::load_slot(usize idx) noexcept {
 
   set_status(fast ? "loading (fast)..." : "loading...");
 
-  // If a cutscene/event is active, cancel it first.
   if (!eventskip_feature().flow_name().empty()) {
     eventskip_feature().end_now();
     CancelEvent ce{};
@@ -798,7 +797,6 @@ void MemfileFeature::finish_camera_restore(usize idx, bool fast) noexcept {
 }
 
 void MemfileFeature::on_frame(bool menu_open) noexcept {
-  // Process slot hotkeys when menu is closed.
   if (!menu_open) {
     auto& binds = app::binds();
     if (binds.triggered(app::Command::MemfileNext)) {
@@ -822,7 +820,6 @@ void MemfileFeature::on_frame(bool menu_open) noexcept {
 
   const auto env = game::active_env();
 
-  // Advance state machine cleanly via std::visit.
   enum class NextAction : u8 { None, GoIdle, StartGdLoad, BeginPostLoad, FinishCam };
   NextAction next = NextAction::None;
   usize next_idx = 0;

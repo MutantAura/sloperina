@@ -30,8 +30,6 @@ namespace {
 constinit WatchesFeature g_watches{};
 constinit WatchesStore g_watches_store{};
 
-constexpr u32 kPlayerJsHeightOff = 0x18E8u;
-constexpr u32 kFieldMagic = "PlayerStatus.MP"_mmh3;
 
 constexpr std::array<std::string_view, kBuiltinWatchCount> kBuiltinNames = {{
     "X",          "Y",          "Z",          "speed",      "y speed",
@@ -134,7 +132,7 @@ std::optional<uptr> js_height_addr(uptr link_actor, platform::IMemory& mem) noex
   const uptr player = game::actor_component(mem, link_actor, game::off::kCompPlayer);
   if (!player)
     return std::nullopt;
-  return player + kPlayerJsHeightOff;
+  return player + game::off::kPlayerJsHeight;
 }
 
 }  // namespace
@@ -304,7 +302,7 @@ void WatchesFeature::on_frame(bool menu_open) noexcept {
     if (auto m = gd->get_str(game::field::kCurrentMap); m.has_value())
       map_name_ = *m;
     rupees_ = gd->get_int(game::field::kRupees).value_or(0);
-    magic_ = gd->get_int(kFieldMagic).value_or(0);
+    magic_ = gd->get_int(game::field::kMagic.hash).value_or(0);
     is_child_ = gd->get_bool(game::field::kIsChildhood).value_or(true);
   }
 

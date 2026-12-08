@@ -2,6 +2,7 @@
 
 #include "app/remote.hpp"
 #include "app/settings.hpp"
+#include "game/offsets.hpp"
 #include "game/actors.hpp"
 #include "game/env.hpp"
 #include "render/overlay3d.hpp"
@@ -32,7 +33,7 @@ void DrownViewFeature::on_frame(bool /*menu_open*/) noexcept {
     if (!is_drownable_animal(a.name.view()))
       return true;
     telem_.active = true;
-    if (const auto home = env.mem->read<Vec3>(a.ptr + 0x2ECu); home.has_value()) {
+    if (const auto home = env.mem->read<Vec3>(a.ptr + game::off::kActorHomePos); home.has_value()) {
       telem_.respawn_pos = *home;
       telem_.has_respawn_pos = true;
     }

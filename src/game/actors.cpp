@@ -344,29 +344,17 @@ bool actor_read(uptr target, ActorInfo& out) noexcept {
 bool actor_pack_name(uptr actor, FixedString<64>& out) noexcept {
   out.clear();
   const auto& env = active_env();
-  if (!env || !actor)
+  const auto name_p = env ? env.ptr(actor).follow(kActorPackName) : platform::GamePtr<void>{};
+  const auto name = name_p ? env.read_cstr<64>(name_p->addr()) : std::nullopt;
+  // A pack name is [A-Za-z0-9_]+ and must end within 63 characters.
+  if (!name || name->empty() || name->size() >= 63)
     return false;
-  auto name_p = env.ptr(actor).follow(kActorPackName);
-  if (!name_p.has_value())
-    return false;
-  for (usize i = 0; i < 63; ++i) {
-    auto ch = name_p->read_at<char>(static_cast<u32>(i));
-    if (!ch.has_value()) {
-      out.clear();
+  for (const char c : name->view()) {
+    if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_'))
       return false;
-    }
-    if (*ch == '\0')
-      return !out.empty();
-    const bool ok = (*ch >= 'A' && *ch <= 'Z') || (*ch >= 'a' && *ch <= 'z') ||
-                    (*ch >= '0' && *ch <= '9') || *ch == '_';
-    if (!ok) {
-      out.clear();
-      return false;
-    }
-    out.push_back(*ch);
   }
-  out.clear();
-  return false;
+  out = *name;
+  return true;
 }
 
 std::optional<u64> actor_instance_id(uptr actor) noexcept {

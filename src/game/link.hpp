@@ -24,6 +24,9 @@ std::optional<Vec3> link_drawn_pos() noexcept;
 std::optional<LinkFacing> link_facing() noexcept;
 platform::GamePtr<i32> link_magic_meter() noexcept;
 platform::GamePtr<f32> link_js_height_ptr() noexcept;
+// Requests a hit reaction on Link (off::kBaseHitLevel; 2 = small, 4 = huge), clearing the pending
+// hit flag first when `reset_flag`.
+bool link_set_hit_level(u8 level, bool reset_flag = true) noexcept;
 u32 frame_counter() noexcept;
 
 }  // namespace gz::game

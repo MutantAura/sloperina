@@ -21,6 +21,7 @@
 #include "features/scene/warp.hpp"
 #include "game/offsets.hpp"
 #include "game/actors.hpp"
+#include "game/world.hpp"
 #include "game/camera.hpp"
 #include "game/env.hpp"
 #include "game/gamedata.hpp"
@@ -53,8 +54,6 @@ constexpr u8 kGdFlagSaveWork = 0x04u;
 
 // GameData field hashes.
 constexpr u32 kFieldStartPos = "CurrentStartPosName"_mmh3;
-constexpr u32 kFieldIsLoadingBanc = "Sequence_IsLoadingBanc"_mmh3;
-constexpr u32 kFieldMagic = "PlayerStatus.MP"_mmh3;
 constexpr u32 kFieldReqResetGimmick = 0x3FC35576u;
 constexpr u32 kFieldAlreadyResetLoad = 0x8CD71F3Au;
 constexpr u32 kFieldOverrideTraverse = 0x7325CE62u;
@@ -75,7 +74,6 @@ constexpr u32 kAutoSaveSlotA = 0x198u;
 constexpr u32 kPlayerRestart = 0x18A4u;
 constexpr u32 kPlayerFallOrig = 0x18D4u;
 constexpr u32 kPlayerFallPeak = 0x18E0u;
-constexpr u32 kPlayerJsHeight = 0x18E8u;
 constexpr u32 kPlayerFallDist = 0x190Cu;
 constexpr u32 kBaseFallOrig = 0x1898u;
 constexpr u32 kBaseFallDist = 0x189Cu;
@@ -88,10 +86,8 @@ constexpr u32 kProbeCRecords = 0x950u;
 constexpr u32 kProbeCRecBytes = 0x240u;
 constexpr u32 kProbeCMaxLevel = 0xB90u;
 constexpr u32 kProbeCOrigin = 0xB94u;
-constexpr u32 kProbeCPoint = 0xBA0u;
 constexpr u32 kProbeCCell = 0xBACu;
 constexpr u32 kProbeCFace = 0xBB8u;
-constexpr u32 kProbeCHit = 0xBBCu;
 constexpr u32 kProbeCExtraFlg = 0xBC0u;
 constexpr u32 kProbeCExtraCnt = 0xD48u;
 constexpr u32 kProbeCDist3 = 0x1158u;
@@ -101,7 +97,6 @@ constexpr usize kProbeMapSize = 0x1168u;
 constexpr u32 kPlayerGndFlags = 0x13D0u;
 constexpr u32 kPlayerGndFar = 0x2000000u;
 
-constexpr u32 kMainCodeSize = 0x3C80000u;
 
 // Timeouts & frame thresholds.
 constexpr u32 kSaveWaitTimeout = 180u;
@@ -148,29 +143,18 @@ uptr gd_file0_desc(const game::GameEnv& env, uptr& mgr_out, u32& buf_size_out) n
   return files;
 }
 
-// **(main + global_off): the object a global holder pointer points at, or 0.
-uptr global_object(const game::GameEnv& env, u32 global_off) noexcept {
-  auto holder = env.mem->read_ptr(env.main_base + global_off);
-  if (!holder || *holder < 0x1000u)
-    return 0;
-  auto obj = env.mem->read_ptr(*holder);
-  return (obj && *obj >= 0x1000u) ? *obj : 0;
-}
-
 void world_hook(const game::GameEnv& env, u32 fn_off) noexcept {
-  if (!env.build->wm_ptr || !fn_off)
-    return;
-  if (const uptr wm = global_object(env, env.build->wm_ptr))
-    game::call_game<void(uptr)>(env.main_base, fn_off, wm);
+  if (const uptr wm = game::world_manager())
+    (void)env.call<void(uptr)>(fn_off, wm);
 }
 
 void navi_on_load(const game::GameEnv& env) noexcept {
   if (!env.build->navi_scene_ptr || !env.build->navi_get || !env.build->navi_on_load)
     return;
-  const uptr scene = global_object(env, env.build->navi_scene_ptr);
+  const auto scene = env.singleton(env.build->navi_scene_ptr);
   if (!scene)
     return;
-  const uptr navi = game::call_game<uptr(uptr)>(env.main_base, env.build->navi_get, scene);
+  const uptr navi = game::call_game<uptr(uptr)>(env.main_base, env.build->navi_get, scene->addr());
   if (navi >= 0x1000u)
     game::call_game<void(uptr)>(env.main_base, env.build->navi_on_load, navi);
 }
@@ -190,14 +174,11 @@ uptr autosave_mgr(const game::GameEnv& env) noexcept {
              : 0;
 }
 
-// Calls slot 6 of the vtable at `vt` (the "apply everything" method) on `m` when it points into
-// the main code.
-void call_vt_apply_all(const game::GameEnv& env, uptr m, uptr vt) noexcept {
-  auto slot6 = env.mem->read_ptr(vt + 6u * 8u);
-  if (!slot6 || *slot6 < env.main_base || *slot6 >= env.main_base + kMainCodeSize)
-    return;
+// Calls slot 6 of `m`'s vtable (the "apply everything" method) when it is a function of the game.
+void call_vt_apply_all(const game::GameEnv& env, uptr m) noexcept {
   static constexpr std::array<u8, 0x20> kEverything{};
-  reinterpret_cast<void (*)(uptr, const void*)>(*slot6)(m, kEverything.data());
+  if (auto* apply = env.virtual_fn<void(uptr, const void*)>(m, 6u * 8u))
+    apply(m, kEverything.data());
 }
 
 void resync_scene_gd_component(const game::GameEnv& env, u32 index, u32 vt_off) noexcept {
@@ -209,7 +190,7 @@ void resync_scene_gd_component(const game::GameEnv& env, u32 index, u32 vt_off) 
   const uptr vt = env.main_base + vt_off;
   if (env.mem->read_ptr(m).value_or(0) != vt)
     return;
-  call_vt_apply_all(env, m, vt);
+  call_vt_apply_all(env, m);
 }
 
 void refresh_warp_mgr(const game::GameEnv& env) noexcept {
@@ -223,7 +204,7 @@ void refresh_warp_mgr(const game::GameEnv& env) noexcept {
       env.mem->read_ptr(m).value_or(0) != vt) {
     return;
   }
-  call_vt_apply_all(env, m, vt);
+  call_vt_apply_all(env, m);
   if (env.build->warp_mgr_place) {
     if (auto gd = game::active_gamedata(); gd.has_value()) {
       auto cur_map = gd->get_str(game::field::kCurrentMap);
@@ -383,7 +364,7 @@ void capture_link_extra(const game::GameEnv& env, MemfileSlot& st) noexcept {
   uptr player = 0, base = 0;
   if (player_and_base_components(env, player, base)) {
     const std::array<uptr, 6> fall_addrs = {player + kPlayerFallOrig, player + kPlayerFallPeak,
-                                            player + kPlayerJsHeight, player + kPlayerFallDist,
+                                            player + game::off::kPlayerJsHeight, player + kPlayerFallDist,
                                             base + kBaseFallOrig,     base + kBaseFallDist};
     for (usize i = 0; i < fall_addrs.size(); ++i)
       st.fall[i] = mem.read<f32>(fall_addrs[i]).value_or(0.0f);
@@ -416,8 +397,8 @@ void capture_link_extra(const game::GameEnv& env, MemfileSlot& st) noexcept {
   }
 
   if (uptr probe = probe_component(env)) {
-    st.void_ring_hit = mem.read<u8>(probe + kProbeCHit).value_or(0) & 1u;
-    (void)read_pod(mem, probe + kProbeCPoint, st.void_ring_point);
+    st.void_ring_hit = mem.read<u8>(probe + game::off::kProbeCHit).value_or(0) & 1u;
+    (void)read_pod(mem, probe + game::off::kProbeCPoint, st.void_ring_point);
     (void)read_pod(mem, probe + kProbeCOrigin, st.void_ring_origin);
     (void)read_pod(mem, probe + kProbeCCell, st.void_ring_cell);
     st.void_ring_face = mem.read<i32>(probe + kProbeCFace).value_or(0);
@@ -435,7 +416,7 @@ void restore_link_extra(const game::GameEnv& env, const MemfileSlot& st) noexcep
 
   if (st.have_fall && have_pb) {
     const std::array<uptr, 6> fall_addrs = {player + kPlayerFallOrig, player + kPlayerFallPeak,
-                                            player + kPlayerJsHeight, player + kPlayerFallDist,
+                                            player + game::off::kPlayerJsHeight, player + kPlayerFallDist,
                                             base + kBaseFallOrig,     base + kBaseFallDist};
     for (usize i = 0; i < fall_addrs.size(); ++i)
       (void)mem.write<f32>(fall_addrs[i], st.fall[i]);
@@ -474,8 +455,8 @@ void restore_link_extra(const game::GameEnv& env, const MemfileSlot& st) noexcep
       (void)mem.write<i32>(probe + kProbeCMaxLevel, -1);
       (void)mem.write<u32>(probe + kProbeCExtraFlg, 0u);
       (void)mem.write<i32>(probe + kProbeCExtraCnt, -1);
-      (void)mem.write<u8>(probe + kProbeCHit, st.void_ring_hit & 1u);
-      (void)write_pod(mem, probe + kProbeCPoint, st.void_ring_point);
+      (void)mem.write<u8>(probe + game::off::kProbeCHit, st.void_ring_hit & 1u);
+      (void)write_pod(mem, probe + game::off::kProbeCPoint, st.void_ring_point);
       (void)write_pod(mem, probe + kProbeCOrigin, st.void_ring_origin);
       (void)write_pod(mem, probe + kProbeCCell, st.void_ring_cell);
       (void)mem.write<i32>(probe + kProbeCFace, st.void_ring_face);
@@ -508,7 +489,7 @@ void restore_vitals_and_clock(const MemfileSlot& st) noexcept {
   }
   if (st.have_magic) {
     if (auto gd = game::active_gamedata(); gd.has_value())
-      (void)gd->set_int(kFieldMagic, st.magic);
+      (void)gd->set_int(game::field::kMagic.hash, st.magic);
   }
   if (st.have_time)
     timeofday_feature().set_seconds(st.time_sec);
@@ -611,7 +592,7 @@ bool MemfileFeature::save_slot(usize idx) noexcept {
       s.have_life = true;
     }
   }
-  if (auto mp = gd->get_int(kFieldMagic); mp.has_value()) {
+  if (auto mp = gd->get_int(game::field::kMagic.hash); mp.has_value()) {
     s.magic = *mp;
     s.have_magic = true;
   }
@@ -916,7 +897,7 @@ void MemfileFeature::on_frame(bool menu_open) noexcept {
           [&](WaitLoading& wl) {
             auto gd = game::active_gamedata();
             const bool loading_banc =
-                gd ? gd->get_bool(kFieldIsLoadingBanc).value_or(false) : false;
+                gd ? gd->get_bool(game::field::kIsLoadingBanc.hash).value_or(false) : false;
             const uptr cur_link = game::link_actor();
             if (loading_banc || (wl.old_actor && cur_link != wl.old_actor))
               wl.saw_unload = true;

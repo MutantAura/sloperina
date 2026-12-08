@@ -131,7 +131,7 @@ HOST_LIB_SRCS         = $(SRCDIR)/platform/sd_ipc.cpp $(SRCDIR)/app/binds.cpp $(
                         $(SRCDIR)/render/game_font.cpp $(HOSTDIR)/native_ui.cpp \
                         $(SRCDIR)/render/game_image.cpp $(SRCDIR)/render/scene_depth.cpp \
                         $(SRCDIR)/game/env.cpp $(SRCDIR)/game/gamedata.cpp \
-                        $(SRCDIR)/game/link.cpp $(SRCDIR)/game/actors.cpp \
+                        $(SRCDIR)/game/link.cpp $(SRCDIR)/game/actors.cpp $(SRCDIR)/game/world.cpp \
                         $(SRCDIR)/game/camera.cpp $(SRCDIR)/game/events.cpp \
                         $(SRCDIR)/game/phive.cpp $(SRCDIR)/game/pouch.cpp \
                         $(SRCDIR)/game/pause_mgr.cpp \

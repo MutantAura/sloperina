@@ -1,4 +1,5 @@
 #include "game/link.hpp"
+#include "game/actors.hpp"
 #include "game/offsets.hpp"
 
 #include "game/env.hpp"
@@ -15,10 +16,8 @@ constexpr u32 kParamsHealthCur = 0x1C10;
 constexpr u32 kParamsHealthMax = 0x1C18;
 constexpr u32 kParamValue = 0x8;
 constexpr u32 kDispPosition = 0x29C;
-constexpr u32 kActorFacingZOff = 0x328;
 constexpr u32 kActorFacingXOff = 0x330;
 constexpr u32 kPlayerActor = 0x18;
-constexpr u32 kPlayerJsHeight = 0x18E8;
 constexpr u32 kPlayerMagicObj = 0x1B78;
 constexpr u32 kMagicObjHashes = 0x38;
 constexpr u32 kMagicObjValue = 0x44;
@@ -110,7 +109,7 @@ std::optional<LinkFacing> link_facing() noexcept {
   if (!actor_addr || !env)
     return std::nullopt;
   auto actor = env.ptr(actor_addr);
-  auto fz = actor.read_at<f32>(kActorFacingZOff);
+  auto fz = actor.read_at<f32>(off::kActorRot);
   auto fx = actor.read_at<f32>(kActorFacingXOff);
   if (!fz.has_value() || !fx.has_value())
     return std::nullopt;
@@ -138,10 +137,20 @@ platform::GamePtr<f32> link_js_height_ptr() noexcept {
   const uptr player = link_player_component();
   if (!player || !env)
     return {};
-  const uptr addr = player + kPlayerJsHeight;
+  const uptr addr = player + off::kPlayerJsHeight;
   if (!env.mem->is_mapped(addr, sizeof(f32), platform::MemPerm::Read))
     return {};
   return env.ptr<f32>(addr);
+}
+
+bool link_set_hit_level(u8 level, bool reset_flag) noexcept {
+  const auto& env = active_env();
+  const uptr hit = env ? actor_component(*env.mem, link_actor(), off::kCompBase) : 0;
+  if (!hit)
+    return false;
+  if (reset_flag)
+    (void)env.mem->write<u32>(hit + off::kBaseHitFlag, 0u);
+  return env.mem->write<u8>(hit + off::kBaseHitLevel, level).has_value();
 }
 
 u32 frame_counter() noexcept {

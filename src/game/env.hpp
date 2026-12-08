@@ -20,6 +20,24 @@ auto call_game(uptr main_base, u32 offset, Args&&... args) noexcept {
   return reinterpret_cast<Sig*>(main_base + offset)(std::forward<Args>(args)...);
 }
 
+// Reads a NUL-terminated guest string of up to N - 1 characters in one bulk read (falling back to
+// the end of the page when the full window would cross into unmapped memory).
+template <usize N>
+std::optional<FixedString<N>> read_guest_cstr(platform::IMemory& mem, uptr addr) noexcept {
+  static_assert(N >= 2);
+  if (addr < 0x1000u)
+    return std::nullopt;
+  std::array<char, N - 1> buf{};
+  auto bytes = std::span<u8>(reinterpret_cast<u8*>(buf.data()), buf.size());
+  if (!mem.read_bytes(addr, bytes).has_value()) {
+    const usize to_page_end = 0x1000u - (addr & 0xFFFu);
+    if (to_page_end >= bytes.size() || !mem.read_bytes(addr, bytes.first(to_page_end)))
+      return std::nullopt;
+    bytes = bytes.first(to_page_end);
+  }
+  return FixedString<N>(cstr_view(buf.data(), bytes.size()));
+}
+
 // Layer 2 execution environment: decouples src/game/ from Layer 4 (app/runtime.hpp)
 // so game facades can run against either SafeMem on Switch 2 or FakeMemory in host tests.
 struct GameEnv {
@@ -82,6 +100,25 @@ struct GameEnv {
     }
   }
 
+  // Size of the main module's code, for checking that a pointer is a function of the game.
+  static constexpr uptr kMainCodeSize = 0x3C80000u;
+  constexpr bool in_main_code(uptr addr) const noexcept {
+    return main_base != 0 && addr >= main_base && addr - main_base < kMainCodeSize;
+  }
+
+  // The function in `obj`'s vtable at byte offset `slot_off`, if it is a function of the game.
+  template <typename Sig>
+    requires std::is_function_v<Sig>
+  Sig* virtual_fn(uptr obj, u32 slot_off) const noexcept {
+    if (!mem || obj < 0x1000u)
+      return nullptr;
+    const auto vt = mem->read_ptr(obj);
+    if (!vt || *vt < 0x1000u)
+      return nullptr;
+    const auto fn = mem->read_ptr(*vt + slot_off);
+    return (fn && in_main_code(*fn)) ? reinterpret_cast<Sig*>(*fn) : nullptr;
+  }
+
   // Whether the object at `obj` has the vtable at main_base + vt_off.
   bool has_vtable(uptr obj, u32 vt_off) const noexcept {
     if (!mem || obj < 0x1000u || vt_off == 0)
@@ -90,22 +127,9 @@ struct GameEnv {
     return vt.has_value() && *vt == main_base + vt_off;
   }
 
-  // Reads a NUL-terminated guest string of up to N - 1 characters in one bulk read (falling back
-  // to the end of the page when the full window would cross into unmapped memory).
   template <usize N>
   std::optional<FixedString<N>> read_cstr(uptr addr) const noexcept {
-    static_assert(N >= 2);
-    if (!mem || addr < 0x1000u)
-      return std::nullopt;
-    std::array<char, N - 1> buf{};
-    auto bytes = std::span<u8>(reinterpret_cast<u8*>(buf.data()), buf.size());
-    if (!mem->read_bytes(addr, bytes).has_value()) {
-      const usize to_page_end = 0x1000u - (addr & 0xFFFu);
-      if (to_page_end >= bytes.size() || !mem->read_bytes(addr, bytes.first(to_page_end)))
-        return std::nullopt;
-      bytes = bytes.first(to_page_end);
-    }
-    return FixedString<N>(cstr_view(buf.data(), bytes.size()));
+    return mem ? read_guest_cstr<N>(*mem, addr) : std::nullopt;
   }
 };
 

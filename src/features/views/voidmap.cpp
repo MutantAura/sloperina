@@ -22,8 +22,6 @@ namespace {
 
 constinit VoidMapFeature g_voidmap{};
 
-constexpr u32 kProbeCPoint = 0xBA0u;
-constexpr u32 kProbeCHit = 0xBBCu;
 constexpr u32 kProbeFlags = 0xA8u;
 constexpr u32 kProbeOutside = 0x40000u;  // Link is > kBoxMargin outside the box: he voids
 constexpr u32 kProbeAabbMax = 0xECu;     // 3 x f32: the ground map's box (VolumeStats)
@@ -133,8 +131,8 @@ void VoidMapFeature::on_overlay(render::Overlay3D& ov) noexcept {
 
   // Draw Probe C 8-unit void fence ring when active.
   if (probe.has_value() && show_ring &&
-      (env.mem->read<u8>(*probe + kProbeCHit).value_or(0) & 1u) != 0) {
-    if (const auto pt = env.mem->read<Vec3>(*probe + kProbeCPoint); pt.has_value()) {
+      (env.mem->read<u8>(*probe + game::off::kProbeCHit).value_or(0) & 1u) != 0) {
+    if (const auto pt = env.mem->read<Vec3>(*probe + game::off::kProbeCPoint); pt.has_value()) {
       const Vec3 anchor{pt->x, pt->y + 0.08f, pt->z};
       ov.ring(anchor, 8.0f, 32, 0xFFFF3838u, !xray, 2.0f, xray);
       ov.ring(anchor, 0.35f, 12, 0xFFFFFF40u, !xray, 2.0f, xray);

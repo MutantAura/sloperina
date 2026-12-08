@@ -16,11 +16,10 @@ namespace gz::features {
 
 namespace {
 
-constexpr u32 kComponentsRagdoll = 0x17C;
-constexpr u32 kHitFlag = 0xF4;
-constexpr u32 kHitLevel = 0x2D1;
+constexpr u8 kHugeHit = 4;
 
 constinit RagdollFeature g_ragdoll{};
+
 void on_trigger_action() noexcept { (void)g_ragdoll.trigger(); }
 
 }  // namespace
@@ -28,22 +27,12 @@ void on_trigger_action() noexcept { (void)g_ragdoll.trigger(); }
 RagdollFeature& ragdoll_feature() noexcept { return g_ragdoll; }
 
 bool RagdollFeature::trigger() noexcept {
-  const auto env = game::active_env();
   const uptr actor = game::link_actor();
-  if (!env.mem || !actor)
+  if (!actor)
     return false;
-  auto& mem = *env.mem;
-  const uptr hit = game::actor_component(mem, actor, game::off::kCompBase);
-  if (!hit)
-    return false;
-
   // Capture vertical velocity before ragdoll transition so momentum transfers cleanly.
-  saved_vy_ = 0.0f;
-  if (auto vel = game::cct_velocity(actor); vel.has_value())
-    saved_vy_ = vel->y;
-
-  (void)mem.write<u32>(hit + kHitFlag, 0u);
-  if (!mem.write<u8>(hit + kHitLevel, 4u).has_value())
+  saved_vy_ = game::cct_velocity(actor).transform([](Vec3 v) { return v.y; }).value_or(0.0f);
+  if (!game::link_set_hit_level(kHugeHit))
     return false;
   pending_frames_ = 3u;
   platform::log_raw("ragdoll: triggered HugeHit");
@@ -58,16 +47,12 @@ void RagdollFeature::on_frame(bool menu_open) noexcept {
 
   if (pending_frames_ > 0) {
     --pending_frames_;
-    const auto env = game::active_env();
-    const uptr actor = game::link_actor();
-    if (const auto comps = env.ptr(actor).follow(game::off::kActorComponents)) {
-      if (const auto hit = comps->follow(game::off::kCompBase))
-        (void)hit->at_offset<u8>(kHitLevel).write(pending_frames_ > 0 ? u8{4} : u8{0});
-      if (pending_frames_ == 0 && saved_vy_ != 0.0f) {
-        if (const auto rag = comps->follow(kComponentsRagdoll))
-          (void)game::cct_body_add_vertical_velocity(rag->addr(), saved_vy_);
-        saved_vy_ = 0.0f;
-      }
+    (void)game::link_set_hit_level(pending_frames_ > 0 ? kHugeHit : u8{0}, false);
+    if (pending_frames_ == 0 && saved_vy_ != 0.0f) {
+      const auto env = game::active_env();
+      if (const uptr rag = game::actor_component(*env.mem, game::link_actor(), game::off::kCompRagdoll))
+        (void)game::cct_body_add_vertical_velocity(rag, saved_vy_);
+      saved_vy_ = 0.0f;
     }
   }
 }

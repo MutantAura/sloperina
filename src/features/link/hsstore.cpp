@@ -119,10 +119,7 @@ void HsStoreFeature::on_frame(bool /*menu_open*/) noexcept {
   const auto env = game::active_env();
   if (force_storage && env.valid() && env.build->hs_hit_vt && !prev_active_ &&
       st->active && st->hook_state == 0 && !st->stored) {
-    if (const uptr hit = game::actor_component(*env.mem, game::link_actor(), game::off::kCompBase)) {
-      (void)env.mem->write<u32>(hit + 0xF4, 0u);
-      (void)env.mem->write<u8>(hit + 0x2D1, u8{2});
-    }
+    (void)game::link_set_hit_level(2);
   }
   prev_active_ = st->active;
 }

@@ -114,9 +114,10 @@ src/
 ├── game/                         # Layer 2: OoT Switch 2 ABI, assets & typed engine facades
 │   ├── build_info.hpp            # ReqOff/OptOff wrappers, BuildOffsets struct & consteval validator
 │   ├── builds.hpp                # 1.0.0 & 1.1.1 BuildOffsets tables (shared with host mkips)
-│   ├── env.hpp / env.cpp         # GameEnv (IMemory*, main_base, BuildOffsets*, call/has_vtable/read_cstr), active_env(),
+│   ├── env.hpp / env.cpp         # GameEnv (IMemory*, main_base, BuildOffsets*, call/singleton/virtual_fn/has_vtable/read_cstr), active_env(),
 │   │                             # call_game<Sig>(), scene_components() (current scene component table)
-│   ├── offsets.hpp               # gz::game::off: struct-member offsets identical in every build (incl. actor components)
+│   ├── offsets.hpp               # gz::game::off: struct-member offsets identical in every build (actor, components, probe)
+│   ├── world.hpp / .cpp          # WorldManager singleton & clock: time of day get/set
 │   ├── patch_abi.hpp             # Shared IPS patch magic/version & lock/patch bit constants
 │   ├── romfs.hpp / romfs.cpp     # Reading "content:" RomFS files & SARC archive lookup
 │   ├── zstd.hpp / zstd.cpp       # C++ wrapper around third_party/zstd_decompress

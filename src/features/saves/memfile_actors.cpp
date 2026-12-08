@@ -39,9 +39,9 @@ constexpr std::array<BbTableDesc, kBbTablesN> kBbTables = {{
 
 // Actor & component offsets (same on 1.0.0 and 1.1.1).
 constexpr u32 kActorName = 0x228u;
-constexpr u32 kActorHomePos = 0x2ECu;
+constexpr u32 kActorHomePos = game::off::kActorHomePos;
 constexpr u32 kActorPos = 0x31Cu;
-constexpr u32 kActorRot = 0x328u;
+constexpr u32 kActorRot = game::off::kActorRot;
 constexpr u32 kActorState = 0x3A0u;
 constexpr u32 kActorPreActor = 0x3D8u;
 constexpr u32 kActorHomeFlags = 0x519u;
@@ -143,14 +143,7 @@ bool is_enemy_name(std::string_view s) noexcept {
 }
 
 bool read_cstr(platform::IMemory& mem, uptr addr, FixedString<64>& out) noexcept {
-  out.clear();
-  if (!addr || !mem.is_mapped(addr, 16, platform::MemPerm::Read))
-    return false;
-  char buf[64]{};
-  if (!mem.read_bytes(addr, {reinterpret_cast<u8*>(buf), sizeof(buf) - 1}))
-    return false;
-  buf[sizeof(buf) - 1] = '\0';
-  out.assign(buf);
+  out = game::read_guest_cstr<64>(mem, addr).value_or(FixedString<64>{});
   return !out.empty();
 }
 

@@ -13,6 +13,7 @@
 #include "core/state_machine.hpp"
 #include "core/string.hpp"
 #include "core/types.hpp"
+#include "game/world.hpp"
 #include "platform/fs.hpp"
 #include "platform/memory.hpp"
 
@@ -78,7 +79,7 @@ inline constexpr usize kSavePosSlotBytes = 0x14u;
 inline constexpr usize kPlayerRestartBytes = 0x2Cu;
 inline constexpr u32 kGdSaveMagic = 0x01020304u;
 inline constexpr u32 kGdMaxSaveBuf = 4u << 20;
-inline constexpr u32 kDaySeconds = 86400u;
+using game::kDaySeconds;
 
 inline constexpr std::string_view kSzmDir = "ootgz:/sloperinaGZ/memfiles";
 inline constexpr std::string_view kSzmExt = ".szm";

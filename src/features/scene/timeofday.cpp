@@ -4,16 +4,13 @@
 
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
+#include "game/world.hpp"
 #include "game/env.hpp"
 
 namespace gz::features {
 
 namespace {
 
-constexpr u32 kWmClockOffset = 0x578u;
-constexpr u32 kClockGetTimeSlot = 0x30u;
-constexpr u32 kDaySeconds = 86400u;
-constexpr u32 kMainCodeSize = 0x3C80000u;
 
 constinit TimeOfDayFeature g_tod{};
 
@@ -28,14 +25,6 @@ void set_hour() noexcept {
   (void)g_tod.set_seconds(static_cast<f32>(Hour) * 3600.0f);
 }
 
-uptr world_manager() noexcept {
-  const auto env = game::active_env();
-  auto wm = env.singleton(env.valid() ? u32{env.build->wm_ptr} : 0u);
-  if (!wm || !env.mem->is_mapped(wm->addr() + kWmClockOffset, 8u, platform::MemPerm::Read))
-    return 0;
-  return wm->addr();
-}
-
 // Moves the clock by `delta` units of `Seconds` (menu d-left/right).
 template <u32 Seconds>
 void shift_time(int delta) noexcept {
@@ -47,45 +36,22 @@ void shift_time(int delta) noexcept {
 
 TimeOfDayFeature& timeofday_feature() noexcept { return g_tod; }
 
-uptr TimeOfDayFeature::time_address() const noexcept {
-  const auto clock = game::active_env().ptr(world_manager()).follow(kWmClockOffset);
-  return clock ? clock->addr() : 0;
-}
+uptr TimeOfDayFeature::time_address() const noexcept { return game::world_clock(); }
 
 std::optional<f32> TimeOfDayFeature::get_seconds() const noexcept {
-  const auto env = game::active_env();
-  const uptr clock = time_address();
-  if (!env.valid() || !clock || !env.mem->is_mapped(clock, 8u, platform::MemPerm::Read))
-    return std::nullopt;
-  auto vt = env.mem->read_ptr(clock);
-  if (!vt.has_value() || *vt < 0x1000u ||
-      !env.mem->is_mapped(*vt + kClockGetTimeSlot, 8u, platform::MemPerm::Read)) {
-    return std::nullopt;
-  }
-  auto fn = env.mem->read_ptr(*vt + kClockGetTimeSlot);
-  if (!fn.has_value() || *fn < env.main_base || (*fn - env.main_base) >= kMainCodeSize)
-    return std::nullopt;
-  const u32 raw = reinterpret_cast<u32 (*)(uptr)>(*fn)(clock);
-  const i32 t = static_cast<i32>(raw) % static_cast<i32>(kDaySeconds);
-  const u32 secs = static_cast<u32>(t < 0 ? t + static_cast<i32>(kDaySeconds) : t);
-  return static_cast<f32>(secs);
+  return game::world_time_seconds().transform([](u32 s) { return static_cast<f32>(s); });
 }
 
 bool TimeOfDayFeature::set_seconds(f32 seconds) noexcept {
+  constexpr f32 kDay = static_cast<f32>(game::kDaySeconds);
   while (seconds < 0.0f)
-    seconds += 86400.0f;
-  while (seconds >= 86400.0f)
-    seconds -= 86400.0f;
+    seconds += kDay;
+  while (seconds >= kDay)
+    seconds -= kDay;
   frozen_seconds_ = seconds;
   has_frozen_ = true;
 
-  const auto env = game::active_env();
-  const uptr wm = world_manager();
-  if (!wm || !env.valid() || !env.build->wm_set_time)
-    return false;
-  const u32 secs = static_cast<u32>(seconds) % kDaySeconds;
-  game::call_game<void(uptr, u32)>(env.main_base, env.build->wm_set_time, wm, secs);
-  return true;
+  return game::set_world_time_seconds(static_cast<u32>(seconds));
 }
 
 void TimeOfDayFeature::on_frame(bool /*menu_open*/) noexcept {

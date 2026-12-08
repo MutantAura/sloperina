@@ -22,7 +22,6 @@ namespace gz::features {
 namespace {
 
 constexpr u32 kFieldEventResult = "Sequence_EventResult"_mmh3;
-constexpr u32 kFieldIsLoadingBanc = "Sequence_IsLoadingBanc"_mmh3;
 constexpr u32 kFieldIsSaveLoading = "System_IsSaveLoading"_mmh3;
 constexpr u32 kFieldFromGameOver = "Sequence_ToTitleFromGameOver"_mmh3;
 
@@ -87,7 +86,7 @@ void TitleFeature::start() noexcept {
     render::post_notice("can't return to title screen: game data not found");
     return;
   }
-  if (!game::link_actor() && !gd_flag(kFieldIsLoadingBanc) && !warp_feature().pending() &&
+  if (!game::link_actor() && !gd_flag(game::field::kIsLoadingBanc.hash) && !warp_feature().pending() &&
       !memfile_feature().busy()) {
     render::post_notice("already at the title screen");
     return;
@@ -131,9 +130,9 @@ void TitleFeature::on_frame(bool menu_open) noexcept {
   }
 
   auto gd = game::active_gamedata();
-  bool loading = gd_flag(kFieldIsLoadingBanc) || gd_flag(kFieldIsSaveLoading) ||
+  bool loading = gd_flag(game::field::kIsLoadingBanc.hash) || gd_flag(kFieldIsSaveLoading) ||
                  warp_feature().pending() || memfile_feature().busy();
-  if (gd_flag(kFieldIsLoadingBanc))
+  if (gd_flag(game::field::kIsLoadingBanc.hash))
     loaded_ = true;
 
   if (!loading && !loaded_ && gd.has_value() && reserved_frames_ < kReservedWaitFrames) {

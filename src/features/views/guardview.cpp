@@ -6,6 +6,7 @@
 #include "app/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
+#include "game/offsets.hpp"
 #include "game/actors.hpp"
 #include "game/env.hpp"
 #include "game/gamedata.hpp"
@@ -46,10 +47,10 @@ void GuardViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
     if (!is_guard_actor(a.name.view()))
       return;
 
-    // Read guard forward vector from actor rotation matrix (+0x328, row 2 = forward).
+    // Read guard forward vector from actor rotation matrix (row 2 = forward).
     f32 fx = 0.0f;
     f32 fz = 1.0f;
-    if (const auto rot = env.mem->read<std::array<f32, 9>>(a.ptr + 0x328u); rot.has_value()) {
+    if (const auto rot = env.mem->read<std::array<f32, 9>>(a.ptr + game::off::kActorRot); rot.has_value()) {
       fx = (*rot)[2];
       fz = (*rot)[8];
     }

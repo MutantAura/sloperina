@@ -355,13 +355,12 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
         eq.dynamic_value(
             name,
             [field_hash](StringSink& out) noexcept {
-              if (auto gd = game::active_gamedata(); gd.has_value()) {
-                if (auto s = gd->get_str(field_hash); s.has_value()) {
-                  format_worn_name(s->view(), out);
-                  return;
-                }
+              if (auto s = game::active_gamedata().and_then(
+                      [field_hash](const auto& gd) { return gd.get_str(field_hash); })) {
+                format_worn_name(s->view(), out);
+              } else {
+                out.append("none");
               }
-              out.append("none");
             },
             false);
       };
@@ -709,8 +708,9 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
               dm.dynamic_value(
                   "small keys",
                   [kp](StringSink& out) noexcept {
-                    auto gd = game::active_gamedata();
-                    out.append_int(gd.has_value() ? gd->get_int(kp->hash).value_or(0) : 0);
+                    out.append_int(game::active_gamedata()
+                                       .and_then([kp](const auto& gd) { return gd.get_int(kp->hash); })
+                                       .value_or(0));
                   },
                   true,
                   [kp]() noexcept {

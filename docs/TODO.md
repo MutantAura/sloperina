@@ -68,9 +68,9 @@ Two files account for ~15% of the entire C++ codebase and mix unrelated concerns
 - `src/features/saves/memfile.cpp` (**1,882 lines**)
 
 ### Implementation Steps
-- [ ] **Split `src/render/gpu_ui.cpp` into focused units under `src/render/gpu/` (or `src/render/gpu_*.cpp`):**
-   - `gpu_context.hpp / .cpp`: NVN device/pool/shader/atlas state, `Quad` submission (`push_rect`, `push_line`, `push_tri_2d`, `push_text`), and `gpu_ui_render()` orchestration.
-   - `gpu_shapes.cpp`: SDF glyph/shape painters (checkboxes, chevrons, button badges, cursor frames, vector `gfx_icon` glyphs).
+- [x] **Split `src/render/gpu_ui.cpp` into focused units under `src/render/gpu/`:**
+   - `gpu_context.hpp` / `gpu_context.cpp`: NVN device/pool/shader/atlas state, `Quad` submission (`push_rect`, `push_line`, `push_tri_2d`, `push_text`), and `gpu_ui_render()` orchestration.
+   - `gpu_shapes.cpp`: SDF glyph/shape painters (checkboxes, chevrons, discs, rich text & bind glyphs).
    - `gpu_menu.cpp`: Menu panel layout, Hermite cursor/box transitions, hints, and controls bar.
    - `gpu_hud.cpp`: Watches box, input display (`row`, `controller`, `minimal`) + Pro/Grip/Console geometry tables, guide bar, pause icon, and bottom-right splash/notices.
    - `gpu_overlay3d.cpp`: 3D triangles/lines, Enemy HP bars + depth probes, and world labels.
@@ -79,7 +79,7 @@ Two files account for ~15% of the entire C++ codebase and mix unrelated concerns
    - `memfile_camera.cpp`: Camera component/state/action capture, restore, and post-load guard.
    - `memfile_browser.cpp`: SD folder browser, import/export/delete confirmation pages, and `on_menu`.
    - (Existing `memfile_szm.cpp` and `memfile_actors.cpp` remain as-is; `Makefile` updated.)
-- [ ] **Deduplicate `native_ui.cpp` layout constants:** Share panel palette/spacing constants between `native_ui.cpp` (host `nativepreview`) and `gpu_menu.cpp` via a common `ui_theme.hpp` header.
+- [x] **Deduplicate `native_ui.cpp` layout constants:** Shared panel palette/spacing constants between `native_ui.cpp` (host `nativepreview`) and `src/render/gpu/` via `src/render/ui_theme.hpp`.
 
 ### Acceptance Criteria
 - No single `.cpp` file exceeds ~1,000 lines.
@@ -94,10 +94,10 @@ Two files account for ~15% of the entire C++ codebase and mix unrelated concerns
    - Added `SmallFn<R(Args...)>` and replaced raw `void (*)(void*, ...)` + `void* ctx` pairs in `DynamicValueData` (plus added fluent `MenuBuilder::on_change()`), eliminating all `reinterpret_cast<void*>` integer-packing casts across `link_menu.cpp`, `memview.cpp`, `memfile_browser.cpp`, `position.cpp`, `timeofday.cpp`, and `quests.cpp`.
 - [x] **Data-driven `constexpr` lookup tables:**
    - Replaced the 55-line `if (l.find(...) != npos)` chain in `icon_for_label()` and the capacity-upgrade icon `if`-chain in `src/features/link/link_menu.cpp` with `static constexpr` lookup tables.
-- [ ] **Monadic `std::expected` / `std::optional` chains:**
-   - Adopt `.and_then()` / `.transform()` / `.or_else()` in multi-step `GamePtr::read()` and `GameData::get_*()` chains (`src/game/*.cpp`, `src/features/link/*.cpp`) where it simplifies nested `if (auto x = ...; x.has_value())` pyramids.
-- [ ] **Strongly typed `enum class` choices + `std::to_underlying`:**
-   - Replace raw `i32` indices for `input_display_style`, `input_display_size`, `input_display_attach`, `watches_corner`, and `memview` format with typed `enum class` values (keeping `SettingsVisitor` serialization via `std::to_underlying`).
+- [x] **Monadic `std::expected` / `std::optional` chains:**
+   - Adopted `.and_then()` / `.transform()` in `src/game/camera.cpp`, `src/game/nav_state.cpp`, and `src/features/link/link_menu.cpp` (complementing existing chains in `src/game/link.cpp`).
+- [x] **Strongly typed `enum class` choices + `std::to_underlying`:**
+   - Added `SettingsVisitor::visit(key, Enum&)` (via `std::to_underlying`) and `MenuBuilder::choice(text, Enum&, ...)` and converted `watches_corner`, `input_display_style`, `input_display_size`, `input_display_attach`, `input_display_corner`, and `MemViewFeature::format` to typed `enum class` values.
 
 ### Acceptance Criteria
 - Zero `reinterpret_cast<void*>` integer-packing casts in feature menu code.

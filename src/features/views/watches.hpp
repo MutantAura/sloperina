@@ -9,6 +9,7 @@
 #include "core/math.hpp"
 #include "core/string.hpp"
 #include "platform/memory.hpp"
+#include "render/cpu_ui.hpp"
 
 namespace gz::features {
 
@@ -131,11 +132,17 @@ class WatchesFeature final : public app::Feature {
   u32 lag_frames() const noexcept { return lag_frames_; }
   u32 timer_frames() const noexcept { return timer_frames_; }
 
+  enum class WatchAttach : u8 {
+    Off = 0,
+    AboveWatches = 1,
+    BelowWatches = 2,
+  };
+
   bool show_hud = true;
   bool show_in_freecam = true;
   bool show_timer = false;
   bool timer_running = false;
-  i32 watches_corner = 2;       // 0=TL, 1=TR, 2=BL, 3=BR, 4=custom
+  render::PanelCorner watches_corner = render::PanelCorner::BottomLeft;
   i32 watches_x = 30;
   i32 watches_y = 600;
   bool input_display_show = false;
@@ -143,10 +150,10 @@ class WatchesFeature final : public app::Feature {
   bool input_display_lstick = true;
   bool input_display_rstick = true;
   bool input_display_buttons = true;
-  i32 input_display_style = 1;  // 0=row, 1=controller, 2=minimal (master default: controller)
-  i32 input_display_size = 0;   // 0=small, 1=medium, 2=large (master default: small)
-  i32 input_display_attach = 0; // 0=off, 1=above watches, 2=below watches (master default: off)
-  i32 input_display_corner = 2;
+  render::InputDisplayStyle input_display_style = render::InputDisplayStyle::Pro;
+  render::InputDisplaySize input_display_size = render::InputDisplaySize::Small;
+  WatchAttach input_display_attach = WatchAttach::Off;
+  render::PanelCorner input_display_corner = render::PanelCorner::BottomLeft;
   i32 input_display_x = 30;
   i32 input_display_y = 800;
 

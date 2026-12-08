@@ -57,10 +57,11 @@ uptr active_camera() noexcept {
   const auto& env = active_env();
   if (!env || !env.build->camera_ptr)
     return 0;
-  auto cam = env.main_ptr(env.build->camera_ptr)
-                 .follow()
-                 .and_then([](auto mgr) { return mgr.follow(kCameraManagerCamera); });
-  return cam.has_value() ? cam->addr() : 0;
+  return env.main_ptr(env.build->camera_ptr)
+      .follow()
+      .and_then([](auto mgr) { return mgr.follow(kCameraManagerCamera); })
+      .transform([](auto cam) { return cam.addr(); })
+      .value_or(0);
 }
 
 std::optional<Mat44> camera_view_proj() noexcept {

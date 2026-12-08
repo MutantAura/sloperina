@@ -81,10 +81,10 @@ i32 wheel_phase() noexcept {
   const uptr scr = cached_screen(g_cached_wheel, kWheelName);
   if (!scr)
     return -1;
-  auto v = env.ptr<void>(scr).read_at<u32>(env.build->ui_screen_phase);
-  if (!v.has_value())
-    return -1;
-  return static_cast<i32>(*v >> 16);
+  return env.ptr<void>(scr)
+      .read_at<u32>(env.build->ui_screen_phase)
+      .transform([](u32 v) { return static_cast<i32>(v >> 16); })
+      .value_or(-1);
 }
 
 bool dialog_read(DialogInfo& out) noexcept {

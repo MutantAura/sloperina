@@ -1,6 +1,8 @@
 #pragma once
 
 #include <string_view>
+#include <type_traits>
+#include <utility>
 
 #include "app/binds.hpp"
 #include "app/settings.hpp"
@@ -250,6 +252,28 @@ class MenuBuilder {
           .label = text,
           .indent = grouping_ ? u8{1} : u8{0},
           .data = ChoiceData{.ptr = &bound, .options = options, .on_change = on_change},
+      });
+    }
+    return *this;
+  }
+
+  template <typename Enum>
+    requires std::is_enum_v<Enum>
+  MenuBuilder& choice(std::string_view text, Enum& bound,
+                      std::span<const std::string_view> options,
+                      SmallAction<> on_change = {}) noexcept {
+    if (auto* p = sys_.page(page_id_)) {
+      Enum* ptr = &bound;
+      p->items.push_back(MenuItem{
+          .label = text,
+          .indent = grouping_ ? u8{1} : u8{0},
+          .data = ChoiceData{.ptr = nullptr,
+                             .options = options,
+                             .on_change = on_change,
+                             .get = [ptr]() noexcept -> i32 {
+                               return static_cast<i32>(std::to_underlying(*ptr));
+                             },
+                             .set = [ptr](i32 v) noexcept { *ptr = static_cast<Enum>(v); }},
       });
     }
     return *this;

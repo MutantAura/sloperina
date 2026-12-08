@@ -24,7 +24,7 @@ class MemViewFeature final : public app::Feature {
   void goto_addr(uptr addr) noexcept { base_addr_ = addr & ~uptr{7u}; }
   uptr base_addr() const noexcept { return base_addr_; }
 
-  i32 format = 2;  // MemViewFormat::Word
+  MemViewFormat format = MemViewFormat::Word;
 
  private:
   void rebuild_page() noexcept;

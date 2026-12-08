@@ -84,7 +84,7 @@ void MemViewFeature::rebuild_page() noexcept {
             return;
           }
           const usize before = out.size();
-          if (format == 0) {
+          if (format == MemViewFormat::Byte) {
             // byte: 8 bytes
             u8 bytes[8]{};
             bool ok = true;
@@ -103,7 +103,7 @@ void MemViewFeature::rebuild_page() noexcept {
                 out.append_hex_padded(bytes[i], 2, false);
               }
             }
-          } else if (format == 1) {
+          } else if (format == MemViewFormat::Halfword) {
             // halfword: 4 x u16
             u16 h[4]{};
             bool ok = true;
@@ -122,7 +122,7 @@ void MemViewFeature::rebuild_page() noexcept {
                 out.append_hex_padded(h[i], 4, false);
               }
             }
-          } else if (format == 3) {
+          } else if (format == MemViewFormat::Float) {
             auto a = env.mem->read<f32>(addr);
             auto b = env.mem->read<f32>(addr + 4u);
             if (a && b) {
@@ -132,7 +132,7 @@ void MemViewFeature::rebuild_page() noexcept {
               if (n > 0)
                 out.append({buf.data(), static_cast<usize>(n)});
             }
-          } else if (format == 4) {
+          } else if (format == MemViewFormat::Pointer) {
             if (auto p = env.mem->read_ptr(addr)) {
               out.append("0x");
               out.append_hex_padded(*p, 10, false);
@@ -151,7 +151,7 @@ void MemViewFeature::rebuild_page() noexcept {
         },
         true, [this, r]() noexcept {
           const uptr addr = base_addr_ + r * 8u;
-          if (format == 4) {
+          if (format == MemViewFormat::Pointer) {
             if (auto env = game::active_env(); env.valid()) {
               if (auto p = env.mem->read_ptr(addr); p && *p >= 0x1000u)
                 goto_addr(*p);

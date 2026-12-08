@@ -2,6 +2,7 @@
 
 #include "core/string.hpp"
 #include "render/font_bitmap.hpp"
+#include "render/ui_theme.hpp"
 
 namespace gz::render {
 
@@ -49,14 +50,14 @@ void render_native_menu(IUiCanvas& canvas, const TextPanel& panel, i32 /*screen_
 
   const i32 sc = panel.scale > 0 ? panel.scale : 2;
   const i32 row_h = kGlyphPx * sc + 6;
-  const i32 pad = 14;
+  const i32 pad = theme::kMenuPadPx;
   const i32 panel_w = static_cast<i32>(panel.cols) * kGlyphPx * sc + pad * 2;
   const i32 panel_h = static_cast<i32>(panel.rows) * row_h + pad * 2;
 
-  const u32 bg = apply_alpha(0xD8111319u, opacity);
-  const u32 border = apply_alpha(0xCCE6D7AFu, opacity);
-  const u32 sel_bg = apply_alpha(0x55E6D7AFu, opacity);
-  const u32 sel_line = apply_alpha(0xFFEFE4C4u, opacity);
+  const u32 bg = apply_alpha(theme::kPreviewBgRgba, opacity);
+  const u32 border = apply_alpha(theme::kPreviewBorderRgba, opacity);
+  const u32 sel_bg = apply_alpha(theme::kPreviewSelBgRgba, opacity);
+  const u32 sel_line = apply_alpha(theme::kPreviewSelLineRgba, opacity);
 
   canvas.draw_band(panel.x, panel.y, panel_w, panel_h, bg, 16);
   canvas.fill_rect(panel.x, panel.y, panel_w, 2, border);
@@ -74,14 +75,14 @@ void render_native_menu(IUiCanvas& canvas, const TextPanel& panel, i32 /*screen_
     const std::string_view lbl = cstr_view(meta.label.data(), meta.label.size());
     const std::string_view val = cstr_view(meta.value.data(), meta.value.size());
     if (!lbl.empty() || !val.empty()) {
-      const i32 indent_px = static_cast<i32>(meta.indent) * 14;
+      const i32 indent_px = static_cast<i32>(meta.indent) * theme::kMenuIndentPx;
       u32 text_col = meta.selected ? 0xFFFFF7DCu : 0xFFE8E2D0u;
       if (meta.kind == RowKind::Title)
-        text_col = 0xFFFFDF8Eu;
+        text_col = theme::kPreviewTitleRgba;
       else if (meta.kind == RowKind::Heading)
-        text_col = 0xFFB8C7D9u;
+        text_col = theme::kPreviewHeadingRgba;
       else if (meta.kind == RowKind::Hint)
-        text_col = 0xFFA4A8B4u;
+        text_col = theme::kPreviewHintRgba;
 
       if (!lbl.empty())
         canvas.draw_text(panel.x + pad + indent_px, ry + 2, lbl, text_col, sc);
@@ -89,9 +90,9 @@ void render_native_menu(IUiCanvas& canvas, const TextPanel& panel, i32 /*screen_
         const i32 val_w = static_cast<i32>(val.size()) * kGlyphPx * sc;
         u32 val_col = text_col;
         if (meta.kind == RowKind::ToggleOn)
-          val_col = 0xFF7BE882u;
+          val_col = theme::kPreviewToggleOnRgba;
         else if (meta.kind == RowKind::ToggleOff)
-          val_col = 0xFFB0B4BEu;
+          val_col = theme::kPreviewToggleOffRgba;
         canvas.draw_text(panel.x + panel_w - pad - val_w, ry + 2, val, val_col, sc);
       }
       continue;
@@ -128,28 +129,28 @@ void render_native_watches(IUiCanvas& canvas, const WatchFrame& watches, i32 scr
 
   const i32 sc = 2;
   const i32 row_h = kGlyphPx * sc + 4;
-  const i32 pad = 10;
-  const i32 panel_w = 340;
+  const i32 pad = theme::kWatchPadPx;
+  const i32 panel_w = theme::kWatchPanelW;
   const i32 panel_h = static_cast<i32>(watches.count) * row_h + pad * 2;
 
   i32 x = watches.x;
   i32 y = watches.y;
   switch (watches.corner) {
     case PanelCorner::TopLeft:
-      x = 24;
-      y = 24;
+      x = theme::kCornerMarginPx;
+      y = theme::kCornerMarginPx;
       break;
     case PanelCorner::TopRight:
-      x = screen_w - panel_w - 24;
-      y = 24;
+      x = screen_w - panel_w - theme::kCornerMarginPx;
+      y = theme::kCornerMarginPx;
       break;
     case PanelCorner::BottomLeft:
-      x = 24;
-      y = screen_h - panel_h - 24;
+      x = theme::kCornerMarginPx;
+      y = screen_h - panel_h - theme::kCornerMarginPx;
       break;
     case PanelCorner::BottomRight:
-      x = screen_w - panel_w - 24;
-      y = screen_h - panel_h - 24;
+      x = screen_w - panel_w - theme::kCornerMarginPx;
+      y = screen_h - panel_h - theme::kCornerMarginPx;
       break;
     case PanelCorner::Custom:
       break;

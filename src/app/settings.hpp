@@ -1,6 +1,8 @@
 #pragma once
 
 #include <string_view>
+#include <type_traits>
+#include <utility>
 
 #include "core/string.hpp"
 #include "core/types.hpp"
@@ -19,6 +21,15 @@ class SettingsVisitor {
   virtual void visit(std::string_view key, bool& value) noexcept = 0;
   virtual void visit(std::string_view key, i32& value) noexcept = 0;
   virtual void visit(std::string_view key, u32& value) noexcept = 0;
+
+  template <typename Enum>
+    requires std::is_enum_v<Enum>
+  void visit(std::string_view key, Enum& value) noexcept {
+    i32 raw = static_cast<i32>(std::to_underlying(value));
+    visit(key, raw);
+    if (is_loading())
+      value = static_cast<Enum>(raw);
+  }
   virtual void visit_bind(std::string_view key, u32& bind_value) noexcept = 0;
   virtual void visit_string(std::string_view key, FixedString<64>& value) noexcept {
     (void)key;

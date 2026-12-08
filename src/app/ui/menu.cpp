@@ -52,8 +52,8 @@ i32 effective_max(const IntRangeData& ir) noexcept {
 
 render::GamePic effective_icon(const MenuItem& it) noexcept {
   if (const auto* ch = std::get_if<ChoiceData>(&it.data)) {
-    if (ch->ptr && !ch->choice_icons.empty()) {
-      const i32 idx = *ch->ptr;
+    if (ch->has_binding() && !ch->choice_icons.empty()) {
+      const i32 idx = ch->read_index();
       if (idx >= 0 && static_cast<usize>(idx) < ch->choice_icons.size())
         return ch->choice_icons[static_cast<usize>(idx)];
     }
@@ -349,12 +349,13 @@ void MenuSystem::adjust_item(int delta, bool big) noexcept {
                    }
                  },
                  [delta](ChoiceData& ch) noexcept {
-                   if (!ch.ptr || ch.options.empty())
+                   if (!ch.has_binding() || ch.options.empty())
                      return;
+                   const i32 cur = ch.read_index();
                    const i32 n = static_cast<i32>(ch.options.size());
-                   const i32 next = ((*ch.ptr + delta) % n + n) % n;
-                   if (next != *ch.ptr) {
-                     *ch.ptr = next;
+                   const i32 next = ((cur + delta) % n + n) % n;
+                   if (next != cur) {
+                     ch.write_index(next);
                      ch.on_change();
                    }
                  },
@@ -711,8 +712,8 @@ void MenuSystem::render(render::TextPanel& out, i32 scale) const noexcept {
             },
             [&](const ChoiceData& ch) noexcept {
               std::string_view val = "?";
-              if (ch.ptr && !ch.options.empty()) {
-                const i32 idx = *ch.ptr;
+              if (ch.has_binding() && !ch.options.empty()) {
+                const i32 idx = ch.read_index();
                 if (idx >= 0 && static_cast<usize>(idx) < ch.options.size())
                   val = tr(ch.options[static_cast<usize>(idx)]);
               }

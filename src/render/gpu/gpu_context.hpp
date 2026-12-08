@@ -1,0 +1,164 @@
+#pragma once
+
+#include <string_view>
+
+#include "core/math.hpp"
+#include "core/types.hpp"
+#include "platform/time.hpp"
+#include "render/cpu_ui.hpp"
+#include "render/game_font.hpp"
+#include "render/game_image.hpp"
+#include "render/gpu_ui.hpp"
+#include "render/overlay3d.hpp"
+#include "render/ui_theme.hpp"
+
+namespace gz::render::gpu {
+
+using namespace gz::render::theme;
+
+inline constexpr usize kMaxQuads = 2048;
+inline constexpr i32 kAtlasW = 1024;
+inline constexpr i32 kAtlasH = 1024;
+inline constexpr usize kAtlasBpp = 2;  // RG8: luminance, alpha
+inline constexpr usize kAtlasStride = static_cast<usize>(kAtlasW) * kAtlasBpp;
+
+struct AtlasEntry {
+  u32 key = 0;
+  i32 x = 0;
+  i32 y = 0;
+  i32 w = 0;
+  i32 h = 0;
+};
+
+struct Quad {
+  f32 x = 0.0f;
+  f32 y = 0.0f;
+  f32 w = 0.0f;
+  f32 h = 0.0f;
+  f32 m00 = 0.0f;
+  f32 m01 = 0.0f;
+  f32 m10 = 0.0f;
+  f32 m11 = 0.0f;
+  GpuColor c[4]{};
+  f32 u0 = 0.0f, v0 = 0.0f, u1 = 0.0f, v1 = 0.0f;
+  bool textured = false;
+  bool custom_xform = false;  // false -> identity 2x2 matrix (keeps g_quads in .bss)
+  u8 tex_slot = 0;  // 0 = RG8 glyph/shape atlas, 1 = RGBA8 game icon atlas, 2..4 = controller pics
+};
+
+constexpr usize round_up(usize v, usize a) noexcept { return (v + a - 1u) & ~(a - 1u); }
+constexpr f32 smooth(f32 t) noexcept { return t * t * (3.0f - 2.0f * t); }
+
+inline GpuColor rgb_to_gpu(u32 rgb, f32 alpha = 1.0f) noexcept {
+  return GpuColor{
+      .r = static_cast<f32>((rgb >> 16) & 0xFFu) / 255.0f,
+      .g = static_cast<f32>((rgb >> 8) & 0xFFu) / 255.0f,
+      .b = static_cast<f32>(rgb & 0xFFu) / 255.0f,
+      .a = alpha,
+  };
+}
+
+inline GpuColor rgba_to_gpu(u32 rgba) noexcept {
+  return GpuColor{
+      .r = static_cast<f32>((rgba >> 16) & 0xFFu) / 255.0f,
+      .g = static_cast<f32>((rgba >> 8) & 0xFFu) / 255.0f,
+      .b = static_cast<f32>(rgba & 0xFFu) / 255.0f,
+      .a = static_cast<f32>((rgba >> 24) & 0xFFu) / 255.0f,
+  };
+}
+
+// Master nativeui.c Hermite cubic curve between keys at 0 and n.
+inline f32 hermite(f32 f, f32 n, f32 v0, f32 s0, f32 v1, f32 s1) noexcept {
+  const f32 t = clampf(f / n, 0.0f, 1.0f);
+  const f32 t2 = t * t;
+  const f32 t3 = t2 * t;
+  return (2.0f * t3 - 3.0f * t2 + 1.0f) * v0 + (t3 - 2.0f * t2 + t) * (s0 * n) +
+         (-2.0f * t3 + 3.0f * t2) * v1 + (t3 - t2) * (s1 * n);
+}
+
+inline f32 ease_out_quint(f32 t) noexcept {
+  t = clampf(t, 0.0f, 1.0f);
+  const f32 u = 1.0f - t;
+  return 1.0f - u * u * u * u * u;
+}
+
+inline f32 dist_seg(f32 px, f32 py, f32 ax, f32 ay, f32 bx, f32 by) noexcept {
+  const f32 abx = bx - ax;
+  const f32 aby = by - ay;
+  const f32 apx = px - ax;
+  const f32 apy = py - ay;
+  const f32 len2 = abx * abx + aby * aby;
+  const f32 t = len2 > 1e-6f ? clampf((apx * abx + apy * aby) / len2, 0.0f, 1.0f) : 0.0f;
+  const f32 dx = apx - abx * t;
+  const f32 dy = apy - aby * t;
+  return fast_sqrtf(dx * dx + dy * dy);
+}
+
+inline f32 compute_fp_px(i32 scale_units, i32 legacy_scale, i32 tex_h) noexcept {
+  f32 units = 0.0f;
+  if (scale_units > 0) {
+    units = static_cast<f32>(scale_units);
+  } else {
+    units = (tex_h >= 900) ? 40.0f : 32.0f;
+    if (legacy_scale >= 3)
+      units = 48.0f;
+  }
+  const f32 res_scale = static_cast<f32>(tex_h) / 1080.0f;
+  return (units / static_cast<f32>(kScaleOne)) * res_scale;
+}
+
+inline f32 ticks_to_ms(u64 dt) noexcept {
+  const u64 freq = platform::tick_frequency();
+  return freq ? (static_cast<f32>(dt) * 1000.0f / static_cast<f32>(freq)) : 0.0f;
+}
+
+// --- Core submission & atlas helpers (gpu_context.cpp) -----------------------------------------
+usize quad_count() noexcept;
+void push_quad(const Quad& q) noexcept;
+bool icon_is_uploaded(i32 slot) noexcept;
+bool ctrl_tex_ready(int dev) noexcept;
+
+void push_rect_corners(f32 x, f32 y, f32 w, f32 h, const GpuColor c[4]) noexcept;
+void push_rect(f32 x, f32 y, f32 w, f32 h, GpuColor c) noexcept;
+void draw_band(f32 x, f32 y, f32 w, f32 h, f32 fl, f32 fr, f32 ft, f32 fb, f32 alpha) noexcept;
+void draw_faded_strip(f32 x0, f32 x1, f32 y, f32 h, f32 fl_frac, f32 fr_frac, u32 rgb,
+                      f32 alpha) noexcept;
+
+const AtlasEntry* get_or_paint_shape(u32 key, i32 w, i32 h,
+                                     void (*paint)(u8* base, i32 ax, i32 ay, i32 w,
+                                                   i32 h) noexcept) noexcept;
+const AtlasEntry* get_or_paint_shape_arg(
+    u32 key, i32 w, i32 h,
+    void (*paint)(u8* base, i32 ax, i32 ay, i32 w, i32 h, const void* arg) noexcept,
+    const void* arg) noexcept;
+
+void push_ctrl_image(int dev, f32 x, f32 y, f32 w, f32 h, const f32 st[4], GpuColor col) noexcept;
+void push_atlas_entry(const AtlasEntry* ae, f32 x, f32 y, f32 w, f32 h, GpuColor c) noexcept;
+const AtlasEntry* get_atlas_glyph(const RasterGlyph& rg) noexcept;
+
+f32 measure_text(std::string_view text, FontFace face, i32 px_h) noexcept;
+void push_text_scaled(f32 x, f32 y, std::string_view text, FontFace face, i32 px_h, GpuColor c,
+                      f32 sx, f32 sy = 1.0f) noexcept;
+void push_text(f32 x, f32 y, std::string_view text, FontFace face, i32 px_h, GpuColor c) noexcept;
+void push_line(f32 x0, f32 y0, f32 x1, f32 y1, f32 width, GpuColor col) noexcept;
+void push_tri_2d(f32 ax, f32 ay, f32 bx, f32 by, f32 cx, f32 cy, GpuColor col) noexcept;
+
+// --- Shapes & rich text (gpu_shapes.cpp) -------------------------------------------------------
+void draw_checkbox(f32 x, f32 y, f32 sz, bool on, u32 rgb, f32 alpha) noexcept;
+void draw_chevron(f32 x, f32 y, f32 h, bool right, GpuColor col) noexcept;
+void draw_disc(f32 cx, f32 cy, f32 radius, GpuColor col) noexcept;
+f32 draw_or_measure_glyph(u32 cp, f32 x, f32 y, i32 px_h, GpuColor c, bool draw) noexcept;
+f32 draw_or_measure_rich_text(f32 x, f32 y, std::string_view text, FontFace face, i32 px_h,
+                              GpuColor text_col, GpuColor dim_col, bool draw) noexcept;
+f32 draw_or_measure_controls(f32 x, f32 y, i32 px_h, const TextPanel& panel, bool draw) noexcept;
+void draw_centred_glyph(u32 cp, i32 em, f32 cx, f32 cy, GpuColor col, bool shadow = false) noexcept;
+
+// --- Panel & overlay emitters ------------------------------------------------------------------
+void emit_menu_panel_gpu(const TextPanel& panel, i32 tex_w, i32 tex_h) noexcept;
+f32 emit_hud_widgets_gpu(const CpuUiFrame& frame, i32 tex_w, i32 tex_h, f32 fp_px,
+                         f32 band_op) noexcept;
+void emit_hud_overlays_gpu(const CpuUiFrame& frame, f32 br_offset, i32 tex_w, i32 tex_h, f32 fp_px,
+                           f32 band_op) noexcept;
+void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept;
+
+}  // namespace gz::render::gpu

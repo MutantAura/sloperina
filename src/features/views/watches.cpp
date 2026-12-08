@@ -482,8 +482,7 @@ void WatchesFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
   if (show_hud) {
     auto& wf = ui.watches;
     wf.count = 0;
-    wf.corner = static_cast<render::PanelCorner>(
-        watches_corner >= 0 && watches_corner <= 4 ? watches_corner : 2);
+    wf.corner = watches_corner;
     wf.x = watches_x;
     wf.y = watches_y;
     for (usize i = 0; i < kBuiltinWatchCount && wf.count < wf.rows.size(); ++i) {
@@ -522,16 +521,14 @@ void WatchesFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
     idf.show_lstick = input_display_lstick;
     idf.show_rstick = input_display_rstick;
     idf.show_buttons = input_display_buttons;
-    idf.style = static_cast<render::InputDisplayStyle>(
-        input_display_style >= 0 && input_display_style <= 2 ? input_display_style : 0);
-    idf.size = static_cast<render::InputDisplaySize>(
-        input_display_size >= 0 && input_display_size <= 2 ? input_display_size : 1);
-    idf.attach = (input_display_attach == 1)
+    idf.style = input_display_style;
+    idf.size = input_display_size;
+    idf.attach = (input_display_attach == WatchAttach::AboveWatches)
                      ? render::InputDisplayAttach::AboveWatches
-                     : (input_display_attach == 2 ? render::InputDisplayAttach::BelowWatches
-                                                  : render::InputDisplayAttach::Free);
-    idf.corner = static_cast<render::PanelCorner>(
-        input_display_corner >= 0 && input_display_corner <= 4 ? input_display_corner : 2);
+                     : (input_display_attach == WatchAttach::BelowWatches
+                            ? render::InputDisplayAttach::BelowWatches
+                            : render::InputDisplayAttach::Free);
+    idf.corner = input_display_corner;
     idf.x = input_display_x;
     idf.y = input_display_y;
     const auto& inp = platform::npad_input();
@@ -557,7 +554,7 @@ void WatchesFeature::on_menu(app::MenuBuilder& root) noexcept {
                 []() noexcept { app::core_settings().dirty = true; })
         .action("move watches position",
                 [this]() noexcept {
-                  watches_corner = 4;
+                  watches_corner = render::PanelCorner::Custom;
                   app::menu_system().start_edit(
                       [](void* ctx, u32 held, u32 /*pressed*/, u32 /*fired*/) noexcept -> bool {
                         auto* w = static_cast<WatchesFeature*>(ctx);
@@ -619,8 +616,8 @@ void WatchesFeature::on_menu(app::MenuBuilder& root) noexcept {
           .indent(2)
           .action("move input display position",
                   [this]() noexcept {
-                    input_display_attach = 0;
-                    input_display_corner = 4;
+                    input_display_attach = WatchAttach::Off;
+                    input_display_corner = render::PanelCorner::Custom;
                     app::menu_system().start_edit(
                         [](void* ctx, u32 held, u32 /*pressed*/, u32 /*fired*/) noexcept -> bool {
                           auto* w = static_cast<WatchesFeature*>(ctx);

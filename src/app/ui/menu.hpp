@@ -157,6 +157,17 @@ struct ChoiceData {
   std::span<const std::string_view> options{};
   std::span<const render::GamePic> choice_icons{};
   SmallAction<> on_change{};
+  SmallFn<i32(), 8> get{};
+  SmallFn<void(i32), 8> set{};
+
+  bool has_binding() const noexcept { return ptr != nullptr || (bool(get) && bool(set)); }
+  i32 read_index() const noexcept { return ptr ? *ptr : (get ? get() : 0); }
+  void write_index(i32 v) const noexcept {
+    if (ptr)
+      *ptr = v;
+    else if (set)
+      set(v);
+  }
 };
 struct DynamicValueData {
   SmallFn<void(StringSink&)> format{};

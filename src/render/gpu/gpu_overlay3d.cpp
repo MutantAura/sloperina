@@ -216,10 +216,7 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
     }
     // Warm cream/gold border frame (master rim = {0.93, 0.88, 0.76, 1}).
     const GpuColor rim{0.93f, 0.88f, 0.76f, occ};
-    push_rect(x, y, bw, rim_t, rim);
-    push_rect(x, y + bh - rim_t, bw, rim_t, rim);
-    push_rect(x, y, rim_t, bh, rim);
-    push_rect(x + bw - rim_t, y, rim_t, bh, rim);
+    push_rect_outline(x, y, bw, bh, rim_t, rim);
 
     // Number plate above bar (master plate = {0.07, 0.06, 0.05, 0.88}, plate_rim = {0.93, 0.84, 0.58, 0.9}).
     if (!bar.label.empty()) {
@@ -233,10 +230,7 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
       const f32 pr_t = 1.2f * px_scale > 1.0f ? 1.2f * px_scale : 1.0f;
       push_rect(plx, ply, pw, ph, GpuColor{0.07f, 0.06f, 0.05f, 0.88f * occ});
       const GpuColor prim{0.93f, 0.84f, 0.58f, 0.90f * occ};
-      push_rect(plx, ply, pw, pr_t, prim);
-      push_rect(plx, ply + ph - pr_t, pw, pr_t, prim);
-      push_rect(plx, ply, pr_t, ph, prim);
-      push_rect(plx + pw - pr_t, ply, pr_t, ph, prim);
+      push_rect_outline(plx, ply, pw, ph, pr_t, prim);
       const f32 tx = static_cast<f32>(static_cast<i32>(cx - tw * 0.5f + 0.5f));
       const f32 ty = static_cast<f32>(
           static_cast<i32>(ply + (ph - static_cast<f32>(use_px)) * 0.5f + 0.5f));

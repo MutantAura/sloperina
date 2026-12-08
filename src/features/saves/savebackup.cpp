@@ -83,10 +83,7 @@ bool files_equal(platform::IFileSystem& fs, std::string_view a, std::string_view
   if (!fa.has_value() && !fb.has_value())
     return true;
   if (!fa.has_value() || !fb.has_value()) {
-    if (fa.has_value())
-      fs.close_file(*fa);
-    if (fb.has_value())
-      fs.close_file(*fb);
+    fs.close_file(fa.has_value() ? *fa : *fb);
     return false;
   }
   platform::ScopedFile sfa(fs, *fa);
@@ -221,41 +218,37 @@ bool live_is_mapped(uptr addr, usize len) noexcept {
 
 void live_caption_empty(uptr mgr) noexcept {
   const auto env = game::active_env();
-  if (env.valid() && env.build->caption_empty)
-    game::call_game<void(uptr)>(env.main_base, env.build->caption_empty, mgr);
+  if (env.valid())
+    (void)env.call<void(uptr)>(env.build->caption_empty, mgr);
 }
 
 void live_caption_empty_entry(uptr entry, i32 slot_in_list, bool mq) noexcept {
   const auto env = game::active_env();
-  if (env.valid() && env.build->caption_empty_entry)
-    game::call_game<void(uptr, i32, bool)>(env.main_base, env.build->caption_empty_entry, entry,
-                                           slot_in_list, mq);
+  if (env.valid())
+    (void)env.call<void(uptr, i32, bool)>(env.build->caption_empty_entry, entry, slot_in_list, mq);
 }
 
 void live_caption_request(uptr mgr) noexcept {
   const auto env = game::active_env();
-  if (env.valid() && env.build->caption_request)
-    game::call_game<void(uptr)>(env.main_base, env.build->caption_request, mgr);
+  if (env.valid())
+    (void)env.call<void(uptr)>(env.build->caption_request, mgr);
 }
 
-uptr live_find_load_list() noexcept {
+uptr live_find_screen(game::ReqOff game::BuildOffsets::*vt) noexcept {
   const auto env = game::active_env();
-  if (!env.valid() || !env.build->vt_load_list)
-    return 0;
-  return game::ui_find_screen(env.build->vt_load_list);
+  return (env.valid() && env.build->*vt) ? game::ui_find_screen(env.build->*vt) : 0;
 }
+
+uptr live_find_load_list() noexcept { return live_find_screen(&game::BuildOffsets::vt_load_list); }
 
 uptr live_find_confirm() noexcept {
-  const auto env = game::active_env();
-  if (!env.valid() || !env.build->vt_save_load_confirm)
-    return 0;
-  return game::ui_find_screen(env.build->vt_save_load_confirm);
+  return live_find_screen(&game::BuildOffsets::vt_save_load_confirm);
 }
 
 void live_hide_load_rows(uptr list_obj) noexcept {
   const auto env = game::active_env();
-  if (env.valid() && env.build->load_list_hide_rows)
-    game::call_game<void(uptr)>(env.main_base, env.build->load_list_hide_rows, list_obj);
+  if (env.valid())
+    (void)env.call<void(uptr)>(env.build->load_list_hide_rows, list_obj);
 }
 
 bool live_refresh_load_list() noexcept {
@@ -677,17 +670,16 @@ bool SaveBackupFeature::on_remote(std::string_view cmd, std::string_view args,
                                   StringSink& out) noexcept {
   if (!iequals(cmd, "savebackup"))
     return false;
-  if (iequals(args, "mirror")) {
-    const bool ok = mirror_now(platform::sd_fs(), "save:/", "remote");
-    out.append(ok ? "savebackup mirror ok\n" : "savebackup mirror failed\n");
+  const bool mirror = iequals(args, "mirror");
+  if (!mirror && !iequals(args, "archive")) {
+    out.append("err: savebackup <mirror|archive>\n");
     return true;
   }
-  if (iequals(args, "archive")) {
-    const bool ok = archive_now(platform::sd_fs(), "remote", "save:/");
-    out.append(ok ? "savebackup archive ok\n" : "savebackup archive failed\n");
-    return true;
-  }
-  out.append("err: savebackup <mirror|archive>\n");
+  auto& fs = platform::sd_fs();
+  const bool ok =
+      mirror ? mirror_now(fs, "save:/", "remote") : archive_now(fs, "remote", "save:/");
+  out.append(mirror ? "savebackup mirror " : "savebackup archive ");
+  out.append(ok ? "ok\n" : "failed\n");
   return true;
 }
 

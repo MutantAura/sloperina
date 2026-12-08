@@ -1,20 +1,18 @@
 #include "render/gpu/gpu_hud_internal.hpp"
 
 #include <array>
-#include <cstring>
 #include <string_view>
+#include <utility>
 
 #include "core/string.hpp"
 #include "platform/buttons.hpp"
 #include "platform/time.hpp"
-#include "render/gpu/gpu_hud_internal.hpp"
 
 namespace gz::render::gpu {
 
 using namespace gz::render::theme;  // the UI palette (this file only)
 
 namespace btn = platform::btn;
-namespace btn_idx = platform::btn_idx;
 
 namespace {
 
@@ -57,92 +55,38 @@ struct CtrlPictureGeom {
 
 constexpr std::array<CtrlPictureGeom, 3> kCtrlPics = {{
     // 0: Controller_Pro
-    {{150, 30, 1010, 660},
-     {348.5f, 683.5f},
-     {227.3f, 347.7f},
-     51.5f,
-     2.0f,
-     17.0f,
-     59,
-     true,
-     455.5f,
-     347.75f,
-     21.5f,
-     66.0f,
+    {{150, 30, 1010, 660}, {348.5f, 683.5f}, {227.3f, 347.7f}, 51.5f, 2.0f, 17.0f, 59,
+     true, 455.5f, 347.75f, 21.5f, 66.0f,
      {{0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}},
      {{868, 228, 33}, {800, 288, 33}, {800, 168, 33}, {732, 228, 33}},
-     {478, 160, 18},
-     {683, 160, 18},
-     true,
-     {353, 807}},
+     {478, 160, 18}, {683, 160, 18}, true, {353, 807}},
     // 1: Controller_Grip
-    {{195, 25, 965, 665},
-     {364.7f, 792.0f},
-     {196.8f, 351.8f},
-     47.5f,
-     1.6f,
-     14.0f,
-     92,
-     false,
-     0,
-     0,
-     0,
-     0,
+    {{195, 25, 965, 665}, {364.7f, 792.0f}, {196.8f, 351.8f}, 47.5f, 1.6f, 14.0f, 92,
+     false, 0, 0, 0, 0,
      {{368, 305, 22}, {366, 392, 22}, {320, 350, 22}, {410, 352, 22}},
      {{838, 196, 22}, {792, 238, 22}, {792, 152, 22}, {745, 195, 22}},
-     {425, 108, 14},
-     {738, 106, 14},
-     false,
-     {360, 800}},
+     {425, 108, 14}, {738, 106, 14}, false, {360, 800}},
     // 2: Controller_Console
-    {{25, 90, 1125, 585},
-     {110.5f, 1046.5f},
-     {226.0f, 343.0f},
-     36.0f,
-     1.3f,
-     11.0f,
-     92,
-     false,
-     0,
-     0,
-     0,
-     0,
+    {{25, 90, 1125, 585}, {110.5f, 1046.5f}, {226.0f, 343.0f}, 36.0f, 1.3f, 11.0f, 92,
+     false, 0, 0, 0, 0,
      {{112, 308, 18}, {112, 376, 18}, {75, 343, 18}, {146, 342, 18}},
      {{1078, 225, 18}, {1045, 258, 18}, {1045, 190, 18}, {1012, 225, 18}},
-     {152, 160, 10},
-     {1005, 157, 10},
-     false,
-     {100, 1050}},
+     {152, 160, 10}, {1005, 157, 10}, false, {100, 1050}},
 }};
 
-constexpr u8 cov_byte(f32 v) noexcept {
-  if (v <= 0.0f) return 0u;
-  if (v >= 1.0f) return 255u;
-  return static_cast<u8>(v * 255.0f + 0.5f);
-}
-
-void write_rg8_pixel(u8* base, i32 ax, i32 ay, i32 x, i32 y, u8 alpha) noexcept {
-  const usize off = static_cast<usize>(ay + y) * kAtlasStride + static_cast<usize>(ax + x) * 2u;
-  base[off + 0u] = 255u;
-  base[off + 1u] = alpha;
-}
+constexpr Rg8 white_cov(f32 v) noexcept { return {255u, cov8(clampf(v, 0.0f, 1.0f))}; }
 
 void paint_sampled_rg8(u8* base, i32 ax, i32 ay, i32 w, i32 h,
                        bool (*inside)(f32 x, f32 y, i32 w, i32 h, const void* arg) noexcept,
                        const void* arg) noexcept {
-  for (i32 y = 0; y < h; ++y) {
-    for (i32 x = 0; x < w; ++x) {
-      int hits = 0;
-      for (int sy = 0; sy < 4; ++sy) {
-        for (int sx = 0; sx < 4; ++sx) {
-          if (inside(static_cast<f32>(x) + (static_cast<f32>(sx) + 0.5f) * 0.25f,
-                     static_cast<f32>(y) + (static_cast<f32>(sy) + 0.5f) * 0.25f, w, h, arg))
-            ++hits;
-        }
-      }
-      write_rg8_pixel(base, ax, ay, x, y, static_cast<u8>((hits * 255 + 8) / 16));
-    }
-  }
+  paint_rg8(base, ax, ay, w, h, [&](f32 cx, f32 cy) {
+    int hits = 0;
+    for (int sy = 0; sy < 4; ++sy)
+      for (int sx = 0; sx < 4; ++sx)
+        hits += inside((cx - 0.5f) + (static_cast<f32>(sx) + 0.5f) * 0.25f,
+                       (cy - 0.5f) + (static_cast<f32>(sy) + 0.5f) * 0.25f, w, h, arg);
+    return Rg8{255u, static_cast<u8>((hits * 255 + 8) / 16)};
+  });
 }
 
 bool inside_pad_arm(f32 x, f32 y, i32 w, i32 h, const void* arg) noexcept {
@@ -190,15 +134,12 @@ void paint_pad_band(u8* base, i32 ax, i32 ay, i32 w, i32 h, const void* arg) noe
 void paint_cap_ring(u8* base, i32 ax, i32 ay, i32 w, i32 h, const void* arg) noexcept {
   const f32 line = *static_cast<const f32*>(arg);
   const f32 radius = static_cast<f32>(w) * 0.5f;
-  for (i32 y = 0; y < h; ++y) {
-    for (i32 x = 0; x < w; ++x) {
-      const f32 dx = static_cast<f32>(x) + 0.5f - static_cast<f32>(w) * 0.5f;
-      const f32 dy = static_cast<f32>(y) + 0.5f - static_cast<f32>(h) * 0.5f;
-      const f32 d = radius - fast_sqrtf(dx * dx + dy * dy);
-      const f32 cov = (d < line * 0.5f) ? (d + 0.5f) : (line + 0.5f - d);
-      write_rg8_pixel(base, ax, ay, x, y, cov_byte(cov));
-    }
-  }
+  paint_rg8(base, ax, ay, w, h, [&](f32 px, f32 py) {
+    const f32 dx = px - static_cast<f32>(w) * 0.5f;
+    const f32 dy = py - static_cast<f32>(h) * 0.5f;
+    const f32 d = radius - fast_sqrtf(dx * dx + dy * dy);
+    return white_cov((d < line * 0.5f) ? (d + 0.5f) : (line + 0.5f - d));
+  });
 }
 
 struct MiniPaintArg {
@@ -225,37 +166,28 @@ void paint_mini_shape(u8* base, i32 ax, i32 ay, i32 w, i32 h, const void* arg) n
   const f32 fh = static_cast<f32>(h);
   // Master: arm_w = w * (2 * 3 + 1) / (2 * 9 + 1) = w * 7 / 19
   const f32 arm_w = fw * (7.0f / 19.0f);
-  for (i32 y = 0; y < h; ++y) {
-    for (i32 x = 0; x < w; ++x) {
-      const f32 px = static_cast<f32>(x) + 0.5f;
-      const f32 py = static_cast<f32>(y) + 0.5f;
-      f32 d = 0.0f;
-      if (m->kind == 1) {
-        const f32 dx = px - fw * 0.5f;
-        const f32 dy = py - fh * 0.5f;
-        const f32 adx = dx < 0.0f ? -dx : dx;
-        const f32 ady = dy < 0.0f ? -dy : dy;
-        const f32 across = adx - arm_w * 0.5f;
-        const f32 down = ady - arm_w * 0.5f;
-        const f32 along_x = adx - fw * 0.5f;
-        const f32 along_y = ady - fh * 0.5f;
-        const f32 bar_v = across > along_y ? across : along_y;
-        const f32 bar_h = down > along_x ? down : along_x;
-        d = bar_v < bar_h ? bar_v : bar_h;
-      } else {
-        d = mini_box_sdf(px, py, fw, fh);
-      }
-      f32 cov = 0.0f;
-      if (m->filled) {
-        cov = 0.5f - d;
-      } else {
-        const f32 edge = d + m->line * 0.5f;
-        const f32 aedge = edge < 0.0f ? -edge : edge;
-        cov = m->line * 0.5f + 0.5f - aedge;
-      }
-      write_rg8_pixel(base, ax, ay, x, y, cov_byte(cov));
+  paint_rg8(base, ax, ay, w, h, [&](f32 px, f32 py) {
+    f32 d = 0.0f;
+    if (m->kind == 1) {
+      const f32 dx = px - fw * 0.5f;
+      const f32 dy = py - fh * 0.5f;
+      const f32 adx = dx < 0.0f ? -dx : dx;
+      const f32 ady = dy < 0.0f ? -dy : dy;
+      const f32 across = adx - arm_w * 0.5f;
+      const f32 down = ady - arm_w * 0.5f;
+      const f32 along_x = adx - fw * 0.5f;
+      const f32 along_y = ady - fh * 0.5f;
+      const f32 bar_v = across > along_y ? across : along_y;
+      const f32 bar_h = down > along_x ? down : along_x;
+      d = bar_v < bar_h ? bar_v : bar_h;
+    } else {
+      d = mini_box_sdf(px, py, fw, fh);
     }
-  }
+    if (m->filled)
+      return white_cov(0.5f - d);
+    const f32 edge = d + m->line * 0.5f;
+    return white_cov(m->line * 0.5f + 0.5f - (edge < 0.0f ? -edge : edge));
+  });
 }
 
 
@@ -795,10 +727,13 @@ void draw_fallback_buttons(const InputCtx& c, f32 ox, f32 oy) noexcept {
   if ((pad.buttons & dmask) == 0) {
     draw_centred_glyph(glyph::kDpad, gem * 2, dx, dy, rgb_to_gpu(kNormalRgb, 0.38f), c.shadow);
   } else {
-    if (pad.buttons & btn::DUp) draw_centred_glyph(glyph::kDpadUp, gem * 2, dx, dy, rgb_to_gpu(kNormalRgb, 1.0f), c.shadow);
-    if (pad.buttons & btn::DDown) draw_centred_glyph(glyph::kDpadDown, gem * 2, dx, dy, rgb_to_gpu(kNormalRgb, 1.0f), c.shadow);
-    if (pad.buttons & btn::DLeft) draw_centred_glyph(glyph::kDpadLeft, gem * 2, dx, dy, rgb_to_gpu(kNormalRgb, 1.0f), c.shadow);
-    if (pad.buttons & btn::DRight) draw_centred_glyph(glyph::kDpadRight, gem * 2, dx, dy, rgb_to_gpu(kNormalRgb, 1.0f), c.shadow);
+    constexpr std::pair<u32, u32> kArms[4] = {{btn::DUp, glyph::kDpadUp},
+                                              {btn::DDown, glyph::kDpadDown},
+                                              {btn::DLeft, glyph::kDpadLeft},
+                                              {btn::DRight, glyph::kDpadRight}};
+    for (const auto& [bit, cp] : kArms)
+      if (pad.buttons & bit)
+        draw_centred_glyph(cp, gem * 2, dx, dy, rgb_to_gpu(kNormalRgb, 1.0f), c.shadow);
   }
 }
 

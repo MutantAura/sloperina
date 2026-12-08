@@ -66,6 +66,24 @@ inline GpuColor rgba_to_gpu(u32 rgba) noexcept {
   };
 }
 
+struct Rg8 {
+  u8 lum, alpha;
+};
+constexpr u8 cov8(f32 c) noexcept { return static_cast<u8>(c * 255.0f + 0.5f); }
+
+// Fills a w x h RG8 atlas rect at (ax, ay); `f(px_x, px_y)` (pixel centres) returns the texel.
+template <typename F>
+void paint_rg8(u8* base, i32 ax, i32 ay, i32 w, i32 h, F&& f) noexcept {
+  for (i32 y = 0; y < h; ++y) {
+    u8* row = base + static_cast<usize>(ay + y) * kAtlasStride + static_cast<usize>(ax) * 2u;
+    for (i32 x = 0; x < w; ++x) {
+      const Rg8 t = f(static_cast<f32>(x) + 0.5f, static_cast<f32>(y) + 0.5f);
+      row[static_cast<usize>(x) * 2u] = t.lum;
+      row[static_cast<usize>(x) * 2u + 1u] = t.alpha;
+    }
+  }
+}
+
 // Master nativeui.c Hermite cubic curve between keys at 0 and n.
 inline f32 hermite(f32 f, f32 n, f32 v0, f32 s0, f32 v1, f32 s1) noexcept {
   const f32 t = clampf(f / n, 0.0f, 1.0f);
@@ -119,6 +137,8 @@ bool ctrl_tex_ready(int dev) noexcept;
 
 void push_rect_corners(f32 x, f32 y, f32 w, f32 h, const GpuColor c[4]) noexcept;
 void push_rect(f32 x, f32 y, f32 w, f32 h, GpuColor c) noexcept;
+Quad make_quad(f32 x, f32 y, f32 w, f32 h, GpuColor c) noexcept;
+void push_rect_outline(f32 x, f32 y, f32 w, f32 h, f32 t, GpuColor c) noexcept;
 void draw_band(f32 x, f32 y, f32 w, f32 h, f32 fl, f32 fr, f32 ft, f32 fb, f32 alpha) noexcept;
 void draw_faded_strip(f32 x0, f32 x1, f32 y, f32 h, f32 fl_frac, f32 fr_frac, u32 rgb,
                       f32 alpha) noexcept;

@@ -16,8 +16,6 @@ namespace gz::render {
 namespace {
 
 constexpr int kNvnFmtDepth32F = 0x34;
-constexpr int kNvnPoolCpuUncached = 0x2;
-constexpr int kNvnPoolGpuUncached = 0x10;
 constexpr int kNvnSyncFlushForCpu = 0x1;
 constexpr int kNvnSyncTimeoutExpired = 2;
 constexpr int kNvnOriginLowerLeft = 0;
@@ -39,48 +37,21 @@ constexpr f32 kFadeMs = 140.0f;
 constexpr f32 kForgetMs = 1000.0f;
 constexpr usize kMaxKnown = 32;
 
-struct NvnObjStorage {
-  alignas(16) u8 data[512];
-};
-
-struct NvnCopyRegion {
-  i32 x, y, z, w, h, d;
-};
-
-using PoolBuilderDefaultsFn = void (*)(NvnObjStorage*);
-using PoolBuilderDeviceFn = void (*)(NvnObjStorage*, NvnDevice*);
-using PoolBuilderFlagsFn = void (*)(NvnObjStorage*, int);
-using PoolBuilderStorageFn = void (*)(NvnObjStorage*, void*, usize);
-using PoolInitFn = bool (*)(NvnObjStorage*, const NvnObjStorage*);
-using PoolAddressFn = u64 (*)(const NvnObjStorage*);
-using TexGetFormatFn = int (*)(const NvnTexture*);
-using TexGetWidthFn = int (*)(const NvnTexture*);
-using TexGetHeightFn = int (*)(const NvnTexture*);
-using CopyTexToBufFn = void (*)(NvnCommandBuffer*, const NvnTexture*, const void*,
-                                const NvnCopyRegion*, u64, int);
 using CopyTexToTexFn = void (*)(NvnCommandBuffer*, const NvnTexture*, const void*,
-                                const NvnCopyRegion*, const NvnTexture*, const void*,
-                                const NvnCopyRegion*, int);
-using SyncInitFn = bool (*)(NvnObjStorage*, NvnDevice*);
-using QueueFenceFn = void (*)(NvnQueue*, NvnObjStorage*, int, int);
-using SyncWaitFn = int (*)(const NvnObjStorage*, u64);
-using WindowOriginFn = int (*)(const NvnDevice*);
+                                const NvnRegion*, const NvnTexture*, const void*,
+                                const NvnRegion*, int);
 
 struct DepthNvnFns {
-  PoolBuilderDefaultsFn pool_builder_defaults = nullptr;
-  PoolBuilderDeviceFn pool_builder_device = nullptr;
-  PoolBuilderFlagsFn pool_builder_flags = nullptr;
-  PoolBuilderStorageFn pool_builder_storage = nullptr;
-  PoolInitFn pool_init = nullptr;
-  PoolAddressFn pool_address = nullptr;
-  TexGetFormatFn tex_format = nullptr;
-  TexGetWidthFn tex_width = nullptr;
-  TexGetHeightFn tex_height = nullptr;
-  CopyTexToBufFn copy_to_buffer = nullptr;
-  SyncInitFn sync_init = nullptr;
-  QueueFenceFn queue_fence = nullptr;
-  SyncWaitFn sync_wait = nullptr;
-  WindowOriginFn window_origin = nullptr;
+  NvnPoolProcs pool;
+  int (*tex_format)(const NvnTexture*) = nullptr;
+  int (*tex_width)(const NvnTexture*) = nullptr;
+  int (*tex_height)(const NvnTexture*) = nullptr;
+  void (*copy_to_buffer)(NvnCommandBuffer*, const NvnTexture*, const void*, const NvnRegion*, u64,
+                         int) = nullptr;
+  bool (*sync_init)(NvnSync*, NvnDevice*) = nullptr;
+  void (*queue_fence)(NvnQueue*, NvnSync*, int, int) = nullptr;
+  int (*sync_wait)(const NvnSync*, u64) = nullptr;
+  int (*window_origin)(const NvnDevice*) = nullptr;
 };
 
 struct AskBatch {
@@ -110,7 +81,6 @@ struct KnownBar {
 
 constinit DepthNvnFns g_fns{};
 constinit CopyTexToTexFn g_orig_copy_tex = nullptr;
-constinit NvnDevice* g_device = nullptr;
 constinit std::atomic<bool> g_ready{false};
 constinit bool g_failed = false;
 constinit bool g_lower_left = true;
@@ -127,8 +97,8 @@ constinit std::array<std::atomic<i32>, kSlots> g_slot_state{};
 constinit std::array<AskBatch, kSlots> g_slot_ask{};
 constinit std::array<u32, kSlots> g_slot_fenced{};
 constinit std::array<i32, kSlots> g_slot_tries{};
-constinit std::array<NvnObjStorage, kSlots> g_slot_sync{};
-constinit NvnObjStorage g_result_pool{};
+constinit std::array<NvnSync, kSlots> g_slot_sync{};
+constinit NvnMemoryPool g_result_pool{};
 constinit GameBuf g_result_mem{};
 
 constinit std::array<KnownBar, kMaxKnown> g_known{};
@@ -146,45 +116,20 @@ volatile u32* result_at(usize slot, usize i) noexcept {
                                          (slot * kMaxPoints + i) * kPointBytes);
 }
 
-bool make_pool(NvnObjStorage& pool, void* mem, usize size, int flags) noexcept {
-  NvnObjStorage builder{};
-  g_fns.pool_builder_defaults(&builder);
-  g_fns.pool_builder_device(&builder, g_device);
-  g_fns.pool_builder_flags(&builder, flags);
-  g_fns.pool_builder_storage(&builder, mem, size);
-  return g_fns.pool_init(&pool, &builder);
-}
-
 bool init_depth_nvn(NvnGetProcFn get_proc, NvnDevice* dev) noexcept {
   if (!get_proc || !dev || !g_orig_copy_tex)
     return false;
-  g_device = dev;
-  g_fns.pool_builder_defaults =
-      reinterpret_cast<PoolBuilderDefaultsFn>(get_proc(dev, "nvnMemoryPoolBuilderSetDefaults"));
-  g_fns.pool_builder_device =
-      reinterpret_cast<PoolBuilderDeviceFn>(get_proc(dev, "nvnMemoryPoolBuilderSetDevice"));
-  g_fns.pool_builder_flags =
-      reinterpret_cast<PoolBuilderFlagsFn>(get_proc(dev, "nvnMemoryPoolBuilderSetFlags"));
-  g_fns.pool_builder_storage =
-      reinterpret_cast<PoolBuilderStorageFn>(get_proc(dev, "nvnMemoryPoolBuilderSetStorage"));
-  g_fns.pool_init = reinterpret_cast<PoolInitFn>(get_proc(dev, "nvnMemoryPoolInitialize"));
-  g_fns.pool_address =
-      reinterpret_cast<PoolAddressFn>(get_proc(dev, "nvnMemoryPoolGetBufferAddress"));
-  g_fns.tex_format = reinterpret_cast<TexGetFormatFn>(get_proc(dev, "nvnTextureGetFormat"));
-  g_fns.tex_width = reinterpret_cast<TexGetWidthFn>(get_proc(dev, "nvnTextureGetWidth"));
-  g_fns.tex_height = reinterpret_cast<TexGetHeightFn>(get_proc(dev, "nvnTextureGetHeight"));
-  g_fns.copy_to_buffer =
-      reinterpret_cast<CopyTexToBufFn>(get_proc(dev, "nvnCommandBufferCopyTextureToBuffer"));
-  g_fns.sync_init = reinterpret_cast<SyncInitFn>(get_proc(dev, "nvnSyncInitialize"));
-  g_fns.queue_fence = reinterpret_cast<QueueFenceFn>(get_proc(dev, "nvnQueueFenceSync"));
-  g_fns.sync_wait = reinterpret_cast<SyncWaitFn>(get_proc(dev, "nvnSyncWait"));
-  g_fns.window_origin =
-      reinterpret_cast<WindowOriginFn>(get_proc(dev, "nvnDeviceGetWindowOriginMode"));
-
-  if (!g_fns.pool_builder_defaults || !g_fns.pool_builder_device || !g_fns.pool_builder_flags ||
-      !g_fns.pool_builder_storage || !g_fns.pool_init || !g_fns.pool_address || !g_fns.tex_format ||
-      !g_fns.tex_width || !g_fns.tex_height || !g_fns.copy_to_buffer || !g_fns.sync_init ||
-      !g_fns.queue_fence || !g_fns.sync_wait || !g_fns.window_origin) {
+  auto fetch = [&]<typename Fn>(Fn& dst, const char* name) -> bool {
+    dst = reinterpret_cast<Fn>(get_proc(dev, name));
+    return dst != nullptr;
+  };
+  auto& f = g_fns;
+  if (!(f.pool.load(dev, get_proc) && fetch(f.tex_format, "nvnTextureGetFormat") &&
+        fetch(f.tex_width, "nvnTextureGetWidth") && fetch(f.tex_height, "nvnTextureGetHeight") &&
+        fetch(f.copy_to_buffer, "nvnCommandBufferCopyTextureToBuffer") &&
+        fetch(f.sync_init, "nvnSyncInitialize") && fetch(f.queue_fence, "nvnQueueFenceSync") &&
+        fetch(f.sync_wait, "nvnSyncWait") &&
+        fetch(f.window_origin, "nvnDeviceGetWindowOriginMode"))) {
     platform::log_raw("scene_depth: missing NVN proc; bars will show through walls");
     g_failed = true;
     return false;
@@ -192,8 +137,8 @@ bool init_depth_nvn(NvnGetProcFn get_proc, NvnDevice* dev) noexcept {
 
   g_result_mem = GameBuf::alloc(kResultSize, kPageSize);
   bool ok = static_cast<bool>(g_result_mem) &&
-            make_pool(g_result_pool, g_result_mem.data(), kResultSize,
-                      kNvnPoolCpuUncached | kNvnPoolGpuUncached);
+            g_fns.pool.make_pool(dev, &g_result_pool, g_result_mem.data(), kResultSize,
+                                 kNvnPoolCpuUncached | kNvnPoolGpuUncached);
   for (usize s = 0; s < kSlots && ok; ++s) {
     ok = g_fns.sync_init(&g_slot_sync[s], dev);
     g_slot_state[s].store(kSlotFree, std::memory_order_relaxed);
@@ -213,7 +158,7 @@ bool init_depth_nvn(NvnGetProcFn get_proc, NvnDevice* dev) noexcept {
   return true;
 }
 
-bool is_scene_copy(const NvnTexture* src, const NvnCopyRegion* sr, const NvnTexture* dst, i32& w,
+bool is_scene_copy(const NvnTexture* src, const NvnRegion* sr, const NvnTexture* dst, i32& w,
                    i32& h) noexcept {
   if (!src || !dst || g_fns.tex_format(src) != kNvnFmtDepth32F ||
       g_fns.tex_format(dst) != kNvnFmtDepth32F) {
@@ -250,23 +195,21 @@ void copy_points(NvnCommandBuffer* cmd, const NvnTexture* src, const void* view,
   g_slot_ask[s] = latest;
   const auto& a = g_slot_ask[s];
   const u64 base_addr =
-      g_fns.pool_address(&g_result_pool) + static_cast<u64>(s * kMaxPoints * kPointBytes);
+      g_fns.pool.address(&g_result_pool) + static_cast<u64>(s * kMaxPoints * kPointBytes);
   for (usize i = 0; i < a.n_points; ++i) {
     i32 px = static_cast<i32>(a.x[i] * static_cast<f32>(w));
     i32 py = static_cast<i32>((g_lower_left ? (1.0f - a.y[i]) : a.y[i]) * static_cast<f32>(h));
-    if (px < 0) px = 0;
-    if (px >= w) px = w - 1;
-    if (py < 0) py = 0;
-    if (py >= h) py = h - 1;
-    const NvnCopyRegion texel{px, py, 0, 1, 1, 1};
+    px = std::clamp(px, 0, w - 1);
+    py = std::clamp(py, 0, h - 1);
+    const NvnRegion texel{px, py, 0, 1, 1, 1};
     g_fns.copy_to_buffer(cmd, src, view, &texel, base_addr + static_cast<u64>(i * kPointBytes), 0);
   }
   g_slot_state[s].store(kSlotRecorded, std::memory_order_release);
 }
 
 void wrap_copy_tex_to_tex(NvnCommandBuffer* cmd, const NvnTexture* src, const void* src_view,
-                          const NvnCopyRegion* src_reg, const NvnTexture* dst,
-                          const void* dst_view, const NvnCopyRegion* dst_reg, int flags) {
+                          const NvnRegion* src_reg, const NvnTexture* dst,
+                          const void* dst_view, const NvnRegion* dst_reg, int flags) {
   if (g_orig_copy_tex)
     g_orig_copy_tex(cmd, src, src_view, src_reg, dst, dst_view, dst_reg, flags);
   i32 w = 0, h = 0;

@@ -129,14 +129,6 @@ constinit MemfilePool g_memfile_pool{};
 // Scratch buffer for capturing session fields before allocating exact PoolBuf.
 constinit std::array<SessionScalar, 1024> g_scalar_scratch{};
 
-bool finite_f32(f32 v) noexcept {
-  return v == v && v > -1e9f && v < 1e9f;
-}
-
-bool finite_vec3(const std::array<f32, 3>& v) noexcept {
-  return finite_f32(v[0]) && finite_f32(v[1]) && finite_f32(v[2]);
-}
-
 uptr gd_file0_desc(const game::GameEnv& env, uptr& mgr_out, u32& buf_size_out) noexcept {
   auto gd = game::active_gamedata();
   if (!gd.has_value())
@@ -146,41 +138,41 @@ uptr gd_file0_desc(const game::GameEnv& env, uptr& mgr_out, u32& buf_size_out) n
     return 0;
   auto& mem = *env.mem;
   auto count = mem.read<u32>(mgr + kGdMgrFileCount);
-  auto files = mem.read_ptr(mgr + kGdMgrFilesPtr);
-  if (!count || *count == 0 || !files || (*files & 7u) != 0 ||
-      !mem.is_mapped(*files, kGdDescStride, platform::MemPerm::ReadWrite)) {
+  const uptr files =
+      mapped_ptr(mem, mgr + kGdMgrFilesPtr, kGdDescStride, platform::MemPerm::ReadWrite);
+  if (!count || *count == 0 || !files)
     return 0;
-  }
-  auto buf_size = mem.read<u32>(*files + kGdDescBufSize);
+  auto buf_size = mem.read<u32>(files + kGdDescBufSize);
   if (!buf_size || *buf_size < 64u || *buf_size > kGdMaxSaveBuf)
     return 0;
   mgr_out = mgr;
   buf_size_out = *buf_size;
-  return *files;
+  return files;
+}
+
+// **(main + global_off): the object a global holder pointer points at, or 0.
+uptr global_object(const game::GameEnv& env, u32 global_off) noexcept {
+  auto holder = env.mem->read_ptr(env.main_base + global_off);
+  if (!holder || *holder < 0x1000u)
+    return 0;
+  auto obj = env.mem->read_ptr(*holder);
+  return (obj && *obj >= 0x1000u) ? *obj : 0;
 }
 
 void world_hook(const game::GameEnv& env, u32 fn_off) noexcept {
   if (!env.build->wm_ptr || !fn_off)
     return;
-  auto holder = env.mem->read_ptr(env.main_base + env.build->wm_ptr);
-  if (!holder || *holder < 0x1000u)
-    return;
-  auto wm = env.mem->read_ptr(*holder);
-  if (!wm || *wm < 0x1000u)
-    return;
-  game::call_game<void(uptr)>(env.main_base, fn_off, *wm);
+  if (const uptr wm = global_object(env, env.build->wm_ptr))
+    game::call_game<void(uptr)>(env.main_base, fn_off, wm);
 }
 
 void navi_on_load(const game::GameEnv& env) noexcept {
   if (!env.build->navi_scene_ptr || !env.build->navi_get || !env.build->navi_on_load)
     return;
-  auto holder = env.mem->read_ptr(env.main_base + env.build->navi_scene_ptr);
-  if (!holder || *holder < 0x1000u)
+  const uptr scene = global_object(env, env.build->navi_scene_ptr);
+  if (!scene)
     return;
-  auto scene = env.mem->read_ptr(*holder);
-  if (!scene || *scene < 0x1000u)
-    return;
-  const uptr navi = game::call_game<uptr(uptr)>(env.main_base, env.build->navi_get, *scene);
+  const uptr navi = game::call_game<uptr(uptr)>(env.main_base, env.build->navi_get, scene);
   if (navi >= 0x1000u)
     game::call_game<void(uptr)>(env.main_base, env.build->navi_on_load, navi);
 }
@@ -200,6 +192,16 @@ uptr autosave_mgr(const game::GameEnv& env) noexcept {
              : 0;
 }
 
+// Calls slot 6 of the vtable at `vt` (the "apply everything" method) on `m` when it points into
+// the main code.
+void call_vt_apply_all(const game::GameEnv& env, uptr m, uptr vt) noexcept {
+  auto slot6 = env.mem->read_ptr(vt + 6u * 8u);
+  if (!slot6 || *slot6 < env.main_base || *slot6 >= env.main_base + kMainCodeSize)
+    return;
+  static constexpr std::array<u8, 0x20> kEverything{};
+  reinterpret_cast<void (*)(uptr, const void*)>(*slot6)(m, kEverything.data());
+}
+
 void resync_scene_gd_component(const game::GameEnv& env, u32 index, u32 vt_off) noexcept {
   if (!vt_off)
     return;
@@ -209,12 +211,7 @@ void resync_scene_gd_component(const game::GameEnv& env, u32 index, u32 vt_off) 
   const uptr vt = env.main_base + vt_off;
   if (env.mem->read_ptr(m).value_or(0) != vt)
     return;
-  auto slot6 = env.mem->read_ptr(vt + 6u * 8u);
-  if (!slot6 || *slot6 < env.main_base || *slot6 >= env.main_base + kMainCodeSize)
-    return;
-  static constexpr std::array<u8, 0x20> kEverything{};
-  auto fn = reinterpret_cast<void (*)(uptr, const void*)>(*slot6);
-  fn(m, kEverything.data());
+  call_vt_apply_all(env, m, vt);
 }
 
 void refresh_warp_mgr(const game::GameEnv& env) noexcept {
@@ -228,12 +225,7 @@ void refresh_warp_mgr(const game::GameEnv& env) noexcept {
       env.mem->read_ptr(m).value_or(0) != vt) {
     return;
   }
-  auto slot6 = env.mem->read_ptr(vt + 6u * 8u);
-  if (slot6 && *slot6 >= env.main_base && *slot6 < env.main_base + kMainCodeSize) {
-    static constexpr std::array<u8, 0x20> kEverything{};
-    auto fn = reinterpret_cast<void (*)(uptr, const void*)>(*slot6);
-    fn(m, kEverything.data());
-  }
+  call_vt_apply_all(env, m, vt);
   if (env.build->warp_mgr_place) {
     if (auto gd = game::active_gamedata(); gd.has_value()) {
       auto cur_map = gd->get_str(game::field::kCurrentMap);
@@ -267,23 +259,16 @@ bool player_and_base_components(const game::GameEnv& env, uptr& player_out,
   if (!link)
     return false;
   auto& mem = *env.mem;
-  auto comps = mem.read_ptr(link + kActorComps);
-  if (!comps || (*comps & 7u) != 0)
-    return false;
-  auto player = mem.read_ptr(*comps + kPlayerComponent);
-  auto base = mem.read_ptr(*comps + kBaseComponent);
-  if (!player || !base || (*player & 7u) != 0 || (*base & 7u) != 0)
-    return false;
-  if (!mem.is_mapped(*player, 0x1914u, platform::MemPerm::ReadWrite) ||
-      !mem.is_mapped(*base, 0x18A4u, platform::MemPerm::ReadWrite)) {
+  const uptr comps = aptr(mem, link + kActorComps);
+  const uptr player =
+      mapped_ptr(mem, comps + kPlayerComponent, 0x1914u, platform::MemPerm::ReadWrite);
+  const uptr base = mapped_ptr(mem, comps + kBaseComponent, 0x18A4u, platform::MemPerm::ReadWrite);
+  if (!player || !base || mem.read_ptr(player + 0x18u).value_or(0) != link ||
+      mem.read_ptr(base + 0x1340u).value_or(0) != link) {
     return false;
   }
-  if (mem.read_ptr(*player + 0x18u).value_or(0) != link ||
-      mem.read_ptr(*base + 0x1340u).value_or(0) != link) {
-    return false;
-  }
-  player_out = *player;
-  base_out = *base;
+  player_out = player;
+  base_out = base;
   return true;
 }
 
@@ -292,24 +277,15 @@ uptr probe_component(const game::GameEnv& env) noexcept {
   if (!link)
     return 0;
   auto& mem = *env.mem;
-  auto comps = mem.read_ptr(link + kActorComps);
-  if (!comps || (*comps & 7u) != 0)
-    return 0;
-  auto probe = mem.read_ptr(*comps + kProbeComponent);
-  if (!probe || (*probe & 7u) != 0 ||
-      !mem.is_mapped(*probe, kProbeMapSize, platform::MemPerm::ReadWrite)) {
-    return 0;
-  }
-  return *probe;
+  return mapped_ptr(mem, aptr(mem, link + kActorComps) + kProbeComponent, kProbeMapSize,
+                    platform::MemPerm::ReadWrite);
 }
 
 uptr global_random_ptr(const game::GameEnv& env) noexcept {
   if (!env.build->global_random_ptr)
     return 0;
-  auto p = env.mem->read_ptr(env.main_base + env.build->global_random_ptr);
-  if (!p || (*p & 7u) != 0 || !env.mem->is_mapped(*p, 16u, platform::MemPerm::ReadWrite))
-    return 0;
-  return *p;
+  return mapped_ptr(*env.mem, env.main_base + env.build->global_random_ptr, 16u,
+                    platform::MemPerm::ReadWrite);
 }
 
 void capture_session_fields(MemfileSlot& st, MemfilePool& pool) noexcept {
@@ -330,27 +306,20 @@ void capture_session_fields(MemfileSlot& st, MemfilePool& pool) noexcept {
     const u32 hash = memfilefields[i].hash;
     SessionScalar sc{};
     sc.hash = hash;
-    if (auto b = gd->get_bool(hash); b.has_value()) {
-      sc.kind = static_cast<u8>(SessionKind::Bool);
-      sc.width = 1;
-      sc.val[0] = *b ? 1u : 0u;
+    const auto put = [&](SessionKind kind, const auto& v) noexcept {
+      sc.kind = static_cast<u8>(kind);
+      sc.width = sizeof(v);
+      std::memcpy(sc.val.data(), &v, sizeof(v));
       g_scalar_scratch[n++] = sc;
-    } else if (auto v = gd->get_int(hash); v.has_value()) {
-      sc.kind = static_cast<u8>(SessionKind::Int);
-      sc.width = 4;
-      std::memcpy(sc.val.data(), &*v, 4);
-      g_scalar_scratch[n++] = sc;
-    } else if (auto f = gd->get_float(hash); f.has_value()) {
-      sc.kind = static_cast<u8>(SessionKind::Float);
-      sc.width = 4;
-      std::memcpy(sc.val.data(), &*f, 4);
-      g_scalar_scratch[n++] = sc;
-    } else if (auto e = gd->get_enum(hash); e.has_value()) {
-      sc.kind = static_cast<u8>(SessionKind::Enum);
-      sc.width = 4;
-      std::memcpy(sc.val.data(), &*e, 4);
-      g_scalar_scratch[n++] = sc;
-    }
+    };
+    if (auto b = gd->get_bool(hash); b.has_value())
+      put(SessionKind::Bool, static_cast<u8>(*b ? 1u : 0u));
+    else if (auto v = gd->get_int(hash); v.has_value())
+      put(SessionKind::Int, *v);
+    else if (auto f = gd->get_float(hash); f.has_value())
+      put(SessionKind::Float, *f);
+    else if (auto e = gd->get_enum(hash); e.has_value())
+      put(SessionKind::Enum, *e);
   }
   if (n > 0) {
     st.s_scalars = MemfileBuf::alloc_array<SessionScalar>(pool, n);
@@ -359,6 +328,13 @@ void capture_session_fields(MemfileSlot& st, MemfilePool& pool) noexcept {
       st.s_scalar_count = n;
     }
   }
+}
+
+template <typename T>
+T scalar_val(const SessionScalar& sc) noexcept {
+  T v{};
+  std::memcpy(&v, sc.val.data(), sizeof(T));
+  return v;
 }
 
 void restore_session_fields(const MemfileSlot& st) noexcept {
@@ -373,30 +349,18 @@ void restore_session_fields(const MemfileSlot& st) noexcept {
         case SessionKind::Bool:
           (void)gd->set_bool(sc.hash, sc.val[0] != 0);
           break;
-        case SessionKind::Int: {
-          i32 v = 0;
-          std::memcpy(&v, sc.val.data(), 4);
-          (void)gd->set_int(sc.hash, v);
+        case SessionKind::Int:
+          (void)gd->set_int(sc.hash, scalar_val<i32>(sc));
           break;
-        }
-        case SessionKind::Float: {
-          f32 v = 0.0f;
-          std::memcpy(&v, sc.val.data(), 4);
-          (void)gd->set_float(sc.hash, v);
+        case SessionKind::Float:
+          (void)gd->set_float(sc.hash, scalar_val<f32>(sc));
           break;
-        }
-        case SessionKind::Enum: {
-          u32 v = 0;
-          std::memcpy(&v, sc.val.data(), 4);
-          (void)gd->set_enum(sc.hash, v);
+        case SessionKind::Enum:
+          (void)gd->set_enum(sc.hash, scalar_val<u32>(sc));
           break;
-        }
-        case SessionKind::Vec3: {
-          Vec3 v{};
-          std::memcpy(&v, sc.val.data(), 12);
-          (void)gd->set_vec3(sc.hash, v);
+        case SessionKind::Vec3:
+          (void)gd->set_vec3(sc.hash, scalar_val<Vec3>(sc));
           break;
-        }
         default:
           break;
       }
@@ -404,9 +368,8 @@ void restore_session_fields(const MemfileSlot& st) noexcept {
   }
   if (st.s_strs && st.s_str_count > 0) {
     const auto* arr = st.s_strs.as<SessionStr>();
-    for (u32 i = 0; i < st.s_str_count; ++i) {
+    for (u32 i = 0; i < st.s_str_count; ++i)
       (void)gd->set_str(arr[i].hash, std::string_view(arr[i].val.data()));
-    }
   }
 }
 
@@ -422,12 +385,11 @@ void capture_link_extra(const game::GameEnv& env, MemfileSlot& st) noexcept {
 
   uptr player = 0, base = 0;
   if (player_and_base_components(env, player, base)) {
-    st.fall[0] = mem.read<f32>(player + kPlayerFallOrig).value_or(0.0f);
-    st.fall[1] = mem.read<f32>(player + kPlayerFallPeak).value_or(0.0f);
-    st.fall[2] = mem.read<f32>(player + kPlayerJsHeight).value_or(0.0f);
-    st.fall[3] = mem.read<f32>(player + kPlayerFallDist).value_or(0.0f);
-    st.fall[4] = mem.read<f32>(base + kBaseFallOrig).value_or(0.0f);
-    st.fall[5] = mem.read<f32>(base + kBaseFallDist).value_or(0.0f);
+    const std::array<uptr, 6> fall_addrs = {player + kPlayerFallOrig, player + kPlayerFallPeak,
+                                            player + kPlayerJsHeight, player + kPlayerFallDist,
+                                            base + kBaseFallOrig,     base + kBaseFallDist};
+    for (usize i = 0; i < fall_addrs.size(); ++i)
+      st.fall[i] = mem.read<f32>(fall_addrs[i]).value_or(0.0f);
     st.have_fall = true;
 
     if (mem.read_bytes(player + kPlayerRestart, st.player_restart))
@@ -435,7 +397,7 @@ void capture_link_extra(const game::GameEnv& env, MemfileSlot& st) noexcept {
 
     auto nl = mem.read<f32>(player + kPlayerNayruLeft);
     auto nt = mem.read<f32>(player + kPlayerNayruTotal);
-    if (nl && nt && finite_f32(*nl) && finite_f32(*nt)) {
+    if (nl && nt && finite_coord(*nl) && finite_coord(*nt)) {
       st.nayru_left = *nl;
       st.nayru_total = *nt;
       st.have_nayru = true;
@@ -450,7 +412,7 @@ void capture_link_extra(const game::GameEnv& env, MemfileSlot& st) noexcept {
   }
 
   if (uptr rng = global_random_ptr(env)) {
-    if (mem.read_bytes(rng, {reinterpret_cast<u8*>(st.rng.data()), sizeof(st.rng)}) &&
+    if (read_pod(mem, rng, st.rng) &&
         (st.rng[0] | st.rng[1] | st.rng[2] | st.rng[3]) != 0) {
       st.have_rng = true;
     }
@@ -458,14 +420,13 @@ void capture_link_extra(const game::GameEnv& env, MemfileSlot& st) noexcept {
 
   if (uptr probe = probe_component(env)) {
     st.void_ring_hit = mem.read<u8>(probe + kProbeCHit).value_or(0) & 1u;
-    (void)mem.read_bytes(probe + kProbeCPoint, {reinterpret_cast<u8*>(st.void_ring_point.data()), 12});
-    (void)mem.read_bytes(probe + kProbeCOrigin,
-                         {reinterpret_cast<u8*>(st.void_ring_origin.data()), 12});
-    (void)mem.read_bytes(probe + kProbeCCell, {reinterpret_cast<u8*>(st.void_ring_cell.data()), 12});
+    (void)read_pod(mem, probe + kProbeCPoint, st.void_ring_point);
+    (void)read_pod(mem, probe + kProbeCOrigin, st.void_ring_origin);
+    (void)read_pod(mem, probe + kProbeCCell, st.void_ring_cell);
     st.void_ring_face = mem.read<i32>(probe + kProbeCFace).value_or(0);
     st.void_ring_phase = mem.read<u32>(probe + kProbeCPhase).value_or(0) % 10u;
     st.have_void_ring =
-        !st.void_ring_hit || (finite_vec3(st.void_ring_point) && finite_vec3(st.void_ring_origin));
+        !st.void_ring_hit || (finite_coords(st.void_ring_point) && finite_coords(st.void_ring_origin));
   }
 }
 
@@ -476,12 +437,11 @@ void restore_link_extra(const game::GameEnv& env, const MemfileSlot& st) noexcep
   const bool have_pb = player_and_base_components(env, player, base);
 
   if (st.have_fall && have_pb) {
-    (void)mem.write<f32>(player + kPlayerFallOrig, st.fall[0]);
-    (void)mem.write<f32>(player + kPlayerFallPeak, st.fall[1]);
-    (void)mem.write<f32>(player + kPlayerJsHeight, st.fall[2]);
-    (void)mem.write<f32>(player + kPlayerFallDist, st.fall[3]);
-    (void)mem.write<f32>(base + kBaseFallOrig, st.fall[4]);
-    (void)mem.write<f32>(base + kBaseFallDist, st.fall[5]);
+    const std::array<uptr, 6> fall_addrs = {player + kPlayerFallOrig, player + kPlayerFallPeak,
+                                            player + kPlayerJsHeight, player + kPlayerFallDist,
+                                            base + kBaseFallOrig,     base + kBaseFallDist};
+    for (usize i = 0; i < fall_addrs.size(); ++i)
+      (void)mem.write<f32>(fall_addrs[i], st.fall[i]);
   } else if (link) {
     (void)game::cct_clear_fall_distance(link);
   }
@@ -507,7 +467,7 @@ void restore_link_extra(const game::GameEnv& env, const MemfileSlot& st) noexcep
 
   if (st.have_rng && (st.rng[0] | st.rng[1] | st.rng[2] | st.rng[3]) != 0) {
     if (uptr rng = global_random_ptr(env))
-      (void)mem.write_bytes(rng, {reinterpret_cast<const u8*>(st.rng.data()), sizeof(st.rng)});
+      (void)write_pod(mem, rng, st.rng);
   }
 
   if (st.have_void_ring) {
@@ -518,12 +478,9 @@ void restore_link_extra(const game::GameEnv& env, const MemfileSlot& st) noexcep
       (void)mem.write<u32>(probe + kProbeCExtraFlg, 0u);
       (void)mem.write<i32>(probe + kProbeCExtraCnt, -1);
       (void)mem.write<u8>(probe + kProbeCHit, st.void_ring_hit & 1u);
-      (void)mem.write_bytes(probe + kProbeCPoint,
-                            {reinterpret_cast<const u8*>(st.void_ring_point.data()), 12});
-      (void)mem.write_bytes(probe + kProbeCOrigin,
-                            {reinterpret_cast<const u8*>(st.void_ring_origin.data()), 12});
-      (void)mem.write_bytes(probe + kProbeCCell,
-                            {reinterpret_cast<const u8*>(st.void_ring_cell.data()), 12});
+      (void)write_pod(mem, probe + kProbeCPoint, st.void_ring_point);
+      (void)write_pod(mem, probe + kProbeCOrigin, st.void_ring_origin);
+      (void)write_pod(mem, probe + kProbeCCell, st.void_ring_cell);
       (void)mem.write<i32>(probe + kProbeCFace, st.void_ring_face);
       (void)mem.write<u32>(probe + kProbeCPhase, st.void_ring_phase % 10u);
       if (have_pb) {
@@ -532,7 +489,7 @@ void restore_link_extra(const game::GameEnv& env, const MemfileSlot& st) noexcep
       }
       if (st.void_ring_hit) {
         std::array<f32, 3> qpos{};
-        if (mem.read_bytes(probe + kProbePos, {reinterpret_cast<u8*>(qpos.data()), 12})) {
+        if (read_pod(mem, probe + kProbePos, qpos)) {
           const f32 dx = qpos[0] - st.void_ring_point[0];
           const f32 dy = qpos[1] - st.void_ring_point[1];
           const f32 dz = qpos[2] - st.void_ring_point[2];
@@ -723,11 +680,21 @@ void MemfileFeature::start_gd_load(usize idx, bool fast) noexcept {
     }
   }
 
-  // Direct fallback without GD binary blob.
+  begin_direct_load(idx, fast, false);
+}
+
+// Loads a slot without the GD binary blob (or after it was applied): a fast gimmick reset, or a
+// warp to the saved map. `refresh_warp` also re-syncs the WarpMgr on the fast path.
+void MemfileFeature::begin_direct_load(usize idx, bool fast, bool refresh_warp) noexcept {
+  const auto env = game::active_env();
+  const auto& s = store().slots[idx];
   if (auto gd = game::active_gamedata(); gd.has_value()) {
     if (fast) {
-      if (env.valid())
+      if (env.valid()) {
         reset_preactor_flags(env);
+        if (refresh_warp)
+          refresh_warp_mgr(env);
+      }
       (void)gd->set_bool(kFieldReqResetGimmick, true);
       FastWaitReset fw{};
       fw.slot_idx = idx;
@@ -818,17 +785,24 @@ void MemfileFeature::begin_post_load(usize idx, bool fast) noexcept {
   } else if (actors_ && s.held.valid) {
     begin_held_restore(s);
     state_ = RestoreHeld{idx, fast};
-  } else if (s.have_camera) {
+  } else {
+    enter_camera_or_done(idx, fast);
+  }
+}
+
+// Starts the camera restore if the slot has one; otherwise the load is complete.
+void MemfileFeature::enter_camera_or_done(usize idx, bool fast) noexcept {
+  if (store().slots[idx].have_camera) {
     RestoreCamera rc{};
     rc.slot_idx = idx;
     rc.fast_reload = fast;
     rc.timeout.start(kCameraSettleMax);
     state_ = rc;
-  } else {
-    set_status("loaded");
-    render::post_noticef("memfile %u loaded", static_cast<unsigned>(idx + 1));
-    state_ = Idle{};
+    return;
   }
+  set_status("loaded");
+  render::post_noticef("memfile %u loaded", static_cast<unsigned>(idx + 1));
+  state_ = Idle{};
 }
 
 void MemfileFeature::finish_camera_restore(usize idx, bool fast) noexcept {
@@ -917,6 +891,8 @@ void MemfileFeature::on_frame(bool menu_open) noexcept {
           [&](LoadingGd& lg) {
             if (!lg.timeout.tick() && lg.timeout.remaining > kGdLoadTimeout - 5u)
               return;
+            const usize idx = lg.slot_idx;
+            const bool fast = lg.fast_reload;
             if (env.valid()) {
               world_hook(env, env.build->wm_on_load);
               navi_on_load(env);
@@ -925,40 +901,7 @@ void MemfileFeature::on_frame(bool menu_open) noexcept {
             }
             (void)quests_feature().sync_on_load();
 
-            const auto& s = store().slots[lg.slot_idx];
-            if (auto gd = game::active_gamedata(); gd.has_value()) {
-              if (lg.fast_reload) {
-                if (env.valid()) {
-                  reset_preactor_flags(env);
-                  refresh_warp_mgr(env);
-                }
-                (void)gd->set_bool(kFieldReqResetGimmick, true);
-                FastWaitReset fw{};
-                fw.slot_idx = lg.slot_idx;
-                fw.timeout.start(kResetTimeout);
-                state_ = fw;
-                return;
-              }
-              if (s.is_child.has_value())
-                (void)gd->set_bool(game::field::kIsChildhood, *s.is_child);
-              (void)gd->set_bool(kFieldAlreadyResetLoad, true);
-              if (s.have_pos) {
-                (void)gd->set_bool(kFieldOverrideTraverse, true);
-                (void)gd->set_vec3(
-                    kFieldOverrideTraversePos,
-                    Vec3{static_cast<f32>(s.x), static_cast<f32>(s.y), static_cast<f32>(s.z)});
-              }
-              const std::string_view start_pt =
-                  s.start.empty() ? std::string_view{"StartPos_Default"} : s.start.view();
-              warp_feature().start_warp(s.map.view(), start_pt, false, {}, true);
-              WaitLoading wl{};
-              wl.slot_idx = lg.slot_idx;
-              wl.old_actor = game::link_actor();
-              wl.timeout.start(kArrivalTimeout);
-              state_ = wl;
-              return;
-            }
-            next = NextAction::GoIdle;
+            begin_direct_load(idx, fast, true);
           },
           [&](FastWaitReset& fw) {
             auto gd = game::active_gamedata();
@@ -1012,35 +955,14 @@ void MemfileFeature::on_frame(bool menu_open) noexcept {
               if (store().slots[idx].held.valid) {
                 begin_held_restore(store().slots[idx]);
                 state_ = RestoreHeld{idx, fast};
-              } else if (store().slots[idx].have_camera) {
-                RestoreCamera rc{};
-                rc.slot_idx = idx;
-                rc.fast_reload = fast;
-                rc.timeout.start(kCameraSettleMax);
-                state_ = rc;
               } else {
-                set_status("loaded");
-                render::post_noticef("memfile %u loaded", static_cast<unsigned>(idx + 1));
-                next = NextAction::GoIdle;
+                enter_camera_or_done(idx, fast);
               }
             }
           },
           [&](RestoreHeld& rh) {
-            if (!step_held_restore(store().slots[rh.slot_idx])) {
-              const usize idx = rh.slot_idx;
-              const bool fast = rh.fast_reload;
-              if (store().slots[idx].have_camera) {
-                RestoreCamera rc{};
-                rc.slot_idx = idx;
-                rc.fast_reload = fast;
-                rc.timeout.start(kCameraSettleMax);
-                state_ = rc;
-              } else {
-                set_status("loaded");
-                render::post_noticef("memfile %u loaded", static_cast<unsigned>(idx + 1));
-                next = NextAction::GoIdle;
-              }
-            }
+            if (!step_held_restore(store().slots[rh.slot_idx]))
+              enter_camera_or_done(rh.slot_idx, rh.fast_reload);
           },
           [&](RestoreCamera& rc) {
             const auto& s = store().slots[rc.slot_idx];
@@ -1191,16 +1113,7 @@ bool MemfileFeature::on_remote(std::string_view cmd, std::string_view args,
   if (cmd != "memfile")
     return false;
 
-  auto next_tok = [](std::string_view& s) noexcept -> std::string_view {
-    while (!s.empty() && s.front() == ' ')
-      s.remove_prefix(1);
-    usize sp = 0;
-    while (sp < s.size() && s[sp] != ' ')
-      ++sp;
-    auto tok = sv_slice(s, 0, sp);
-    s.remove_prefix(sp);
-    return tok;
-  };
+  const auto next_tok = [](std::string_view& s) noexcept { return next_token(s); };
 
   auto sub = next_tok(args);
   auto parse_slot = [&](std::string_view tok) noexcept -> usize {
@@ -1236,25 +1149,15 @@ bool MemfileFeature::on_remote(std::string_view cmd, std::string_view args,
     out.append("ok");
     return true;
   }
-  if (sub == "fast") {
-    auto tok = next_tok(args);
+  const std::pair<std::string_view, bool*> toggles[] = {
+      {"fast", &fast_reload_}, {"session", &session_}, {"actors", &actors_}};
+  for (const auto& [key, flag] : toggles) {
+    if (sub != key)
+      continue;
+    const auto tok = next_tok(args);
     if (!tok.empty())
-      fast_reload_ = (tok != "0" && tok != "off");
-    out.append(fast_reload_ ? "on" : "off");
-    return true;
-  }
-  if (sub == "session") {
-    auto tok = next_tok(args);
-    if (!tok.empty())
-      session_ = (tok != "0" && tok != "off");
-    out.append(session_ ? "on" : "off");
-    return true;
-  }
-  if (sub == "actors") {
-    auto tok = next_tok(args);
-    if (!tok.empty())
-      actors_ = (tok != "0" && tok != "off");
-    out.append(actors_ ? "on" : "off");
+      *flag = (tok != "0" && tok != "off");
+    out.append(*flag ? "on" : "off");
     return true;
   }
   out.append("usage: memfile <save|load|slot|clear|status|fast|session|actors> [1-5]");

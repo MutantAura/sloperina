@@ -65,82 +65,88 @@ struct ShaderData {
   const void* control;
 };
 
+// X(member, "nvnProcName", return type, (params)): drives both the proc struct and its loader.
+#define GPU_NVN_REQUIRED(X) \
+  X(program_init, "nvnProgramInitialize", bool, (NvnProgram*, NvnDevice*)) \
+  X(program_set_shaders, "nvnProgramSetShaders", bool, (NvnProgram*, int, const ShaderData*)) \
+  X(blend_defaults, "nvnBlendStateSetDefaults", void, (void*)) \
+  X(blend_target, "nvnBlendStateSetBlendTarget", void, (void*, int)) \
+  X(blend_func, "nvnBlendStateSetBlendFunc", void, (void*, int, int, int, int)) \
+  X(blend_equation, "nvnBlendStateSetBlendEquation", void, (void*, int, int)) \
+  X(colour_defaults, "nvnColorStateSetDefaults", void, (void*)) \
+  X(colour_blend_enable, "nvnColorStateSetBlendEnable", void, (void*, int, bool)) \
+  X(channel_defaults, "nvnChannelMaskStateSetDefaults", void, (void*)) \
+  X(multisample_defaults, "nvnMultisampleStateSetDefaults", void, (void*)) \
+  X(polygon_defaults, "nvnPolygonStateSetDefaults", void, (void*)) \
+  X(polygon_cull, "nvnPolygonStateSetCullFace", void, (void*, int)) \
+  X(depth_defaults, "nvnDepthStencilStateSetDefaults", void, (void*)) \
+  X(depth_test, "nvnDepthStencilStateSetDepthTestEnable", void, (void*, bool)) \
+  X(depth_write, "nvnDepthStencilStateSetDepthWriteEnable", void, (void*, bool)) \
+  X(attrib_defaults, "nvnVertexAttribStateSetDefaults", void, (NvnVertexAttribState*)) \
+  X(attrib_format, "nvnVertexAttribStateSetFormat", void, (NvnVertexAttribState*, int, isize)) \
+  X(attrib_stream, "nvnVertexAttribStateSetStreamIndex", void, (NvnVertexAttribState*, int)) \
+  X(stream_defaults, "nvnVertexStreamStateSetDefaults", void, (NvnVertexStreamState*)) \
+  X(stream_stride, "nvnVertexStreamStateSetStride", void, (NvnVertexStreamState*, isize)) \
+  X(tb_device, "nvnTextureBuilderSetDevice", void, (void*, NvnDevice*)) \
+  X(tb_defaults, "nvnTextureBuilderSetDefaults", void, (void*)) \
+  X(tb_target, "nvnTextureBuilderSetTarget", void, (void*, int)) \
+  X(tb_format, "nvnTextureBuilderSetFormat", void, (void*, int)) \
+  X(tb_size, "nvnTextureBuilderSetSize2D", void, (void*, int, int)) \
+  X(tb_levels, "nvnTextureBuilderSetLevels", void, (void*, int)) \
+  X(tb_flags, "nvnTextureBuilderSetFlags", void, (void*, int)) \
+  X(tb_swizzle, "nvnTextureBuilderSetSwizzle", void, (void*, int, int, int, int)) \
+  X(tb_storage_size, "nvnTextureBuilderGetStorageSize", usize, (const void*)) \
+  X(tb_storage_align, "nvnTextureBuilderGetStorageAlignment", usize, (const void*)) \
+  X(tb_storage, "nvnTextureBuilderSetStorage", void, (void*, const NvnMemoryPool*, isize)) \
+  X(texture_init, "nvnTextureInitialize", bool, (void*, const void*)) \
+  X(sb_device, "nvnSamplerBuilderSetDevice", void, (void*, NvnDevice*)) \
+  X(sb_defaults, "nvnSamplerBuilderSetDefaults", void, (void*)) \
+  X(sb_filter, "nvnSamplerBuilderSetMinMagFilter", void, (void*, int, int)) \
+  X(sb_wrap, "nvnSamplerBuilderSetWrapMode", void, (void*, int, int, int)) \
+  X(sampler_init, "nvnSamplerInitialize", bool, (void*, const void*)) \
+  X(texture_pool_init, "nvnTexturePoolInitialize", bool, (void*, const NvnMemoryPool*, isize, int)) \
+  X(sampler_pool_init, "nvnSamplerPoolInitialize", bool, (void*, const NvnMemoryPool*, isize, int)) \
+  X(texture_pool_register, "nvnTexturePoolRegisterTexture", void, (const void*, int, const void*, const void*)) \
+  X(sampler_pool_register, "nvnSamplerPoolRegisterSampler", void, (const void*, int, const void*)) \
+  X(texture_handle, "nvnDeviceGetTextureHandle", NvnHandle, (const NvnDevice*, int, int)) \
+  X(cmd_render_enable, "nvnCommandBufferSetRenderEnable", void, (NvnCommandBuffer*, bool)) \
+  X(cmd_targets, "nvnCommandBufferSetRenderTargets", void, (NvnCommandBuffer*, int, NvnTexture* const*, const void* const*, const void*, const void*)) \
+  X(cmd_viewport, "nvnCommandBufferSetViewport", void, (NvnCommandBuffer*, int, int, int, int)) \
+  X(cmd_scissor, "nvnCommandBufferSetScissor", void, (NvnCommandBuffer*, int, int, int, int)) \
+  X(cmd_program, "nvnCommandBufferBindProgram", void, (NvnCommandBuffer*, const NvnProgram*, int)) \
+  X(cmd_blend, "nvnCommandBufferBindBlendState", void, (NvnCommandBuffer*, const void*)) \
+  X(cmd_colour, "nvnCommandBufferBindColorState", void, (NvnCommandBuffer*, const void*)) \
+  X(cmd_channels, "nvnCommandBufferBindChannelMaskState", void, (NvnCommandBuffer*, const void*)) \
+  X(cmd_multisample, "nvnCommandBufferBindMultisampleState", void, (NvnCommandBuffer*, const void*)) \
+  X(cmd_polygon, "nvnCommandBufferBindPolygonState", void, (NvnCommandBuffer*, const void*)) \
+  X(cmd_depth, "nvnCommandBufferBindDepthStencilState", void, (NvnCommandBuffer*, const void*)) \
+  X(cmd_attribs, "nvnCommandBufferBindVertexAttribState", void, (NvnCommandBuffer*, int, const NvnVertexAttribState*)) \
+  X(cmd_streams, "nvnCommandBufferBindVertexStreamState", void, (NvnCommandBuffer*, int, const NvnVertexStreamState*)) \
+  X(cmd_vertex_buffer, "nvnCommandBufferBindVertexBuffer", void, (NvnCommandBuffer*, int, NvnAddr, usize)) \
+  X(cmd_uniform, "nvnCommandBufferBindUniformBuffer", void, (NvnCommandBuffer*, int, int, NvnAddr, usize)) \
+  X(cmd_storage, "nvnCommandBufferBindStorageBuffer", void, (NvnCommandBuffer*, int, int, NvnAddr, usize)) \
+  X(cmd_texture_pool, "nvnCommandBufferSetTexturePool", void, (NvnCommandBuffer*, const void*)) \
+  X(cmd_sampler_pool, "nvnCommandBufferSetSamplerPool", void, (NvnCommandBuffer*, const void*)) \
+  X(cmd_texture, "nvnCommandBufferBindTexture", void, (NvnCommandBuffer*, int, int, NvnHandle)) \
+  X(cmd_draw, "nvnCommandBufferDrawArrays", void, (NvnCommandBuffer*, int, int, int)) \
+  X(cmd_copy_to_texture, "nvnCommandBufferCopyBufferToTexture", void, (NvnCommandBuffer*, NvnAddr, const void*, const void*, const NvnRegion*, int)) \
+  X(cmd_barrier, "nvnCommandBufferBarrier", void, (NvnCommandBuffer*, int))
+
+#define GPU_NVN_OPTIONAL(X) \
+  X(device_get_int, "nvnDeviceGetInteger", void, (const NvnDevice*, int, int*)) \
+  X(device_origin, "nvnDeviceGetWindowOriginMode", int, (const NvnDevice*)) \
+  X(cmd_copy_stride, "nvnCommandBufferSetCopyRowStride", void, (NvnCommandBuffer*, isize)) \
+  X(cmd_free, "nvnCommandBufferGetCommandMemoryFree", usize, (const NvnCommandBuffer*)) \
+  X(tb_packaged_layout, "nvnTextureBuilderSetPackagedTextureLayout", void, (void*, const u8*)) \
+  X(pool_flush, "nvnMemoryPoolFlushMappedRange", void, (const NvnMemoryPool*, isize, usize))
+
 struct GpuNvn {
   NvnPoolProcs pool{};
-  void (*device_get_int)(const NvnDevice*, int, int*) = nullptr;
-  int (*device_origin)(const NvnDevice*) = nullptr;
-  bool (*program_init)(NvnProgram*, NvnDevice*) = nullptr;
-  bool (*program_set_shaders)(NvnProgram*, int, const ShaderData*) = nullptr;
-  void (*blend_defaults)(void*) = nullptr;
-  void (*blend_target)(void*, int) = nullptr;
-  void (*blend_func)(void*, int, int, int, int) = nullptr;
-  void (*blend_equation)(void*, int, int) = nullptr;
-  void (*colour_defaults)(void*) = nullptr;
-  void (*colour_blend_enable)(void*, int, bool) = nullptr;
-  void (*channel_defaults)(void*) = nullptr;
-  void (*multisample_defaults)(void*) = nullptr;
-  void (*polygon_defaults)(void*) = nullptr;
-  void (*polygon_cull)(void*, int) = nullptr;
-  void (*depth_defaults)(void*) = nullptr;
-  void (*depth_test)(void*, bool) = nullptr;
-  void (*depth_write)(void*, bool) = nullptr;
-  void (*attrib_defaults)(NvnVertexAttribState*) = nullptr;
-  void (*attrib_format)(NvnVertexAttribState*, int, isize) = nullptr;
-  void (*attrib_stream)(NvnVertexAttribState*, int) = nullptr;
-  void (*stream_defaults)(NvnVertexStreamState*) = nullptr;
-  void (*stream_stride)(NvnVertexStreamState*, isize) = nullptr;
-  void (*tb_device)(void*, NvnDevice*) = nullptr;
-  void (*tb_defaults)(void*) = nullptr;
-  void (*tb_target)(void*, int) = nullptr;
-  void (*tb_format)(void*, int) = nullptr;
-  void (*tb_size)(void*, int, int) = nullptr;
-  void (*tb_levels)(void*, int) = nullptr;
-  void (*tb_flags)(void*, int) = nullptr;
-  void (*tb_swizzle)(void*, int, int, int, int) = nullptr;
-  void (*tb_packaged_layout)(void*, const u8*) = nullptr;
-  void (*pool_flush)(const NvnMemoryPool*, isize, usize) = nullptr;
-  usize (*tb_storage_size)(const void*) = nullptr;
-  usize (*tb_storage_align)(const void*) = nullptr;
-  void (*tb_storage)(void*, const NvnMemoryPool*, isize) = nullptr;
-  bool (*texture_init)(void*, const void*) = nullptr;
-  void (*sb_device)(void*, NvnDevice*) = nullptr;
-  void (*sb_defaults)(void*) = nullptr;
-  void (*sb_filter)(void*, int, int) = nullptr;
-  void (*sb_wrap)(void*, int, int, int) = nullptr;
-  bool (*sampler_init)(void*, const void*) = nullptr;
-  bool (*texture_pool_init)(void*, const NvnMemoryPool*, isize, int) = nullptr;
-  bool (*sampler_pool_init)(void*, const NvnMemoryPool*, isize, int) = nullptr;
-  void (*texture_pool_register)(const void*, int, const void*, const void*) = nullptr;
-  void (*sampler_pool_register)(const void*, int, const void*) = nullptr;
-  NvnHandle (*texture_handle)(const NvnDevice*, int, int) = nullptr;
-  void (*cmd_render_enable)(NvnCommandBuffer*, bool) = nullptr;
-  void (*cmd_targets)(NvnCommandBuffer*, int, NvnTexture* const*, const void* const*, const void*,
-                      const void*) = nullptr;
-  void (*cmd_viewport)(NvnCommandBuffer*, int, int, int, int) = nullptr;
-  void (*cmd_scissor)(NvnCommandBuffer*, int, int, int, int) = nullptr;
-  void (*cmd_program)(NvnCommandBuffer*, const NvnProgram*, int) = nullptr;
-  void (*cmd_blend)(NvnCommandBuffer*, const void*) = nullptr;
-  void (*cmd_colour)(NvnCommandBuffer*, const void*) = nullptr;
-  void (*cmd_channels)(NvnCommandBuffer*, const void*) = nullptr;
-  void (*cmd_multisample)(NvnCommandBuffer*, const void*) = nullptr;
-  void (*cmd_polygon)(NvnCommandBuffer*, const void*) = nullptr;
-  void (*cmd_depth)(NvnCommandBuffer*, const void*) = nullptr;
-  void (*cmd_attribs)(NvnCommandBuffer*, int, const NvnVertexAttribState*) = nullptr;
-  void (*cmd_streams)(NvnCommandBuffer*, int, const NvnVertexStreamState*) = nullptr;
-  void (*cmd_vertex_buffer)(NvnCommandBuffer*, int, NvnAddr, usize) = nullptr;
-  void (*cmd_uniform)(NvnCommandBuffer*, int, int, NvnAddr, usize) = nullptr;
-  void (*cmd_storage)(NvnCommandBuffer*, int, int, NvnAddr, usize) = nullptr;
-  void (*cmd_texture_pool)(NvnCommandBuffer*, const void*) = nullptr;
-  void (*cmd_sampler_pool)(NvnCommandBuffer*, const void*) = nullptr;
-  void (*cmd_texture)(NvnCommandBuffer*, int, int, NvnHandle) = nullptr;
-  void (*cmd_draw)(NvnCommandBuffer*, int, int, int) = nullptr;
-  void (*cmd_copy_to_texture)(NvnCommandBuffer*, NvnAddr, const void*, const void*,
-                              const NvnRegion*, int) = nullptr;
-  void (*cmd_barrier)(NvnCommandBuffer*, int) = nullptr;
-  void (*cmd_copy_stride)(NvnCommandBuffer*, isize) = nullptr;
-  usize (*cmd_free)(const NvnCommandBuffer*) = nullptr;
+#define X(n, str, ret, args) ret(*n) args = nullptr;
+  GPU_NVN_REQUIRED(X)
+  GPU_NVN_OPTIONAL(X)
+#undef X
 };
-
 
 constinit GpuNvn g{};
 constinit NvnDevice* g_dev = nullptr;
@@ -207,83 +213,14 @@ constinit usize g_n_quads = 0;
 
 
 bool load_procs(NvnDevice* dev, NvnGetProcFn get_proc) noexcept {
-  auto L = [&]<typename Fn>(Fn& dst, const char* name) -> bool {
-    dst = reinterpret_cast<Fn>(get_proc(dev, name));
-    return dst != nullptr;
-  };
-  const bool ok =
-      g.pool.load(dev, get_proc) &&
-      L(g.program_init, "nvnProgramInitialize") &&
-      L(g.program_set_shaders, "nvnProgramSetShaders") &&
-      L(g.blend_defaults, "nvnBlendStateSetDefaults") &&
-      L(g.blend_target, "nvnBlendStateSetBlendTarget") &&
-      L(g.blend_func, "nvnBlendStateSetBlendFunc") &&
-      L(g.blend_equation, "nvnBlendStateSetBlendEquation") &&
-      L(g.colour_defaults, "nvnColorStateSetDefaults") &&
-      L(g.colour_blend_enable, "nvnColorStateSetBlendEnable") &&
-      L(g.channel_defaults, "nvnChannelMaskStateSetDefaults") &&
-      L(g.multisample_defaults, "nvnMultisampleStateSetDefaults") &&
-      L(g.polygon_defaults, "nvnPolygonStateSetDefaults") &&
-      L(g.polygon_cull, "nvnPolygonStateSetCullFace") &&
-      L(g.depth_defaults, "nvnDepthStencilStateSetDefaults") &&
-      L(g.depth_test, "nvnDepthStencilStateSetDepthTestEnable") &&
-      L(g.depth_write, "nvnDepthStencilStateSetDepthWriteEnable") &&
-      L(g.attrib_defaults, "nvnVertexAttribStateSetDefaults") &&
-      L(g.attrib_format, "nvnVertexAttribStateSetFormat") &&
-      L(g.attrib_stream, "nvnVertexAttribStateSetStreamIndex") &&
-      L(g.stream_defaults, "nvnVertexStreamStateSetDefaults") &&
-      L(g.stream_stride, "nvnVertexStreamStateSetStride") &&
-      L(g.tb_device, "nvnTextureBuilderSetDevice") &&
-      L(g.tb_defaults, "nvnTextureBuilderSetDefaults") &&
-      L(g.tb_target, "nvnTextureBuilderSetTarget") &&
-      L(g.tb_format, "nvnTextureBuilderSetFormat") &&
-      L(g.tb_size, "nvnTextureBuilderSetSize2D") &&
-      L(g.tb_levels, "nvnTextureBuilderSetLevels") &&
-      L(g.tb_flags, "nvnTextureBuilderSetFlags") &&
-      L(g.tb_swizzle, "nvnTextureBuilderSetSwizzle") &&
-      L(g.tb_storage_size, "nvnTextureBuilderGetStorageSize") &&
-      L(g.tb_storage_align, "nvnTextureBuilderGetStorageAlignment") &&
-      L(g.tb_storage, "nvnTextureBuilderSetStorage") &&
-      L(g.texture_init, "nvnTextureInitialize") &&
-      L(g.sb_device, "nvnSamplerBuilderSetDevice") &&
-      L(g.sb_defaults, "nvnSamplerBuilderSetDefaults") &&
-      L(g.sb_filter, "nvnSamplerBuilderSetMinMagFilter") &&
-      L(g.sb_wrap, "nvnSamplerBuilderSetWrapMode") &&
-      L(g.sampler_init, "nvnSamplerInitialize") &&
-      L(g.texture_pool_init, "nvnTexturePoolInitialize") &&
-      L(g.sampler_pool_init, "nvnSamplerPoolInitialize") &&
-      L(g.texture_pool_register, "nvnTexturePoolRegisterTexture") &&
-      L(g.sampler_pool_register, "nvnSamplerPoolRegisterSampler") &&
-      L(g.texture_handle, "nvnDeviceGetTextureHandle") &&
-      L(g.cmd_render_enable, "nvnCommandBufferSetRenderEnable") &&
-      L(g.cmd_targets, "nvnCommandBufferSetRenderTargets") &&
-      L(g.cmd_viewport, "nvnCommandBufferSetViewport") &&
-      L(g.cmd_scissor, "nvnCommandBufferSetScissor") &&
-      L(g.cmd_program, "nvnCommandBufferBindProgram") &&
-      L(g.cmd_blend, "nvnCommandBufferBindBlendState") &&
-      L(g.cmd_colour, "nvnCommandBufferBindColorState") &&
-      L(g.cmd_channels, "nvnCommandBufferBindChannelMaskState") &&
-      L(g.cmd_multisample, "nvnCommandBufferBindMultisampleState") &&
-      L(g.cmd_polygon, "nvnCommandBufferBindPolygonState") &&
-      L(g.cmd_depth, "nvnCommandBufferBindDepthStencilState") &&
-      L(g.cmd_attribs, "nvnCommandBufferBindVertexAttribState") &&
-      L(g.cmd_streams, "nvnCommandBufferBindVertexStreamState") &&
-      L(g.cmd_vertex_buffer, "nvnCommandBufferBindVertexBuffer") &&
-      L(g.cmd_uniform, "nvnCommandBufferBindUniformBuffer") &&
-      L(g.cmd_storage, "nvnCommandBufferBindStorageBuffer") &&
-      L(g.cmd_texture_pool, "nvnCommandBufferSetTexturePool") &&
-      L(g.cmd_sampler_pool, "nvnCommandBufferSetSamplerPool") &&
-      L(g.cmd_texture, "nvnCommandBufferBindTexture") &&
-      L(g.cmd_draw, "nvnCommandBufferDrawArrays") &&
-      L(g.cmd_copy_to_texture, "nvnCommandBufferCopyBufferToTexture") &&
-      L(g.cmd_barrier, "nvnCommandBufferBarrier");
+  bool ok = g.pool.load(dev, get_proc);
+#define X(n, str, ret, args) ok = ok && (g.n = reinterpret_cast<decltype(g.n)>(get_proc(dev, str)));
+  GPU_NVN_REQUIRED(X)
+#undef X
   if (ok) {
-    (void)L(g.device_get_int, "nvnDeviceGetInteger");
-    (void)L(g.device_origin, "nvnDeviceGetWindowOriginMode");
-    (void)L(g.cmd_copy_stride, "nvnCommandBufferSetCopyRowStride");
-    (void)L(g.cmd_free, "nvnCommandBufferGetCommandMemoryFree");
-    (void)L(g.tb_packaged_layout, "nvnTextureBuilderSetPackagedTextureLayout");
-    (void)L(g.pool_flush, "nvnMemoryPoolFlushMappedRange");
+#define X(n, str, ret, args) g.n = reinterpret_cast<decltype(g.n)>(get_proc(dev, str));
+    GPU_NVN_OPTIONAL(X)
+#undef X
   }
   return ok;
 }
@@ -293,6 +230,18 @@ int dev_info(int key, int fallback) noexcept {
   if (g.device_get_int)
     g.device_get_int(g_dev, key, &val);
   return val > 0 ? val : fallback;
+}
+
+void init_tex_builder(NvnObj& tb, int fmt, int w, int h, int s0, int s1, int s2,
+                      int s3) noexcept {
+  g.tb_device(&tb, g_dev);
+  g.tb_defaults(&tb);
+  g.tb_target(&tb, kTarget2D);
+  g.tb_format(&tb, fmt);
+  g.tb_size(&tb, w, h);
+  g.tb_levels(&tb, 1);
+  g.tb_flags(&tb, 0);
+  g.tb_swizzle(&tb, s0, s1, s2, s3);
 }
 
 bool make_pool(NvnMemoryPool* pool, void* mem, usize size, int flags) noexcept {
@@ -331,24 +280,17 @@ void write_element(u8* dst, const Quad& q) noexcept {
 void paint_line_profile(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
   // Smooth symmetric vertical line profile (matching master gpuui.c paint_line_profile).
   const f32 mid = static_cast<f32>(h) * 0.5f;
-  for (i32 y = 0; y < h; ++y) {
-    const f32 d = (static_cast<f32>(y) + 0.5f - mid) / mid;
+  paint_rg8(base, ax, ay, w, h, [&](f32, f32 fy) {
+    const f32 d = (fy - mid) / mid;
     const f32 ad = d < 0.0f ? -d : d;
     // Solid core up to 0.5, smooth falloff to 0 at 1.0.
     f32 a = 1.0f;
-    if (ad >= 1.0f) {
+    if (ad >= 1.0f)
       a = 0.0f;
-    } else if (ad > 0.5f) {
-      const f32 t = (1.0f - ad) / 0.5f;
-      a = smooth(t);
-    }
-    const u8 alpha = static_cast<u8>(clampf(a, 0.0f, 1.0f) * 255.0f + 0.5f);
-    u8* row = base + static_cast<usize>(ay + y) * kAtlasStride + static_cast<usize>(ax) * 2u;
-    for (i32 x = 0; x < w; ++x) {
-      row[static_cast<usize>(x) * 2u] = 255u;
-      row[static_cast<usize>(x) * 2u + 1u] = alpha;
-    }
-  }
+    else if (ad > 0.5f)
+      a = smooth((1.0f - ad) / 0.5f);
+    return Rg8{255u, cov8(clampf(a, 0.0f, 1.0f))};
+  });
 }
 
 void paint_tri_mask(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
@@ -356,17 +298,10 @@ void paint_tri_mask(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
   const f32 inv_w = 1.0f / static_cast<f32>(w);
   const f32 inv_h = 1.0f / static_cast<f32>(h);
   const f32 aa = 1.25f * inv_w;
-  for (i32 y = 0; y < h; ++y) {
-    const f32 v = (static_cast<f32>(y) + 0.5f) * inv_h;
-    u8* row = base + static_cast<usize>(ay + y) * kAtlasStride + static_cast<usize>(ax) * 2u;
-    for (i32 x = 0; x < w; ++x) {
-      const f32 u = (static_cast<f32>(x) + 0.5f) * inv_w;
-      const f32 d = 1.0f - (u + v);
-      const f32 a = clampf(d / aa + 0.5f, 0.0f, 1.0f);
-      row[static_cast<usize>(x) * 2u] = 255u;
-      row[static_cast<usize>(x) * 2u + 1u] = static_cast<u8>(a * 255.0f + 0.5f);
-    }
-  }
+  paint_rg8(base, ax, ay, w, h, [&](f32 fx, f32 fy) {
+    const f32 d = 1.0f - (fx * inv_w + fy * inv_h);
+    return Rg8{255u, cov8(clampf(d / aa + 0.5f, 0.0f, 1.0f))};
+  });
 }
 
 
@@ -392,14 +327,8 @@ void ensure_ctrl_textures() noexcept {
     if (im.size == 0)
       continue;
     NvnObj tb{};
-    g.tb_device(&tb, g_dev);
-    g.tb_defaults(&tb);
-    g.tb_target(&tb, kTarget2D);
-    g.tb_format(&tb, im.format);
-    g.tb_size(&tb, im.width, im.height);
-    g.tb_levels(&tb, 1);
-    g.tb_flags(&tb, 0);
-    g.tb_swizzle(&tb, im.swizzle[0], im.swizzle[1], im.swizzle[2], im.swizzle[3]);
+    init_tex_builder(tb, im.format, im.width, im.height, im.swizzle[0], im.swizzle[1],
+                     im.swizzle[2], im.swizzle[3]);
     g.tb_packaged_layout(&tb, im.layout.data());
     g.tb_storage(&tb, &g_ctrl_pool, static_cast<isize>(im.offset));
     if (g.tb_storage_size(&tb) > im.size || !g.texture_init(&g_ctrl_tex[i], &tb)) {
@@ -436,18 +365,33 @@ bool ctrl_tex_ready(int dev) noexcept {
   return dev >= 0 && dev < 3 && g_ctrl_ok[dev];
 }
 
-void push_rect_corners(f32 x, f32 y, f32 w, f32 h, const GpuColor c[4]) noexcept {
-  if (w <= 0.0f || h <= 0.0f || g_n_quads >= kMaxQuads)
-    return;
-  Quad& q = g_quads[g_n_quads++];
-  q = {};
+Quad make_quad(f32 x, f32 y, f32 w, f32 h, GpuColor c) noexcept {
+  Quad q{};
   q.x = x;
   q.y = y;
   q.w = w;
   q.h = h;
-  for (int i = 0; i < 4; ++i)
+  for (auto& qc : q.c)
+    qc = c;
+  return q;
+}
+
+void push_rect_corners(f32 x, f32 y, f32 w, f32 h, const GpuColor c[4]) noexcept {
+  if (w <= 0.0f || h <= 0.0f || g_n_quads >= kMaxQuads)
+    return;
+  Quad& q = g_quads[g_n_quads++];
+  q = make_quad(x, y, w, h, c[0]);
+  for (int i = 1; i < 4; ++i)
     q.c[i] = c[i];
-  q.textured = false;
+}
+
+// Border of thickness `t` inside (x, y, w, h): top, bottom, then full-height left/right (corners
+// overlap, which matters for translucent colours).
+void push_rect_outline(f32 x, f32 y, f32 w, f32 h, f32 t, GpuColor c) noexcept {
+  push_rect(x, y, w, t, c);
+  push_rect(x, y + h - t, w, t, c);
+  push_rect(x, y, t, h, c);
+  push_rect(x + w - t, y, t, h, c);
 }
 
 void push_rect(f32 x, f32 y, f32 w, f32 h, GpuColor c) noexcept {
@@ -455,23 +399,25 @@ void push_rect(f32 x, f32 y, f32 w, f32 h, GpuColor c) noexcept {
   push_rect_corners(x, y, w, h, corners);
 }
 
+// Fills a symmetric smoothstep ramp of 8 stops: positions (lo..lo+fade_lo, hi-fade_hi..hi) + alpha.
+void fade_ramp(f32* pos, f32* alpha, f32 lo, f32 hi, f32 fade_lo, f32 fade_hi) noexcept {
+  constexpr int kSteps = 3;
+  for (int i = 0; i <= kSteps; ++i) {
+    const f32 t = static_cast<f32>(i) / static_cast<f32>(kSteps);
+    pos[i] = lo + fade_lo * t;
+    alpha[i] = smooth(t);
+    pos[2 * (kSteps + 1) - 1 - i] = hi - fade_hi * t;
+    alpha[2 * (kSteps + 1) - 1 - i] = alpha[i];
+  }
+}
+
 // Soft-edged dark band matching master nativeui.c's draw_band() (smoothstep fade on all sides).
 void draw_band(f32 x, f32 y, f32 w, f32 h, f32 fl, f32 fr, f32 ft, f32 fb, f32 alpha) noexcept {
   constexpr int kSteps = 3;
   constexpr int kN = 2 * (kSteps + 1);
   f32 xs[kN]{}, ax[kN]{}, ys[kN]{}, ay[kN]{};
-  for (int i = 0; i <= kSteps; ++i) {
-    const f32 t = static_cast<f32>(i) / static_cast<f32>(kSteps);
-    const f32 s = smooth(t);
-    xs[i] = x + fl * t;
-    ax[i] = s;
-    xs[kN - 1 - i] = x + w - fr * t;
-    ax[kN - 1 - i] = s;
-    ys[i] = y + ft * t;
-    ay[i] = s;
-    ys[kN - 1 - i] = y + h - fb * t;
-    ay[kN - 1 - i] = s;
-  }
+  fade_ramp(xs, ax, x, x + w, fl, fr);
+  fade_ramp(ys, ay, y, y + h, ft, fb);
   for (int j = 0; j + 1 < kN; ++j) {
     for (int i = 0; i + 1 < kN; ++i) {
       if (xs[i + 1] <= xs[i] || ys[j + 1] <= ys[j])
@@ -499,14 +445,7 @@ void draw_faded_strip(f32 x0, f32 x1, f32 y, f32 h, f32 fl_frac, f32 fr_frac, u3
   constexpr int kSteps = 3;
   constexpr int kN = 2 * (kSteps + 1);
   f32 xs[kN]{}, ax[kN]{};
-  for (int i = 0; i <= kSteps; ++i) {
-    const f32 t = static_cast<f32>(i) / static_cast<f32>(kSteps);
-    const f32 s = smooth(t);
-    xs[i] = x0 + fl * t;
-    ax[i] = s;
-    xs[kN - 1 - i] = x1 - fr * t;
-    ax[kN - 1 - i] = s;
-  }
+  fade_ramp(xs, ax, x0, x1, fl, fr);
   for (int i = 0; i + 1 < kN; ++i) {
     if (xs[i + 1] <= xs[i])
       continue;
@@ -518,6 +457,35 @@ void draw_faded_strip(f32 x0, f32 x1, f32 y, f32 h, f32 fl_frac, f32 fr_frac, u3
 }
 
 
+// Shelf-allocates a w x h slot (plus 1px gutter), resetting the atlas map when full.
+void alloc_atlas_slot(i32 w, i32 h, i32& ax, i32& ay) noexcept {
+  auto reset = [] {
+    g_atlas_count = 0;
+    g_atlas_cx = 1;
+    g_atlas_cy = 1;
+    g_atlas_row_h = 0;
+  };
+  if (g_atlas_count >= g_atlas_map.size())
+    reset();
+  if (g_atlas_cx + w + 1 >= kAtlasW) {
+    g_atlas_cx = 1;
+    g_atlas_cy += g_atlas_row_h + 1;
+    g_atlas_row_h = 0;
+  }
+  if (g_atlas_cy + h + 1 >= kAtlasH)
+    reset();
+  ax = g_atlas_cx;
+  ay = g_atlas_cy;
+  g_atlas_cx += w + 1;
+  if (h > g_atlas_row_h)
+    g_atlas_row_h = h;
+}
+
+void mark_dirty(i32 ay, i32 h) noexcept {
+  if (ay < g_dirty_y0) g_dirty_y0 = ay;
+  if (ay + h > g_dirty_y1) g_dirty_y1 = ay + h;
+}
+
 const AtlasEntry* get_or_paint_shape(u32 key, i32 w, i32 h,
                                      void (*paint)(u8* staging_base, i32 ax, i32 ay, i32 w,
                                                    i32 h) noexcept) noexcept {
@@ -527,32 +495,11 @@ const AtlasEntry* get_or_paint_shape(u32 key, i32 w, i32 h,
   }
   if (w <= 0 || h <= 0 || w >= kAtlasW - 4 || h >= kAtlasH - 4)
     return nullptr;
-  if (g_atlas_count >= g_atlas_map.size()) {
-    g_atlas_count = 0;
-    g_atlas_cx = 1;
-    g_atlas_cy = 1;
-    g_atlas_row_h = 0;
-  }
-  if (g_atlas_cx + w + 1 >= kAtlasW) {
-    g_atlas_cx = 1;
-    g_atlas_cy += g_atlas_row_h + 1;
-    g_atlas_row_h = 0;
-  }
-  if (g_atlas_cy + h + 1 >= kAtlasH) {
-    g_atlas_count = 0;
-    g_atlas_cx = 1;
-    g_atlas_cy = 1;
-    g_atlas_row_h = 0;
-  }
-  const i32 ax = g_atlas_cx;
-  const i32 ay = g_atlas_cy;
-  g_atlas_cx += w + 1;
-  if (h > g_atlas_row_h)
-    g_atlas_row_h = h;
+  i32 ax, ay;
+  alloc_atlas_slot(w, h, ax, ay);
 
   paint(g_data_mem.data() + g_off_staging, ax, ay, w, h);
-  if (ay < g_dirty_y0) g_dirty_y0 = ay;
-  if (ay + h > g_dirty_y1) g_dirty_y1 = ay + h;
+  mark_dirty(ay, h);
 
   AtlasEntry& e = g_atlas_map[g_atlas_count++];
   e = AtlasEntry{key, ax, ay, w, h};
@@ -569,32 +516,11 @@ const AtlasEntry* get_or_paint_shape_arg(
   }
   if (w <= 0 || h <= 0 || w >= kAtlasW - 4 || h >= kAtlasH - 4)
     return nullptr;
-  if (g_atlas_count >= g_atlas_map.size()) {
-    g_atlas_count = 0;
-    g_atlas_cx = 1;
-    g_atlas_cy = 1;
-    g_atlas_row_h = 0;
-  }
-  if (g_atlas_cx + w + 1 >= kAtlasW) {
-    g_atlas_cx = 1;
-    g_atlas_cy += g_atlas_row_h + 1;
-    g_atlas_row_h = 0;
-  }
-  if (g_atlas_cy + h + 1 >= kAtlasH) {
-    g_atlas_count = 0;
-    g_atlas_cx = 1;
-    g_atlas_cy = 1;
-    g_atlas_row_h = 0;
-  }
-  const i32 ax = g_atlas_cx;
-  const i32 ay = g_atlas_cy;
-  g_atlas_cx += w + 1;
-  if (h > g_atlas_row_h)
-    g_atlas_row_h = h;
+  i32 ax, ay;
+  alloc_atlas_slot(w, h, ax, ay);
 
   paint(g_data_mem.data() + g_off_staging, ax, ay, w, h, arg);
-  if (ay < g_dirty_y0) g_dirty_y0 = ay;
-  if (ay + h > g_dirty_y1) g_dirty_y1 = ay + h;
+  mark_dirty(ay, h);
 
   AtlasEntry& e = g_atlas_map[g_atlas_count++];
   e = AtlasEntry{key, ax, ay, w, h};
@@ -605,17 +531,11 @@ void push_ctrl_image(int dev, f32 x, f32 y, f32 w, f32 h, const f32 st[4], GpuCo
   if (dev < 0 || dev > 2 || !g_ctrl_ok[dev] || w <= 0.0f || h <= 0.0f || g_n_quads >= kMaxQuads)
     return;
   Quad& q = g_quads[g_n_quads++];
-  q = {};
-  q.x = x;
-  q.y = y;
-  q.w = w;
-  q.h = h;
+  q = make_quad(x, y, w, h, col);
   q.u0 = st[0];
   q.v0 = st[1];
   q.u1 = st[2];
   q.v1 = st[3];
-  for (int i = 0; i < 4; ++i)
-    q.c[i] = col;
   q.textured = true;
   q.tex_slot = static_cast<u8>(2 + dev);
 }
@@ -624,13 +544,7 @@ void push_atlas_entry(const AtlasEntry* ae, f32 x, f32 y, f32 w, f32 h, GpuColor
   if (!ae || g_n_quads >= kMaxQuads)
     return;
   Quad& q = g_quads[g_n_quads++];
-  q = {};
-  q.x = x;
-  q.y = y;
-  q.w = w;
-  q.h = h;
-  for (int i = 0; i < 4; ++i)
-    q.c[i] = c;
+  q = make_quad(x, y, w, h, c);
   q.u0 = static_cast<f32>(ae->x) / static_cast<f32>(kAtlasW);
   q.v0 = static_cast<f32>(ae->y) / static_cast<f32>(kAtlasH);
   q.u1 = static_cast<f32>(ae->x + ae->w) / static_cast<f32>(kAtlasW);
@@ -648,29 +562,8 @@ const AtlasEntry* get_atlas_glyph(const RasterGlyph& rg) noexcept {
 
   const i32 pw = rg.w + 2;
   const i32 ph = rg.h + 2;
-  if (g_atlas_count >= g_atlas_map.size()) {
-    g_atlas_count = 0;
-    g_atlas_cx = 1;
-    g_atlas_cy = 1;
-    g_atlas_row_h = 0;
-  }
-  if (g_atlas_cx + pw + 1 >= kAtlasW) {
-    g_atlas_cx = 1;
-    g_atlas_cy += g_atlas_row_h + 1;
-    g_atlas_row_h = 0;
-  }
-  if (g_atlas_cy + ph + 1 >= kAtlasH) {
-    g_atlas_count = 0;
-    g_atlas_cx = 1;
-    g_atlas_cy = 1;
-    g_atlas_row_h = 0;
-  }
-
-  const i32 ax = g_atlas_cx;
-  const i32 ay = g_atlas_cy;
-  g_atlas_cx += pw + 1;
-  if (ph > g_atlas_row_h)
-    g_atlas_row_h = ph;
+  i32 ax, ay;
+  alloc_atlas_slot(pw, ph, ax, ay);
 
   // Bake glyph + 1px dark drop shadow into RG8 staging buffer (R = luminance, G = alpha).
   u8* staging = g_data_mem.data() + g_off_staging;
@@ -694,8 +587,7 @@ const AtlasEntry* get_atlas_glyph(const RasterGlyph& rg) noexcept {
       row[static_cast<usize>(x) * 2u + 1u] = static_cast<u8>(out_a > 255u ? 255u : out_a);
     }
   }
-  if (ay < g_dirty_y0) g_dirty_y0 = ay;
-  if (ay + ph > g_dirty_y1) g_dirty_y1 = ay + ph;
+  mark_dirty(ay, ph);
 
   AtlasEntry& e = g_atlas_map[g_atlas_count++];
   e = AtlasEntry{rg.key, ax, ay, pw, ph};
@@ -732,22 +624,12 @@ void push_text_scaled(f32 x, f32 y, std::string_view text, FontFace face, i32 px
       prev = cp;
       continue;
     }
-    if (const auto* ae = get_atlas_glyph(*rg); ae && g_n_quads < kMaxQuads) {
-      Quad& q = g_quads[g_n_quads++];
-      q = {};
+    if (const auto* ae = get_atlas_glyph(*rg)) {
       const f32 gx = cx + static_cast<f32>(rg->xoff);
       const f32 gy = static_cast<f32>(asc + rg->yoff) - static_cast<f32>(px_h) * 0.5f;
-      q.x = x + gx * scale_about_start;
-      q.y = mid_y + gy * scale_about_start;
-      q.w = static_cast<f32>(ae->w) * scale_about_start;
-      q.h = static_cast<f32>(ae->h) * scale_about_start;
-      for (int i = 0; i < 4; ++i)
-        q.c[i] = c;
-      q.u0 = static_cast<f32>(ae->x) / static_cast<f32>(kAtlasW);
-      q.v0 = static_cast<f32>(ae->y) / static_cast<f32>(kAtlasH);
-      q.u1 = static_cast<f32>(ae->x + ae->w) / static_cast<f32>(kAtlasW);
-      q.v1 = static_cast<f32>(ae->y + ae->h) / static_cast<f32>(kAtlasH);
-      q.textured = true;
+      push_atlas_entry(ae, x + gx * scale_about_start, mid_y + gy * scale_about_start,
+                       static_cast<f32>(ae->w) * scale_about_start,
+                       static_cast<f32>(ae->h) * scale_about_start, c);
     }
     cx += static_cast<f32>(rg->advance);
     prev = cp;
@@ -774,25 +656,18 @@ void push_line(f32 x0, f32 y0, f32 x1, f32 y1, f32 width, GpuColor col) noexcept
   const f32 h = width * 2.0f;
   const f32 c = dx / len;
   const f32 sn = dy / len;
-  Quad q{};
+  Quad q = make_quad(x0 + sn * (h * 0.5f), y0 - c * (h * 0.5f), len, h, col);
   q.custom_xform = true;
   q.m00 = c;
   q.m01 = -sn;
   q.m10 = sn;
   q.m11 = c;
-  q.x = x0 + sn * (h * 0.5f);
-  q.y = y0 - c * (h * 0.5f);
-  q.w = len;
-  q.h = h;
-  for (int i = 0; i < 4; ++i)
-    q.c[i] = col;
   const f32 sm = (static_cast<f32>(ae->x) + 2.0f) / static_cast<f32>(kAtlasW);
   q.u0 = sm;
   q.u1 = sm;
   q.v0 = static_cast<f32>(ae->y) / static_cast<f32>(kAtlasH);
   q.v1 = static_cast<f32>(ae->y + ae->h) / static_cast<f32>(kAtlasH);
   q.textured = true;
-  q.tex_slot = 0;
   g_quads[g_n_quads++] = q;
 }
 
@@ -807,24 +682,17 @@ void push_tri_2d(f32 ax, f32 ay, f32 bx, f32 by, f32 cx, f32 cy, GpuColor col) n
   const auto* ae = get_or_paint_shape(kTriMaskKey, 32, 32, paint_tri_mask);
   if (!ae)
     return;
-  Quad q{};
+  Quad q = make_quad(ax, ay, 1.0f, 1.0f, col);
   q.custom_xform = true;
   q.m00 = bx - ax;
   q.m01 = cx - ax;
   q.m10 = by - ay;
   q.m11 = cy - ay;
-  q.x = ax;
-  q.y = ay;
-  q.w = 1.0f;
-  q.h = 1.0f;
-  for (int i = 0; i < 4; ++i)
-    q.c[i] = col;
   q.u0 = static_cast<f32>(ae->x) / static_cast<f32>(kAtlasW);
   q.u1 = static_cast<f32>(ae->x + ae->w) / static_cast<f32>(kAtlasW);
   q.v0 = static_cast<f32>(ae->y) / static_cast<f32>(kAtlasH);
   q.v1 = static_cast<f32>(ae->y + ae->h) / static_cast<f32>(kAtlasH);
   q.textured = true;
-  q.tex_slot = 0;
   g_quads[g_n_quads++] = q;
 }
 
@@ -890,26 +758,13 @@ bool gpu_ui_init(NvnDevice* device, NvnGetProcFn get_proc) noexcept {
 
   // 2. Atlas texture builders to measure size/alignment (RG8 glyph atlas + RGBA8 icon atlas).
   NvnObj tb{};
-  g.tb_device(&tb, device);
-  g.tb_defaults(&tb);
-  g.tb_target(&tb, kTarget2D);
-  g.tb_format(&tb, kFmtRg8);
-  g.tb_size(&tb, kAtlasW, kAtlasH);
-  g.tb_levels(&tb, 1);
-  g.tb_flags(&tb, 0);
-  g.tb_swizzle(&tb, kSwizzleR, kSwizzleR, kSwizzleR, kSwizzleG);
+  init_tex_builder(tb, kFmtRg8, kAtlasW, kAtlasH, kSwizzleR, kSwizzleR, kSwizzleR, kSwizzleG);
   const usize atlas_size = g.tb_storage_size(&tb);
   const usize atlas_align = g.tb_storage_align(&tb);
 
   NvnObj icon_tb{};
-  g.tb_device(&icon_tb, device);
-  g.tb_defaults(&icon_tb);
-  g.tb_target(&icon_tb, kTarget2D);
-  g.tb_format(&icon_tb, kFmtRgba8);
-  g.tb_size(&icon_tb, kIconAtlasW, kIconAtlasH);
-  g.tb_levels(&icon_tb, 1);
-  g.tb_flags(&icon_tb, 0);
-  g.tb_swizzle(&icon_tb, kSwizzleR, kSwizzleG, kSwizzleB, kSwizzleA);
+  init_tex_builder(icon_tb, kFmtRgba8, kIconAtlasW, kIconAtlasH, kSwizzleR, kSwizzleG, kSwizzleB,
+                   kSwizzleA);
   const usize icon_atlas_size = g.tb_storage_size(&icon_tb);
   const usize icon_atlas_align = g.tb_storage_align(&icon_tb);
 

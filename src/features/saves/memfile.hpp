@@ -14,12 +14,46 @@
 #include "core/string.hpp"
 #include "core/types.hpp"
 #include "platform/fs.hpp"
+#include "platform/memory.hpp"
 
 namespace gz::game {
 struct GameEnv;
 }
 
 namespace gz::features {
+
+// Guest-memory helpers shared by the memfile capture/restore code.
+// The 8-aligned pointer stored at `addr`, or 0 if unreadable/misaligned (a null result makes the
+// next dereference fail on its own).
+inline uptr aptr(platform::IMemory& mem, uptr addr) noexcept {
+  const auto p = mem.read_ptr(addr);
+  return (p && (*p & 7u) == 0) ? *p : 0;
+}
+
+// The aligned pointer at `addr`, or 0 unless `len` bytes there are mapped with `perm`.
+inline uptr mapped_ptr(platform::IMemory& mem, uptr addr, usize len,
+                       platform::MemPerm perm) noexcept {
+  const uptr p = aptr(mem, addr);
+  return (p && mem.is_mapped(p, len, perm)) ? p : 0;
+}
+
+// Raw byte copy of a trivially-copyable value (e.g. a std::array) from/to guest memory.
+template <typename T>
+bool read_pod(platform::IMemory& mem, uptr addr, T& out) noexcept {
+  return mem.read_bytes(addr, {reinterpret_cast<u8*>(&out), sizeof(T)}).has_value();
+}
+
+template <typename T>
+bool write_pod(platform::IMemory& mem, uptr addr, const T& v) noexcept {
+  return mem.write_bytes(addr, {reinterpret_cast<const u8*>(&v), sizeof(T)}).has_value();
+}
+
+// Plausible world-space coordinates (rejects NaN and absurd magnitudes).
+inline bool finite_coord(f32 v) noexcept { return v == v && v > -1e9f && v < 1e9f; }
+
+inline bool finite_coords(const std::array<f32, 3>& v) noexcept {
+  return finite_coord(v[0]) && finite_coord(v[1]) && finite_coord(v[2]);
+}
 
 inline constexpr usize kMemfileSlots = 5;
 inline constexpr usize kMemfilePoolSize = 4u << 20;
@@ -480,6 +514,8 @@ class MemfileFeature final : public app::Feature {
   void start_gd_load(usize idx, bool fast) noexcept;
   void begin_post_load(usize idx, bool fast) noexcept;
   void finish_camera_restore(usize idx, bool fast) noexcept;
+  void begin_direct_load(usize idx, bool fast, bool refresh_warp) noexcept;
+  void enter_camera_or_done(usize idx, bool fast) noexcept;
   void build_sd_path(FixedString<256>& out, std::string_view name, std::string_view ext) const noexcept;
   void rebuild_browser_page() noexcept;
   void rebuild_delete_page() noexcept;

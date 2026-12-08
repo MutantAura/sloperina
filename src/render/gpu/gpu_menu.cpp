@@ -1,6 +1,5 @@
 #include "render/gpu/gpu_context.hpp"
 
-#include <cstring>
 #include <string_view>
 
 #include "core/string.hpp"
@@ -157,10 +156,6 @@ int wrap_and_draw_hint(f32 x, f32 y, f32 max_w, f32 line_h, std::string_view tex
   }
   return lines;
 }
-
-}  // namespace
-
-namespace {
 
 // Scaled pixel sizes, row heights and paddings for one panel (all derived from fp_px).
 struct MenuMetrics {
@@ -505,14 +500,9 @@ void draw_row_game_icon(const RowCtx& c, const RowMeta& rm, f32 ry, f32 icon_x) 
     const f32 sv0 = (static_cast<f32>(sr) + box[1]) / static_cast<f32>(kIconAtlasRows);
     const f32 su1 = (static_cast<f32>(sc) + box[2]) / static_cast<f32>(kIconAtlasCols);
     const f32 sv1 = (static_cast<f32>(sr) + box[3]) / static_cast<f32>(kIconAtlasRows);
-    Quad q{};
-    q.x = icon_x + (m.icon_col_w - 2.5f * fp_px - dw) * 0.5f;
-    q.y = ry + (m.item_row_h - dh) * 0.5f;
-    q.w = dw;
-    q.h = dh;
-    const GpuColor ic{1.0f, 1.0f, 1.0f, c.content_alpha};
-    for (int ci = 0; ci < 4; ++ci)
-      q.c[ci] = ic;
+    Quad q = make_quad(icon_x + (m.icon_col_w - 2.5f * fp_px - dw) * 0.5f,
+                       ry + (m.item_row_h - dh) * 0.5f, dw, dh,
+                       GpuColor{1.0f, 1.0f, 1.0f, c.content_alpha});
     q.u0 = su0;
     q.v0 = sv0;
     q.u1 = su1;
@@ -544,10 +534,7 @@ void draw_row_gfx_icon(const RowCtx& c, const RowMeta& rm, f32 ry, f32 icon_x,
   };
   auto draw_save_base = [&]() {
     // Floppy / save card outline + shutter + label slot.
-    push_rect(gx + sz * 0.08f, gy + sz * 0.08f, sz * 0.84f, st, ic);
-    push_rect(gx + sz * 0.08f, gy + sz * 0.92f - st, sz * 0.84f, st, ic);
-    push_rect(gx + sz * 0.08f, gy + sz * 0.08f, st, sz * 0.84f, ic);
-    push_rect(gx + sz * 0.92f - st, gy + sz * 0.08f, st, sz * 0.84f, ic);
+    push_rect_outline(gx + sz * 0.08f, gy + sz * 0.08f, sz * 0.84f, sz * 0.84f, st, ic);
     push_rect(gx + sz * 0.26f, gy + sz * 0.14f, sz * 0.42f, sz * 0.24f, ic);
     push_rect(gx + sz * 0.24f, gy + sz * 0.58f, sz * 0.52f, sz * 0.24f,
               rgb_to_gpu(text_rgb, content_alpha * 0.45f));

@@ -10,110 +10,70 @@ namespace gz::render::gpu {
 
 using namespace gz::render::theme;  // the UI palette (this file only)
 
+// Signed distance to a rounded box of half-extent `box` and corner radius `rad` (centred coords).
+f32 rounded_box_sd(f32 px, f32 py, f32 box, f32 rad) noexcept {
+  const f32 qx = (px < 0 ? -px : px) - (box - rad);
+  const f32 qy = (py < 0 ? -py : py) - (box - rad);
+  const f32 ox = qx > 0 ? qx : 0.0f;
+  const f32 oy = qy > 0 ? qy : 0.0f;
+  return fast_sqrtf(ox * ox + oy * oy) + (qx > qy ? (qx < 0 ? qx : 0.0f) : (qy < 0 ? qy : 0.0f)) -
+         rad;
+}
+
 void paint_check_off(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
   const f32 s = static_cast<f32>(w);
   const f32 half = s * 0.5f;
   const f32 rad = s * 0.24f;
   const f32 stroke = s * 0.11f;
-  const f32 box = half - 1.5f;
-  for (i32 y = 0; y < h; ++y) {
-    u8* row = base + static_cast<usize>(ay + y) * kAtlasStride + static_cast<usize>(ax) * 2u;
-    for (i32 x = 0; x < w; ++x) {
-      const f32 px = static_cast<f32>(x) + 0.5f - half;
-      const f32 py = static_cast<f32>(y) + 0.5f - half;
-      const f32 qx = (px < 0 ? -px : px) - (box - rad);
-      const f32 qy = (py < 0 ? -py : py) - (box - rad);
-      const f32 ox = qx > 0 ? qx : 0.0f;
-      const f32 oy = qy > 0 ? qy : 0.0f;
-      const f32 sd = fast_sqrtf(ox * ox + oy * oy) + (qx > qy ? (qx < 0 ? qx : 0.0f) : (qy < 0 ? qy : 0.0f)) - rad;
-      const f32 ring = (sd < 0 ? -sd : sd) - stroke * 0.5f;
-      const f32 cov = clampf(0.5f - ring, 0.0f, 1.0f);
-      row[static_cast<usize>(x) * 2u + 0u] = 255u;
-      row[static_cast<usize>(x) * 2u + 1u] = static_cast<u8>(cov * 255.0f + 0.5f);
-    }
-  }
+  paint_rg8(base, ax, ay, w, h, [&](f32 fx, f32 fy) {
+    const f32 sd = rounded_box_sd(fx - half, fy - half, half - 1.5f, rad);
+    const f32 ring = (sd < 0 ? -sd : sd) - stroke * 0.5f;
+    return Rg8{255u, cov8(clampf(0.5f - ring, 0.0f, 1.0f))};
+  });
 }
 
 void paint_check_on(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
   const f32 s = static_cast<f32>(w);
   const f32 half = s * 0.5f;
   const f32 rad = s * 0.24f;
-  const f32 box = half - 1.5f;
   const f32 tick_r = s * 0.095f;
-  for (i32 y = 0; y < h; ++y) {
-    u8* row = base + static_cast<usize>(ay + y) * kAtlasStride + static_cast<usize>(ax) * 2u;
-    for (i32 x = 0; x < w; ++x) {
-      const f32 fx = static_cast<f32>(x) + 0.5f;
-      const f32 fy = static_cast<f32>(y) + 0.5f;
-      const f32 px = fx - half;
-      const f32 py = fy - half;
-      const f32 qx = (px < 0 ? -px : px) - (box - rad);
-      const f32 qy = (py < 0 ? -py : py) - (box - rad);
-      const f32 ox = qx > 0 ? qx : 0.0f;
-      const f32 oy = qy > 0 ? qy : 0.0f;
-      const f32 sd = fast_sqrtf(ox * ox + oy * oy) + (qx > qy ? (qx < 0 ? qx : 0.0f) : (qy < 0 ? qy : 0.0f)) - rad;
-      const f32 box_a = clampf(0.5f - sd, 0.0f, 1.0f);
-      // Dark checkmark tick carved inside the gold box (luminance 0 where tick sits).
-      const f32 d1 = dist_seg(fx, fy, s * 0.24f, s * 0.52f, s * 0.43f, s * 0.72f);
-      const f32 d2 = dist_seg(fx, fy, s * 0.43f, s * 0.72f, s * 0.76f, s * 0.30f);
-      const f32 dt = d1 < d2 ? d1 : d2;
-      const f32 tick = clampf(0.5f - (dt - tick_r), 0.0f, 1.0f);
-      const u8 lum = static_cast<u8>((1.0f - tick * 0.92f) * 255.0f + 0.5f);
-      row[static_cast<usize>(x) * 2u + 0u] = lum;
-      row[static_cast<usize>(x) * 2u + 1u] = static_cast<u8>(box_a * 255.0f + 0.5f);
-    }
-  }
+  paint_rg8(base, ax, ay, w, h, [&](f32 fx, f32 fy) {
+    const f32 sd = rounded_box_sd(fx - half, fy - half, half - 1.5f, rad);
+    // Dark checkmark tick carved inside the gold box (luminance 0 where tick sits).
+    const f32 d1 = dist_seg(fx, fy, s * 0.24f, s * 0.52f, s * 0.43f, s * 0.72f);
+    const f32 d2 = dist_seg(fx, fy, s * 0.43f, s * 0.72f, s * 0.76f, s * 0.30f);
+    const f32 dt = d1 < d2 ? d1 : d2;
+    const f32 tick = clampf(0.5f - (dt - tick_r), 0.0f, 1.0f);
+    return Rg8{static_cast<u8>((1.0f - tick * 0.92f) * 255.0f + 0.5f),
+               cov8(clampf(0.5f - sd, 0.0f, 1.0f))};
+  });
 }
 
+// Chevron pointing right (or left when `mirror`), drawn as two thick anti-aliased segments.
+void paint_chevron(u8* base, i32 ax, i32 ay, i32 w, i32 h, bool mirror) noexcept {
+  const f32 fw = static_cast<f32>(w), fh = static_cast<f32>(h);
+  const f32 thick = fh * 0.09f;
+  const f32 xa = fw * (mirror ? 0.72f : 0.28f), xb = fw * (mirror ? 0.28f : 0.72f);
+  paint_rg8(base, ax, ay, w, h, [&](f32 fx, f32 fy) {
+    const f32 d1 = dist_seg(fx, fy, xa, fh * 0.20f, xb, fh * 0.50f);
+    const f32 d2 = dist_seg(fx, fy, xb, fh * 0.50f, xa, fh * 0.80f);
+    return Rg8{255u, cov8(clampf(0.5f - ((d1 < d2 ? d1 : d2) - thick), 0.0f, 1.0f))};
+  });
+}
 void paint_chevron_r(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
-  const f32 fw = static_cast<f32>(w), fh = static_cast<f32>(h);
-  const f32 thick = fh * 0.09f;
-  for (i32 y = 0; y < h; ++y) {
-    u8* row = base + static_cast<usize>(ay + y) * kAtlasStride + static_cast<usize>(ax) * 2u;
-    for (i32 x = 0; x < w; ++x) {
-      const f32 fx = static_cast<f32>(x) + 0.5f;
-      const f32 fy = static_cast<f32>(y) + 0.5f;
-      const f32 d1 = dist_seg(fx, fy, fw * 0.28f, fh * 0.20f, fw * 0.72f, fh * 0.50f);
-      const f32 d2 = dist_seg(fx, fy, fw * 0.72f, fh * 0.50f, fw * 0.28f, fh * 0.80f);
-      const f32 d = d1 < d2 ? d1 : d2;
-      const f32 cov = clampf(0.5f - (d - thick), 0.0f, 1.0f);
-      row[static_cast<usize>(x) * 2u + 0u] = 255u;
-      row[static_cast<usize>(x) * 2u + 1u] = static_cast<u8>(cov * 255.0f + 0.5f);
-    }
-  }
+  paint_chevron(base, ax, ay, w, h, false);
 }
-
 void paint_chevron_l(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
-  const f32 fw = static_cast<f32>(w), fh = static_cast<f32>(h);
-  const f32 thick = fh * 0.09f;
-  for (i32 y = 0; y < h; ++y) {
-    u8* row = base + static_cast<usize>(ay + y) * kAtlasStride + static_cast<usize>(ax) * 2u;
-    for (i32 x = 0; x < w; ++x) {
-      const f32 fx = static_cast<f32>(x) + 0.5f;
-      const f32 fy = static_cast<f32>(y) + 0.5f;
-      const f32 d1 = dist_seg(fx, fy, fw * 0.72f, fh * 0.20f, fw * 0.28f, fh * 0.50f);
-      const f32 d2 = dist_seg(fx, fy, fw * 0.28f, fh * 0.50f, fw * 0.72f, fh * 0.80f);
-      const f32 d = d1 < d2 ? d1 : d2;
-      const f32 cov = clampf(0.5f - (d - thick), 0.0f, 1.0f);
-      row[static_cast<usize>(x) * 2u + 0u] = 255u;
-      row[static_cast<usize>(x) * 2u + 1u] = static_cast<u8>(cov * 255.0f + 0.5f);
-    }
-  }
+  paint_chevron(base, ax, ay, w, h, true);
 }
 
 void paint_disc(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
   const f32 r = static_cast<f32>(w) * 0.5f;
-  for (i32 y = 0; y < h; ++y) {
-    u8* row = base + static_cast<usize>(ay + y) * kAtlasStride + static_cast<usize>(ax) * 2u;
-    for (i32 x = 0; x < w; ++x) {
-      const f32 dx = static_cast<f32>(x) + 0.5f - r;
-      const f32 dy = static_cast<f32>(y) + 0.5f - r;
-      const f32 d = fast_sqrtf(dx * dx + dy * dy) - (r - 1.0f);
-      const f32 cov = clampf(0.5f - d, 0.0f, 1.0f);
-      row[static_cast<usize>(x) * 2u + 0u] = 255u;
-      row[static_cast<usize>(x) * 2u + 1u] = static_cast<u8>(cov * 255.0f + 0.5f);
-    }
-  }
+  paint_rg8(base, ax, ay, w, h, [&](f32 fx, f32 fy) {
+    const f32 dx = fx - r;
+    const f32 dy = fy - r;
+    return Rg8{255u, cov8(clampf(0.5f - (fast_sqrtf(dx * dx + dy * dy) - (r - 1.0f)), 0.0f, 1.0f))};
+  });
 }
 
 void draw_checkbox(f32 x, f32 y, f32 sz, bool on, u32 rgb, f32 alpha) noexcept {

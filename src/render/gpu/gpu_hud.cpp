@@ -1,12 +1,8 @@
 #include "render/gpu/gpu_hud_internal.hpp"
 
-#include <array>
-#include <cstring>
 #include <string_view>
 
 #include "core/string.hpp"
-#include "platform/buttons.hpp"
-#include "platform/time.hpp"
 
 namespace gz::render::gpu {
 
@@ -14,33 +10,14 @@ using namespace gz::render::theme;  // the UI palette (this file only)
 
 namespace {
 
-namespace btn = platform::btn;
-namespace btn_idx = platform::btn_idx;
-
 void place_corner_rect(PanelCorner corner, i32 custom_x, i32 custom_y, f32 w, f32 h, i32 tex_w,
                        i32 tex_h, f32 margin, f32& out_x, f32& out_y) noexcept {
-  out_x = static_cast<f32>(custom_x);
-  out_y = static_cast<f32>(custom_y);
-  switch (corner) {
-    case PanelCorner::TopLeft:
-      out_x = margin;
-      out_y = margin;
-      break;
-    case PanelCorner::TopRight:
-      out_x = static_cast<f32>(tex_w) - w - margin;
-      out_y = margin;
-      break;
-    case PanelCorner::BottomLeft:
-      out_x = margin;
-      out_y = static_cast<f32>(tex_h) - h - margin;
-      break;
-    case PanelCorner::BottomRight:
-      out_x = static_cast<f32>(tex_w) - w - margin;
-      out_y = static_cast<f32>(tex_h) - h - margin;
-      break;
-    case PanelCorner::Custom:
-      break;
-  }
+  const bool right = corner == PanelCorner::TopRight || corner == PanelCorner::BottomRight;
+  const bool bottom = corner == PanelCorner::BottomLeft || corner == PanelCorner::BottomRight;
+  out_x = corner == PanelCorner::Custom ? static_cast<f32>(custom_x)
+                                        : (right ? static_cast<f32>(tex_w) - w - margin : margin);
+  out_y = corner == PanelCorner::Custom ? static_cast<f32>(custom_y)
+                                        : (bottom ? static_cast<f32>(tex_h) - h - margin : margin);
   if (out_x < 0.0f) out_x = 0.0f;
   if (out_y < 0.0f) out_y = 0.0f;
 }
@@ -223,6 +200,20 @@ void emit_pause_icon_gpu(const PauseIconState& pause, i32 tex_w, i32 tex_h, f32 
   }
 }
 
+// Copies panel row `r` into `raw` (blank cells -> ' '); returns its length without trailing spaces.
+usize panel_row_text(const TextPanel& panel, usize r, char (&raw)[kPanelCols + 1]) noexcept {
+  usize len = 0;
+  for (usize c = 0; c < panel.cols && c < kPanelCols; ++c) {
+    const char ch = panel.cells[r * kPanelCols + c].ch
+                        ? static_cast<char>(panel.cells[r * kPanelCols + c].ch)
+                        : ' ';
+    raw[c] = ch;
+    if (ch != ' ')
+      len = c + 1;
+  }
+  return len;
+}
+
 void emit_watch_panel_gpu(const TextPanel& panel) noexcept {
   if (!panel.visible || panel.cols == 0 || panel.rows == 0)
     return;
@@ -236,15 +227,7 @@ void emit_watch_panel_gpu(const TextPanel& panel) noexcept {
   usize used_rows = 0;
   for (usize r = 0; r < panel.rows && r < kPanelRows; ++r) {
     char raw[kPanelCols + 1]{};
-    usize len = 0;
-    for (usize c = 0; c < panel.cols && c < kPanelCols; ++c) {
-      const char ch = panel.cells[r * kPanelCols + c].ch
-                          ? static_cast<char>(panel.cells[r * kPanelCols + c].ch)
-                          : ' ';
-      raw[c] = ch;
-      if (ch != ' ')
-        len = c + 1;
-    }
+    const usize len = panel_row_text(panel, r, raw);
     if (len > 0) {
       used_rows = r + 1;
       const f32 w = measure_text(std::string_view(raw, len), FontFace::Regular, font_px);
@@ -265,15 +248,7 @@ void emit_watch_panel_gpu(const TextPanel& panel) noexcept {
 
   for (usize r = 0; r < used_rows; ++r) {
     char raw[kPanelCols + 1]{};
-    usize len = 0;
-    for (usize c = 0; c < panel.cols && c < kPanelCols; ++c) {
-      const char ch = panel.cells[r * kPanelCols + c].ch
-                          ? static_cast<char>(panel.cells[r * kPanelCols + c].ch)
-                          : ' ';
-      raw[c] = ch;
-      if (ch != ' ')
-        len = c + 1;
-    }
+    const usize len = panel_row_text(panel, r, raw);
     if (len == 0)
       continue;
     const f32 ry = py + pad_y + static_cast<f32>(r) * row_h;

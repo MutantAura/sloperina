@@ -1,5 +1,7 @@
 #include "features/scene/eventskip.hpp"
 
+#include <optional>
+
 #include "app/binds.hpp"
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
@@ -34,14 +36,31 @@ void act_skip() noexcept { (void)g_eventskip.skip_now(); }
 
 uptr event_manager() noexcept {
   const auto env = game::active_env();
-  if (!env.valid() || !env.build->event_mgr_ptr) {
-    return 0;
+  const auto mgr = env.singleton(env.valid() ? u32{env.build->event_mgr_ptr} : 0u);
+  return mgr ? mgr->addr() : 0;
+}
+
+// The event manager's active event and its flow array (count validated, current index in range).
+struct FlowTable {
+  uptr ev = 0;
+  uptr flows = 0;
+  i32 count = 0;
+  u32 cur = 0;
+};
+
+std::optional<FlowTable> read_flow_table(platform::IMemory& mem, uptr mgr) noexcept {
+  auto ev = mem.read_ptr(mgr + kMgrEvent);
+  if (!ev.has_value() || *ev < 0x1000u)
+    return std::nullopt;
+  const uptr flows_at = *ev + game::off::kEventFlows;
+  auto flows = mem.read_ptr(flows_at);
+  auto count = mem.read<i32>(static_cast<uptr>(static_cast<isize>(flows_at) + kFlowCountOff));
+  auto cur = mem.read<u32>(flows_at + kFlowIndexOff);
+  if (!flows || *flows < 0x1000u || !count || *count < 1 || *count > 64 || !cur ||
+      *cur >= static_cast<u32>(*count)) {
+    return std::nullopt;
   }
-  auto holder = env.main_ptr<uptr>(env.build->event_mgr_ptr).read();
-  if (!holder.has_value() || *holder < 0x1000u)
-    return 0;
-  auto mgr = env.mem->read_ptr(*holder);
-  return (mgr.has_value() && *mgr >= 0x1000u) ? *mgr : 0;
+  return FlowTable{*ev, *flows, *count, *cur};
 }
 
 }  // namespace
@@ -55,18 +74,10 @@ FixedString<64> EventSkipFeature::flow_name() const noexcept {
   if (!env.mem || !mgr)
     return out;
   auto& mem = *env.mem;
-  auto ev = mem.read_ptr(mgr + kMgrEvent);
-  if (!ev.has_value() || *ev < 0x1000u)
+  const auto table = read_flow_table(mem, mgr);
+  if (!table)
     return out;
-  const uptr flows_at = *ev + game::off::kEventFlows;
-  auto flows = mem.read_ptr(flows_at);
-  auto count = mem.read<i32>(static_cast<uptr>(static_cast<isize>(flows_at) + kFlowCountOff));
-  auto cur = mem.read<u32>(flows_at + kFlowIndexOff);
-  if (!flows || *flows < 0x1000u || !count || *count < 1 || *count > 64 || !cur ||
-      *cur >= static_cast<u32>(*count)) {
-    return out;
-  }
-  auto cur_flow = mem.read_ptr(*flows + static_cast<usize>(*cur) * 8u);
+  auto cur_flow = mem.read_ptr(table->flows + static_cast<usize>(table->cur) * 8u);
   if (!cur_flow || *cur_flow < 0x1000u)
     return out;
   auto name_ptr = mem.read_ptr(*cur_flow + kFlowNameOff);
@@ -86,22 +97,13 @@ bool EventSkipFeature::skip_now() noexcept {
   if (!env.mem || !mgr)
     return false;
   auto& mem = *env.mem;
-  auto ev = mem.read_ptr(mgr + kMgrEvent);
-  if (!ev.has_value() || *ev < 0x1000u)
+  const auto table = read_flow_table(mem, mgr);
+  if (!table)
     return false;
-
-  const uptr flows_at = *ev + game::off::kEventFlows;
-  auto flows = mem.read_ptr(flows_at);
-  auto count = mem.read<i32>(static_cast<uptr>(static_cast<isize>(flows_at) + kFlowCountOff));
-  auto cur = mem.read<u32>(flows_at + kFlowIndexOff);
-  if (!flows || *flows < 0x1000u || !count || *count < 1 || *count > 64 || !cur ||
-      *cur >= static_cast<u32>(*count)) {
-    return false;
-  }
 
   bool skipped_timeline = false;
-  for (i32 i = 0; i < *count; ++i) {
-    auto flow = mem.read_ptr(*flows + static_cast<usize>(i) * 8u);
+  for (i32 i = 0; i < table->count; ++i) {
+    auto flow = mem.read_ptr(table->flows + static_cast<usize>(i) * 8u);
     if (!flow || *flow < 0x1000u)
       continue;
     auto flags = mem.read<u64>(*flow + kFlowFlags);
@@ -132,11 +134,11 @@ bool EventSkipFeature::skip_now() noexcept {
     return true;
   }
 
-  auto cur_flow = mem.read_ptr(*flows + static_cast<usize>(*cur) * 8u);
+  auto cur_flow = mem.read_ptr(table->flows + static_cast<usize>(table->cur) * 8u);
   if (cur_flow && *cur_flow >= 0x1000u) {
     if (auto flags = mem.read<u64>(*cur_flow + kFlowFlags); flags.has_value())
       (void)mem.write<u64>(*cur_flow + kFlowFlags, *flags | kFlowStop);
-    (void)mem.write<u8>(*ev + kEventEndRequested, 1u);
+    (void)mem.write<u8>(table->ev + kEventEndRequested, 1u);
     waiting_ = true;
     repeat_ = false;
     waited_ = 0;

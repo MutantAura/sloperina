@@ -14,10 +14,6 @@ inline constexpr int kLankModeOff = 0;
 inline constexpr int kLankModeLank = 1;
 inline constexpr int kLankModeLonk = 2;
 
-// Builds a valid uncompressed (raw-block) Zstd frame wrapping `payload` into `out`.
-// Returns the number of bytes written, or 0 if `out` is too small.
-usize build_zstd_stored_frame(std::span<const u8> payload, std::span<u8> out) noexcept;
-
 // Pure BYML string-table patcher for Player_{Child,Adult} AnimationParam.
 // Returns count of prefixes changed (>= 0), or -1 if `data` is not the expected table.
 i32 lank_swap_names(std::span<u8> data, int age, bool on) noexcept;

@@ -49,9 +49,6 @@ bool split_csv_field(std::string_view& rest, std::string_view& field) noexcept {
 MarkersFeature& markers_feature() noexcept { return g_markers; }
 
 void MarkersFeature::clear() noexcept { g_list.clear(); }
-usize MarkersFeature::count() const noexcept { return g_list.size(); }
-const Marker& MarkersFeature::at(usize i) const noexcept { return g_list[i]; }
-Marker* MarkersFeature::at_mut(usize i) noexcept { return i < g_list.size() ? &g_list[i] : nullptr; }
 
 void MarkersFeature::on_init() noexcept { (void)load_file(platform::sd_fs()); }
 
@@ -67,22 +64,6 @@ bool MarkersFeature::add_marker(Vec3 pos, std::string_view map, std::string_view
   m.map.assign(map);
   m.name.assign(label);
   return g_list.push_back(m);
-}
-
-bool MarkersFeature::remove_marker(usize i) noexcept {
-  if (i >= g_list.size())
-    return false;
-  for (usize k = i + 1; k < g_list.size(); ++k)
-    g_list[k - 1] = g_list[k];
-  g_list.pop_back();
-  return true;
-}
-
-bool MarkersFeature::rename_marker(usize i, std::string_view label) noexcept {
-  if (i >= g_list.size())
-    return false;
-  g_list[i].name.assign(label);
-  return true;
 }
 
 bool MarkersFeature::goto_marker(usize i) noexcept {

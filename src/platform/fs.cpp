@@ -37,8 +37,8 @@ using ScopedIpcHandle = ScopedHandle<u32, close_ipc_handle, 0u>;
 
 // Rewrites legacy "sd:" prefix to our private mount name "ootgz:" for nn::fs SDK calls.
 // Game mounts ("save:", "content:", etc.) and "ootgz:" pass through untouched.
-void normalize_sdk_path(std::string_view path, FixedString<0x301>& out) noexcept {
-  out.clear();
+FixedString<0x301> sdk_path(std::string_view path) noexcept {
+  FixedString<0x301> out;
   if (path.starts_with("sd:")) {
     out.append(kSdPrefix);
     out.append(sv_slice(path, 3));
@@ -48,6 +48,7 @@ void normalize_sdk_path(std::string_view path, FixedString<0x301>& out) noexcept
   // nn::fs::OpenDirectory aborts with 2002-6005 (InvalidPath) on bare mount roots like "save:".
   if (!out.empty() && out.view().back() == ':')
     out.push_back('/');
+  return out;
 }
 
 Result<void, FsError> ok_or(bool ok, FsError err) noexcept {
@@ -258,16 +259,13 @@ bool SdFs::mount() noexcept {
 
 Result<void, FsError> SdFs::create_dir(std::string_view path) noexcept {
   char wire[0x301];
-  const auto r = route(path, wire);
-  if (!r.has_value())
-    return Err(r.error());
-  if (*r == PathRoute::PrivateSd) {
+  GZ_TRY(r, route(path, wire));
+  if (r == PathRoute::PrivateSd) {
     const u32 rc = private_path_call(2, wire);
     return ok_or(rc == 0 || (rc & 0x1FFu) == 2u, FsError::IoError);
   }
 
-  FixedString<0x301> cpath;
-  normalize_sdk_path(path, cpath);
+  const auto cpath = sdk_path(path);
   const u32 rc = nn::fs::CreateDirectory(cpath.c_str());
   return ok_or(rc == 0 || (rc & 0x1FFu) == 2u, FsError::IoError);
 }
@@ -276,10 +274,8 @@ Result<void, FsError> SdFs::create_file(std::string_view path, i64 size) noexcep
   if (size < 0)
     return Err(FsError::InvalidPath);
   char wire[0x301];
-  const auto r = route(path, wire);
-  if (!r.has_value())
-    return Err(r.error());
-  if (*r == PathRoute::PrivateSd) {
+  GZ_TRY(r, route(path, wire));
+  if (r == PathRoute::PrivateSd) {
     struct CreateIn {
       u32 option;
       u32 pad;
@@ -290,58 +286,48 @@ Result<void, FsError> SdFs::create_file(std::string_view path, i64 size) noexcep
     return ok_or(rc == 0, FsError::IoError);
   }
 
-  FixedString<0x301> cpath;
-  normalize_sdk_path(path, cpath);
+  const auto cpath = sdk_path(path);
   return ok_or(nn::fs::CreateFile(cpath.c_str(), static_cast<long>(size)) == 0, FsError::IoError);
 }
 
 Result<void, FsError> SdFs::delete_file(std::string_view path) noexcept {
   char wire[0x301];
-  const auto r = route(path, wire);
-  if (!r.has_value())
-    return Err(r.error());
-  if (*r == PathRoute::PrivateSd) {
+  GZ_TRY(r, route(path, wire));
+  if (r == PathRoute::PrivateSd) {
     const u32 rc = private_path_call(1, wire);
     return ok_or(rc == 0, FsError::NotFound);
   }
 
-  FixedString<0x301> cpath;
-  normalize_sdk_path(path, cpath);
+  const auto cpath = sdk_path(path);
   return ok_or(nn::fs::DeleteFile(cpath.c_str()) == 0, FsError::NotFound);
 }
 
 Result<void, FsError> SdFs::delete_tree(std::string_view path) noexcept {
   char wire[0x301];
-  const auto r = route(path, wire);
-  if (!r.has_value())
-    return Err(r.error());
-  if (*r == PathRoute::PrivateSd) {
+  GZ_TRY(r, route(path, wire));
+  if (r == PathRoute::PrivateSd) {
     return ok_or(private_path_call(4, wire) == 0, FsError::IoError);
   }
 
   init_directory_api();
   if (!g_sdk_delete_tree)
     return Err(FsError::Unsupported);
-  FixedString<0x301> cpath;
-  normalize_sdk_path(path, cpath);
+  const auto cpath = sdk_path(path);
   return ok_or(g_sdk_delete_tree(cpath.c_str()) == 0, FsError::IoError);
 }
 
 Result<FsFileHandle, FsError> SdFs::open_file(std::string_view path, OpenModes mode) noexcept {
   const int raw_mode = static_cast<int>(mode.raw());
   char wire[0x301];
-  const auto r = route(path, wire);
-  if (!r.has_value())
-    return Err(r.error());
-  if (*r == PathRoute::PrivateSd) {
+  GZ_TRY(r, route(path, wire));
+  if (r == PathRoute::PrivateSd) {
     void* token = private_open(8, wire, raw_mode, kKindFile);
     if (!token)
       return Err(FsError::NotFound);
     return FsFileHandle{token};
   }
 
-  FixedString<0x301> cpath;
-  normalize_sdk_path(path, cpath);
+  const auto cpath = sdk_path(path);
   nn::fs::FileHandle fh{};
   if (nn::fs::OpenFile(&fh, cpath.c_str(), raw_mode) != 0)
     return Err(FsError::NotFound);
@@ -455,10 +441,8 @@ void SdFs::close_file(FsFileHandle h) noexcept {
 Result<FsDirHandle, FsError> SdFs::open_dir(std::string_view path, OpenDirMode mode) noexcept {
   const int raw_mode = static_cast<int>(mode);
   char wire[0x301];
-  const auto r = route(path, wire);
-  if (!r.has_value())
-    return Err(r.error());
-  if (*r == PathRoute::PrivateSd) {
+  GZ_TRY(r, route(path, wire));
+  if (r == PathRoute::PrivateSd) {
     void* token = private_open(9, wire, raw_mode, kKindDir);
     if (!token)
       return Err(FsError::NotFound);
@@ -467,8 +451,7 @@ Result<FsDirHandle, FsError> SdFs::open_dir(std::string_view path, OpenDirMode m
 
   if (!init_directory_api())
     return Err(FsError::Unsupported);
-  FixedString<0x301> cpath;
-  normalize_sdk_path(path, cpath);
+  const auto cpath = sdk_path(path);
   nn::fs::DirectoryHandle dh{};
   if (g_sdk_open_dir(&dh, cpath.c_str(), raw_mode) != 0)
     return Err(FsError::NotFound);
@@ -516,28 +499,21 @@ void SdFs::close_dir(FsDirHandle h) noexcept {
 }
 
 Result<usize, FsError> SdFs::read_file(std::string_view path, std::span<u8> out) noexcept {
-  auto sf = open_scoped_file(path, OpenMode::Read);
-  if (!sf.has_value())
-    return Err(sf.error());
-  auto fsize = sf->size();
-  if (!fsize.has_value())
-    return Err(fsize.error());
-  if (static_cast<usize>(*fsize) > out.size())
+  GZ_TRY(sf, open_scoped_file(path, OpenMode::Read));
+  GZ_TRY(fsize, sf.size());
+  if (static_cast<usize>(fsize) > out.size())
     return Err(FsError::BufferTooSmall);
-  return sf->read_at(0, out.subspan(0, static_cast<usize>(*fsize)));
+  return sf.read_at(0, out.subspan(0, static_cast<usize>(fsize)));
 }
 
 Result<void, FsError> SdFs::write_file(std::string_view path, std::span<const u8> data) noexcept {
   if (is_sd_mount_path(path) && !mounted_ && !mount())
     return Err(FsError::NotMounted);
   (void)delete_file(path);
-  auto cr = create_file(path, static_cast<i64>(data.size()));
-  if (!cr.has_value())
+  if (auto cr = create_file(path, static_cast<i64>(data.size())); !cr.has_value())
     return cr;
-  auto sf = open_scoped_file(path, OpenMode::Write | OpenMode::AllowAppend);
-  if (!sf.has_value())
-    return Err(sf.error());
-  return sf->write_at(0, data, true);
+  GZ_TRY(sf, open_scoped_file(path, OpenMode::Write | OpenMode::AllowAppend));
+  return sf.write_at(0, data, true);
 }
 
 }  // namespace gz::platform

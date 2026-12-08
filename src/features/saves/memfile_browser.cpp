@@ -129,14 +129,8 @@ void MemfileFeature::browse_up(platform::IFileSystem& fs) noexcept {
   if (browsing_.empty())
     return;
   const auto sv = browsing_.view();
-  usize slash = sv.size();
-  for (usize i = sv.size(); i > 0; --i) {
-    if (sv[i - 1] == '/') {
-      slash = i - 1;
-      break;
-    }
-  }
-  if (slash < sv.size())
+  const usize slash = sv.rfind('/');
+  if (slash != std::string_view::npos)
     browsing_.assign(sv_slice(sv, 0, slash));
   else
     browsing_.clear();
@@ -309,17 +303,8 @@ void MemfileFeature::rebuild_browser_page() noexcept {
     s_cur_folder.append("memfiles");
   } else {
     const auto sv = browsing_.view();
-    usize last_slash = sv.size();
-    for (usize i = sv.size(); i > 0; --i) {
-      if (sv[i - 1] == '/') {
-        last_slash = i - 1;
-        break;
-      }
-    }
-    s_cur_folder.append(
-        last_slash + 1u < sv.size()
-            ? std::string_view(sv.data() + last_slash + 1u, sv.size() - last_slash - 1u)
-            : sv);
+    const usize slash = sv.rfind('/');
+    s_cur_folder.append(slash == std::string_view::npos ? sv : sv_slice(sv, slash + 1));
   }
 
   app::MenuBuilder b(ms, browser_page_id_);

@@ -48,6 +48,8 @@ class IMemory {
   Result<T, MemError> read(uptr addr) noexcept {
     if ((addr & (alignof(T) - 1u)) != 0)
       return Err(MemError::Unaligned);
+    // Keep these hot, everywhere-inlined paths as explicit has_value() checks: rewriting them with
+    // Result::transform / GZ_TRY grew the NSO's .text by ~10 KB.
     T val{};
     auto r = read_bytes(addr, {reinterpret_cast<u8*>(&val), sizeof(T)});
     if (!r.has_value())

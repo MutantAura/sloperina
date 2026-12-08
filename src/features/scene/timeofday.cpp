@@ -30,17 +30,17 @@ void set_hour() noexcept {
 
 uptr world_manager() noexcept {
   const auto env = game::active_env();
-  if (!env.valid() || !env.build->wm_ptr)
+  auto wm = env.singleton(env.valid() ? u32{env.build->wm_ptr} : 0u);
+  if (!wm || !env.mem->is_mapped(wm->addr() + kWmClockOffset, 8u, platform::MemPerm::Read))
     return 0;
-  auto holder = env.main_ptr<uptr>(env.build->wm_ptr).read();
-  if (!holder.has_value() || *holder < 0x1000u)
-    return 0;
-  auto wm = env.mem->read_ptr(*holder);
-  if (!wm.has_value() || *wm < 0x1000u ||
-      !env.mem->is_mapped(*wm + kWmClockOffset, 8u, platform::MemPerm::Read)) {
-    return 0;
-  }
-  return *wm;
+  return wm->addr();
+}
+
+// Moves the clock by `delta` units of `Seconds` (menu d-left/right).
+template <u32 Seconds>
+void shift_time(int delta) noexcept {
+  const f32 cur = g_tod.get_seconds().value_or(0.0f);
+  (void)g_tod.set_seconds(cur + static_cast<f32>(delta) * static_cast<f32>(Seconds));
 }
 
 }  // namespace
@@ -48,12 +48,8 @@ uptr world_manager() noexcept {
 TimeOfDayFeature& timeofday_feature() noexcept { return g_tod; }
 
 uptr TimeOfDayFeature::time_address() const noexcept {
-  const auto env = game::active_env();
-  const uptr wm = world_manager();
-  if (!wm || !env.mem)
-    return 0;
-  auto clock = env.mem->read_ptr(wm + kWmClockOffset);
-  return (clock.has_value() && *clock >= 0x1000u) ? *clock : 0;
+  const auto clock = game::active_env().ptr(world_manager()).follow(kWmClockOffset);
+  return clock ? clock->addr() : 0;
 }
 
 std::optional<f32> TimeOfDayFeature::get_seconds() const noexcept {
@@ -135,10 +131,7 @@ void TimeOfDayFeature::on_menu(app::MenuBuilder& root) noexcept {
                   out.append("N/A");
               },
               true)
-          .on_change([](int delta) noexcept {
-            const f32 cur = g_tod.get_seconds().value_or(0.0f);
-            (void)g_tod.set_seconds(cur + static_cast<f32>(delta) * 3600.0f);
-          })
+          .on_change(shift_time<3600>)
           .hint("d-left/right: change the hour")
           .dynamic_value(
               "minute",
@@ -149,10 +142,7 @@ void TimeOfDayFeature::on_menu(app::MenuBuilder& root) noexcept {
                   out.append("N/A");
               },
               true)
-          .on_change([](int delta) noexcept {
-            const f32 cur = g_tod.get_seconds().value_or(0.0f);
-            (void)g_tod.set_seconds(cur + static_cast<f32>(delta) * 60.0f);
-          })
+          .on_change(shift_time<60>)
           .hint("d-left/right: change the minute");
       sub.toggle("freeze time", frozen)
           .hint("stop the day/night clock from advancing")

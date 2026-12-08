@@ -122,41 +122,6 @@ void on_apply_action() noexcept {
 
 }  // namespace
 
-usize build_zstd_stored_frame(std::span<const u8> payload, std::span<u8> out) noexcept {
-  constexpr usize kBlockMax = 128u * 1024u;
-  const usize blocks = payload.empty() ? 1u : (payload.size() + kBlockMax - 1u) / kBlockMax;
-  const usize total = 4u + 1u + 8u + blocks * 3u + payload.size();
-  if (out.size() < total)
-    return 0;
-
-  usize at = 0;
-  out[at++] = 0x28;
-  out[at++] = 0xB5;
-  out[at++] = 0x2F;
-  out[at++] = 0xFD;
-  out[at++] = 0xE0;
-  const u64 sz = payload.size();
-  for (int i = 0; i < 8; ++i)
-    out[at++] = static_cast<u8>((sz >> (i * 8)) & 0xFFu);
-
-  usize off = 0;
-  for (usize b = 0; b < blocks; ++b) {
-    const usize remain = payload.size() - off;
-    const usize chunk = remain > kBlockMax ? kBlockMax : remain;
-    const u32 last = (b + 1 == blocks) ? 1u : 0u;
-    const u32 hdr = last | (static_cast<u32>(chunk) << 3);
-    out[at++] = static_cast<u8>(hdr & 0xFFu);
-    out[at++] = static_cast<u8>((hdr >> 8) & 0xFFu);
-    out[at++] = static_cast<u8>((hdr >> 16) & 0xFFu);
-    if (chunk > 0) {
-      std::memcpy(out.data() + at, payload.data() + off, chunk);
-      at += chunk;
-      off += chunk;
-    }
-  }
-  return at;
-}
-
 i32 lank_swap_names(std::span<u8> data, int age, bool on) noexcept {
   usize key = 0;
   while (key < data.size() && !string_at(data, key, kKey))
@@ -280,16 +245,13 @@ bool LankFeature::on_remote(std::string_view cmd, std::string_view args,
     out.append("lank=off\n");
     return true;
   }
-  if (iequals(args, "lank")) {
-    mode_choose(mode_chosen() == kLankModeLank ? kLankModeOff : kLankModeLank);
+  for (const int mode : {kLankModeLank, kLankModeLonk}) {
+    if (!iequals(args, kModeNames[static_cast<usize>(mode)]))
+      continue;
+    mode_choose(mode_chosen() == mode ? kLankModeOff : mode);
     (void)apply();
-    out.append(mode_chosen() == kLankModeLank ? "lank=on\n" : "lank=off\n");
-    return true;
-  }
-  if (iequals(args, "lonk")) {
-    mode_choose(mode_chosen() == kLankModeLonk ? kLankModeOff : kLankModeLonk);
-    (void)apply();
-    out.append(mode_chosen() == kLankModeLonk ? "lonk=on\n" : "lonk=off\n");
+    out.append(kModeNames[static_cast<usize>(mode)]);
+    out.append(mode_chosen() == mode ? "=on\n" : "=off\n");
     return true;
   }
   out.append("err: lank <off|lank|lonk>\n");

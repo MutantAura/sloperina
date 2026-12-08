@@ -28,6 +28,17 @@ constexpr u16 kSpine2Adult = 0x06;
 
 constinit TPoseFeature g_tpose{};
 
+// Follows the pointer chain base->[o0]->[o1]...; the final pointer, or 0 if any link is bad.
+uptr chase(const game::GameEnv& env, uptr base, std::initializer_list<u32> offsets) noexcept {
+  for (const u32 off : offsets) {
+    const auto next = env.ptr(base).follow(off);
+    if (!next)
+      return 0;
+    base = next->addr();
+  }
+  return base;
+}
+
 }  // namespace
 
 TPoseFeature& tpose_feature() noexcept { return g_tpose; }
@@ -41,20 +52,11 @@ void TPoseFeature::on_frame(bool /*menu_open*/) noexcept {
     return;
 
   auto& mem = *env.mem;
-  auto comps = mem.read_ptr(actor + kActorComponents);
-  if (!comps || *comps < 0x1000u)
-    return;
-  auto as = mem.read_ptr(*comps + kComponentsAs);
-  if (!as || *as < 0x1000u)
-    return;
-  auto n1 = mem.read_ptr(*as + kAsNext);
-  if (!n1 || *n1 < 0x1000u)
-    return;
-  auto slots = mem.read_ptr(*n1 + kAsNext);
-  if (!slots || *slots < 0x1000u)
+  const uptr slots = chase(env, actor, {kActorComponents, kComponentsAs, kAsNext, kAsNext});
+  if (!slots)
     return;
 
-  auto count = mem.read<i32>(*slots + kSlotsCount);
+  auto count = mem.read<i32>(slots + kSlotsCount);
   if (!count || *count <= 0 || *count > 16)
     return;
 
@@ -65,18 +67,13 @@ void TPoseFeature::on_frame(bool /*menu_open*/) noexcept {
   const u16 want = enabled ? spine2 : kFaceRoot;
 
   for (i32 i = 0; i < *count; ++i) {
-    auto obj = mem.read_ptr(*slots + kSlotsEntries + static_cast<usize>(i) * kSlotStride);
-    if (!obj || *obj < 0x1000u)
+    const uptr inner = chase(
+        env, slots, {kSlotsEntries + static_cast<u32>(i) * kSlotStride, kTablePtr, kTableInner});
+    if (!inner)
       continue;
-    auto tbl = mem.read_ptr(*obj + kTablePtr);
-    if (!tbl || *tbl < 0x1000u)
-      continue;
-    auto inner = mem.read_ptr(*tbl + kTableInner);
-    if (!inner || *inner < 0x1000u)
-      continue;
-    auto cap = mem.read<u64>(*inner + kInnerCap);
-    auto flags = mem.read_ptr(*inner + kInnerFlags);
-    auto bones = mem.read_ptr(*inner + kInnerBones);
+    auto cap = mem.read<u64>(inner + kInnerCap);
+    auto flags = mem.read_ptr(inner + kInnerFlags);
+    auto bones = mem.read_ptr(inner + kInnerBones);
     if (!cap || *cap < 2 || *cap > 64 || !flags || !bones || (*bones & 3u) != 0)
       continue;
     auto f0 = mem.read<u8>(*flags);

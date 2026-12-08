@@ -197,30 +197,13 @@ class FixedString {
 
   constexpr usize append(std::string_view sv) noexcept { return sink().append(sv); }
 
-  template <std::integral T>
-  usize append_int(T val, int base = 10) noexcept {
-    return sink().append_int(val, base);
-  }
-
-  template <std::integral T>
-  usize append_int_padded(T val, usize width, char fill = ' ', int base = 10) noexcept {
-    return sink().append_int_padded(val, width, fill, base);
-  }
-
-  template <std::unsigned_integral T>
-  usize append_hex(T val, usize min_width = 0, bool uppercase = true) noexcept {
-    return sink().append_hex(val, min_width, uppercase);
-  }
-
-  usize append_uint_padded(u64 val, usize min_width) noexcept {
-    return sink().append_uint_padded(val, min_width);
-  }
-
-  usize append_hex_padded(u64 val, usize width, bool uppercase = true) noexcept {
-    return sink().append_hex_padded(val, width, uppercase);
-  }
-
-  usize append_fixed(f64 val, int decimals) noexcept { return sink().append_fixed(val, decimals); }
+  // Formatting appenders forward to the sink view (see StringSink).
+  template <typename... A> usize append_int(A... a) noexcept { return sink().append_int(a...); }
+  template <typename... A> usize append_int_padded(A... a) noexcept { return sink().append_int_padded(a...); }
+  template <typename... A> usize append_hex(A... a) noexcept { return sink().append_hex(a...); }
+  template <typename... A> usize append_uint_padded(A... a) noexcept { return sink().append_uint_padded(a...); }
+  template <typename... A> usize append_hex_padded(A... a) noexcept { return sink().append_hex_padded(a...); }
+  template <typename... A> usize append_fixed(A... a) noexcept { return sink().append_fixed(a...); }
 
   constexpr StringSink sink() noexcept { return StringSink(buf_.data(), Capacity, &len_); }
 

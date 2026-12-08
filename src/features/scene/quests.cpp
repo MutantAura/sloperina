@@ -25,8 +25,8 @@ uptr challenge_mgr() noexcept {
   if (!env.valid() || !env.build->challenge_mgr_ptr || !env.build->challenge_set_step) {
     return 0;
   }
-  auto mgr = env.main_ptr<uptr>(env.build->challenge_mgr_ptr).read();
-  return (mgr.has_value() && *mgr >= 0x1000u) ? *mgr : 0;
+  const auto mgr = env.main_ptr(env.build->challenge_mgr_ptr).follow();
+  return mgr ? mgr->addr() : 0;
 }
 
 void act_mark_tutorials_seen() noexcept {

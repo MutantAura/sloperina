@@ -41,20 +41,19 @@ std::optional<HookshotState> HsStoreFeature::read_state() const noexcept {
   if (!env.mem || !actor)
     return std::nullopt;
   auto& mem = *env.mem;
-  auto comps = mem.read_ptr(actor + kActorComponents);
-  if (!comps.has_value() || *comps < 0x1000u)
-    return std::nullopt;
-  auto ai = mem.read_ptr(*comps + kComponentsAi);
-  if (!ai.has_value() || *ai < 0x1000u)
+  const auto ai = env.ptr(actor).follow(kActorComponents).and_then([](auto comps) {
+    return comps.follow(kComponentsAi);
+  });
+  if (!ai)
     return std::nullopt;
 
-  auto buckets = mem.read_ptr(*ai + kAiBucketsPtr);
-  auto count = mem.read<u32>(*ai + kAiBucketCount);
-  if (!buckets.has_value() || *buckets < 0x1000u || !count.has_value() || *count > 64u)
+  auto buckets = ai->follow(kAiBucketsPtr);
+  auto count = ai->read_at<u32>(kAiBucketCount);
+  if (!buckets || !count.has_value() || *count > 64u)
     return std::nullopt;
 
   for (u32 i = 0; i < *count; ++i) {
-    const uptr b = *buckets + static_cast<uptr>(i) * kBucketStride;
+    const uptr b = buckets->addr() + static_cast<uptr>(i) * kBucketStride;
     auto key = mem.read<u32>(b);
     if (!key.has_value() || (*key != kKeyLongshot && *key != kKeyHookshot))
       continue;
@@ -126,16 +125,11 @@ void HsStoreFeature::on_frame(bool /*menu_open*/) noexcept {
   const auto env = game::active_env();
   if (force_storage && env.valid() && env.build->hs_hit_vt && !prev_active_ &&
       st->active && st->hook_state == 0 && !st->stored) {
-    const uptr actor = game::link_actor();
-    if (actor) {
-      auto& mem = *env.mem;
-      if (auto comps = mem.read_ptr(actor + kActorComponents);
-          comps.has_value() && *comps >= 0x1000u) {
-        if (auto hit = mem.read_ptr(*comps + kComponentsHit); hit.has_value() && *hit >= 0x1000u) {
-          (void)mem.write<u32>(*hit + 0xF4, 0u);
-          (void)mem.write<u8>(*hit + 0x2D1, 2u);
-        }
-      }
+    if (const auto hit = env.ptr(game::link_actor()).follow(kActorComponents).and_then([](auto comps) {
+          return comps.follow(kComponentsHit);
+        })) {
+      (void)hit->at_offset<u32>(0xF4).write(0u);
+      (void)hit->at_offset<u8>(0x2D1).write(u8{2});
     }
   }
   prev_active_ = st->active;

@@ -34,13 +34,8 @@ class MarkersFeature final : public app::Feature {
 
   bool add_marker(Vec3 pos, std::string_view map, std::string_view label,
                   bool shown = true) noexcept;
-  bool remove_marker(usize i) noexcept;
-  bool rename_marker(usize i, std::string_view label) noexcept;
   bool goto_marker(usize i) noexcept;
   void clear() noexcept;
-  usize count() const noexcept;
-  const Marker& at(usize i) const noexcept;
-  Marker* at_mut(usize i) noexcept;
 
   // Master-compatible #-header CSV float format: <0|1>, <x.2f>, <y.2f>, <z.2f>, <map>, <name>
   bool save_file(platform::IFileSystem& fs) const noexcept;

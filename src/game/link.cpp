@@ -25,10 +25,6 @@ constexpr u32 kMagicObjHashes = 0x38;
 constexpr u32 kMagicObjValue = 0x44;
 constexpr u32 kMagicObjSize = 0x48;
 
-constexpr u32 kPouchMgrEquipOwner = 0x40;
-constexpr u32 kEquipOwnerComponent = 0x18;
-constexpr u32 kEquipComponentLink = 0x18;
-
 uptr link_player_component() noexcept {
   const auto& env = active_env();
   const uptr actor_addr = link_actor();
@@ -45,21 +41,6 @@ uptr link_player_component() noexcept {
   if (!owner.has_value() || *owner != actor_addr)
     return 0;
   return player->addr();
-}
-
-uptr find_pouch_equip_owner() noexcept {
-  const auto& env = active_env();
-  if (!env)
-    return 0;
-  auto owner = env.main_ptr(env.build->pouch_mgr_ptr)
-                   .follow()
-                   .and_then([](auto mgr) { return mgr.follow(kPouchMgrEquipOwner); });
-  if (!owner.has_value())
-    return 0;
-  auto vt = owner->read_at<uptr>(0);
-  if (!vt.has_value() || *vt != env.main_base + env.build->vt_equip_owner)
-    return 0;
-  return owner->addr();
 }
 
 }  // namespace
@@ -120,9 +101,7 @@ std::optional<Vec3> link_drawn_pos() noexcept {
   const auto& env = active_env();
   if (!env)
     return std::nullopt;
-  return to_optional(env.main_ptr(env.build->disp_ptr)
-                         .follow()
-                         .and_then([](auto holder) { return holder.follow(); })
+  return to_optional(env.singleton(env.build->disp_ptr)
                          .and_then([](auto disp) { return disp.template read_at<Vec3>(kDispPosition); }));
 }
 
@@ -164,30 +143,6 @@ platform::GamePtr<f32> link_js_height_ptr() noexcept {
   if (!env.mem->is_mapped(addr, sizeof(f32), platform::MemPerm::Read))
     return {};
   return env.ptr<f32>(addr);
-}
-
-uptr link_equip_component() noexcept {
-  const auto& env = active_env();
-  const uptr link = link_actor();
-  if (!link || !env)
-    return 0;
-  const uptr owner = find_pouch_equip_owner();
-  if (!owner)
-    return 0;
-  auto comp = env.ptr(owner).follow(kEquipOwnerComponent);
-  if (!comp.has_value())
-    return 0;
-  auto vt = comp->read_at<uptr>(0);
-  auto bound_link = comp->read_at<uptr>(kEquipComponentLink);
-  if (!vt.has_value() || *vt != env.main_base + env.build->vt_equip || !bound_link.has_value() ||
-      *bound_link != link) {
-    return 0;
-  }
-  return comp->addr();
-}
-
-uptr link_equip_owner() noexcept {
-  return link_equip_component() ? find_pouch_equip_owner() : 0;
 }
 
 u32 frame_counter() noexcept {

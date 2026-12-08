@@ -130,7 +130,6 @@ src/
 │   ├── phive.hpp / .cpp          # Phive PhysicsMgr, Havok world traversal, raycasts, CCT body/property
 │   ├── pause_mgr.hpp / .cpp      # PauseMgr bitmasks & request counts
 │   ├── safety_mgr.hpp / .cpp     # GameSafetyMgr vtable lookup & applied safety settings
-│   ├── save_pos.hpp / .cpp       # AutoSaveMgr slots & safe-position snapshot helpers
 │   ├── nav_state.hpp / .cpp      # UIMgr message window & active screen inspection
 │   ├── game_patch.hpp / .cpp     # Runtime RomFS/pack file patching framework
 │   └── generated/                # Generated C11 tables (tools/gendata.py, actornames.py) + C++23 std::span adapters
@@ -280,7 +279,7 @@ tests/                            # Real C++23 host unit tests (14 suites linkin
 - **Ambient runtime environment (`game/env.hpp`):**
   - `GameEnv` bundles `platform::IMemory*`, `main_base`, and `const BuildOffsets*`, accessed via `game::active_env()` (bindable to `FakeMemory` in host tests), plus `call_game<Sig>(main_base, offset, args...)` for direct engine calls.
 - **Typed game facades (`game/*.hpp`):**
-  - `GameData` (paired with `consteval GdField<T>` / `GdTraits<T>` typed handles) and `CameraSteer` are classes; the remaining subsystems (`link`, `actors`, `pouch`, `events`, `phive`, `pause_mgr`, `safety_mgr`, `save_pos`, `nav_state`, `game_patch`, `romfs`) are exposed as cohesive free-function namespaces over `active_env()`.
+  - `GameData` (paired with `consteval GdField<T>` / `GdTraits<T>` typed handles) and `CameraSteer` are classes; the remaining subsystems (`link`, `actors`, `pouch`, `events`, `phive`, `pause_mgr`, `safety_mgr`, `nav_state`, `game_patch`, `romfs`) are exposed as cohesive free-function namespaces over `active_env()`.
   - Generated lookup tables live in `src/game/generated/*.{h,c}` with typed C++23 `std::span` adapters in `gz::game::data::*`.
 
 ### 3.4 Layer 3 (`render/`) — NVN2 & Unified 3D/2D Presentation
@@ -362,7 +361,7 @@ Every one of the **88 stems in `src/ootgz/`**, **3 files in `src/ootgz/third_par
 | `cct.c`, `cct.h` | `src/game/phive.hpp/.cpp` | Merged into `Phive` facade alongside Havok world & raycasts. |
 | `pausemgr.c`, `pausemgr.h` | `src/game/pause_mgr.hpp/.cpp` | Typed `PauseType` enum & `PauseMgr` wrapper. |
 | `safety.c`, `safety.h` | `src/game/safety_mgr.hpp/.cpp` | `GameSafetyMgr` facade (testable via `FakeMemory`). |
-| `savepos.c`, `savepos.h` | `src/game/save_pos.hpp/.cpp` | `AutoSaveMgr` slots & `safety_search` wrapper. |
+| `savepos.c`, `savepos.h` | *(removed)* | Its readers had no callers; the AutoSaveMgr lookup lives in `memfile.cpp` (`autosave_mgr()`) over `game::scene_components()`. |
 | `navstate.c`, `navstate.h` | `src/game/nav_state.hpp/.cpp` | `UIMgr` message window & screen inspection. |
 | `gamepatch.c`, `gamepatch.h` | `src/game/game_patch.hpp/.cpp` | Runtime RomFS/pack patching service. |
 | `gamefile.c`, `gamefile.h` | `src/game/romfs.hpp/.cpp` | RomFS (`content:`) file loader returning `UniqueBuf`. |
@@ -506,7 +505,7 @@ Every stage below lands as **one clean, self-contained commit on `cpp_eh`**, pla
 Each group plugs into `src/features/registry.cpp` without modifying `app/runtime` or other features:
 - **Stage 6 (Core Link, Inventory & UX):** `game/{pouch,phive}`, `app/{lang,ui/osk}`, `platform/swkbd`, `features/link/{link_menu,age,position,lock,levitate}`, `features/scene/{quests,timeofday,eventskip}`.
   - *Checkpoint:* Host tests (`test_levitate`, `test_cct`) + Lichii inventory/levitate/age check.
-- **Stage 7 (Saves & Memfiles):** `game/{actors,save_pos,nav_state,generated/memfilefields}`, `features/saves/{memfile,memfile_szm,memfile_actors,savebackup}`.
+- **Stage 7 (Saves & Memfiles):** `game/{actors,nav_state,generated/memfilefields}`, `features/saves/{memfile,memfile_szm,memfile_actors,savebackup}`.
   - *Checkpoint:* Full host tests (`test_memfile`, `test_save_caption_reload`) + Lichii save/fast-reload/full-reload/Cucco-memfile check.
 - **Stage 8 (3D World Views):** `game/camera`, `features/views/{enemyhp,airwall,voidmap,hitview,interactview,guardview,drownview,trail,markers}`.
   - *Checkpoint:* Host `test_markers` + Lichii 3D overlay check across views.

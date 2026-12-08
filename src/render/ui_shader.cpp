@@ -35,8 +35,8 @@ struct BfshaFile {
       return 0;
     }
     u64 v = 0;
-    for (int i = 0; i < bytes; ++i)
-      v |= static_cast<u64>(d[at + static_cast<u64>(i)]) << (8 * i);
+    for (int i = bytes; i-- > 0;)
+      v = (v << 8) | d[at + static_cast<u64>(i)];
     return v;
   }
 

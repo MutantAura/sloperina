@@ -18,7 +18,6 @@
 #include "game/nav_state.hpp"
 #include "game/pause_mgr.hpp"
 #include "game/patch_abi.hpp"
-#include "game/save_pos.hpp"
 #include "platform/fs.hpp"
 #include "platform/input.hpp"
 #include "platform/log.hpp"
@@ -95,6 +94,12 @@ const char* verify_patch(uptr main_base, const game::BuildOffsets& build) noexce
   return nullptr;
 }
 
+void log_hook(const char* err, const char* what) noexcept {
+  platform::log_printf("%s %s", what, err ? "failed" : "installed");
+  if (err)
+    platform::log_raw(err);
+}
+
 void reset_binds() noexcept {
   binds().reset_defaults();
   core_settings().dirty = true;
@@ -135,14 +140,13 @@ void build_menu_tree() noexcept {
   // Pre-register the 10 canonical master root categories and their exact master submenu order.
   auto noop = [](MenuBuilder&) {};
   root.submenu("link",
-               [](MenuBuilder& link) {
-                 auto n = [](MenuBuilder&) {};
-                 link.submenu("status", n)
-                     .submenu("scene interaction", n)
-                     .submenu("position", n)
-                     .submenu("actions", n)
-                     .submenu("equips", n)
-                     .submenu("lank / lonk mode (beta)", n);
+               [noop](MenuBuilder& link) {
+                 link.submenu("status", noop)
+                     .submenu("scene interaction", noop)
+                     .submenu("position", noop)
+                     .submenu("actions", noop)
+                     .submenu("equips", noop)
+                     .submenu("lank / lonk mode (beta)", noop);
                })
       .submenu("warps", noop)
       .submenu("scene", noop)
@@ -150,19 +154,17 @@ void build_menu_tree() noexcept {
       .submenu("inventory", noop)
       .submenu("watches", noop)
       .submenu("save / memfile management",
-               [](MenuBuilder& saves) {
-                 auto n = [](MenuBuilder&) {};
-                 saves.submenu("save management", n).submenu("memfiles", n);
+               [noop](MenuBuilder& saves) {
+                 saves.submenu("save management", noop).submenu("memfiles", noop);
                })
       .submenu("debug", noop)
       .submenu("settings",
-               [](MenuBuilder& settings) {
-                 auto n = [](MenuBuilder&) {};
-                 settings.submenu("menu settings", n)
-                     .submenu("input display", n)
-                     .submenu("levitate", n)
-                     .submenu("frame advance", n)
-                     .submenu("rebind commands", n);
+               [noop](MenuBuilder& settings) {
+                 settings.submenu("menu settings", noop)
+                     .submenu("input display", noop)
+                     .submenu("levitate", noop)
+                     .submenu("frame advance", noop)
+                     .submenu("rebind commands", noop);
                })
       .submenu("about", noop);
 
@@ -518,7 +520,6 @@ void on_frame() noexcept {
     (void)save_settings(platform::sd_fs());
   }
 
-  game::save_pos_frame();
   game::game_patch_frame();
   render::game_image_frame();
   settings_log_frame(platform::sd_fs());
@@ -575,15 +576,8 @@ __attribute__((used)) void ootgz_module_init() {
   gz::platform::log_raw(build->version);
   gz::platform::log_raw("frame hook installed (C++23)");
 
-  const char* nvn_err = gz::render::nvn_hook_game(main_base);
-  gz::platform::log_raw(nvn_err ? "NVN hook failed" : "NVN hook installed");
-  if (nvn_err)
-    gz::platform::log_raw(nvn_err);
-
-  const char* input_err = gz::platform::npad_input().hook_game(main_base);
-  gz::platform::log_raw(input_err ? "input hook failed" : "input hook installed");
-  if (input_err)
-    gz::platform::log_raw(input_err);
+  gz::app::log_hook(gz::render::nvn_hook_game(main_base), "NVN hook");
+  gz::app::log_hook(gz::platform::npad_input().hook_game(main_base), "input hook");
 
   gz::app::for_each_feature([main_base](gz::app::Feature& f) {
     if (const char* ferr = f.on_module_init(main_base))

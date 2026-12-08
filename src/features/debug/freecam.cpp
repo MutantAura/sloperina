@@ -6,6 +6,7 @@
 #include "app/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
+#include "core/math.hpp"
 #include "game/camera.hpp"
 #include "game/link.hpp"
 #include "platform/input.hpp"
@@ -112,11 +113,7 @@ void FreecamFeature::on_frame(bool menu_open) noexcept {
       if (std::fabs(rx) > 0.15f)
         yaw_ -= rx * kTurnRate;
       if (std::fabs(ry) > 0.15f) {
-        pitch_ += ry * kTurnRate;
-        if (pitch_ > kPitchLimit)
-          pitch_ = kPitchLimit;
-        if (pitch_ < -kPitchLimit)
-          pitch_ = -kPitchLimit;
+        pitch_ = clampf(pitch_ + ry * kTurnRate, -kPitchLimit, kPitchLimit);
       }
 
       auto pose = game::camera_steer().pose();

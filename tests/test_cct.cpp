@@ -1,4 +1,4 @@
-// Host unit tests for Layer 2 phive/CCT, pause_mgr, save_pos, and nav_state against FakeMemory.
+// Host unit tests for Layer 2 phive/CCT, pause_mgr and nav_state against FakeMemory.
 #include <array>
 #include <cassert>
 #include <cstdio>
@@ -10,7 +10,6 @@
 #include "game/nav_state.hpp"
 #include "game/pause_mgr.hpp"
 #include "game/phive.hpp"
-#include "game/save_pos.hpp"
 
 using namespace gz;
 using namespace gz::game;

@@ -181,11 +181,15 @@ int main(int argc, char** argv) {
     return 1;
   }
 
+  const auto fail = [&](const char* what) {
+    std::fprintf(stderr, "%s for %.*s\n", what, static_cast<int>(build->version.size()),
+                 build->version.data());
+    return 1;
+  };
+
   const u32 stub_at = build->cave_start + kStubOffset;
   if ((build->hook_slot & 7u) || stub_at + kStubInsns * 4u > build->cave_end) {
-    std::fprintf(stderr, "invalid hook slot or code cave for %.*s\n",
-                 static_cast<int>(build->version.size()), build->version.data());
-    return 1;
+    return fail("invalid hook slot or code cave");
   }
 
   const u32 stores_at = build->cave_start + kStoresOffset;
@@ -194,18 +198,14 @@ int main(int argc, char** argv) {
       static_cast<u32>(build->stores.size() * kStoreInsns * 4u);
   if ((build->pair || !build->stores.empty()) &&
       ((build->lock_slot & 7u) || stores_at + stores_size > build->cave_end)) {
-    std::fprintf(stderr, "invalid lock slot or code cave for %.*s\n",
-                 static_cast<int>(build->version.size()), build->version.data());
-    return 1;
+    return fail("invalid lock slot or code cave");
   }
 
   const u32 no_void_at = build->cave_start + kNoVoidOffset;
   if (build->abyss_check &&
       ((build->lock_slot & 7u) || !build->lock_slot || stores_at + stores_size > no_void_at ||
        no_void_at + kNoVoidInsns * 4u > build->cave_end)) {
-    std::fprintf(stderr, "no room for the no-void stub, or no lock slot, for %.*s\n",
-                 static_cast<int>(build->version.size()), build->version.data());
-    return 1;
+    return fail("no room for the no-void stub, or no lock slot,");
   }
 
   std::array<u8, kMarkerSize> marker{};
@@ -302,9 +302,7 @@ int main(int argc, char** argv) {
     const usize n = build_trail_stub(*build, a, code);
     if (a < no_void_at + kNoVoidInsns * 4u || a + 4u * static_cast<u32>(n) > build->cave_end ||
         (build->trail_slot & 7u) || !build->trail_slot) {
-      std::fprintf(stderr, "no room for the trail stub, or no trail slot, for %.*s\n",
-                   static_cast<int>(build->version.size()), build->version.data());
-      return 1;
+      return fail("no room for the trail stub, or no trail slot,");
     }
     ok = ok && write_insns(f, a, std::span<const u32>(code.data(), n)) &&
          write_branch(f, build->trail_site, a);

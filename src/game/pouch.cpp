@@ -12,8 +12,6 @@ namespace gz::game {
 
 namespace {
 
-constexpr u32 kGdStrShield = 0xEE463235u;
-
 struct PouchName {
   char* top;
   i32 size;
@@ -33,9 +31,7 @@ uptr pouch_manager() noexcept {
   const auto& env = active_env();
   if (!env || !env.build->pouch_mgr_ptr)
     return 0;
-  auto mgr = env.main_ptr(env.build->pouch_mgr_ptr)
-                 .follow()
-                 .and_then([](auto holder) { return holder.follow(); });
+  auto mgr = env.singleton(env.build->pouch_mgr_ptr);
   return mgr.has_value() ? mgr->addr() : 0;
 }
 
@@ -102,9 +98,7 @@ uptr ui_find_screen(u32 vtable_off) noexcept {
   const auto& env = active_env();
   if (!env || !vtable_off)
     return 0;
-  auto ui_mgr = env.main_ptr(env.build->ui_mgr_ptr)
-                    .follow()
-                    .and_then([](auto holder) { return holder.follow(); });
+  auto ui_mgr = env.singleton(env.build->ui_mgr_ptr);
   if (!ui_mgr.has_value())
     return 0;
 
@@ -163,7 +157,7 @@ bool pouch_equip_shield_now(std::string_view item) noexcept {
   auto gd = active_gamedata();
   if (!gd.has_value())
     return false;
-  return gd->set_str(kGdStrShield, item) && gear_reapply_now();
+  return gd->set(field::kEquipShield, item) && gear_reapply_now();
 }
 
 bool pouch_button(usize slot, std::string_view choice, u32* prev_out) noexcept {

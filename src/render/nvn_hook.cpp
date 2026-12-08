@@ -259,7 +259,7 @@ void hook_present(NvnQueue* queue, NvnWindow* window, int index) {
   g_presents.fetch_add(1u, std::memory_order_relaxed);
   scene_depth_present(g_real_getproc, g_device, queue);
   if (g_texdump_req.exchange(false, std::memory_order_acq_rel))
-    platform::log_printf("nvn: texdump requested on present #%u", nvn_present_count());
+    platform::log_printf("nvn: texdump requested on present #%u", g_presents.load(std::memory_order_relaxed));
   draw_cpu_overlay(queue, index);
   g_real_present(queue, window, index);
 }
@@ -333,8 +333,6 @@ const char* nvn_hook_game(uptr main_base) noexcept {
                             reinterpret_cast<void*>(&hook_bootstrap),
                             reinterpret_cast<void*>(&nvnBootstrapLoader), &g_next_bootstrap);
 }
-
-u32 nvn_present_count() noexcept { return g_presents.load(std::memory_order_relaxed); }
 
 void nvn_set_trace_hooks(const NvnTraceHooks* hooks) noexcept {
   g_trace_hooks.store(hooks, std::memory_order_release);

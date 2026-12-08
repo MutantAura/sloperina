@@ -3,7 +3,6 @@
 #include <cstdio>
 
 #include "app/remote.hpp"
-#include "app/ui/builder.hpp"
 #include "platform/fs.hpp"
 #include "platform/log.hpp"
 #include "render/nvn_hook.hpp"
@@ -25,14 +24,11 @@ void on_set_rt(render::NvnCommandBuffer*, int, render::NvnTexture* const*,
 
 void on_draw(render::NvnCommandBuffer*, u32, u32) noexcept { ++g_draw_events; }
 
-void on_end_rec(render::NvnCommandBuffer*) noexcept {}
-
 void on_submit(render::NvnQueue*, int) noexcept { ++g_submit_events; }
 
 constexpr render::NvnTraceHooks kTraceHooks{
     .on_set_render_targets = on_set_rt,
     .on_draw = on_draw,
-    .on_end_recording = on_end_rec,
     .on_queue_submit = on_submit,
 };
 
@@ -74,10 +70,6 @@ void FrameTraceFeature::on_frame(bool /*menu_open*/) noexcept {
     flush_to_sd();
     armed_ = false;
   }
-}
-
-void FrameTraceFeature::on_menu(app::MenuBuilder& /*root*/) noexcept {
-  // Master exposes frame trace via remote control rather than as a debug menu item.
 }
 
 bool FrameTraceFeature::on_remote(std::string_view cmd, std::string_view args,

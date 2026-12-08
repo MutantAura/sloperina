@@ -109,25 +109,11 @@ void render_native_watches(IUiCanvas& canvas, const WatchFrame& watches, i32 scr
 
   i32 x = watches.x;
   i32 y = watches.y;
-  switch (watches.corner) {
-    case PanelCorner::TopLeft:
-      x = theme::kCornerMarginPx;
-      y = theme::kCornerMarginPx;
-      break;
-    case PanelCorner::TopRight:
-      x = screen_w - panel_w - theme::kCornerMarginPx;
-      y = theme::kCornerMarginPx;
-      break;
-    case PanelCorner::BottomLeft:
-      x = theme::kCornerMarginPx;
-      y = screen_h - panel_h - theme::kCornerMarginPx;
-      break;
-    case PanelCorner::BottomRight:
-      x = screen_w - panel_w - theme::kCornerMarginPx;
-      y = screen_h - panel_h - theme::kCornerMarginPx;
-      break;
-    case PanelCorner::Custom:
-      break;
+  if (watches.corner != PanelCorner::Custom) {
+    const bool right = watches.corner == PanelCorner::TopRight || watches.corner == PanelCorner::BottomRight;
+    const bool bottom = watches.corner == PanelCorner::BottomLeft || watches.corner == PanelCorner::BottomRight;
+    x = right ? screen_w - panel_w - theme::kCornerMarginPx : theme::kCornerMarginPx;
+    y = bottom ? screen_h - panel_h - theme::kCornerMarginPx : theme::kCornerMarginPx;
   }
 
   canvas.draw_band(x, y, panel_w, panel_h, apply_alpha(0xC8111319u, opacity), 12);

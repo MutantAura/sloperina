@@ -13,8 +13,6 @@
 
 namespace gz::game {
 
-inline constexpr u32 kGdFieldResetBits = 0x08u;  // bit 0: cleared on area change
-inline constexpr u32 kGdFieldSaveFile = 0x10u;   // i32: -1 not saved, 0 save slot, 1..3 other files
 inline constexpr u32 kGdVec3Type = 0x3C8u;
 inline constexpr u32 kGdVec3Stride = 0x40u;
 inline constexpr u32 kGdVec3ValOff = 0x24u;
@@ -32,29 +30,17 @@ template <typename T>
 struct GdTraits;
 
 template <>
-struct GdTraits<i32> {
-  static constexpr GdKind kind = GdKind::Int;
-};
+struct GdTraits<i32> { static constexpr GdKind kind = GdKind::Int; };
 template <>
-struct GdTraits<bool> {
-  static constexpr GdKind kind = GdKind::Bool;
-};
+struct GdTraits<bool> { static constexpr GdKind kind = GdKind::Bool; };
 template <>
-struct GdTraits<f32> {
-  static constexpr GdKind kind = GdKind::Float;
-};
+struct GdTraits<f32> { static constexpr GdKind kind = GdKind::Float; };
 template <>
-struct GdTraits<u32> {
-  static constexpr GdKind kind = GdKind::Enum;
-};
+struct GdTraits<u32> { static constexpr GdKind kind = GdKind::Enum; };
 template <>
-struct GdTraits<FixedString<64>> {
-  static constexpr GdKind kind = GdKind::String64;
-};
+struct GdTraits<FixedString<64>> { static constexpr GdKind kind = GdKind::String64; };
 template <>
-struct GdTraits<Vec3> {
-  static constexpr GdKind kind = GdKind::Vec3;
-};
+struct GdTraits<Vec3> { static constexpr GdKind kind = GdKind::Vec3; };
 
 // Strongly typed GameData field handle: prevents type/hash mismatches at compile time.
 template <typename T>
@@ -161,7 +147,6 @@ class GameData {
   bool set_enum(u32 hash, u32 value) const noexcept;
 
   std::optional<FixedString<64>> get_str(u32 hash) const noexcept;
-  std::optional<FixedString<64>> str_index(u32 index) const noexcept;
   bool set_str(u32 hash, std::string_view value) const noexcept;
 
   std::optional<Vec3> get_vec3(u32 hash) const noexcept;
@@ -173,7 +158,6 @@ class GameData {
 
   // Game pause & menu screen state queries.
   bool game_paused(bool* is_pause = nullptr, i32* pause_requests = nullptr) const noexcept;
-  bool game_pausing() const noexcept;
   bool game_menu_screen() const noexcept;
   std::string_view menu_screen_name() const noexcept;
 

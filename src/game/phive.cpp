@@ -15,9 +15,6 @@ namespace gz::game {
 namespace {
 
 constexpr usize kMaxSavedBodies = 8;
-constexpr u32 kCctVtSetPosition = 0xE8;
-constexpr u32 kCctVtSetRotation = 0x110;
-constexpr uptr kMainCodeSize = 0x3C80000u;
 constexpr i32 kPhiveLayerGround = 0x1A;
 
 // The phive raycast hit/collector the game's ground cast fills (0x180 bytes); field names beyond
@@ -78,28 +75,25 @@ bool same_cct(const CctHandles& a, const CctHandles& b) noexcept {
   return a.actor == b.actor && a.property == b.property && a.body == b.body;
 }
 
+// Calls the test hook when installed, else the game function at `off`.
+template <typename Arg, typename Hook>
+void call_cct(const GameEnv& env, Hook CctTestHooks::* hook, uptr off, uptr handle, Arg arg) noexcept {
+  if (g_hooks && g_hooks->*hook)
+    (g_hooks->*hook)(handle, arg);
+  else
+    call_game<void(uptr, Arg)>(env.main_base, off, handle, arg);
+}
+
 void do_force_no_hit(const GameEnv& env, uptr body, bool enable) noexcept {
-  if (g_hooks && g_hooks->force_no_hit) {
-    g_hooks->force_no_hit(body, enable);
-    return;
-  }
-  call_game<void(uptr, bool)>(env.main_base, env.build->cct_force_no_hit, body, enable);
+  call_cct(env, &CctTestHooks::force_no_hit, env.build->cct_force_no_hit, body, enable);
 }
 
 void do_set_position(const GameEnv& env, uptr prop, const Vec3* pos) noexcept {
-  if (g_hooks && g_hooks->set_position) {
-    g_hooks->set_position(prop, pos);
-    return;
-  }
-  call_game<void(uptr, const Vec3*)>(env.main_base, env.build->cct_set_position, prop, pos);
+  call_cct(env, &CctTestHooks::set_position, env.build->cct_set_position, prop, pos);
 }
 
 void do_set_velocity(const GameEnv& env, uptr body, const Vec3* vel) noexcept {
-  if (g_hooks && g_hooks->set_velocity) {
-    g_hooks->set_velocity(body, vel);
-    return;
-  }
-  call_game<void(uptr, const Vec3*)>(env.main_base, env.build->cct_set_velocity, body, vel);
+  call_cct(env, &CctTestHooks::set_velocity, env.build->cct_set_velocity, body, vel);
 }
 
 // Actor -> components (+0x270) -> ... -> CCT property, and its body (+0x20), each checked
@@ -133,7 +127,6 @@ bool resolve_cct(CctHandles& out) noexcept {
   const uptr actor = link_actor();
   if (!actor)
     return false;
-
   const auto chain = cct_chain(env, actor);
   if (!chain)
     return false;
@@ -172,6 +165,11 @@ bool resolve_cct(CctHandles& out) noexcept {
 
   out = CctHandles{actor, prop, body};
   return true;
+}
+
+// resolve_cct, but only for the expected actor.
+bool resolve_cct_for(uptr expected_actor, CctHandles& out) noexcept {
+  return expected_actor && resolve_cct(out) && out.actor == expected_actor;
 }
 
 bool body_no_hit(const GameEnv& env, uptr body) noexcept {
@@ -216,21 +214,6 @@ void follow_body(const GameEnv& env, const CctHandles& current) noexcept {
     do_force_no_hit(env, g_owner.body, true);
 }
 
-using SetRotationFn = void (*)(uptr, const f32*);
-
-SetRotationFn resolve_rotation_setter(const GameEnv& env) noexcept {
-  const uptr vtable = env.main_base + env.build->vt_cct_property;
-  auto pos_slot = env.ptr<uptr>(vtable + kCctVtSetPosition).read();
-  if (!pos_slot.has_value() || *pos_slot != env.main_base + env.build->cct_set_position)
-    return nullptr;
-  auto rot_slot = env.ptr<uptr>(vtable + kCctVtSetRotation).read();
-  if (!rot_slot.has_value() || *rot_slot <= env.main_base ||
-      *rot_slot - env.main_base >= kMainCodeSize) {
-    return nullptr;
-  }
-  return reinterpret_cast<SetRotationFn>(*rot_slot);
-}
-
 }  // namespace
 
 void cct_set_test_hooks(const CctTestHooks* hooks) noexcept { g_hooks = hooks; }
@@ -243,9 +226,7 @@ void cct_reset_state_for_test() noexcept {
 
 std::optional<CctHandles> link_cct() noexcept {
   CctHandles out{};
-  if (!resolve_cct(out))
-    return std::nullopt;
-  return out;
+  return resolve_cct(out) ? std::optional{out} : std::nullopt;
 }
 
 bool cct_set_position(const CctHandles& cct, Vec3 pos) noexcept {
@@ -276,9 +257,7 @@ uptr phive_world_ptr(u32 world_idx) noexcept {
   const auto& env = active_env();
   if (!env || world_idx > 1u)
     return 0;
-  auto world = env.main_ptr(env.build->phive_mgr_ptr)
-                   .follow()
-                   .and_then([](auto h) { return h.follow(); })
+  auto world = env.singleton(env.build->phive_mgr_ptr)
                    .and_then([](auto mgr) { return mgr.follow(0xC0u); })
                    .and_then([&](auto pw) {
                      return pw.follow(0xC8u + static_cast<u32>(world_idx) * sizeof(uptr));
@@ -359,7 +338,7 @@ uptr cct_motion_record() noexcept {
 std::optional<Vec3> cct_velocity(uptr expected_actor) noexcept {
   const auto& env = active_env();
   CctHandles cur{};
-  if (!expected_actor || !env || !resolve_cct(cur) || cur.actor != expected_actor)
+  if (!env || !resolve_cct_for(expected_actor, cur))
     return std::nullopt;
   auto v = env.ptr(cur.body).read_at<Vec3>(0xE0u);
   if (!v.has_value() || !is_valid_vec(*v, 10000.0f))
@@ -370,10 +349,8 @@ std::optional<Vec3> cct_velocity(uptr expected_actor) noexcept {
 bool cct_set_velocity(uptr expected_actor, Vec3 vel) noexcept {
   const auto& env = active_env();
   CctHandles cur{};
-  if (!expected_actor || !env || !is_valid_vec(vel, 10000.0f) || !resolve_cct(cur) ||
-      cur.actor != expected_actor) {
+  if (!env || !is_valid_vec(vel, 10000.0f) || !resolve_cct_for(expected_actor, cur))
     return false;
-  }
   do_set_velocity(env, cur.body, &vel);
   return true;
 }
@@ -381,10 +358,8 @@ bool cct_set_velocity(uptr expected_actor, Vec3 vel) noexcept {
 bool cct_set_vertical_velocity(uptr expected_actor, f32 y) noexcept {
   const auto& env = active_env();
   CctHandles cur{};
-  if (!expected_actor || !env || !is_finite_bound(y, 10000.0f) || !resolve_cct(cur) ||
-      cur.actor != expected_actor) {
+  if (!env || !is_finite_bound(y, 10000.0f) || !resolve_cct_for(expected_actor, cur))
     return false;
-  }
   auto v = env.ptr(cur.body).read_at<Vec3>(0xE0u);
   if (!v.has_value() || !is_finite_bound(v->x, 10000.0f) || !is_finite_bound(v->z, 10000.0f))
     return false;
@@ -409,7 +384,6 @@ std::optional<Vec3> cct_body_velocity(uptr body) noexcept {
   if (!ok_vt)
     return std::nullopt;
 
-  Vec3 v{};
   if (auto pending = env.ptr(body).follow(0x60u); pending.has_value()) {
     if (!writable(env, pending->addr(), 0x108))
       return std::nullopt;
@@ -424,8 +398,7 @@ std::optional<Vec3> cct_body_velocity(uptr body) noexcept {
   auto av = env.ptr(body).read_at<Vec3>(0xE0u);
   if (!av.has_value() || !is_valid_vec(*av, 10000.0f))
     return std::nullopt;
-  v = *av;
-  return v;
+  return *av;
 }
 
 bool cct_body_add_vertical_velocity(uptr body, f32 dy, Vec3* before) noexcept {
@@ -445,7 +418,7 @@ bool cct_body_add_vertical_velocity(uptr body, f32 dy, Vec3* before) noexcept {
 std::optional<bool> cct_on_ground(uptr expected_actor) noexcept {
   const auto& env = active_env();
   CctHandles cur{};
-  if (!expected_actor || !env || !resolve_cct(cur) || cur.actor != expected_actor)
+  if (!env || !resolve_cct_for(expected_actor, cur))
     return std::nullopt;
   auto results = env.ptr(cur.property).follow(0x48u);
   if (!results.has_value())
@@ -531,23 +504,6 @@ bool cct_noclip_move(Vec3 position) noexcept {
   return true;
 }
 
-bool cct_teleport(Vec3 position, const std::array<f32, 9>* rotation) noexcept {
-  const auto& env = active_env();
-  CctHandles cur{};
-  if (!env || !resolve_cct(cur) || !is_valid_vec(position, 100000.0f))
-    return false;
-  do_set_position(env, cur.property, &position);
-  if (rotation) {
-    if (g_hooks && g_hooks->set_rotation) {
-      g_hooks->set_rotation(cur.property, rotation->data());
-    } else if (auto fn = resolve_rotation_setter(env)) {
-      fn(cur.property, rotation->data());
-    }
-  }
-  (void)cct_reset_vertical_velocity(cur.actor);
-  return true;
-}
-
 void cct_noclip_end() noexcept {
   if (g_owner.body == 0)
     return;
@@ -585,9 +541,7 @@ bool phive_raycast_ready() noexcept {
   const auto& env = active_env();
   if (!env)
     return false;
-  auto ready = env.main_ptr(env.build->phive_mgr_ptr)
-                   .follow()
-                   .and_then([](auto h) { return h.follow(); })
+  auto ready = env.singleton(env.build->phive_mgr_ptr)
                    .and_then([](auto mgr) { return mgr.follow(0x18u); })
                    .and_then([](auto sub) { return sub.follow(0x48u); });
   return ready.has_value();

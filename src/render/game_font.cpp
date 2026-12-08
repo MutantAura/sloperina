@@ -96,10 +96,12 @@ constinit std::array<RasterGlyph, kMaxCachedGlyphs> g_cache{};
 constinit usize g_cache_count = 0;
 constinit std::atomic<bool> g_ready{false};
 
-u32 load_be32(const u8* p) noexcept {
-  u32 v = 0;
-  std::memcpy(&v, p, sizeof(v));
-  return std::byteswap(v);
+u32 load_be32(const u8* p) noexcept { return std::byteswap(load_le<u32>(p)); }
+
+// Loaded face for `face`, or -1.
+int loaded_face(FontFace face) noexcept {
+  const int fi = std::to_underlying(face);
+  return (fi >= 0 && fi < 3 && g_face_loaded[fi]) ? fi : -1;
 }
 
 // BFOTF: big-endian words XORed with a key derived from the header. XORing each word's raw bytes
@@ -112,9 +114,7 @@ bool unscramble_bfotf(u8* data, usize size) noexcept {
     return false;
   const u32 raw_key = std::byteswap(key);
   for (usize i = 8; i + 4 <= size; i += 4) {
-    u32 w = 0;
-    std::memcpy(&w, data + i, sizeof(w));
-    w ^= raw_key;
+    const u32 w = load_le<u32>(data + i) ^ raw_key;
     std::memcpy(data + i, &w, sizeof(w));
   }
   return true;
@@ -181,8 +181,8 @@ u32 button_index_to_glyph(int button_index) noexcept {
 i32 game_font_ascent(FontFace face, i32 pixel_height) noexcept {
   if (!game_font_ready())
     return pixel_height;
-  const int fi = std::to_underlying(face);
-  if (fi < 0 || fi >= 3 || !g_face_loaded[fi])
+  const int fi = loaded_face(face);
+  if (fi < 0)
     return pixel_height;
   const f32 scale = stbtt_ScaleForPixelHeight(&g_faces[fi], static_cast<f32>(pixel_height));
   int asc = 0, desc = 0, gap = 0;
@@ -193,8 +193,8 @@ i32 game_font_ascent(FontFace face, i32 pixel_height) noexcept {
 i32 game_font_kern(FontFace face, u32 prev_cp, u32 cp, i32 pixel_height) noexcept {
   if (!game_font_ready() || prev_cp == 0 || cp == 0 || pixel_height <= 0)
     return 0;
-  const int fi = std::to_underlying(face);
-  if (fi < 0 || fi >= 3 || !g_face_loaded[fi])
+  const int fi = loaded_face(face);
+  if (fi < 0)
     return 0;
   const f32 scale = stbtt_ScaleForPixelHeight(&g_faces[fi], static_cast<f32>(pixel_height));
   const int k = stbtt_GetCodepointKernAdvance(&g_faces[fi], static_cast<int>(prev_cp),
@@ -205,8 +205,8 @@ i32 game_font_kern(FontFace face, u32 prev_cp, u32 cp, i32 pixel_height) noexcep
 const RasterGlyph* game_font_glyph(FontFace face, u32 codepoint, i32 pixel_height) noexcept {
   if (!game_font_ready() || pixel_height <= 0)
     return nullptr;
-  const int fi = std::to_underlying(face);
-  if (fi < 0 || fi >= 3 || !g_face_loaded[fi])
+  const int fi = loaded_face(face);
+  if (fi < 0)
     return nullptr;
   const u32 key = (static_cast<u32>(fi) << 28) |
                   ((static_cast<u32>(pixel_height) & 0xFFu) << 20) |

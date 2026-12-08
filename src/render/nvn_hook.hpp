@@ -17,8 +17,6 @@ struct NvnTraceHooks {
 // Installs the GOT hook on nvnBootstrapLoader so we intercept NVN device/swapchain/present.
 const char* nvn_hook_game(uptr main_base) noexcept;
 
-u32 nvn_present_count() noexcept;
-
 // Registers optional NVN command tracing hooks (nullptr disables).
 void nvn_set_trace_hooks(const NvnTraceHooks* hooks) noexcept;
 

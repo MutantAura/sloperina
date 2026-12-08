@@ -23,6 +23,8 @@ constexpr usize kIconBytes = static_cast<usize>(kIconSizePx * kIconSizePx * 4);
 constexpr u32 kBntxAstc4x4Unorm = 0x2D01u;
 constexpr u32 kBntxAstc4x4Srgb = 0x2D06u;
 constexpr u32 kPlatformOunc = 0x636E754Fu;  // "Ounc" (Switch 2)
+constexpr u32 kBntxMagic = 0x58544E42u;  // "BNTX"
+constexpr u32 kBrtiMagic = 0x49545242u;  // "BRTI"
 constexpr u8 kCoveredAlpha = 24u;
 
 constexpr usize kFirstRomfsIcon = static_cast<usize>(GamePic::Rupee);
@@ -164,12 +166,9 @@ void compute_alpha_box(const u8* rgba, std::array<f32, 4>& out_box) noexcept {
   if (x1 <= x0 || y1 <= y0) {
     out_box = {0.0f, 0.0f, 1.0f, 1.0f};
   } else {
-    out_box = {
-        static_cast<f32>(x0) / static_cast<f32>(kIconSizePx),
-        static_cast<f32>(y0) / static_cast<f32>(kIconSizePx),
-        static_cast<f32>(x1) / static_cast<f32>(kIconSizePx),
-        static_cast<f32>(y1) / static_cast<f32>(kIconSizePx),
-    };
+    constexpr f32 inv = 1.0f / static_cast<f32>(kIconSizePx);
+    out_box = {static_cast<f32>(x0) * inv, static_cast<f32>(y0) * inv, static_cast<f32>(x1) * inv,
+               static_cast<f32>(y1) * inv};
   }
 }
 
@@ -246,10 +245,10 @@ void decode_astc_icon_blocks(const u8* src, u64 data_size, i32 tex_w, i32 tex_h,
         continue;
       const usize at = static_cast<usize>((py * kIconSizePx) / tex_h * kIconSizePx +
                                           (px * kIconSizePx) / tex_w);
-      const u32 a = texels[static_cast<usize>(i) * 4u + 3u];
-      g_sums[at * 4u + 0u] += static_cast<u32>(texels[static_cast<usize>(i) * 4u + 0u]) * a;
-      g_sums[at * 4u + 1u] += static_cast<u32>(texels[static_cast<usize>(i) * 4u + 1u]) * a;
-      g_sums[at * 4u + 2u] += static_cast<u32>(texels[static_cast<usize>(i) * 4u + 2u]) * a;
+      const usize t = static_cast<usize>(i) * 4u;
+      const u32 a = texels[t + 3u];
+      for (usize c = 0; c < 3; ++c)
+        g_sums[at * 4u + c] += static_cast<u32>(texels[t + c]) * a;
       g_sums[at * 4u + 3u] += a;
       ++g_counts[at];
     }
@@ -262,9 +261,8 @@ void decode_astc_icon_blocks(const u8* src, u64 data_size, i32 tex_w, i32 tex_h,
     if (cnt == 0 || a_sum == 0) {
       out[0] = out[1] = out[2] = out[3] = 0u;
     } else {
-      out[0] = static_cast<u8>((g_sums[i * 4u + 0u] + a_sum / 2u) / a_sum);
-      out[1] = static_cast<u8>((g_sums[i * 4u + 1u] + a_sum / 2u) / a_sum);
-      out[2] = static_cast<u8>((g_sums[i * 4u + 2u] + a_sum / 2u) / a_sum);
+      for (usize c = 0; c < 3; ++c)
+        out[c] = static_cast<u8>((g_sums[i * 4u + c] + a_sum / 2u) / a_sum);
       out[3] = static_cast<u8>((a_sum + cnt / 2u) / cnt);
     }
   }
@@ -411,7 +409,7 @@ bool load_heart_from_pictures_cache(u8* dst_rgba) noexcept {
 bool decode_bntx_icon(std::span<const u8> bntx, u8* dst_rgba) noexcept {
   if (bntx.size() < 0x80u)
     return false;
-  if (bntx[0] != 'B' || bntx[1] != 'N' || bntx[2] != 'T' || bntx[3] != 'X')
+  if (load_le<u32>(bntx.data()) != kBntxMagic)
     return false;
 
   const u32 platform = load_le<u32>(bntx.data() + 0x20u);
@@ -423,7 +421,7 @@ bool decode_bntx_icon(std::span<const u8> bntx, u8* dst_rgba) noexcept {
   const u64 rec = load_le<u64>(bntx.data() + records_off);
   if (rec + 0x80u > bntx.size())
     return false;
-  if (bntx[rec] != 'B' || bntx[rec + 1] != 'R' || bntx[rec + 2] != 'T' || bntx[rec + 3] != 'I')
+  if (load_le<u32>(bntx.data() + rec) != kBrtiMagic)
     return false;
 
   const u32 fmt = load_le<u32>(bntx.data() + rec + 0x1Cu);
@@ -462,23 +460,23 @@ void load_one_icon(GamePic pic) noexcept {
   }
 
   u8* dst = g_icon_pixels.data() + static_cast<usize>(slot) * kIconBytes;
+  const auto mark_ready = [&]() noexcept {
+    compute_alpha_box(dst, meta.box);
+    meta.ready.store(true, std::memory_order_release);
+    g_atlas_version.fetch_add(1u, std::memory_order_release);
+  };
 
   // Try SD cache first if mounted.
   auto& fs = platform::sd_fs();
   FixedString<128> cache_path(platform::kSdDir);
   cache_path.append("/cache/icon_");
-  {
-    auto sink = cache_path.sink();
-    sink.append_int(slot);
-  }
+  cache_path.sink().append_int(slot);
   cache_path.append(".rgba");
 
   if (fs.is_mounted()) {
     if (auto n = fs.read_file(cache_path.view(), {dst, kIconBytes});
         n.has_value() && *n == kIconBytes) {
-      compute_alpha_box(dst, meta.box);
-      meta.ready.store(true, std::memory_order_release);
-      g_atlas_version.fetch_add(1u, std::memory_order_release);
+      mark_ready();
       return;
     }
   }
@@ -493,9 +491,7 @@ void load_one_icon(GamePic pic) noexcept {
     return;
   }
 
-  compute_alpha_box(dst, meta.box);
-  meta.ready.store(true, std::memory_order_release);
-  g_atlas_version.fetch_add(1u, std::memory_order_release);
+  mark_ready();
 
   if (fs.is_mounted()) {
     FixedString<96> dir(platform::kSdDir);

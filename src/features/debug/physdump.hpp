@@ -12,7 +12,6 @@ class PhysDumpFeature final : public app::Feature {
   constexpr PhysDumpFeature() noexcept = default;
 
   std::string_view name() const noexcept override { return "physdump"; }
-  void on_menu(app::MenuBuilder& root) noexcept override;
   bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
 
   bool dump(std::string_view name) noexcept;

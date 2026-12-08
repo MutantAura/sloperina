@@ -84,44 +84,25 @@ void MemViewFeature::rebuild_page() noexcept {
             return;
           }
           const usize before = out.size();
+          // Space-separated little-endian cells of type T filling the 8-byte row.
+          auto cells = [&]<typename T>(int digits) noexcept {
+            T vals[8 / sizeof(T)]{};
+            for (usize i = 0; i < std::size(vals); ++i) {
+              auto v = env.mem->read<T>(addr + i * sizeof(T));
+              if (!v)
+                return;
+              vals[i] = *v;
+            }
+            for (usize i = 0; i < std::size(vals); ++i) {
+              if (i > 0)
+                out.push_back(' ');
+              out.append_hex_padded(vals[i], digits, false);
+            }
+          };
           if (format == MemViewFormat::Byte) {
-            // byte: 8 bytes
-            u8 bytes[8]{};
-            bool ok = true;
-            for (usize i = 0; i < 8; ++i) {
-              auto v = env.mem->read<u8>(addr + i);
-              if (!v) {
-                ok = false;
-                break;
-              }
-              bytes[i] = *v;
-            }
-            if (ok) {
-              for (usize i = 0; i < 8; ++i) {
-                if (i > 0)
-                  out.push_back(' ');
-                out.append_hex_padded(bytes[i], 2, false);
-              }
-            }
+            cells.operator()<u8>(2);
           } else if (format == MemViewFormat::Halfword) {
-            // halfword: 4 x u16
-            u16 h[4]{};
-            bool ok = true;
-            for (usize i = 0; i < 4; ++i) {
-              auto v = env.mem->read<u16>(addr + i * 2u);
-              if (!v) {
-                ok = false;
-                break;
-              }
-              h[i] = *v;
-            }
-            if (ok) {
-              for (usize i = 0; i < 4; ++i) {
-                if (i > 0)
-                  out.push_back(' ');
-                out.append_hex_padded(h[i], 4, false);
-              }
-            }
+            cells.operator()<u16>(4);
           } else if (format == MemViewFormat::Float) {
             auto a = env.mem->read<f32>(addr);
             auto b = env.mem->read<f32>(addr + 4u);

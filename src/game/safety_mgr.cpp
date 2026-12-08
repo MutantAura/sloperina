@@ -91,13 +91,6 @@ std::optional<SafetyState> read_safety_state(platform::IMemory& mem, uptr main_b
   };
 }
 
-std::optional<SafetyState> safety_state() noexcept {
-  const auto& env = active_env();
-  if (!env)
-    return std::nullopt;
-  return read_safety_state(*env.mem, env.main_base, *env.build);
-}
-
 std::optional<SafetyAddresses> safety_addresses() noexcept {
   const auto& env = active_env();
   if (!env)

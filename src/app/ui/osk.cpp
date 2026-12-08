@@ -225,19 +225,25 @@ void OskState::render(render::TextPanel& panel) const noexcept {
   panel.set_row_meta(0, render::RowKind::Title, 0, false, title_.view());
   panel.set_row_meta(1, render::RowKind::Gap, 0, false, {});
 
+  // A selectable grid row; the selected one carries the cursor span.
+  auto grid_row = [&](usize prow, std::string_view text, bool selected, i32 item_id,
+                      usize cursor_start, usize cursor_len) {
+    panel.put_text(2, prow, text, selected ? 0xFFFFFFu : 0xECE8DEu);
+    panel.set_row_meta(prow, render::RowKind::Item, 0, selected, text);
+    panel.row_meta[prow].grid = true;
+    panel.row_meta[prow].item_id = item_id;
+    if (selected) {
+      panel.row_meta[prow].cursor_start = static_cast<i16>(cursor_start);
+      panel.row_meta[prow].cursor_len = static_cast<i16>(cursor_len);
+    }
+  };
+
   // Row 2: editable text field.
   FixedString<64> field;
   field.append(sv_slice(text_.view(), 0, cursor_));
   field.push_back('_');
   field.append(sv_slice(text_.view(), cursor_));
-  panel.put_text(2, 2, field.view(), nav_row_ == 0 ? 0xFFFFFFu : 0xECE8DEu);
-  panel.set_row_meta(2, render::RowKind::Item, 0, nav_row_ == 0, field.view());
-  panel.row_meta[2].grid = true;
-  panel.row_meta[2].item_id = 0;
-  if (nav_row_ == 0) {
-    panel.row_meta[2].cursor_start = static_cast<i16>(cursor_);
-    panel.row_meta[2].cursor_len = 1;
-  }
+  grid_row(2, field.view(), nav_row_ == 0, 0, cursor_, 1);
 
   // Rows 3..6: 4 keyboard rows.
   const auto& rows = shift_ ? kRowsUpper : kRowsLower;
@@ -249,40 +255,24 @@ void OskState::render(render::TextPanel& panel) const noexcept {
         line.append("  ");
       line.push_back(rstr[c]);
     }
-    const usize prow = static_cast<usize>(3 + r);
-    const bool row_sel = (nav_row_ == r + 1);
-    const i32 clamped_col = clamp_col(key_col_, rstr);
-    panel.put_text(2, prow, line.view(), row_sel ? 0xFFFFFFu : 0xECE8DEu);
-    panel.set_row_meta(prow, render::RowKind::Item, 0, row_sel, line.view());
-    panel.row_meta[prow].grid = true;
-    panel.row_meta[prow].item_id = 1 + r;
-    if (row_sel) {
-      panel.row_meta[prow].cursor_start = static_cast<i16>(clamped_col * 3);
-      panel.row_meta[prow].cursor_len = 1;
-    }
+    grid_row(static_cast<usize>(3 + r), line.view(), nav_row_ == r + 1, 1 + r,
+             static_cast<usize>(clamp_col(key_col_, rstr)) * 3, 1);
   }
 
   // Row 7: command row (shift  space  back  del  ok).
   FixedString<40> cmd_line;
-  i16 cmd_start = 0;
-  i16 cmd_len = 0;
+  usize cmd_start = 0;
+  usize cmd_len = 0;
   for (i32 i = 0; i < kCmdCount; ++i) {
     if (i > 0)
       cmd_line.append("  ");
     if (i == cmd_col_) {
-      cmd_start = static_cast<i16>(cmd_line.size());
-      cmd_len = static_cast<i16>(kCmds[i].size());
+      cmd_start = cmd_line.size();
+      cmd_len = kCmds[i].size();
     }
     cmd_line.append(kCmds[i]);
   }
-  panel.put_text(2, 7, cmd_line.view(), nav_row_ == 5 ? 0xFFFFFFu : 0xECE8DEu);
-  panel.set_row_meta(7, render::RowKind::Item, 0, nav_row_ == 5, cmd_line.view());
-  panel.row_meta[7].grid = true;
-  panel.row_meta[7].item_id = 5;
-  if (nav_row_ == 5) {
-    panel.row_meta[7].cursor_start = cmd_start;
-    panel.row_meta[7].cursor_len = cmd_len;
-  }
+  grid_row(7, cmd_line.view(), nav_row_ == 5, 5, cmd_start, cmd_len);
 
   // Row 8: return.
   panel.put_text(2, 8, "return", nav_row_ == 6 ? 0xFFFFFFu : 0xECE8DEu);

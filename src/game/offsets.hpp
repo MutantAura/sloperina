@@ -18,12 +18,6 @@ inline constexpr u32 kPlayerCameraComponent = 0x360;
 inline constexpr u32 kPlayerCameraState = 0x5B8;
 // UI screen -> name string pointer.
 inline constexpr u32 kUiScreenName = 0x178;
-// Message dialog -> state value.
-inline constexpr u32 kMsgDlgState = 0x2F8;
-// Message dialog -> cursor index.
-inline constexpr u32 kMsgDlgCursor = 0x1AC;
-// Message dialog -> message pointer.
-inline constexpr u32 kMsgDlgMessage = 0x4B8;
 // UI screen -> phase value.
 inline constexpr u32 kUiScreenPhase = 0x1A4;
 

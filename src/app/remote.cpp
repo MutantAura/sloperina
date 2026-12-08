@@ -30,6 +30,11 @@ u32 parse_field_hash(std::string_view name) noexcept {
   return murmur3(name);
 }
 
+bool fail(StringSink& out, std::string_view msg) noexcept {
+  out.append(msg);
+  return false;
+}
+
 }  // namespace
 
 RemoteController& remote_controller() noexcept { return g_remote; }
@@ -40,8 +45,7 @@ bool remote_toggle_flag(std::string_view name, std::string_view args, bool& flag
   if (!next.has_value()) {
     out.append("err: ");
     out.append(name);
-    out.append(" [on|off]\n");
-    return false;
+    return fail(out, " [on|off]\n");
   }
   const bool changed = *next != flag;
   flag = *next;
@@ -54,8 +58,7 @@ bool remote_toggle_flag(std::string_view name, std::string_view args, bool& flag
 // buttons are bind names joined with '+', a number, or '-' for none; "for 0" lasts until changed.
 bool RemoteController::run_input(std::string_view args, StringSink& out) noexcept {
   if (!arb_) {
-    out.append("err: input unavailable\n");
-    return false;
+    return fail(out, "err: input unavailable\n");
   }
   std::string_view rest = args;
   const std::string_view buttons = next_token(rest);
@@ -67,8 +70,7 @@ bool RemoteController::run_input(std::string_view args, StringSink& out) noexcep
   }
   u32 mask = 0;
   if (buttons.empty()) {
-    out.append("err: input <buttons|-|off> [ls x y] [rs x y] [for frames]\n");
-    return false;
+    return fail(out, "err: input <buttons|-|off> [ls x y] [rs x y] [for frames]\n");
   }
   if (buttons != "-" && !iequals(buttons, "none")) {
     if (auto num = parse_u64(buttons, 0); num.has_value())
@@ -76,8 +78,7 @@ bool RemoteController::run_input(std::string_view args, StringSink& out) noexcep
     else if (auto bind = parse_bind(buttons); bind.has_value())
       mask = bind_to_mask(*bind);
     else {
-      out.append("err: buttons: names joined by + (A+ZL), a number (0x41) or -\n");
-      return false;
+      return fail(out, "err: buttons: names joined by + (A+ZL), a number (0x41) or -\n");
     }
   }
   platform::StickOverride sticks{};
@@ -88,8 +89,7 @@ bool RemoteController::run_input(std::string_view args, StringSink& out) noexcep
       const auto x = parse_i64(next_token(rest));
       const auto y = parse_i64(next_token(rest));
       if (!x || !y || *x < -kStickMax || *x > kStickMax || *y < -kStickMax || *y > kStickMax) {
-        out.append("err: ls/rs then x and y from -32767 to 32767\n");
-        return false;
+        return fail(out, "err: ls/rs then x and y from -32767 to 32767\n");
       }
       (stick == 0 ? sticks.left : sticks.right) = true;
       (stick == 0 ? sticks.values.lx : sticks.values.rx) = static_cast<i32>(*x);
@@ -97,13 +97,11 @@ bool RemoteController::run_input(std::string_view args, StringSink& out) noexcep
     } else if (iequals(word, "for")) {
       const auto n = parse_i64(next_token(rest));
       if (!n || *n < 0) {
-        out.append("err: for <frames> (0: until the next input)\n");
-        return false;
+        return fail(out, "err: for <frames> (0: until the next input)\n");
       }
       frames = *n;
     } else {
-      out.append("err: after the buttons: ls <x> <y>, rs <x> <y>, for <frames>\n");
-      return false;
+      return fail(out, "err: after the buttons: ls <x> <y>, rs <x> <y>, for <frames>\n");
     }
   }
   // Only the buttons: the stick direction bits come from the sticks.
@@ -148,16 +146,14 @@ bool RemoteController::dispatch_line(std::string_view raw, StringSink& out) noex
       out.append("wait ok\n");
       return true;
     }
-    out.append("err: wait <frames>\n");
-    return false;
+    return fail(out, "err: wait <frames>\n");
   }
 
   if (iequals(cmd, "input"))
     return run_input(args, out);
 
   if (iequals(cmd, "repeat") || iequals(cmd, "end")) {
-    out.append("err: repeat/end only inside a script\n");
-    return false;
+    return fail(out, "err: repeat/end only inside a script\n");
   }
 
   if (iequals(cmd, "echo")) {
@@ -176,8 +172,7 @@ bool RemoteController::dispatch_line(std::string_view raw, StringSink& out) noex
         return true;
       }
     }
-    out.append("err: unknown command bind\n");
-    return false;
+    return fail(out, "err: unknown command bind\n");
   }
 
   if (iequals(cmd, "pausetype")) {
@@ -204,8 +199,7 @@ bool RemoteController::dispatch_line(std::string_view raw, StringSink& out) noex
   if (iequals(cmd, "flag")) {
     auto gd = game::active_gamedata();
     if (!gd.has_value() || args.empty()) {
-      out.append("err: gamedata unavailable\n");
-      return false;
+      return fail(out, "err: gamedata unavailable\n");
     }
     const usize s2 = args.find(' ');
     const std::string_view fname = (s2 == std::string_view::npos) ? args : sv_slice(args, 0, s2);
@@ -228,15 +222,13 @@ bool RemoteController::dispatch_line(std::string_view raw, StringSink& out) noex
       out.push_back('\n');
       return true;
     }
-    out.append("err: flag not found\n");
-    return false;
+    return fail(out, "err: flag not found\n");
   }
 
   if (iequals(cmd, "str")) {
     auto gd = game::active_gamedata();
     if (!gd.has_value() || args.empty()) {
-      out.append("err: gamedata unavailable\n");
-      return false;
+      return fail(out, "err: gamedata unavailable\n");
     }
     const u32 h = parse_field_hash(args);
     if (auto s = gd->get_str(h); s.has_value()) {
@@ -244,8 +236,7 @@ bool RemoteController::dispatch_line(std::string_view raw, StringSink& out) noex
       out.push_back('\n');
       return true;
     }
-    out.append("err: string not found\n");
-    return false;
+    return fail(out, "err: string not found\n");
   }
 
   for (Feature* f : feature_registry()) {
@@ -255,8 +246,7 @@ bool RemoteController::dispatch_line(std::string_view raw, StringSink& out) noex
 
   out.append("err: unknown command '");
   out.append(cmd);
-  out.append("'\n");
-  return false;
+  return fail(out, "'\n");
 }
 
 bool RemoteController::run_control_line(std::string_view line, StringSink& out,

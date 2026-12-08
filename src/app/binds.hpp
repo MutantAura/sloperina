@@ -261,7 +261,7 @@ class BindManager {
   }
 
   bool raw_press(Command cmd, u32 held_buttons, u32 pressed_buttons) const noexcept;
-  void finish_record() noexcept;
+  bool finish_record() noexcept;
 
   std::array<CmdState, kCommandCount> cmds_{};
   u32 prev_held_ = 0;

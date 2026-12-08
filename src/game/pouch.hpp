@@ -38,12 +38,6 @@ inline constexpr std::array<u32, 4> kButtonSlotHashes = {
     0xBC32CE24u,
 };
 
-inline constexpr std::array<std::string_view, 3> kOcarinaNames = {
-    "none",
-    "Fairy Ocarina",
-    "Ocarina of Time",
-};
-
 inline constexpr std::array<UpgradeDef, static_cast<usize>(UpgradeKind::Count)> kUpgrades = {{
     {"deku stick bag", 0x457616B0u, 4, {"none", "10", "20", "30"}, {0, 10, 20, 30},
      {{{"", ""}, {"Item_StickBag_Small", ""}, {"Item_StickBag_Medium", ""}, {"Item_StickBag_Large", ""}}}},

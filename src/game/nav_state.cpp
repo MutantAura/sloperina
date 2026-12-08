@@ -10,11 +10,8 @@ namespace {
 constexpr u32 kUiMgrScreenCountOff = 0x08;
 constexpr u32 kUiMgrScreensOff = 0x10;
 constexpr u32 kUiMaxScreens = 256;
-constexpr std::string_view kWindowName = "MessageDialog_00";
 constexpr std::string_view kWheelName = "ShortCut_00";
-constexpr std::string_view kMsgPrefix = "EventFlowMsg/";
 
-constinit uptr g_cached_window = 0;
 constinit uptr g_cached_wheel = 0;
 
 template <usize N>
@@ -48,9 +45,7 @@ uptr find_screen_by_name(std::string_view want) noexcept {
   const auto& env = active_env();
   if (!env)
     return 0;
-  auto mgr = env.main_ptr<void>(env.build->ui_mgr_ptr)
-                 .follow<void>(0)
-                 .and_then([](auto h) { return h.template follow<void>(0); });
+  auto mgr = env.singleton(env.build->ui_mgr_ptr);
   if (!mgr.has_value())
     return 0;
   auto count = mgr->read_at<u32>(kUiMgrScreenCountOff);
@@ -86,63 +81,6 @@ i32 wheel_phase() noexcept {
       .read_at<u32>(off::kUiScreenPhase)
       .transform([](u32 v) { return static_cast<i32>(v >> 16); })
       .value_or(-1);
-}
-
-bool dialog_read(DialogInfo& out) noexcept {
-  out = {};
-  const auto& env = active_env();
-  if (!env)
-    return false;
-  const uptr w = cached_screen(g_cached_window, kWindowName);
-  if (!w)
-    return false;
-
-  auto wp = env.ptr<void>(w);
-  auto raw = wp.read_at<u32>(off::kMsgDlgState);
-  auto cursor = wp.read_at<u32>(off::kMsgDlgCursor);
-  if (!raw.has_value() || !cursor.has_value())
-    return false;
-
-  out.raw = static_cast<i32>(*raw);
-  switch (*raw) {
-    case 12: out.state = DialogState::Closed; break;
-    case 2: out.state = DialogState::Typing; break;
-    case 3: out.state = DialogState::Waiting; break;
-    case 6: out.state = DialogState::Turning; break;
-    case 5: out.state = DialogState::ChoiceOpening; break;
-    case 4: out.state = DialogState::Choice; break;
-    default: out.state = DialogState::Other; break;
-  }
-  if (out.state == DialogState::Choice)
-    out.cursor = static_cast<i32>(*cursor & 0xFFu);
-
-  if (out.state != DialogState::Closed) {
-    auto msg_ptr = wp.read_at<uptr>(off::kMsgDlgMessage);
-    if (msg_ptr.has_value()) {
-      FixedString<128> full;
-      if (read_cstr(*msg_ptr, full)) {
-        std::string_view sv = full.view();
-        if (sv.starts_with(kMsgPrefix))
-          sv.remove_prefix(kMsgPrefix.size());
-        out.msg.assign(sv);
-      }
-    }
-  }
-  return true;
-}
-
-std::string_view dialog_state_name(DialogState state) noexcept {
-  switch (state) {
-    case DialogState::Unknown: return "?";
-    case DialogState::Closed: return "closed";
-    case DialogState::Typing: return "typing";
-    case DialogState::Waiting: return "waiting";
-    case DialogState::Turning: return "turning";
-    case DialogState::ChoiceOpening: return "choices";
-    case DialogState::Choice: return "choice";
-    case DialogState::Other: return "other";
-  }
-  return "?";
 }
 
 }  // namespace gz::game

@@ -91,6 +91,21 @@ std::optional<u32> find_entry_offset(const PauseTable& pt, u32 id) noexcept {
   return std::nullopt;
 }
 
+struct PauseEntry {
+  PauseTable table;
+  u32 off;  // the entry's offset within table.entries
+};
+
+std::optional<PauseEntry> locate_entry(u32 id) noexcept {
+  auto pt = locate_table();
+  if (!pt.has_value())
+    return std::nullopt;
+  auto off = find_entry_offset(*pt, id);
+  if (!off.has_value())
+    return std::nullopt;
+  return PauseEntry{*pt, *off};
+}
+
 }  // namespace
 
 u32 pause_id(std::string_view s) noexcept {
@@ -106,26 +121,20 @@ u32 pause_id(std::string_view s) noexcept {
 }
 
 std::optional<i32> pause_count(u32 id) noexcept {
-  auto pt = locate_table();
-  if (!pt.has_value())
+  auto e = locate_entry(id);
+  if (!e.has_value())
     return std::nullopt;
-  auto off = find_entry_offset(*pt, id);
-  if (!off.has_value())
-    return std::nullopt;
-  auto raw = pt->entries.read_at<u32>(*off + kTypeCountOff);
+  auto raw = e->table.entries.read_at<u32>(e->off + kTypeCountOff);
   if (!raw.has_value())
     return std::nullopt;
   return static_cast<i32>(*raw & ~kCountFlag);
 }
 
 bool pause_add(u32 id, i32 delta) noexcept {
-  auto pt = locate_table();
-  if (!pt.has_value())
+  auto e = locate_entry(id);
+  if (!e.has_value())
     return false;
-  auto off = find_entry_offset(*pt, id);
-  if (!off.has_value())
-    return false;
-  auto p = pt->entries.at_offset<u32>(*off + kTypeCountOff);
+  auto p = e->table.entries.at_offset<u32>(e->off + kTypeCountOff);
   auto cur = p.read();
   if (!cur.has_value())
     return false;
@@ -133,19 +142,16 @@ bool pause_add(u32 id, i32 delta) noexcept {
   const u32 encoded = (*cur & kCountFlag) | static_cast<u32>(next_val < 0 ? 0 : next_val);
   if (!p.write(encoded).has_value())
     return false;
-  recompute_masks(*pt);
+  recompute_masks(e->table);
   return true;
 }
 
 bool pause_set_masks(u32 id, std::array<u32, 3> masks, std::array<u32, 3>* prev_out) noexcept {
-  auto pt = locate_table();
-  if (!pt.has_value())
-    return false;
-  auto off = find_entry_offset(*pt, id);
-  if (!off.has_value())
+  auto e = locate_entry(id);
+  if (!e.has_value())
     return false;
   for (u32 k = 0; k < 3; ++k) {
-    auto mp = pt->entries.at_offset<u32>(*off + kTypeMasksOff + k * 4u);
+    auto mp = e->table.entries.at_offset<u32>(e->off + kTypeMasksOff + k * 4u);
     if (prev_out) {
       auto old = mp.read();
       if (!old.has_value())
@@ -155,23 +161,20 @@ bool pause_set_masks(u32 id, std::array<u32, 3> masks, std::array<u32, 3>* prev_
     if (!mp.write(masks[k]).has_value())
       return false;
   }
-  recompute_masks(*pt);
+  recompute_masks(e->table);
   return true;
 }
 
 bool pause_freeze(bool on) noexcept {
   if (on == g_frozen)
     return true;
-  auto pt = locate_table();
-  if (!pt.has_value())
-    return false;
-  auto off = find_entry_offset(*pt, kPauseDebug);
-  if (!off.has_value())
+  auto e = locate_entry(kPauseDebug);
+  if (!e.has_value())
     return false;
   if (on) {
     std::array<u32, 3> own{};
     for (u32 k = 0; k < 3; ++k) {
-      auto m = pt->entries.read_at<u32>(*off + kTypeMasksOff + k * 4u);
+      auto m = e->table.entries.read_at<u32>(e->off + kTypeMasksOff + k * 4u);
       if (!m.has_value())
         return false;
       own[k] = *m;
@@ -200,17 +203,9 @@ void pause_list(StringSink& out) noexcept {
   for (usize i = 0; i < kNumPauseTypes; ++i) {
     const u32 base = static_cast<u32>(i) * kTypeSize;
     FixedString<48> name("?");
-    if (auto name_addr = pt->entries.read_at<uptr>(base);
-        name_addr.has_value() && *name_addr >= 0x1000u) {
-      FixedString<48> tmp;
-      for (usize k = 0; k < 47; ++k) {
-        auto ch = env.ptr<char>(*name_addr + k).read();
-        if (!ch.has_value() || *ch == '\0')
-          break;
-        tmp.push_back(*ch);
-      }
-      if (!tmp.empty())
-        name = tmp;
+    if (auto name_addr = pt->entries.read_at<uptr>(base); name_addr.has_value()) {
+      if (auto tmp = env.read_cstr<48>(*name_addr); tmp.has_value() && !tmp->empty())
+        name = *tmp;
     }
     const u32 id = pt->entries.read_at<u32>(base + kTypeIdOff).value_or(0u);
     const u32 m0 = pt->entries.read_at<u32>(base + kTypeMasksOff).value_or(0u);

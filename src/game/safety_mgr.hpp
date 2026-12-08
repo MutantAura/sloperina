@@ -44,9 +44,6 @@ struct SafetyAddresses {
 std::optional<SafetyState> read_safety_state(platform::IMemory& mem, uptr main_base,
                                              const BuildOffsets& build) noexcept;
 
-// Reads GameSafetyMgr state using game::active_env().
-std::optional<SafetyState> safety_state() noexcept;
-
 // Returns addresses of flags (+0x50) and name_hash (+0x54) for debug > memory.
 std::optional<SafetyAddresses> safety_addresses() noexcept;
 

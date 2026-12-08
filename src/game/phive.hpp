@@ -45,7 +45,6 @@ void cct_noclip_end() noexcept;
 bool cct_noclip_active() noexcept;
 
 // Safe controller operations (with collision enabled).
-bool cct_teleport(Vec3 position, const std::array<f32, 9>* rotation = nullptr) noexcept;
 std::optional<Vec3> cct_velocity(uptr expected_actor) noexcept;
 bool cct_set_velocity(uptr expected_actor, Vec3 vel) noexcept;
 bool cct_set_vertical_velocity(uptr expected_actor, f32 y) noexcept;

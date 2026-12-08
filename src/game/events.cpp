@@ -60,9 +60,7 @@ bool submit_event_request(std::string_view event_name, SetupFn&& setup) noexcept
   const auto& env = active_env();
   if (!env)
     return false;
-  auto mgr = env.main_ptr(env.build->event_mgr_ptr)
-                 .follow()
-                 .and_then([](auto holder) { return holder.follow(); });
+  auto mgr = env.singleton(env.build->event_mgr_ptr);
   if (!mgr.has_value())
     return false;
 
@@ -92,9 +90,7 @@ std::optional<bool> read_event_running() noexcept {
   const auto& env = active_env();
   if (!env)
     return std::nullopt;
-  return to_optional(env.main_ptr(env.build->event_mgr_ptr)
-                         .follow()
-                         .and_then([](auto holder) { return holder.follow(); })
+  return to_optional(env.singleton(env.build->event_mgr_ptr)
                          .and_then([](auto mgr) { return mgr.template read_at<uptr>(0x68u); }))
       .transform([](uptr event) { return event != 0; });
 }

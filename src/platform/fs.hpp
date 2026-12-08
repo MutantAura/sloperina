@@ -338,12 +338,6 @@ class SdFs final : public IFileSystem {
   // Initializes dynamic nn::fs directory symbols from sdk_module() (called lazily).
   bool init_directory_api() noexcept;
 
-  // Host-test helper: bind a mock kaiHEN session without calling nn::fs::MountSdCard.
-  void set_kaihen_session_for_test(u32 session) noexcept {
-    kaihen_session_.store(session, std::memory_order_release);
-    mounted_ = (session != 0);
-  }
-
  private:
   struct HandleSlot {
     u32 handle = 0;

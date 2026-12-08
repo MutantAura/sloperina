@@ -169,10 +169,11 @@ void BindManager::start_record(Command cmd) noexcept {
   binds_enabled_ = false;
 }
 
-void BindManager::finish_record() noexcept {
+bool BindManager::finish_record() noexcept {
   recording_ = -1;
   record_state_ = RecordState::Idle;
   binds_enabled_ = true;
+  return false;  // record_frame's "recording continues" result
 }
 
 bool BindManager::record_frame(u32 held_buttons, u32 pressed_buttons) noexcept {
@@ -191,8 +192,7 @@ bool BindManager::record_frame(u32 held_buttons, u32 pressed_buttons) noexcept {
           c.bind = kBindNone;
           core_settings().dirty = true;
         }
-        finish_record();
-        return false;
+        return finish_record();
       }
       return true;
     case RecordState::Confirm:
@@ -201,21 +201,18 @@ bool BindManager::record_frame(u32 held_buttons, u32 pressed_buttons) noexcept {
           c.bind = record_bind_;
           core_settings().dirty = true;
         }
-        finish_record();
-        return false;
+        return finish_record();
       }
       if (raw_press(Command::MenuBack, held_buttons, pressed_buttons) ||
           raw_press(Command::MenuReturn, held_buttons, pressed_buttons)) {
-        finish_record();
-        return false;
+        return finish_record();
       }
       return true;
     case RecordState::WaitPress:
       if (pressed_buttons == 0) {
         if (record_frames_ < kGiveUpFrames)
           return true;
-        finish_record();
-        return false;
+        return finish_record();
       }
       record_state_ = RecordState::Capturing;
       [[fallthrough]];
@@ -234,11 +231,8 @@ bool BindManager::record_frame(u32 held_buttons, u32 pressed_buttons) noexcept {
 }
 
 FixedString<64> BindManager::record_text() const noexcept {
-  if (record_state_ < RecordState::Capturing) {
-    FixedString<64> s;
-    s.append("press buttons...");
-    return s;
-  }
+  if (record_state_ < RecordState::Capturing)
+    return FixedString<64>("press buttons...");
   return format_bind(record_bind_);
 }
 

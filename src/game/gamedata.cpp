@@ -197,17 +197,6 @@ bool GameData::set_str(u32 hash, std::string_view value) const noexcept {
   return mem_.write_bytes(*str_ptr, std::span<const u8>(raw.data(), n + 1)).has_value();
 }
 
-std::optional<FixedString<64>> GameData::str_index(u32 index) const noexcept {
-  auto t = read_type(GdKind::String64);
-  if (!t.has_value() || index >= t->count)
-    return std::nullopt;
-  const uptr field = t->objects + static_cast<usize>(index) * kStrStride + kStrValue;
-  auto cap = mem_.read<u32>(field + sizeof(uptr));
-  if (!cap.has_value() || *cap < 64u)
-    return std::nullopt;
-  return read_string_at(field);
-}
-
 bool GameData::game_paused(bool* is_pause, i32* pause_requests) const noexcept {
   constexpr u32 kSeqIsPause = "Sequence_IsPause"_mmh3;
   constexpr u32 kSeqGamePauseReq = 0x64A61098u;
@@ -218,14 +207,6 @@ bool GameData::game_paused(bool* is_pause, i32* pause_requests) const noexcept {
   if (pause_requests)
     *pause_requests = reqs;
   return pause || reqs > 0;
-}
-
-bool GameData::game_pausing() const noexcept {
-  constexpr u32 kSeqIsPrePause = 0xBF5BF25Fu;
-  constexpr u32 kSeqPrePauseReq = 0xEF935C2Du;
-  const bool pre = get_bool(kSeqIsPrePause).value_or(false);
-  const i32 reqs = get_int(kSeqPrePauseReq).value_or(0);
-  return pre || reqs > 0;
 }
 
 std::string_view GameData::menu_screen_name() const noexcept {

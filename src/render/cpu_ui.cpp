@@ -28,9 +28,9 @@ u16 f32_to_f16(f32 v) noexcept {
 }
 
 void write_pixel(u8* p, int fmt, u32 rgb) noexcept {
-  const u8 r = static_cast<u8>((rgb >> 16) & 0xFFu);
-  const u8 g = static_cast<u8>((rgb >> 8) & 0xFFu);
-  const u8 b = static_cast<u8>(rgb & 0xFFu);
+  const u8 r = static_cast<u8>(rgb >> 16);
+  const u8 g = static_cast<u8>(rgb >> 8);
+  const u8 b = static_cast<u8>(rgb);
   switch (fmt) {
     case kNvnFmtRgba8:
     case kNvnFmtRgba8Srgb:
@@ -52,15 +52,11 @@ void write_pixel(u8* p, int fmt, u32 rgb) noexcept {
       break;
     }
     case kNvnFmtRgba16F: {
-      const u16 hr = f32_to_f16(static_cast<f32>(r) / 255.0f);
-      const u16 hg = f32_to_f16(static_cast<f32>(g) / 255.0f);
-      const u16 hb = f32_to_f16(static_cast<f32>(b) / 255.0f);
-      const u16 ha = 0x3C00u;
       auto* h = reinterpret_cast<u16*>(p);
-      h[0] = hr;
-      h[1] = hg;
-      h[2] = hb;
-      h[3] = ha;
+      h[0] = f32_to_f16(static_cast<f32>(r) / 255.0f);
+      h[1] = f32_to_f16(static_cast<f32>(g) / 255.0f);
+      h[2] = f32_to_f16(static_cast<f32>(b) / 255.0f);
+      h[3] = 0x3C00u;
       break;
     }
     default:
@@ -73,53 +69,23 @@ void write_pixel(u8* p, int fmt, u32 rgb) noexcept {
 TripleBuffer<CpuUiFrame>& cpu_ui_channel() noexcept { return g_cpu_ui; }
 
 void TextPanel::clear(u32 bg) noexcept {
-  visible = false;
-  is_menu = false;
-  show_controls = false;
-  edit_alone = false;
-  has_any_hint = false;
-  has_any_check = false;
+  visible = is_menu = show_controls = edit_alone = has_any_hint = has_any_check = false;
   page_id = 0;
   nav_dir = 0;
   selected_item_id = -1;
-  x = 24;
-  y = 24;
+  x = y = 24;
   scale = 2;
   menu_opacity = 60;
   bg_rgb = bg;
-  bind_select = 0xFFFFFFFFu;
-  bind_return = 0xFFFFFFFFu;
-  bind_menu = 0xFFFFFFFFu;
-  cols = 0;
-  rows = 0;
-  scroll_first = 0;
-  scroll_visible = 0;
-  scroll_total = 0;
-  scroll_top = 0;
-  inner_first = 0;
-  inner_visible = 0;
-  inner_total = 0;
-  inner_top = 0;
-  crumb[0] = '\0';
-  hint[0] = '\0';
-  widest_label[0] = '\0';
-  widest_value[0] = '\0';
-  widest_hint[0] = '\0';
+  bind_select = bind_return = bind_menu = 0xFFFFFFFFu;
+  cols = rows = 0;
+  scroll_first = scroll_visible = scroll_total = scroll_top = 0;
+  inner_first = inner_visible = inner_total = inner_top = 0;
+  crumb[0] = hint[0] = widest_label[0] = widest_value[0] = widest_hint[0] = '\0';
   for (auto& rm : row_meta) {
-    rm.kind = RowKind::Normal;
-    rm.indent = 0;
-    rm.selected = false;
-    rm.plain = false;
-    rm.is_choice = false;
-    rm.grid = false;
-    rm.squeeze_from = 0;
+    rm = RowMeta{};
     rm.cursor_start = -1;
-    rm.cursor_len = 0;
     rm.item_id = -1;
-    rm.icon = GamePic::None;
-    rm.gfx_icon = 0;
-    rm.label[0] = '\0';
-    rm.value[0] = '\0';
   }
   for (auto& c : cells) {
     c.ch = 0;
@@ -243,12 +209,8 @@ void post_notice(std::string_view msg, u32 rgb) noexcept {
     return;
   for (usize i = kMaxLogNotices - 1; i > 0; --i)
     g_notices[i] = g_notices[i - 1];
-  LogNoticeEntry e{};
-  copy_to_array(e.text, msg);
-  e.rgb = rgb;
-  e.age_frames = 0;
-  e.max_frames = kNoticeTotalFrames;
-  g_notices[0] = e;
+  g_notices[0] = LogNoticeEntry{.rgb = rgb, .max_frames = kNoticeTotalFrames};
+  copy_to_array(g_notices[0].text, msg);
   g_any_notice_posted = true;
 }
 

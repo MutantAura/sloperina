@@ -46,6 +46,12 @@ struct GameEnv {
     return platform::GamePtr<T>(mem, main_base + offset);
   }
 
+  // [[main + offset]]: the object behind a manager's global holder pointer.
+  template <typename T = void>
+  constexpr auto singleton(u32 offset) const noexcept {
+    return main_ptr<T>(offset).follow().and_then([](auto holder) { return holder.follow(); });
+  }
+
   // The game function at main_base + offset, or nullptr without a valid env / offset.
   template <typename Sig>
     requires std::is_function_v<Sig>

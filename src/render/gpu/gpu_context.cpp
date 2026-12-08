@@ -699,25 +699,11 @@ void push_tri_2d(f32 ax, f32 ay, f32 bx, f32 by, f32 cx, f32 cy, GpuColor col) n
 
 }  // namespace gpu
 
-bool gpu_ui_init(NvnDevice* device, NvnGetProcFn get_proc) noexcept {
-  if (g_ready)
-    return true;
-  if (g_failed || !device || !get_proc)
-    return false;
+namespace {
 
-  const auto* p_solid = ui_shader_program(UiProgram::Solid);
-  const auto* p_tex = ui_shader_program(UiProgram::Texture);
-  if (!p_solid || !p_tex || !game_font_ready())
-    return false;
-
-  g_dev = device;
-  if (!load_procs(device, get_proc)) {
-    g_failed = true;
-    platform::log_raw("gpu_ui: missing NVN procs");
-    return false;
-  }
-
-  // 1. Shader code pool + NVN programs.
+// Shader code pool + NVN programs.
+bool init_shader_programs(NvnDevice* device, const UiShaderProgram* p_solid,
+                          const UiShaderProgram* p_tex) noexcept {
   const UiShaderProgram* progs[2] = {p_solid, p_tex};
   usize code_off[2][2]{};
   usize code_total = 0;
@@ -755,18 +741,27 @@ bool gpu_ui_init(NvnDevice* device, NvnGetProcFn get_proc) noexcept {
       return false;
     }
   }
+  return true;
+}
 
-  // 2. Atlas texture builders to measure size/alignment (RG8 glyph atlas + RGBA8 icon atlas).
+struct AtlasInit {
   NvnObj tb{};
-  init_tex_builder(tb, kFmtRg8, kAtlasW, kAtlasH, kSwizzleR, kSwizzleR, kSwizzleR, kSwizzleG);
-  const usize atlas_size = g.tb_storage_size(&tb);
-  const usize atlas_align = g.tb_storage_align(&tb);
-
   NvnObj icon_tb{};
-  init_tex_builder(icon_tb, kFmtRgba8, kIconAtlasW, kIconAtlasH, kSwizzleR, kSwizzleG, kSwizzleB,
+  int tex_id = 0;
+  int smp_id = 0;
+};
+
+// Atlas texture builders, unified GPU data pool layout and initial contents.
+bool init_data_pool(AtlasInit& ai) noexcept {
+  // 2. Atlas texture builders to measure size/alignment (RG8 glyph atlas + RGBA8 icon atlas).
+  init_tex_builder(ai.tb, kFmtRg8, kAtlasW, kAtlasH, kSwizzleR, kSwizzleR, kSwizzleR, kSwizzleG);
+  const usize atlas_size = g.tb_storage_size(&ai.tb);
+  const usize atlas_align = g.tb_storage_align(&ai.tb);
+
+  init_tex_builder(ai.icon_tb, kFmtRgba8, kIconAtlasW, kIconAtlasH, kSwizzleR, kSwizzleG, kSwizzleB,
                    kSwizzleA);
-  const usize icon_atlas_size = g.tb_storage_size(&icon_tb);
-  const usize icon_atlas_align = g.tb_storage_align(&icon_tb);
+  const usize icon_atlas_size = g.tb_storage_size(&ai.icon_tb);
+  const usize icon_atlas_align = g.tb_storage_align(&ai.icon_tb);
 
   // 3. Layout unified GPU data pool.
   usize at = 0;
@@ -777,8 +772,8 @@ bool gpu_ui_init(NvnDevice* device, NvnGetProcFn get_proc) noexcept {
   at = round_up(at, kPage);
   const usize tex_desc = static_cast<usize>(dev_info(kInfoTexDescSize, 32));
   const usize smp_desc = static_cast<usize>(dev_info(kInfoSmpDescSize, 32));
-  const int our_tex_id = dev_info(kInfoReservedTex, 256);
-  const int our_smp_id = dev_info(kInfoReservedSmp, 256);
+  ai.tex_id = dev_info(kInfoReservedTex, 256);
+  ai.smp_id = dev_info(kInfoReservedSmp, 256);
   g_off_textures = at; at += static_cast<usize>(kPoolEntries) * tex_desc;
   at = round_up(at, kPage);
   g_off_samplers = at; at += static_cast<usize>(kPoolEntries) * smp_desc;
@@ -813,15 +808,20 @@ bool gpu_ui_init(NvnDevice* device, NvnGetProcFn get_proc) noexcept {
   std::memcpy(&mat[10], &discard_clear, 4);
   std::memcpy(g_data_mem.data() + g_off_material, mat, sizeof(mat));
 
-  g.tb_storage(&tb, &g_data_pool, static_cast<isize>(g_off_atlas));
-  g.tb_storage(&icon_tb, &g_data_pool, static_cast<isize>(g_off_icon_atlas));
+  g.tb_storage(&ai.tb, &g_data_pool, static_cast<isize>(g_off_atlas));
+  g.tb_storage(&ai.icon_tb, &g_data_pool, static_cast<isize>(g_off_icon_atlas));
+  return true;
+}
+
+// Sampler, atlas textures, descriptor pools and texture handles.
+bool init_textures(NvnDevice* device, AtlasInit& ai) noexcept {
   NvnObj sb{};
   g.sb_device(&sb, device);
   g.sb_defaults(&sb);
   g.sb_filter(&sb, kFilterLinear, kFilterLinear);
   g.sb_wrap(&sb, kWrapClampToEdge, kWrapClampToEdge, kWrapClampToEdge);
 
-  if (!g.texture_init(&g_atlas, &tb) || !g.texture_init(&g_icon_atlas, &icon_tb) ||
+  if (!g.texture_init(&g_atlas, &ai.tb) || !g.texture_init(&g_icon_atlas, &ai.icon_tb) ||
       !g.sampler_init(&g_sampler, &sb) ||
       !g.texture_pool_init(&g_texture_pool, &g_data_pool, static_cast<isize>(g_off_textures),
                            kPoolEntries) ||
@@ -831,15 +831,18 @@ bool gpu_ui_init(NvnDevice* device, NvnGetProcFn get_proc) noexcept {
     platform::log_raw("gpu_ui: failed to init atlas/sampler/descriptor pools");
     return false;
   }
-  g_our_tex_id = our_tex_id;
-  g_our_smp_id = our_smp_id;
-  g.texture_pool_register(&g_texture_pool, our_tex_id, &g_atlas, nullptr);
-  g.texture_pool_register(&g_texture_pool, our_tex_id + 1, &g_icon_atlas, nullptr);
-  g.sampler_pool_register(&g_sampler_pool, our_smp_id, &g_sampler);
-  g_atlas_handle = g.texture_handle(device, our_tex_id, our_smp_id);
-  g_icon_handle = g.texture_handle(device, our_tex_id + 1, our_smp_id);
+  g_our_tex_id = ai.tex_id;
+  g_our_smp_id = ai.smp_id;
+  g.texture_pool_register(&g_texture_pool, ai.tex_id, &g_atlas, nullptr);
+  g.texture_pool_register(&g_texture_pool, ai.tex_id + 1, &g_icon_atlas, nullptr);
+  g.sampler_pool_register(&g_sampler_pool, ai.smp_id, &g_sampler);
+  g_atlas_handle = g.texture_handle(device, ai.tex_id, ai.smp_id);
+  g_icon_handle = g.texture_handle(device, ai.tex_id + 1, ai.smp_id);
+  return true;
+}
 
-  // 4. Static pipeline states.
+// 4. Static pipeline states.
+void init_pipeline_states() noexcept {
   g.blend_defaults(&g_blend);
   g.blend_target(&g_blend, 0);
   g.blend_func(&g_blend, kBlendSrcAlpha, kBlendOneMinusSrcAlpha, kBlendSrcAlpha,
@@ -863,6 +866,33 @@ bool gpu_ui_init(NvnDevice* device, NvnGetProcFn get_proc) noexcept {
   }
   g.stream_defaults(&g_streams[0]);
   g.stream_stride(&g_streams[0], 8);
+}
+
+}  // namespace
+
+bool gpu_ui_init(NvnDevice* device, NvnGetProcFn get_proc) noexcept {
+  if (g_ready)
+    return true;
+  if (g_failed || !device || !get_proc)
+    return false;
+
+  const auto* p_solid = ui_shader_program(UiProgram::Solid);
+  const auto* p_tex = ui_shader_program(UiProgram::Texture);
+  if (!p_solid || !p_tex || !game_font_ready())
+    return false;
+
+  g_dev = device;
+  if (!load_procs(device, get_proc)) {
+    g_failed = true;
+    platform::log_raw("gpu_ui: missing NVN procs");
+    return false;
+  }
+
+  AtlasInit ai;
+  if (!init_shader_programs(device, p_solid, p_tex) || !init_data_pool(ai) ||
+      !init_textures(device, ai))
+    return false;
+  init_pipeline_states();
 
   g_ready = true;
   platform::log_raw("gpu_ui: NVN MergeShader + ClarimoUDPE Native UI ready");
@@ -871,11 +901,11 @@ bool gpu_ui_init(NvnDevice* device, NvnGetProcFn get_proc) noexcept {
 
 bool gpu_ui_ready() noexcept { return g_ready; }
 
-bool gpu_ui_render(NvnCommandBuffer* cmd, NvnTexture* target, i32 tex_w, i32 tex_h, usize slot_idx,
-                   const CpuUiFrame& frame, const Overlay3DList& ov) noexcept {
-  if (!g_ready || !cmd || !target || tex_w <= 0 || tex_h <= 0)
-    return false;
-  ensure_ctrl_textures();
+namespace {
+
+// Emits all HUD/menu/overlay quads into g_quads; false if there is nothing to draw.
+bool emit_ui_quads(const CpuUiFrame& frame, const Overlay3DList& ov, i32 tex_w,
+                   i32 tex_h) noexcept {
   const bool has_3d = ov.has_camera && (!ov.lines.empty() || !ov.tris.empty() ||
                                         !ov.bars.empty() || !ov.labels.empty());
   const bool has_ui = frame.menu.visible || frame.notice.visible || frame.watches.visible ||
@@ -893,15 +923,11 @@ bool gpu_ui_render(NvnCommandBuffer* cmd, NvnTexture* target, i32 tex_w, i32 tex
   const f32 br_offset = gpu::emit_hud_widgets_gpu(frame, tex_w, tex_h, fp_px, band_op);
   gpu::emit_menu_panel_gpu(frame.menu, tex_w, tex_h);
   gpu::emit_hud_overlays_gpu(frame, br_offset, tex_w, tex_h, fp_px, band_op);
-  if (g_n_quads == 0)
-    return false;
+  return g_n_quads != 0;
+}
 
-  if (g_descriptors_dirty) {
-    g.cmd_barrier(cmd, std::to_underlying(NvnBarrierBit::InvalidateTextureDescriptor));
-    g_descriptors_dirty = false;
-  }
-
-  // Upload any newly rasterized glyph rows to the GPU atlas.
+// Upload any newly rasterized glyph rows to the GPU atlas.
+void upload_dirty_glyphs(NvnCommandBuffer* cmd) noexcept {
   if (g_dirty_y0 < g_dirty_y1) {
     const i32 dh = g_dirty_y1 - g_dirty_y0;
     if (g.cmd_copy_stride)
@@ -917,7 +943,10 @@ bool gpu_ui_render(NvnCommandBuffer* cmd, NvnTexture* target, i32 tex_w, i32 tex
     g_dirty_y1 = 0;
   }
 
-  // Upload at most 1 newly decoded 64x64 RGBA8 game icon per present frame.
+}
+
+// Upload at most 1 newly decoded 64x64 RGBA8 game icon per present frame.
+void upload_one_icon(NvnCommandBuffer* cmd) noexcept {
   const u32 cur_icon_ver = game_image_atlas_version();
   if (cur_icon_ver != g_last_icon_ver) {
     bool uploaded_one = false;
@@ -947,7 +976,11 @@ bool gpu_ui_render(NvnCommandBuffer* cmd, NvnTexture* target, i32 tex_w, i32 tex
       g_last_icon_ver = cur_icon_ver;
   }
 
-  const usize slot = slot_idx % kSlots;
+}
+
+// Writes view/element data for the slot, binds pipeline state and draws all quads.
+void record_quad_draws(NvnCommandBuffer* cmd, NvnTexture* target, i32 tex_w, i32 tex_h,
+                       usize slot) noexcept {
   const f32 sw = static_cast<f32>(tex_w);
   const f32 sh = static_cast<f32>(tex_h);
   const f32 view[16] = {2.0f / sw, 0, 0, 0, 0, -2.0f / sh, 0, 0, 0, 0, 1, 0, -1, 1, 0, 1};
@@ -1002,6 +1035,25 @@ bool gpu_ui_render(NvnCommandBuffer* cmd, NvnTexture* target, i32 tex_w, i32 tex
     g.cmd_storage(cmd, kStageVertex, 6, elem_addr, kElementSize);
     g.cmd_draw(cmd, kPrimTriangleStrip, 0, 4);
   }
+}
+
+}  // namespace
+
+bool gpu_ui_render(NvnCommandBuffer* cmd, NvnTexture* target, i32 tex_w, i32 tex_h, usize slot_idx,
+                   const CpuUiFrame& frame, const Overlay3DList& ov) noexcept {
+  if (!g_ready || !cmd || !target || tex_w <= 0 || tex_h <= 0)
+    return false;
+  ensure_ctrl_textures();
+  if (!emit_ui_quads(frame, ov, tex_w, tex_h))
+    return false;
+
+  if (g_descriptors_dirty) {
+    g.cmd_barrier(cmd, std::to_underlying(NvnBarrierBit::InvalidateTextureDescriptor));
+    g_descriptors_dirty = false;
+  }
+  upload_dirty_glyphs(cmd);
+  upload_one_icon(cmd);
+  record_quad_draws(cmd, target, tex_w, tex_h, slot_idx % kSlots);
   return true;
 }
 

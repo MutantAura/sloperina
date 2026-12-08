@@ -116,7 +116,7 @@ src/
 │   ├── builds.hpp                # 1.0.0 & 1.1.1 BuildOffsets tables (shared with host mkips)
 │   ├── env.hpp / env.cpp         # GameEnv (IMemory*, main_base, BuildOffsets*, call/has_vtable/read_cstr), active_env(),
 │   │                             # call_game<Sig>(), scene_components() (current scene component table)
-│   ├── offsets.hpp               # gz::game::off: struct-member offsets identical in every build
+│   ├── offsets.hpp               # gz::game::off: struct-member offsets identical in every build (incl. actor components)
 │   ├── patch_abi.hpp             # Shared IPS patch magic/version & lock/patch bit constants
 │   ├── romfs.hpp / romfs.cpp     # Reading "content:" RomFS files & SARC archive lookup
 │   ├── zstd.hpp / zstd.cpp       # C++ wrapper around third_party/zstd_decompress
@@ -556,6 +556,6 @@ The following concrete issues and improvements came up while executing Stages 0�
 
 ### 6.4 Known Architectural Gaps & Tracked Divergences
 The following deviations between the current implementation and the target architecture above are tracked for cleanup:
-- **Layer 2 facade gaps:** `eventskip.cpp`, `memfile_actors.cpp`, `memfile_camera.cpp`, `hsstore`, `ragdoll`, `tpose` and `watches.cpp` still do some raw `IMemory` pointer chases (actor component tree, blackboards, flows) that belong in Layer 2 helpers; `game_patch.cpp` calls `svc::query_memory` directly instead of going through `IMemory`, so its scanner is not host-testable.
+- **Layer 2 facade gaps:** actor component lookups go through `game::actor_component()` (offsets in `game/offsets.hpp`), and event-flow inspection and skipping live in `game/events`. The memfile-specific blackboard and actor-tree walks stay in `memfile_actors.cpp`. `game_patch.cpp` still calls `svc::query_memory` directly instead of going through `IMemory`, so its scanner is not host-testable.
 - **`.data` & stack budget conventions:** a polymorphic `Feature` global lands in `.data` (its vptr is non-zero), so large per-feature storage lives in separate all-zero `constinit` globals (`MemfileStore`, `WatchesStore`, marker / settings I/O buffers) reached through a `store()` accessor; any non-zero default member initialiser in such storage moves it to `.data`, so prefer zero defaults (e.g. `std::optional`, inverted `hidden` flags).
 - **GOT hook ordering:** `got_hook<Fn>(..., Fn& next, ...)` writes the trampoline before swapping the slot, so a replacement never runs with `next` unset; use it rather than assigning a returned trampoline after the fact.

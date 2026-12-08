@@ -107,11 +107,6 @@ class MenuBuilder {
     return *this;
   }
 
-  MenuBuilder& setting_int_range(std::string_view text, i32& bound, i32 min_v, i32 max_v,
-                                 i32 step = 1) noexcept {
-    return int_range(text, bound, min_v, max_v, step, mark_dirty);
-  }
-
   MenuBuilder& choice(std::string_view text, i32& bound,
                       std::span<const std::string_view> options,
                       SmallAction<> on_change = {}) noexcept {
@@ -221,18 +216,6 @@ class MenuBuilder {
     return *this;
   }
 
-  MenuBuilder& number_format(void (*fmt)(i32 val, StringSink& out) noexcept) noexcept {
-    if (auto* ir = last_as<IntRangeData>())
-      ir->format = fmt;
-    return *this;
-  }
-
-  MenuBuilder& number_wrap(bool w) noexcept {
-    if (auto* ir = last_as<IntRangeData>())
-      ir->wrap = w;
-    return *this;
-  }
-
   MenuBuilder& on_change(SmallFn<void(int)> fn) noexcept {
     if (auto* dv = last_as<DynamicValueData>())
       dv->on_change = fn;
@@ -252,18 +235,6 @@ class MenuBuilder {
   MenuBuilder& footer_rows(usize n) noexcept {
     if (MenuPage* p = page())
       p->footer = n;
-    return *this;
-  }
-
-  MenuBuilder& inner_list(i32 first, i32 rows, i32 total, i32 top,
-                          std::string_view widest = {}) noexcept {
-    if (MenuPage* p = page()) {
-      p->inner_first = first;
-      p->inner_rows = rows;
-      p->inner_items = total;
-      p->inner_top = top;
-      p->inner_widest = widest;
-    }
     return *this;
   }
 

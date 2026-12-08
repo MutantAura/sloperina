@@ -128,8 +128,7 @@ void CheatsFeature::apply_bgm_mute() noexcept {
 void CheatsFeature::on_frame(bool /*menu_open*/) noexcept {
   apply_bgm_mute();
 
-  // Note: Cheat::Speed2x and Cheat::WalkThroughWalls are executed by LevitateFeature
-  // on the shared hknpMotion record so they coordinate cleanly with levitation & exit zones.
+  // Cheat::Speed2x and Cheat::WalkThroughWalls run in LevitateFeature (shared hknpMotion record).
 
   auto gd = game::active_gamedata();
   if (!gd.has_value() || !gd->ready())
@@ -192,22 +191,20 @@ void CheatsFeature::on_menu(app::MenuBuilder& root) noexcept {
       render::GamePic::Bean,
   };
   root.submenu("cheats", [&](app::MenuBuilder& sub) {
+    const auto toggle = [&](Cheat c) -> app::MenuBuilder& {
+      const usize i = static_cast<usize>(c);
+      return sub.setting_toggle(kCheatMeta[i].label, flags_[i]);
+    };
     sub.heading("infinite");
-    for (usize i = 0; i <= static_cast<usize>(Cheat::MagicBeans); ++i) {
-      sub.setting_toggle(kCheatMeta[i].label, flags_[i]).icon(kInfIcons[i]);
-    }
-    sub.setting_toggle(kCheatMeta[static_cast<usize>(Cheat::ScrubSeeds)].label,
-                       flags_[static_cast<usize>(Cheat::ScrubSeeds)])
-        .icon(render::GamePic::ScrubSeed)
-        .heading("player")
-        .setting_toggle(kCheatMeta[static_cast<usize>(Cheat::Speed2x)].label,
-                        flags_[static_cast<usize>(Cheat::Speed2x)])
-        .setting_toggle(kCheatMeta[static_cast<usize>(Cheat::WalkThroughWalls)].label,
-                        flags_[static_cast<usize>(Cheat::WalkThroughWalls)])
-        .heading("misc.")
-        .setting_toggle(kCheatMeta[static_cast<usize>(Cheat::MuteBgm)].label,
-                        flags_[static_cast<usize>(Cheat::MuteBgm)])
-        .end_group();
+    for (usize i = 0; i <= static_cast<usize>(Cheat::MagicBeans); ++i)
+      toggle(static_cast<Cheat>(i)).icon(kInfIcons[i]);
+    toggle(Cheat::ScrubSeeds).icon(render::GamePic::ScrubSeed);
+    sub.heading("player");
+    toggle(Cheat::Speed2x);
+    toggle(Cheat::WalkThroughWalls);
+    sub.heading("misc.");
+    toggle(Cheat::MuteBgm);
+    sub.end_group();
   });
 }
 

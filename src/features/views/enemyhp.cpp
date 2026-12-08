@@ -54,33 +54,27 @@ void EnemyHpFeature::on_overlay(render::Overlay3D& ov) noexcept {
     const f32 frac = a.hp >= a.max_hp ? 1.0f : static_cast<f32>(a.hp) / static_cast<f32>(a.max_hp);
 
     // Find or allocate drain-trail tracker for this enemy.
-    TrackedEnemy* tr = nullptr;
-    for (auto& t : tracked_) {
-      if (t.actor == a.ptr) {
-        tr = &t;
-        break;
-      }
-    }
-    if (!tr) {
+    const auto find = [this](uptr actor) noexcept -> TrackedEnemy* {
       for (auto& t : tracked_) {
-        if (t.actor == 0) {
-          t.actor = a.ptr;
-          t.last_hp = a.hp;
-          t.trail_frac = frac;
-          t.stale = 0;
-          tr = &t;
-          break;
-        }
+        if (t.actor == actor)
+          return &t;
       }
+      return nullptr;
+    };
+    TrackedEnemy* tr = find(a.ptr);
+    if (!tr && (tr = find(0)) != nullptr) {
+      tr->actor = a.ptr;
+      tr->last_hp = a.hp;
+      tr->trail_frac = frac;
+      tr->stale = 0;
     }
 
     f32 trail_frac = frac;
     if (tr) {
       tr->stale = 0;
-      if (a.hp < tr->last_hp) {
+      if (a.hp < tr->last_hp)
         platform::log_printf("enemyhp: %s %d -> %d / %d", a.name.c_str(), tr->last_hp, a.hp,
                              a.max_hp);
-      }
       tr->last_hp = a.hp;
       if (tr->trail_frac > frac)
         tr->trail_frac -= (tr->trail_frac - frac) * 0.08f;

@@ -31,10 +31,6 @@ bool dialog_read(DialogInfo& out) noexcept;
 // Human-readable name ("closed", "typing", "waiting", "turning", "choices", "choice", "other").
 std::string_view dialog_state_name(DialogState state) noexcept;
 
-inline bool dialog_open(const DialogInfo& d) noexcept {
-  return d.state != DialogState::Closed && d.state != DialogState::Unknown;
-}
-
 // Item wheel (ShortCut_00) phase: 0 = closed, 1 = opening, 2 = open, -1 = unknown.
 i32 wheel_phase() noexcept;
 

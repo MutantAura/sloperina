@@ -199,14 +199,6 @@ class FixedPool : NonCopyable {
     return nullptr;
   }
 
-  template <typename T>
-    requires std::is_trivially_copyable_v<T>
-  T* alloc_as(usize count = 1) noexcept {
-    if (count == 0)
-      return nullptr;
-    return static_cast<T*>(alloc(sizeof(T) * count));
-  }
-
   bool owns(const void* ptr) const noexcept {
     const auto* p = static_cast<const u8*>(ptr);
     return p >= storage_.data() && p < storage_.data() + CapacityBytes;

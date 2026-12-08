@@ -50,6 +50,16 @@ void normalize_sdk_path(std::string_view path, FixedString<0x301>& out) noexcept
     out.push_back('/');
 }
 
+Result<void, FsError> ok_or(bool ok, FsError err) noexcept {
+  return ok ? Result<void, FsError>{} : Err(err);
+}
+
+// True when [offset, offset + size) fits in an i64 file range.
+bool range_fits(i64 offset, usize size) noexcept {
+  return static_cast<u64>(size) <=
+         static_cast<u64>(std::numeric_limits<i64>::max()) - static_cast<u64>(offset);
+}
+
 u32 path_call(u32 session, u32 command, const char path[0x301], const void* input, usize size,
               u32* out_handle) noexcept {
   return sd_ipc_call(session, {.command = command,
@@ -58,10 +68,6 @@ u32 path_call(u32 session, u32 command, const char path[0x301], const void* inpu
                                .input_size = size,
                                .out_handle = out_handle});
 }
-
-}  // namespace
-
-namespace {
 
 using CommitSaveDataFn = u32 (*)(const char*);
 constinit CommitSaveDataFn g_real_commit = nullptr;
@@ -257,15 +263,13 @@ Result<void, FsError> SdFs::create_dir(std::string_view path) noexcept {
     return Err(r.error());
   if (*r == PathRoute::PrivateSd) {
     const u32 rc = private_path_call(2, wire);
-    return (rc == 0 || (rc & 0x1FFu) == 2u) ? Result<void, FsError>{} : Err(FsError::IoError);
+    return ok_or(rc == 0 || (rc & 0x1FFu) == 2u, FsError::IoError);
   }
 
   FixedString<0x301> cpath;
   normalize_sdk_path(path, cpath);
   const u32 rc = nn::fs::CreateDirectory(cpath.c_str());
-  if (rc != 0 && (rc & 0x1FFu) != 2u)
-    return Err(FsError::IoError);
-  return {};
+  return ok_or(rc == 0 || (rc & 0x1FFu) == 2u, FsError::IoError);
 }
 
 Result<void, FsError> SdFs::create_file(std::string_view path, i64 size) noexcept {
@@ -283,14 +287,12 @@ Result<void, FsError> SdFs::create_file(std::string_view path, i64 size) noexcep
     };
     const CreateIn in{0, 0, size};
     const u32 rc = private_path_call(0, wire, &in, sizeof(in));
-    return rc == 0 ? Result<void, FsError>{} : Err(FsError::IoError);
+    return ok_or(rc == 0, FsError::IoError);
   }
 
   FixedString<0x301> cpath;
   normalize_sdk_path(path, cpath);
-  return nn::fs::CreateFile(cpath.c_str(), static_cast<long>(size)) == 0
-             ? Result<void, FsError>{}
-             : Err(FsError::IoError);
+  return ok_or(nn::fs::CreateFile(cpath.c_str(), static_cast<long>(size)) == 0, FsError::IoError);
 }
 
 Result<void, FsError> SdFs::delete_file(std::string_view path) noexcept {
@@ -300,13 +302,12 @@ Result<void, FsError> SdFs::delete_file(std::string_view path) noexcept {
     return Err(r.error());
   if (*r == PathRoute::PrivateSd) {
     const u32 rc = private_path_call(1, wire);
-    return rc == 0 ? Result<void, FsError>{} : Err(FsError::NotFound);
+    return ok_or(rc == 0, FsError::NotFound);
   }
 
   FixedString<0x301> cpath;
   normalize_sdk_path(path, cpath);
-  return nn::fs::DeleteFile(cpath.c_str()) == 0 ? Result<void, FsError>{}
-                                                : Err(FsError::NotFound);
+  return ok_or(nn::fs::DeleteFile(cpath.c_str()) == 0, FsError::NotFound);
 }
 
 Result<void, FsError> SdFs::delete_tree(std::string_view path) noexcept {
@@ -315,8 +316,7 @@ Result<void, FsError> SdFs::delete_tree(std::string_view path) noexcept {
   if (!r.has_value())
     return Err(r.error());
   if (*r == PathRoute::PrivateSd) {
-    const u32 rc = private_path_call(4, wire);
-    return rc == 0 ? Result<void, FsError>{} : Err(FsError::IoError);
+    return ok_or(private_path_call(4, wire) == 0, FsError::IoError);
   }
 
   init_directory_api();
@@ -324,7 +324,7 @@ Result<void, FsError> SdFs::delete_tree(std::string_view path) noexcept {
     return Err(FsError::Unsupported);
   FixedString<0x301> cpath;
   normalize_sdk_path(path, cpath);
-  return g_sdk_delete_tree(cpath.c_str()) == 0 ? Result<void, FsError>{} : Err(FsError::IoError);
+  return ok_or(g_sdk_delete_tree(cpath.c_str()) == 0, FsError::IoError);
 }
 
 Result<FsFileHandle, FsError> SdFs::open_file(std::string_view path, OpenModes mode) noexcept {
@@ -373,10 +373,8 @@ Result<usize, FsError> SdFs::read_at(FsFileHandle h, i64 offset, std::span<u8> o
     return Err(FsError::IoError);
   if (out.empty())
     return static_cast<usize>(0);
-  if (static_cast<u64>(out.size()) >
-      static_cast<u64>(std::numeric_limits<i64>::max()) - static_cast<u64>(offset)) {
+  if (!range_fits(offset, out.size()))
     return Err(FsError::IoError);
-  }
 
   if (is_tagged(h.raw)) {
     struct ReadIn {
@@ -416,10 +414,8 @@ Result<void, FsError> SdFs::write_at(FsFileHandle h, i64 offset, std::span<const
     return Err(FsError::IoError);
   if (data.empty())
     return {};
-  if (static_cast<u64>(data.size()) >
-      static_cast<u64>(std::numeric_limits<i64>::max()) - static_cast<u64>(offset)) {
+  if (!range_fits(offset, data.size()))
     return Err(FsError::IoError);
-  }
 
   const u32 opt_flags = flush ? static_cast<u32>(kWriteFlush) : 0u;
   if (is_tagged(h.raw)) {
@@ -438,13 +434,13 @@ Result<void, FsError> SdFs::write_at(FsFileHandle h, i64 offset, std::span<const
                                         .buffer_size = data.size(),
                                         .receive = false,
                                         .nonsecure = true});
-    return rc == 0 ? Result<void, FsError>{} : Err(FsError::IoError);
+    return ok_or(rc == 0, FsError::IoError);
   }
 
   const nn::fs::WriteOption opt{static_cast<int>(opt_flags)};
   const u32 rc = nn::fs::WriteFile(nn::fs::FileHandle{h.raw}, static_cast<long>(offset),
                                    data.data(), static_cast<unsigned long>(data.size()), opt);
-  return rc == 0 ? Result<void, FsError>{} : Err(FsError::IoError);
+  return ok_or(rc == 0, FsError::IoError);
 }
 
 void SdFs::close_file(FsFileHandle h) noexcept {

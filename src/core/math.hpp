@@ -47,16 +47,6 @@ struct Mat34 {
       {0.0f, 1.0f, 0.0f, 0.0f},
       {0.0f, 0.0f, 1.0f, 0.0f},
   };
-
-  constexpr Vec3 transform_point(Vec3 p) const noexcept {
-    return {
-        m[0][0] * p.x + m[0][1] * p.y + m[0][2] * p.z + m[0][3],
-        m[1][0] * p.x + m[1][1] * p.y + m[1][2] * p.z + m[1][3],
-        m[2][0] * p.x + m[2][1] * p.y + m[2][2] * p.z + m[2][3],
-    };
-  }
-
-  constexpr Vec3 translation() const noexcept { return {m[0][3], m[1][3], m[2][3]}; }
 };
 
 // Row-major 4x4 matrix (matches sead::Matrix44f).
@@ -101,7 +91,5 @@ inline f32 fast_sqrtf(f32 v) noexcept {
   return __builtin_sqrtf(v);
 #endif
 }
-
-constexpr f32 lerp(f32 a, f32 b, f32 t) noexcept { return a + (b - a) * t; }
 
 }  // namespace gz

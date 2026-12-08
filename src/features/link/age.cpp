@@ -152,6 +152,15 @@ void AgeFeature::apply_age(int age) noexcept {
   }
 }
 
+// Records the age and tunic/boots to restore if the warp that follows is cancelled.
+void AgeFeature::remember_age(int current_age) noexcept {
+  undo_age_ = current_age;
+  if (auto gd = game::active_gamedata(); gd.has_value()) {
+    undo_tunic_.assign(gd->get_str(game::field::kEquipTunic).value_or(FixedString<64>{}).view());
+    undo_boots_.assign(gd->get_str(game::field::kEquipBoots).value_or(FixedString<64>{}).view());
+  }
+}
+
 void AgeFeature::hold_override(bool on) noexcept {
   if (holding_override_ == on)
     return;
@@ -168,14 +177,9 @@ void AgeFeature::set_override(int age) noexcept {
 }
 
 void AgeFeature::force_age(int age, int current_age) noexcept {
-  auto gd = game::active_gamedata();
   if (age != current_age) {
     if (undo_age_ < 0) {
-      undo_age_ = current_age;
-      if (gd.has_value()) {
-        undo_tunic_.assign(gd->get_str(game::field::kEquipTunic).value_or(FixedString<64>{}).view());
-        undo_boots_.assign(gd->get_str(game::field::kEquipBoots).value_or(FixedString<64>{}).view());
-      }
+      remember_age(current_age);
     } else if (age == undo_age_) {
       undo_age_ = kAgeNone;
     }
@@ -209,30 +213,22 @@ void AgeFeature::reload_scene() noexcept {
   const int cur_age = current();
   const int target_age = wanted();
   FixedString<64> target_map{};
-  if (target_age >= 0 && resolve_age_version(cur_map->view(), target_age, target_map)) {
-    // Use resolved age-specific map name.
-  } else {
+  if (target_age < 0 || !resolve_age_version(cur_map->view(), target_age, target_map))
     target_map.assign(cur_map->view());
-  }
 
-  auto last_start = gd->get_str(game::field::kReservedSpawn);
+  const auto last_start = gd->get_str(game::field::kReservedSpawn).value_or(FixedString<64>{});
   const warp_map_t* wm = nullptr;
   const spawn_t* sp = nullptr;
   std::string_view spawn_name = "StartPos_Default";
   bool has_starter = false;
-  if (pick_reload_target(target_map.view(),
-                         last_start.has_value() ? last_start->view() : std::string_view{}, wm,
-                         sp)) {
+  if (pick_reload_target(target_map.view(), last_start.view(), wm, sp)) {
     spawn_name = sp->pos;
     has_starter = sp->starter != 0;
   }
 
   if (cur_age >= 0 && target_age >= 0 && target_age != cur_age) {
-    if (undo_age_ < 0) {
-      undo_age_ = cur_age;
-      undo_tunic_.assign(gd->get_str(game::field::kEquipTunic).value_or(FixedString<64>{}).view());
-      undo_boots_.assign(gd->get_str(game::field::kEquipBoots).value_or(FixedString<64>{}).view());
-    }
+    if (undo_age_ < 0)
+      remember_age(cur_age);
     apply_age(target_age);
   }
   wanted_age_ = kAgeNone;
@@ -248,21 +244,16 @@ bool AgeFeature::reload_map_as(int age) noexcept {
   const int cur_age = current();
   if (!cur_map.has_value() || cur_map->empty() || cur_age < 0)
     return false;
-  auto last_start = gd->get_str(game::field::kReservedSpawn);
+  const auto last_start = gd->get_str(game::field::kReservedSpawn).value_or(FixedString<64>{});
   const warp_map_t* wm = nullptr;
   const spawn_t* sp = nullptr;
-  if (!pick_reload_target(cur_map->view(),
-                          last_start.has_value() ? last_start->view() : std::string_view{}, wm,
-                          sp)) {
+  if (!pick_reload_target(cur_map->view(), last_start.view(), wm, sp))
     return false;
-  }
   std::string_view spawn_name = sp->pos;
-  bool has_starter = sp->starter != 0;
-  if (!last_start.has_value() || last_start->empty()) {
-    if (warp_feature().last_target_map() == cur_map->view() &&
-        !warp_feature().last_target_spawn().empty()) {
-      spawn_name = warp_feature().last_target_spawn();
-    }
+  const bool has_starter = sp->starter != 0;
+  if (last_start.empty() && warp_feature().last_target_map() == cur_map->view() &&
+      !warp_feature().last_target_spawn().empty()) {
+    spawn_name = warp_feature().last_target_spawn();
   }
   force_age(age == kAgeChild ? kAgeChild : kAgeAdult, cur_age);
   warp_feature().start_warp(cur_map->view(), spawn_name, has_starter, {}, false);
@@ -364,12 +355,9 @@ void AgeFeature::on_menu(app::MenuBuilder& root) noexcept {
 bool AgeFeature::on_remote(std::string_view cmd, std::string_view args,
                            StringSink& out) noexcept {
   if (iequals(cmd, "age")) {
-    if (iequals(args, "child")) {
-      set_child(true);
-      out.append("age=child\n");
-    } else if (iequals(args, "adult")) {
-      set_child(false);
-      out.append("age=adult\n");
+    if (iequals(args, "child") || iequals(args, "adult")) {
+      set_child(iequals(args, "child"));
+      out.append(iequals(args, "child") ? "age=child\n" : "age=adult\n");
     } else if (iequals(args, "override off")) {
       set_override(kAgeNone);
       out.append("override=off\n");

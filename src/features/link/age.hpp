@@ -37,6 +37,7 @@ class AgeFeature final : public app::Feature {
 
  private:
   void apply_age(int age) noexcept;
+  void remember_age(int current_age) noexcept;
   void hold_override(bool on) noexcept;
   void force_age(int age, int current_age) noexcept;
   void override_age_frame() noexcept;

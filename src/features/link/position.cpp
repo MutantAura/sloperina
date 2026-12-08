@@ -30,10 +30,9 @@ void nudge_link_axis(int axis, f64 delta) noexcept {
   auto p = game::link_drawn_pos();
   if (!p.has_value())
     return;
-  f64 x = p->x + (axis == 0 ? delta : 0.0);
-  f64 y = p->y + (axis == 1 ? delta : 0.0);
-  f64 z = p->z + (axis == 2 ? delta : 0.0);
-  (void)g_position.goto_pos_quiet(x, y, z);
+  f64 c[3] = {p->x, p->y, p->z};
+  c[axis] += delta;
+  (void)g_position.goto_pos_quiet(c[0], c[1], c[2]);
 }
 
 }  // namespace
@@ -217,8 +216,7 @@ void PositionFeature::on_menu(app::MenuBuilder& root) noexcept {
            lbl,
            [axis](StringSink& out) noexcept {
              if (auto p = game::link_drawn_pos(); p.has_value()) {
-               const double v = (axis == 0) ? p->x : (axis == 1 ? p->y : p->z);
-               out.append_fixed(v, 2);
+               out.append_fixed(axis == 0 ? p->x : (axis == 1 ? p->y : p->z), 2);
              } else {
                out.append("N/A");
              }

@@ -121,7 +121,6 @@ class IInput {
   virtual const InputArbitrator& arbitrator() const noexcept = 0;
 
   void set_block_game(bool block) noexcept { arbitrator().block_game = block; }
-  void set_hide_from_game(u32 mask) noexcept { arbitrator().hide_from_game = mask; }
 };
 
 class NpadInput final : public IInput {

@@ -353,17 +353,18 @@ GameBuf game_patch_stored_frame(std::span<const u8> data) noexcept {
   constexpr std::array<u8, 4> kZstdMagic = {0x28, 0xB5, 0x2F, 0xFD};
   memcpy(f, kZstdMagic.data(), kZstdMagic.size());
   usize at = kZstdMagic.size();
+  const auto put_le = [&](u64 value, int bytes) noexcept {
+    for (int i = 0; i < bytes; ++i)
+      f[at++] = static_cast<u8>((value >> (8 * i)) & 0xFFu);
+  };
   f[at++] = 0xE0;  // single segment, 8-byte content size, no dictionary, no checksum
-  for (int i = 0; i < 8; ++i)
-    f[at++] = static_cast<u8>((static_cast<u64>(size) >> (8 * i)) & 0xFFu);
+  put_le(size, 8);
 
   usize done = 0;
   do {
     const usize n = (size - done < kStoredBlockMax) ? (size - done) : kStoredBlockMax;
     const u32 header = (static_cast<u32>(n) << 3) | (done + n == size ? 1u : 0u);
-    f[at++] = static_cast<u8>(header & 0xFFu);
-    f[at++] = static_cast<u8>((header >> 8) & 0xFFu);
-    f[at++] = static_cast<u8>((header >> 16) & 0xFFu);
+    put_le(header, 3);
     if (n > 0)
       memcpy(f + at, data.data() + done, n);
     at += n;

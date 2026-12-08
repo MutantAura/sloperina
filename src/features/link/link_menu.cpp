@@ -1,6 +1,7 @@
 #include "features/link/link_menu.hpp"
 
 #include <array>
+#include <initializer_list>
 #include <utility>
 
 #include "app/ui/builder.hpp"
@@ -180,6 +181,62 @@ render::GamePic icon_for_label(std::string_view l) noexcept {
   return P::None;
 }
 
+void add_inv_check(app::MenuBuilder& m, const inv_item_t* p,
+                   std::string_view override_lbl = {}) {
+  owned_check(m, override_lbl.empty() ? std::string_view(p->label) : override_lbl, p);
+  if (const auto pic = icon_for_label(p->label); pic != render::GamePic::None)
+    m.icon(pic);
+}
+
+void add_flag_check(app::MenuBuilder& m, const flag_t* p, std::string_view override_lbl = {},
+                    render::GamePic pic = render::GamePic::None) {
+  owned_check(m, override_lbl.empty() ? std::string_view(p->label) : override_lbl, p);
+  if (pic != render::GamePic::None)
+    m.icon(pic);
+}
+
+void add_pouch_check(app::MenuBuilder& m, const pouch_one_t* p) {
+  owned_check(m, p->label, p);
+  if (const auto pic = icon_for_label(p->label); pic != render::GamePic::None)
+    m.icon(pic);
+}
+
+// Checks for the data_items rows whose label is exactly one of `labels`.
+void add_items(app::MenuBuilder& m, std::initializer_list<std::string_view> labels) {
+  for (int i = 0; i < data_n_items; ++i) {
+    for (const std::string_view l : labels) {
+      if (std::string_view(data_items[i].label) == l) {
+        add_inv_check(m, &data_items[i]);
+        break;
+      }
+    }
+  }
+}
+
+// Checks for the data_gear rows whose label contains any of `needles`.
+void add_gear(app::MenuBuilder& m, std::initializer_list<std::string_view> needles,
+              std::string_view override_lbl = {}) {
+  for (int i = 0; i < data_n_gear; ++i) {
+    const std::string_view label(data_gear[i].label);
+    for (const std::string_view n : needles) {
+      if (label.find(n) != std::string_view::npos) {
+        add_inv_check(m, &data_gear[i], override_lbl);
+        break;
+      }
+    }
+  }
+}
+
+template <f32 Vec3::*Axis>
+void format_pos_axis(StringSink& out) noexcept {
+  if (auto p = game::link_drawn_pos(); p.has_value())
+    out.append_fixed((*p).*Axis, 2);
+  else
+    out.append("N/A");
+}
+
+constexpr std::string_view kAdjustFillHint = "d-left/right: adjust   {bind_select}: fill";
+
 void act_reset_js_height() noexcept {
   if (auto p = game::link_js_height_ptr(); p.valid()) {
     (void)p.write(0.0f);
@@ -292,7 +349,7 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
               (void)hp->cur.write(next);
             }
           })
-          .hint("d-left/right: adjust   {bind_select}: fill");
+          .hint(kAdjustFillHint);
       sub.dynamic_value(
              "heart containers",
              [](StringSink& out) noexcept {
@@ -338,7 +395,7 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
                  gd->set_int(game::field::kRupees, v);
                }
              })
-          .hint("d-left/right: adjust   {bind_select}: fill");
+          .hint(kAdjustFillHint);
     });
 
     link.submenu("equips", [](app::MenuBuilder& eq) {
@@ -368,30 +425,9 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
         .hint("{bind_reset_jump}: reset jump-slash height storage")
         .back("return")
         .heading("position")
-        .dynamic_value("x",
-                       [](StringSink& out) noexcept {
-                         if (auto p = game::link_drawn_pos(); p.has_value()) {
-                           out.append_fixed(p->x, 2);
-                         } else {
-                           out.append("N/A");
-                         }
-                       })
-        .dynamic_value("y",
-                       [](StringSink& out) noexcept {
-                         if (auto p = game::link_drawn_pos(); p.has_value()) {
-                           out.append_fixed(p->y, 2);
-                         } else {
-                           out.append("N/A");
-                         }
-                       })
-        .dynamic_value("z",
-                       [](StringSink& out) noexcept {
-                         if (auto p = game::link_drawn_pos(); p.has_value()) {
-                           out.append_fixed(p->z, 2);
-                         } else {
-                           out.append("N/A");
-                         }
-                       })
+        .dynamic_value("x", format_pos_axis<&Vec3::x>)
+        .dynamic_value("y", format_pos_axis<&Vec3::y>)
+        .dynamic_value("z", format_pos_axis<&Vec3::z>)
         .dynamic_value("jump height",
                        [](StringSink& out) noexcept {
                          if (auto p = game::link_js_height_ptr(); p.valid()) {
@@ -423,73 +459,31 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
 
   // 2. inventory (exact master 7 top-level submenus).
   root.submenu("inventory", [](app::MenuBuilder& inv) {
-    auto add_inv_check = [](app::MenuBuilder& m, const inv_item_t* p,
-                            std::string_view override_lbl = {}) {
-      const std::string_view lbl = override_lbl.empty() ? std::string_view(p->label) : override_lbl;
-      owned_check(m, lbl, p);
-      if (const auto pic = icon_for_label(p->label); pic != render::GamePic::None)
-        m.icon(pic);
-    };
-    auto add_flag_check = [](app::MenuBuilder& m, const flag_t* p,
-                             std::string_view override_lbl = {},
-                             render::GamePic pic = render::GamePic::None) {
-      const std::string_view lbl = override_lbl.empty() ? std::string_view(p->label) : override_lbl;
-      owned_check(m, lbl, p);
-      if (pic != render::GamePic::None)
-        m.icon(pic);
-    };
-    auto add_pouch_check = [](app::MenuBuilder& m, const pouch_one_t* p) {
-      owned_check(m, p->label, p);
-      if (const auto pic = icon_for_label(p->label); pic != render::GamePic::None)
-        m.icon(pic);
-    };
-
     inv.submenu("items", [&](app::MenuBuilder& items) {
       items.submenu("child items", [&](app::MenuBuilder& sub) {
-        for (int i = 0; i < data_n_items; ++i) {
-          const auto* p = &data_items[i];
-          const std::string_view lbl(p->label);
-          if (lbl == "deku sticks" || lbl == "boomerang" || lbl == "fairy slingshot" ||
-              lbl == "slingshot" || lbl == "magic beans" || lbl == "magic bean") {
-            add_inv_check(sub, p);
-          }
-        }
+        add_items(sub, {"deku sticks", "boomerang", "fairy slingshot", "slingshot", "magic beans",
+                        "magic bean"});
         sub.submenu("child trade item", [&](app::MenuBuilder& tr) {
           for (int i = 0; i < data_n_trade_child; ++i)
             add_pouch_check(tr, &data_trade_child[i]);
         });
       });
       items.submenu("adult items", [&](app::MenuBuilder& sub) {
-        for (int i = 0; i < data_n_items; ++i) {
-          const auto* p = &data_items[i];
-          const std::string_view lbl(p->label);
-          if (lbl == "fairy bow" || lbl == "bow" || lbl == "megaton hammer" || lbl == "hammer" ||
-              lbl == "fire arrow" || lbl == "arrow fire" || lbl == "ice arrow" ||
-              lbl == "arrow ice" || lbl == "light arrow" || lbl == "arrow light" ||
-              lbl == "hookshot" || lbl == "longshot") {
-            add_inv_check(sub, p);
-          }
-        }
+        add_items(sub, {"fairy bow", "bow", "megaton hammer", "hammer", "fire arrow", "arrow fire",
+                        "ice arrow", "arrow ice", "light arrow", "arrow light", "hookshot",
+                        "longshot"});
         sub.submenu("adult trade item", [&](app::MenuBuilder& tr) {
           for (int i = 0; i < data_n_trade_adult; ++i)
             add_pouch_check(tr, &data_trade_adult[i]);
         });
       });
       items.submenu("universal", [&](app::MenuBuilder& sub) {
-        for (int i = 0; i < data_n_items; ++i) {
-          const auto* p = &data_items[i];
-          const std::string_view lbl(p->label);
-          if (lbl == "bombs" || lbl == "bombchus" || lbl == "deku nuts" || lbl == "din's fire" ||
-              lbl == "farore's wind" || lbl == "nayru's love" || lbl == "ocarina") {
-            add_inv_check(sub, p);
-          }
-        }
+        add_items(sub, {"bombs", "bombchus", "deku nuts", "din's fire", "farore's wind",
+                        "nayru's love", "ocarina"});
         static constexpr std::string_view kBottleLabels[5] = {
             "bottle a", "bottle b", "bottle c", "bottle d", "bottle e"};
-        for (int i = 0; i < 5; ++i) {
-          const auto* p = &data_bottles[i];
-          owned_check(sub, kBottleLabels[i], p).icon(render::GamePic::Bottle);
-        }
+        for (int i = 0; i < 5; ++i)
+          owned_check(sub, kBottleLabels[i], &data_bottles[i]).icon(render::GamePic::Bottle);
       });
     });
 
@@ -530,7 +524,7 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
                 game::pouch_refresh_ui();
               }
             })
-            .hint("d-left/right: adjust   {bind_select}: fill");
+            .hint(kAdjustFillHint);
         if (i < static_cast<int>(kAmmoIcons.size()))
           sub.icon(kAmmoIcons[static_cast<usize>(i)]);
       }
@@ -538,37 +532,15 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
 
     inv.submenu("equipment items", [&](app::MenuBuilder& sub) {
       sub.heading("swords");
-      for (int i = 0; i < data_n_gear; ++i) {
-        const auto* p = &data_gear[i];
-        const std::string_view l(p->label);
-        if (l.find("sword") != std::string_view::npos || l.find("knife") != std::string_view::npos)
-          add_inv_check(sub, p);
-      }
+      add_gear(sub, {"sword", "knife"});
       sub.heading("shields");
-      for (int i = 0; i < data_n_gear; ++i) {
-        const auto* p = &data_gear[i];
-        if (std::string_view(p->label).find("shield") != std::string_view::npos)
-          add_inv_check(sub, p);
-      }
+      add_gear(sub, {"shield"});
       sub.heading("tunics");
-      for (int i = 0; i < data_n_gear; ++i) {
-        const auto* p = &data_gear[i];
-        if (std::string_view(p->label).find("tunic") != std::string_view::npos)
-          add_inv_check(sub, p);
-      }
+      add_gear(sub, {"tunic"});
       sub.heading("boots");
-      for (int i = 0; i < data_n_gear; ++i) {
-        const auto* p = &data_gear[i];
-        if (std::string_view(p->label).find("boots") != std::string_view::npos)
-          add_inv_check(sub, p);
-      }
+      add_gear(sub, {"boots"});
       sub.heading("other");
-      for (int i = 0; i < data_n_gear; ++i) {
-        const auto* p = &data_gear[i];
-        const std::string_view l(p->label);
-        if (l.find("lens") != std::string_view::npos)
-          add_inv_check(sub, p, "lenses of truth");
-      }
+      add_gear(sub, {"lens"}, "lenses of truth");
       add_flag_check(sub, &data_agony, "echo gem", render::GamePic::Agony);
       sub.submenu("mask slot", [&](app::MenuBuilder& ms) {
             for (int i = 0; i < data_n_masks; ++i)
@@ -583,11 +555,7 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
 
     inv.submenu("collection", [&](app::MenuBuilder& sub) {
       sub.heading("quest rewards");
-      for (int i = 0; i < data_n_gear; ++i) {
-        const auto* p = &data_gear[i];
-        if (std::string_view(p->label).find("ocarina") != std::string_view::npos)
-          add_inv_check(sub, p);
-      }
+      add_gear(sub, {"ocarina"});
       auto add_upgrade = [&](app::MenuBuilder& target, game::UpgradeKind kind,
                              const game::UpgradeDef* u) {
         target.dynamic_value(

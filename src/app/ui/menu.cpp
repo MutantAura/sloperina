@@ -65,8 +65,11 @@ FixedString<N> expand_tr(std::string_view raw) noexcept {
   return out;
 }
 
-FixedString<128> expand_text(std::string_view raw) noexcept { return expand_tr<128>(raw); }
-FixedString<256> expand_hint(std::string_view raw) noexcept { return expand_tr<256>(raw); }
+// Item count excluding footer rows.
+usize list_end_of(const MenuPage& p) noexcept {
+  return p.items.size() > p.footer ? p.items.size() - p.footer : 0;
+}
+
 
 }  // namespace
 
@@ -119,7 +122,7 @@ void MenuSystem::ensure_valid_cursor(MenuPage& p) noexcept {
     p.scroll = 0;
     return;
   }
-  const usize list_end = p.items.size() > p.footer ? p.items.size() - p.footer : 0;
+  const usize list_end = list_end_of(p);
   if (list_end == 0) {
     p.cursor = 0;
     p.scroll = 0;
@@ -128,22 +131,16 @@ void MenuSystem::ensure_valid_cursor(MenuPage& p) noexcept {
   if (p.cursor >= list_end)
     p.cursor = list_end - 1;
   if (!is_selectable(p.items[p.cursor])) {
-    bool found = false;
     // Master menu_refresh: search down from previous cursor, then fall back up.
-    for (usize i = p.cursor; i < list_end; ++i) {
-      if (is_selectable(p.items[i])) {
+    const usize from = p.cursor;
+    bool found = false;
+    for (usize i = from; i < list_end && !found; ++i) {
+      if ((found = is_selectable(p.items[i])))
         p.cursor = i;
-        found = true;
-        break;
-      }
     }
-    if (!found) {
-      for (usize i = p.cursor; i-- > 0;) {
-        if (is_selectable(p.items[i])) {
-          p.cursor = i;
-          break;
-        }
-      }
+    for (usize i = from; i-- > 0 && !found;) {
+      if ((found = is_selectable(p.items[i])))
+        p.cursor = i;
     }
   }
   update_scroll(p);
@@ -151,7 +148,7 @@ void MenuSystem::ensure_valid_cursor(MenuPage& p) noexcept {
 
 MenuSystem::ScrollLayout MenuSystem::compute_scroll_layout(const MenuPage& p) const noexcept {
   ScrollLayout l;
-  l.list_end = p.items.size() > p.footer ? p.items.size() - p.footer : 0;
+  l.list_end = list_end_of(p);
   const usize pin_top = p.pinned < l.list_end ? p.pinned : l.list_end;
   const usize pin_bot = (p.pinned_end <= l.list_end - pin_top) ? p.pinned_end : 0;
   l.scroll_start = pin_top;
@@ -195,24 +192,16 @@ void MenuSystem::finalize_pages() noexcept {
   for (usize i = 0; i < pages_.size(); ++i) {
     auto& p = pages_[i];
     if (i > 0) {
-      const usize list_end = p.items.size() > p.footer ? p.items.size() - p.footer : 0;
+      const usize list_end = list_end_of(p);
       bool has_back = false;
-      for (usize k = 0; k < list_end; ++k) {
-        if (std::holds_alternative<BackData>(p.items[k].data)) {
-          has_back = true;
-          break;
-        }
-      }
+      for (usize k = 0; k < list_end && !has_back; ++k)
+        has_back = std::holds_alternative<BackData>(p.items[k].data);
       if (!has_back && !p.items.full()) {
-        if (p.footer == 0) {
-          p.items.push_back(MenuItem{.label = "return", .indent = 0, .data = BackData{}});
-        } else {
-          // Insert return before the footer rows.
-          p.items.push_back(p.items.back());
-          for (usize k = p.items.size() - 1; k > list_end; --k)
-            p.items[k] = p.items[k - 1];
-          p.items[list_end] = MenuItem{.label = "return", .indent = 0, .data = BackData{}};
-        }
+        // Insert return before the footer rows (appending when there are none).
+        p.items.push_back(p.items.back());
+        for (usize k = p.items.size() - 1; k > list_end; --k)
+          p.items[k] = p.items[k - 1];
+        p.items[list_end] = MenuItem{.label = "return", .indent = 0, .data = BackData{}};
       }
     }
     ensure_valid_cursor(p);
@@ -271,7 +260,7 @@ void MenuSystem::move_cursor(int delta) noexcept {
   MenuPage* p = page(current_page());
   if (!p || p->items.empty())
     return;
-  const usize list_end = p->items.size() > p->footer ? p->items.size() - p->footer : 0;
+  const usize list_end = list_end_of(*p);
   if (list_end == 0)
     return;
   const isize n = static_cast<isize>(list_end);
@@ -309,7 +298,7 @@ void MenuSystem::adjust_item(int delta, bool big) noexcept {
                    const i32 cur = *ir.ptr;
                    i32 v = cur + delta * step * mult;
                    if (big) {
-                     // Master menu.c: big step stops at min/max unless already at that end, then wraps.
+                     // Master menu.c: big step stops at min/max unless already at the end, then wraps.
                      if (delta > 0) {
                        if (cur >= hi)
                          v = ir.wrap ? lo : hi;
@@ -460,21 +449,13 @@ void MenuSystem::handle_binds(BindManager& bm, u32 held, u32 pressed) noexcept {
   if (bm.repeated(Command::MenuDown))
     move_cursor(1);
 
-  if (bm.repeated(Command::MenuLeft)) {
-    if (on_number && sel_down) {
-      select_used_as_mod_ = true;
-      adjust_item(-1, true);
-    } else {
-      adjust_item(-1, false);
-    }
-  }
-  if (bm.repeated(Command::MenuRight)) {
-    if (on_number && sel_down) {
-      select_used_as_mod_ = true;
-      adjust_item(1, true);
-    } else {
-      adjust_item(1, false);
-    }
+  using Step = std::pair<Command, int>;
+  for (const auto& [cmd, dir] : {Step{Command::MenuLeft, -1}, Step{Command::MenuRight, 1}}) {
+    if (!bm.repeated(cmd))
+      continue;
+    const bool big = on_number && sel_down;
+    select_used_as_mod_ |= big;
+    adjust_item(dir, big);
   }
 
   if (on_number) {
@@ -550,12 +531,9 @@ void MenuSystem::render(render::TextPanel& out, i32 scale) const noexcept {
   bool any_hint = !edit_hint_.empty();
   bool any_check = false;
 
-  if (!p.inner_widest.empty() && p.inner_widest.size() > widest_lbl.size())
-    widest_lbl.assign(p.inner_widest);
-
   for (usize i = 0; i < p.items.size(); ++i) {
     const MenuItem& it = p.items[i];
-    const auto lbl = expand_text(it.label);
+    const auto lbl = expand_tr<128>(it.label);
     if (lbl.size() + static_cast<usize>(it.indent) * 2u > widest_lbl.size())
       widest_lbl.assign(lbl.view());
     if (std::holds_alternative<ToggleData>(it.data))
@@ -563,7 +541,7 @@ void MenuSystem::render(render::TextPanel& out, i32 scale) const noexcept {
     const auto hraw = default_hint_for(it);
     if (!hraw.empty()) {
       any_hint = true;
-      const auto hexp = expand_hint(hraw);
+      const auto hexp = expand_tr<256>(hraw);
       if (hexp.size() > widest_hint.size())
         widest_hint.assign(hexp.view());
     }
@@ -592,8 +570,7 @@ void MenuSystem::render(render::TextPanel& out, i32 scale) const noexcept {
   out.set_widest(widest_lbl.view(), widest_val.view(), widest_hint.view());
 
   if (edit_alone_) {
-    const auto hexp = expand_hint(edit_hint_);
-    out.set_hint(hexp.view());
+    out.set_hint(expand_tr<256>(edit_hint_).view());
     return;
   }
 
@@ -610,7 +587,7 @@ void MenuSystem::render(render::TextPanel& out, i32 scale) const noexcept {
     const MenuItem& it = p.items[i];
     const bool sel = (i == p.cursor) && is_selectable(it);
     const u32 fg = !is_selectable(it) ? kColorMuted : (sel ? kColorSelected : kColorNormal);
-    const auto lbl = expand_text(it.label);
+    const auto lbl = expand_tr<128>(it.label);
     const usize col_off = 2u + static_cast<usize>(it.indent) * 2u;
     const bool is_heading = std::holds_alternative<HeadingData>(it.data);
 
@@ -727,24 +704,18 @@ void MenuSystem::render(render::TextPanel& out, i32 scale) const noexcept {
   }
 
   out.rows = row;
-  out.inner_first = p.inner_first;
-  out.inner_visible = p.inner_rows;
-  out.inner_total = p.inner_items;
-  out.inner_top = p.inner_top;
 
   // Hint for active bind recorder, edit mode, or currently selected item.
-  if (bm.is_recording()) {
-    const auto hexp = expand_hint(bm.record_hint());
+  std::string_view hint;
+  if (bm.is_recording())
+    hint = bm.record_hint();
+  else if (edit_fn_ && !edit_hint_.empty())
+    hint = edit_hint_;
+  else if (p.cursor < p.items.size())
+    hint = default_hint_for(p.items[p.cursor]);
+  if (!hint.empty() || bm.is_recording()) {
+    const auto hexp = expand_tr<256>(hint);
     out.set_hint(hexp.view());
-  } else if (edit_fn_ && !edit_hint_.empty()) {
-    const auto hexp = expand_hint(edit_hint_);
-    out.set_hint(hexp.view());
-  } else if (p.cursor < p.items.size()) {
-    const auto raw = default_hint_for(p.items[p.cursor]);
-    if (!raw.empty()) {
-      const auto hexp = expand_hint(raw);
-      out.set_hint(hexp.view());
-    }
   }
 }
 

@@ -63,6 +63,5 @@ class LangTable {
 LangTable& lang_table() noexcept;
 
 inline std::string_view tr(std::string_view en) noexcept { return lang_table().translate(en); }
-inline std::string_view trf(std::string_view en) noexcept { return lang_table().translate_fmt(en); }
 
 }  // namespace gz::app

@@ -78,22 +78,19 @@ void WarpFeature::start_warp(std::string_view map, std::string_view spawn, bool 
   else if (arrival_cutscenes && !custom_event.empty())
     arrival = custom_event;
 
+  Route route{};
+  route.map.assign(map);
+  route.spawn.assign(spawn);
+  route.has_starter = has_starter;
+  route.silent = silent;
   if (game::request_banc_change(map, spawn, arrival)) {
-    Requested r{};
-    r.map.assign(map);
-    r.spawn.assign(spawn);
-    r.has_starter = has_starter;
-    r.silent = silent;
+    Requested r{route};
     r.timeout.start(kRequestTimeoutFrames);
     state_ = r;
   } else {
     if (auto gd = game::active_gamedata(); gd.has_value())
       (void)gd->set_str(game::field::kReservedNextMap, "");
-    ArmedFallback a{};
-    a.map.assign(map);
-    a.spawn.assign(spawn);
-    a.has_starter = has_starter;
-    a.silent = silent;
+    ArmedFallback a{route};
     a.timeout.start(kArmedTimeoutFrames);
     state_ = a;
     if (!silent)
@@ -141,11 +138,7 @@ void WarpFeature::on_frame(bool /*menu_open*/) noexcept {
             }
             if (req.timeout.tick()) {
               (void)gd->set_str(game::field::kReservedNextMap, "");
-              ArmedFallback a{};
-              a.map = req.map;
-              a.spawn = req.spawn;
-              a.has_starter = req.has_starter;
-              a.silent = req.silent;
+              ArmedFallback a{req};
               a.timeout.start(kArmedTimeoutFrames);
               state_ = a;
             }

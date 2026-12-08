@@ -6,11 +6,9 @@
 #include "app/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
-#include "core/containers.hpp"
 #include "game/actors.hpp"
 #include "game/env.hpp"
 #include "game/gamedata.hpp"
-#include "game/phive.hpp"
 #include "render/overlay3d.hpp"
 
 extern "C" {
@@ -100,16 +98,13 @@ void GuardViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
 }
 
 void GuardViewFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("scene", [this](app::MenuBuilder& v) {
-    v.submenu("environment", [this](app::MenuBuilder& env) {
-      env.submenu("guards", [this](app::MenuBuilder& m) {
-        m.setting_toggle("guard vision", shown)
-            .hint("draw guard vision cones")
-            .setting_toggle("patrol paths", show_rails)
-            .indent(2);
-      });
-    });
-  });
+  root.submenu("scene")
+      .submenu("environment")
+      .submenu("guards")
+      .setting_toggle("guard vision", shown)
+      .hint("draw guard vision cones")
+      .setting_toggle("patrol paths", show_rails)
+      .indent(2);
 }
 
 void GuardViewFeature::on_settings(app::SettingsVisitor& s) noexcept {

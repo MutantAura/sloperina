@@ -185,6 +185,16 @@ bool read_byml_string(const GameEnv& env, uptr table, u32 idx, FixedString<64>& 
   return true;
 }
 
+// True for actors in the running state band (spawned/updating), false if unreadable.
+bool is_running(platform::GamePtr<void> actor) noexcept {
+  const auto st = actor.read_at<u32>(kActorState);
+  return st.has_value() && *st >= kStateRunning && *st <= kStateRunningLast;
+}
+
+bool delete_actor(const GameEnv& env, uptr actor) noexcept {
+  return call_game<bool(uptr, u32)>(env.main_base, env.build->actor_delete, actor, kDeleteAsAi);
+}
+
 bool is_deletable_name(std::string_view name) noexcept {
   return name.starts_with("Npc_") || name.starts_with("Obj_") || name.starts_with("Item_");
 }
@@ -254,8 +264,7 @@ usize actors_named(std::string_view name, std::span<uptr> out) noexcept {
   walk_actor_tree(env, [&](platform::GamePtr<void> actor) noexcept {
     if (count >= out.size())
       return false;
-    auto st = actor.read_at<u32>(kActorState);
-    if (!st.has_value() || *st < kStateRunning || *st > kStateRunningLast)
+    if (!is_running(actor))
       return true;
     ActorInfo info{};
     if (read_actor_info(env, actor, info) && info.name.view() == name)
@@ -272,8 +281,7 @@ usize actors_near_point(Vec3 center, f32 radius, std::span<ActorNear> out) noexc
   const f32 r2 = radius * radius;
   usize count = 0;
   walk_actor_tree(env, [&](platform::GamePtr<void> actor) noexcept {
-    auto st = actor.read_at<u32>(kActorState);
-    if (!st.has_value() || *st < kStateRunning || *st > kStateRunningLast)
+    if (!is_running(actor))
       return true;
     auto pos = actor.read_at<Vec3>(kActorPos);
     if (!pos.has_value())
@@ -380,8 +388,7 @@ uptr actor_find_instance(u64 instance_id) noexcept {
     return 0;
   uptr found = 0;
   walk_actor_tree(env, [&](platform::GamePtr<void> actor) noexcept {
-    auto st = actor.read_at<u32>(kActorState);
-    if (!st.has_value() || *st < kStateRunning || *st > kStateRunningLast)
+    if (!is_running(actor))
       return true;
     if (auto id = actor_instance_id(actor.addr()); id.has_value() && *id == instance_id) {
       found = actor.addr();
@@ -459,9 +466,7 @@ ActorKillResult actor_kill(uptr actor) noexcept {
   }
   if (!is_deletable_name(info.name.view()))
     return ActorKillResult::NotAllowed;
-  const bool ok = call_game<bool(uptr, u32)>(env.main_base, env.build->actor_delete, actor,
-                                             kDeleteAsAi);
-  return ok ? ActorKillResult::Deleted : ActorKillResult::DeleteRefused;
+  return delete_actor(env, actor) ? ActorKillResult::Deleted : ActorKillResult::DeleteRefused;
 }
 
 ActorKillResult actor_despawn(uptr actor) noexcept {
@@ -476,9 +481,7 @@ ActorKillResult actor_despawn(uptr actor) noexcept {
       !(is_deletable_name(n) || n.starts_with("Enemy_") || n.starts_with("Animal_"))) {
     return ActorKillResult::NotAllowed;
   }
-  const bool ok = call_game<bool(uptr, u32)>(env.main_base, env.build->actor_delete, actor,
-                                             kDeleteAsAi);
-  return ok ? ActorKillResult::Deleted : ActorKillResult::DeleteRefused;
+  return delete_actor(env, actor) ? ActorKillResult::Deleted : ActorKillResult::DeleteRefused;
 }
 
 bool actor_remove(uptr actor) noexcept {
@@ -486,7 +489,7 @@ bool actor_remove(uptr actor) noexcept {
   ActorInfo info{};
   if (!env || !actor_read(actor, info) || actor == link_actor())
     return false;
-  return call_game<bool(uptr, u32)>(env.main_base, env.build->actor_delete, actor, kDeleteAsAi);
+  return delete_actor(env, actor);
 }
 
 bool actor_spawn(std::string_view name, Vec3 pos, f32 yaw_degrees, u32* result) noexcept {

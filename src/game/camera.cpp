@@ -40,10 +40,11 @@ void write_pose_to_cam(uptr cam, const CameraPose& p) noexcept {
   auto cp = env.ptr(cam);
   (void)cp.at_offset<std::array<f64, 3>>(kCameraEyeDOff).write(p.eye);
   (void)cp.at_offset<std::array<f64, 3>>(kCameraAtDOff).write(p.at);
-  const Vec3 ef{static_cast<f32>(p.eye[0]), static_cast<f32>(p.eye[1]), static_cast<f32>(p.eye[2])};
-  const Vec3 af{static_cast<f32>(p.at[0]), static_cast<f32>(p.at[1]), static_cast<f32>(p.at[2])};
-  (void)cp.at_offset<Vec3>(kCameraEyeFOff).write(ef);
-  (void)cp.at_offset<Vec3>(kCameraAtFOff).write(af);
+  const auto to_f32 = [](const std::array<f64, 3>& v) noexcept {
+    return Vec3{static_cast<f32>(v[0]), static_cast<f32>(v[1]), static_cast<f32>(v[2])};
+  };
+  (void)cp.at_offset<Vec3>(kCameraEyeFOff).write(to_f32(p.eye));
+  (void)cp.at_offset<Vec3>(kCameraAtFOff).write(to_f32(p.at));
   (void)cp.at_offset<Vec3>(kCameraUpFOff).write(p.up);
 }
 
@@ -79,8 +80,8 @@ std::optional<Mat44> camera_view_proj() noexcept {
   if (!(*fov > 0.1f && *fov < 3.0f) || !(*aspect > 0.5f && *aspect < 4.0f))
     return std::nullopt;
 
-  const Vec3 df{look->x - pos->x, look->y - pos->y, look->z - pos->z};
-  const f32 flen = fast_sqrtf(df.x * df.x + df.y * df.y + df.z * df.z);
+  const Vec3 df = *look - *pos;
+  const f32 flen = fast_sqrtf(df.len_sq());
   if (flen < 1e-4f)
     return std::nullopt;
   const Vec3 fwd{df.x / flen, df.y / flen, df.z / flen};
@@ -91,11 +92,7 @@ std::optional<Mat44> camera_view_proj() noexcept {
     return std::nullopt;
   const Vec3 right{-fwd.z / rlen, 0.0f, fwd.x / rlen};
   // up = right x forward
-  const Vec3 up{
-      right.y * fwd.z - right.z * fwd.y,
-      right.z * fwd.x - right.x * fwd.z,
-      right.x * fwd.y - right.y * fwd.x,
-  };
+  const Vec3 up = right.cross(fwd);
 
   const f32 tan_y = tanf(*fov * 0.5f);
   const f32 tan_x = tan_y * (*aspect);
@@ -110,31 +107,21 @@ std::optional<Mat44> camera_view_proj() noexcept {
   const f32 far_p = sane ? far_raw : kDefaultFar;
   const f32 span = far_p / (far_p - near_p);
 
-  const f32 inv_tx = 1.0f / tan_x;
-  const f32 inv_ty = 1.0f / tan_y;
-  const f32 rx = right.x * inv_tx, ry = right.y * inv_tx, rz = right.z * inv_tx;
-  const f32 ux = up.x * inv_ty, uy = up.y * inv_ty, uz = up.z * inv_ty;
-  const f32 dot_r = rx * pos->x + ry * pos->y + rz * pos->z;
-  const f32 dot_u = ux * pos->x + uy * pos->y + uz * pos->z;
-  const f32 dot_f = fwd.x * pos->x + fwd.y * pos->y + fwd.z * pos->z;
+  const Vec3 r = right * (1.0f / tan_x);
+  const Vec3 u = up * (1.0f / tan_y);
+  const f32 dot_f = fwd.dot(*pos);
 
   Mat44 vp{};
-  vp.m[0][0] = rx;
-  vp.m[0][1] = ry;
-  vp.m[0][2] = rz;
-  vp.m[0][3] = -dot_r;
-  vp.m[1][0] = ux;
-  vp.m[1][1] = uy;
-  vp.m[1][2] = uz;
-  vp.m[1][3] = -dot_u;
-  vp.m[2][0] = span * fwd.x;
-  vp.m[2][1] = span * fwd.y;
-  vp.m[2][2] = span * fwd.z;
-  vp.m[2][3] = -span * (dot_f + near_p);
-  vp.m[3][0] = fwd.x;
-  vp.m[3][1] = fwd.y;
-  vp.m[3][2] = fwd.z;
-  vp.m[3][3] = -dot_f;
+  const auto set_row = [&vp](usize row, Vec3 v, f32 w) noexcept {
+    vp.m[row][0] = v.x;
+    vp.m[row][1] = v.y;
+    vp.m[row][2] = v.z;
+    vp.m[row][3] = w;
+  };
+  set_row(0, r, -r.dot(*pos));
+  set_row(1, u, -u.dot(*pos));
+  set_row(2, fwd * span, -span * (dot_f + near_p));
+  set_row(3, fwd, -dot_f);
   return vp;
 }
 
@@ -198,12 +185,9 @@ bool CameraSteer::attach(const CameraPose& initial) noexcept {
   if (!env.mem->is_mapped(vt_start, sizeof(g_fake_vt), platform::MemPerm::Read))
     return false;
 
-  for (usize i = 0; i < g_fake_vt.size(); ++i) {
-    auto slot = env.ptr<uptr>(vt_start + i * sizeof(uptr)).read();
-    if (!slot.has_value())
-      return false;
-    g_fake_vt[i] = *slot;
-  }
+  const std::span<u8> vt_copy{reinterpret_cast<u8*>(g_fake_vt.data()), sizeof(g_fake_vt)};
+  if (!env.mem->read_bytes(vt_start, vt_copy).has_value())
+    return false;
   const uptr fn_a = g_fake_vt[kVtBefore + kVtMatrixA];
   const uptr fn_b = g_fake_vt[kVtBefore + kVtMatrixB];
   if (!fn_a || fn_a != fn_b)

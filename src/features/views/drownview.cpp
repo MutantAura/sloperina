@@ -2,8 +2,6 @@
 
 #include "app/remote.hpp"
 #include "app/settings.hpp"
-#include "app/ui/builder.hpp"
-#include "core/containers.hpp"
 #include "game/actors.hpp"
 #include "game/env.hpp"
 #include "render/overlay3d.hpp"
@@ -51,10 +49,6 @@ void DrownViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
     ov.label({telem_.respawn_pos.x, telem_.respawn_pos.y + 0.8f, telem_.respawn_pos.z}, "respawn",
              0xFF80D0FFu);
   }
-}
-
-void DrownViewFeature::on_menu(app::MenuBuilder& /*root*/) noexcept {
-  // Master keeps drown view per-actor in the actor browser rather than in the scene menu.
 }
 
 void DrownViewFeature::on_settings(app::SettingsVisitor& s) noexcept {

@@ -4,7 +4,6 @@
 
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
-#include "core/containers.hpp"
 #include "game/actors.hpp"
 #include "game/link.hpp"
 #include "render/overlay3d.hpp"
@@ -55,18 +54,15 @@ void HitViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
 }
 
 void HitViewFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("scene", [this](app::MenuBuilder& v) {
-    v.submenu("environment", [this](app::MenuBuilder& env) {
-      env.submenu("hitboxes", [this](app::MenuBuilder& m) {
-        m.setting_choice("show", mode, kHitModes, {})
-            .hint("draw actor collision and attack hitboxes")
-            .setting_toggle("only link's", link_only)
-            .indent(2)
-            .setting_toggle("through walls", xray)
-            .indent(2);
-      });
-    });
-  });
+  root.submenu("scene")
+      .submenu("environment")
+      .submenu("hitboxes")
+      .setting_choice("show", mode, kHitModes, {})
+      .hint("draw actor collision and attack hitboxes")
+      .setting_toggle("only link's", link_only)
+      .indent(2)
+      .setting_toggle("through walls", xray)
+      .indent(2);
 }
 
 void HitViewFeature::on_settings(app::SettingsVisitor& s) noexcept {

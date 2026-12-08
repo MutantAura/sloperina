@@ -3,11 +3,10 @@
 #include <cmath>
 #include <cstring>
 
-#include "app/remote.hpp"
 #include "app/binds.hpp"
+#include "app/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
-#include "app/ui/osk.hpp"
 #include "core/hash.hpp"
 #include "core/string.hpp"
 #include "features/scene/timeofday.hpp"
@@ -18,7 +17,6 @@
 #include "game/gamedata.hpp"
 #include "game/link.hpp"
 #include "game/phive.hpp"
-#include "game/safety_mgr.hpp"
 #include "platform/input.hpp"
 #include "platform/time.hpp"
 #include "render/cpu_ui.hpp"
@@ -51,6 +49,11 @@ constexpr std::array<std::string_view, 5> kCornerLabels = {
 constexpr std::array<std::string_view, 3> kAttachLabels = {
     {"off", "above watches", "below watches"}};
 
+BuiltinWatchEntry* builtin_entry(BuiltinWatch id) noexcept {
+  const usize idx = std::to_underlying(id);
+  return idx < kBuiltinWatchCount ? &g_watches_store.builtins[idx] : nullptr;
+}
+
 }  // namespace
 
 WatchesFeature& watches_feature() noexcept { return g_watches; }
@@ -69,73 +72,65 @@ void WatchesFeature::ensure_builtins_init() noexcept {
     store().builtins[i].id = static_cast<BuiltinWatch>(i);
   }
   // Default visible watches matching master (watches.c): X, Y, Z, Facing, Speed, JsHeight.
-  store().builtins[static_cast<usize>(BuiltinWatch::X)].enabled = true;
-  store().builtins[static_cast<usize>(BuiltinWatch::Y)].enabled = true;
-  store().builtins[static_cast<usize>(BuiltinWatch::Z)].enabled = true;
-  store().builtins[static_cast<usize>(BuiltinWatch::Facing)].enabled = true;
-  store().builtins[static_cast<usize>(BuiltinWatch::Speed)].enabled = true;
-  store().builtins[static_cast<usize>(BuiltinWatch::JsHeight)].enabled = true;
+  for (const auto id : {BuiltinWatch::X, BuiltinWatch::Y, BuiltinWatch::Z, BuiltinWatch::Facing,
+                        BuiltinWatch::Speed, BuiltinWatch::JsHeight})
+    store().builtins[std::to_underlying(id)].enabled = true;
   builtins_ready_ = true;
 }
 
 void WatchesFeature::on_init() noexcept { ensure_builtins_init(); }
 
 bool WatchesFeature::builtin_enabled(BuiltinWatch id) const noexcept {
-  const usize idx = std::to_underlying(id);
-  return idx < kBuiltinWatchCount && store().builtins[idx].enabled;
+  const auto* e = builtin_entry(id);
+  return e && e->enabled;
 }
 
 void WatchesFeature::set_builtin_enabled(BuiltinWatch id, bool on) noexcept {
   ensure_builtins_init();
-  const usize idx = std::to_underlying(id);
-  if (idx < kBuiltinWatchCount)
-    store().builtins[idx].enabled = on;
+  if (auto* e = builtin_entry(id))
+    e->enabled = on;
 }
 
 void WatchesFeature::set_builtin_label(BuiltinWatch id, std::string_view label) noexcept {
   ensure_builtins_init();
-  const usize idx = std::to_underlying(id);
-  if (idx < kBuiltinWatchCount)
-    store().builtins[idx].custom_label.assign(label);
+  if (auto* e = builtin_entry(id))
+    e->custom_label.assign(label);
 }
 
 std::string_view WatchesFeature::builtin_label(BuiltinWatch id) const noexcept {
-  const usize idx = std::to_underlying(id);
-  if (idx >= kBuiltinWatchCount)
+  const auto* e = builtin_entry(id);
+  if (!e)
     return "?";
-  return store().builtins[idx].custom_label.empty() ? kBuiltinNames[idx]
-                                             : store().builtins[idx].custom_label.view();
+  return e->custom_label.empty() ? kBuiltinNames[std::to_underlying(id)] : e->custom_label.view();
 }
 
 void WatchesFeature::set_builtin_locked(BuiltinWatch id, bool on) noexcept {
   ensure_builtins_init();
-  const usize idx = std::to_underlying(id);
-  if (idx >= kBuiltinWatchCount)
+  auto* e = builtin_entry(id);
+  if (!e)
     return;
-  store().builtins[idx].locked = on;
-  if (on) {
-    if (id == BuiltinWatch::TimeOfDay) {
-      store().builtins[idx].locked_u32 = timeofday_feature().get_seconds().value_or(0u);
-    } else if (id == BuiltinWatch::YSpeed) {
-      store().builtins[idx].locked_val = y_speed_;
-    } else if (id == BuiltinWatch::Facing) {
-      store().builtins[idx].locked_val = facing_deg_;
-    } else if (id == BuiltinWatch::Drown || id == BuiltinWatch::DrownState) {
-      drownview_feature().set_locked(true);
-    }
-  } else {
-    if (id == BuiltinWatch::Drown || id == BuiltinWatch::DrownState)
-      drownview_feature().set_locked(false);
+  e->locked = on;
+  const bool drown = id == BuiltinWatch::Drown || id == BuiltinWatch::DrownState;
+  if (drown) {
+    drownview_feature().set_locked(on);
+  } else if (on && id == BuiltinWatch::TimeOfDay) {
+    e->locked_u32 = timeofday_feature().get_seconds().value_or(0u);
+  } else if (on && id == BuiltinWatch::YSpeed) {
+    e->locked_val = y_speed_;
+  } else if (on && id == BuiltinWatch::Facing) {
+    e->locked_val = facing_deg_;
   }
 }
 
 bool WatchesFeature::builtin_locked(BuiltinWatch id) const noexcept {
-  const usize idx = std::to_underlying(id);
-  return idx < kBuiltinWatchCount && store().builtins[idx].locked;
+  const auto* e = builtin_entry(id);
+  return e && e->locked;
 }
 
-std::optional<f32> WatchesFeature::read_js_height(uptr link_actor,
-                                                  platform::IMemory& mem) noexcept {
+namespace {
+
+// Address of the player component's JS height slot, or nullopt if any link in the chain is bad.
+std::optional<uptr> js_height_addr(uptr link_actor, platform::IMemory& mem) noexcept {
   if (!link_actor || (link_actor & 7u) != 0)
     return std::nullopt;
   auto comps = mem.read_ptr(link_actor + kActorComps);
@@ -144,22 +139,25 @@ std::optional<f32> WatchesFeature::read_js_height(uptr link_actor,
   auto player = mem.read_ptr(*comps + kPlayerCompOff);
   if (!player || (*player & 7u) != 0)
     return std::nullopt;
-  auto v = mem.read<f32>(*player + kPlayerJsHeightOff);
+  return *player + kPlayerJsHeightOff;
+}
+
+}  // namespace
+
+std::optional<f32> WatchesFeature::read_js_height(uptr link_actor,
+                                                  platform::IMemory& mem) noexcept {
+  const auto addr = js_height_addr(link_actor, mem);
+  if (!addr)
+    return std::nullopt;
+  auto v = mem.read<f32>(*addr);
   if (!v || !(*v == *v))
     return std::nullopt;
   return *v;
 }
 
 bool WatchesFeature::reset_js_height(uptr link_actor, platform::IMemory& mem) noexcept {
-  if (!link_actor || (link_actor & 7u) != 0)
-    return false;
-  auto comps = mem.read_ptr(link_actor + kActorComps);
-  if (!comps || (*comps & 7u) != 0)
-    return false;
-  auto player = mem.read_ptr(*comps + kPlayerCompOff);
-  if (!player || (*player & 7u) != 0)
-    return false;
-  return mem.write<f32>(*player + kPlayerJsHeightOff, 0.0f).has_value();
+  const auto addr = js_height_addr(link_actor, mem);
+  return addr && mem.write<f32>(*addr, 0.0f).has_value();
 }
 
 bool WatchesFeature::add_watch(uptr addr, WatchType type, std::string_view label) noexcept {
@@ -315,12 +313,10 @@ void WatchesFeature::on_frame(bool menu_open) noexcept {
     is_child_ = gd->get_bool(game::field::kIsChildhood).value_or(true);
   }
 
-  if (auto p = game::link_drawn_pos(); p.has_value()) {
-    pos_ = *p;
-    has_pos_ = true;
-  } else {
-    has_pos_ = false;
-  }
+  const auto drawn = game::link_drawn_pos();
+  has_pos_ = drawn.has_value();
+  if (has_pos_)
+    pos_ = *drawn;
 
   const uptr link = game::link_actor();
   if (link) {
@@ -338,48 +334,46 @@ void WatchesFeature::on_frame(bool menu_open) noexcept {
     facing_deg_ =
         std::atan2(static_cast<f32>(f->fx), static_cast<f32>(f->fz)) * (180.0f / 3.14159265f);
   }
-  if (auto hp = game::link_health(); hp.has_value()) {
+  const auto hp = game::link_health();
+  has_hp_ = hp.has_value();
+  if (has_hp_) {
     hp_cur_ = hp->cur.read().value_or(0);
     hp_max_ = hp->max.read().value_or(0);
-    has_hp_ = true;
-  } else {
-    has_hp_ = false;
   }
 
   // Apply special built-in locks.
-  if (store().builtins[static_cast<usize>(BuiltinWatch::TimeOfDay)].locked) {
-    timeofday_feature().set_seconds(
-        store().builtins[static_cast<usize>(BuiltinWatch::TimeOfDay)].locked_u32);
-  }
-  if (store().builtins[static_cast<usize>(BuiltinWatch::YSpeed)].locked && link) {
-    (void)game::cct_set_vertical_velocity(
-        link, static_cast<f32>(store().builtins[static_cast<usize>(BuiltinWatch::YSpeed)].locked_val));
-  }
+  const auto& tod = store().builtins[std::to_underlying(BuiltinWatch::TimeOfDay)];
+  if (tod.locked)
+    timeofday_feature().set_seconds(tod.locked_u32);
+  const auto& ys = store().builtins[std::to_underlying(BuiltinWatch::YSpeed)];
+  if (ys.locked && link)
+    (void)game::cct_set_vertical_velocity(link, static_cast<f32>(ys.locked_val));
 }
 
 void WatchesFeature::format_builtin_value(BuiltinWatch id, StringSink& out) const noexcept {
   const usize before = out.size();
+  const auto& drown = drownview_feature().telemetry();
   switch (id) {
     case BuiltinWatch::X:
       if (has_pos_)
-        out.append_fixed(static_cast<f64>(pos_.x), 2);
+        out.append_fixed(pos_.x, 2);
       break;
     case BuiltinWatch::Y:
       if (has_pos_)
-        out.append_fixed(static_cast<f64>(pos_.y), 2);
+        out.append_fixed(pos_.y, 2);
       break;
     case BuiltinWatch::Z:
       if (has_pos_)
-        out.append_fixed(static_cast<f64>(pos_.z), 2);
+        out.append_fixed(pos_.z, 2);
       break;
     case BuiltinWatch::Speed:
-      out.append_fixed(static_cast<f64>(h_speed_), 2);
+      out.append_fixed(h_speed_, 2);
       break;
     case BuiltinWatch::YSpeed:
-      out.append_fixed(static_cast<f64>(y_speed_), 2);
+      out.append_fixed(y_speed_, 2);
       break;
     case BuiltinWatch::Facing:
-      out.append_fixed(static_cast<f64>(facing_deg_), 1);
+      out.append_fixed(facing_deg_, 1);
       break;
     case BuiltinWatch::Health:
       if (has_hp_) {
@@ -405,14 +399,11 @@ void WatchesFeature::format_builtin_value(BuiltinWatch id, StringSink& out) cons
       break;
     case BuiltinWatch::Timer: {
       const u32 total_cs = (timer_frames_ * 100u) / 60u;
-      const u32 mins = total_cs / 6000u;
-      const u32 secs = (total_cs / 100u) % 60u;
-      const u32 cs = total_cs % 100u;
-      out.append_int(mins);
+      out.append_int(total_cs / 6000u);
       out.push_back(':');
-      out.append_uint_padded(secs, 2);
+      out.append_uint_padded((total_cs / 100u) % 60u, 2);
       out.push_back('.');
-      out.append_uint_padded(cs, 2);
+      out.append_uint_padded(total_cs % 100u, 2);
       break;
     }
     case BuiltinWatch::Lag:
@@ -420,14 +411,14 @@ void WatchesFeature::format_builtin_value(BuiltinWatch id, StringSink& out) cons
       break;
     case BuiltinWatch::Airwall:
       if (auto q = airwall_feature().query_link()) {
-        out.append_fixed(static_cast<f64>(q->penetration), 2);
+        out.append_fixed(q->penetration, 2);
         if (q->inside)
           out.append(" IN");
       }
       break;
     case BuiltinWatch::JsHeight:
       if (has_js_height_)
-        out.append_fixed(static_cast<f64>(js_height_), 2);
+        out.append_fixed(js_height_, 2);
       break;
     case BuiltinWatch::TimeOfDay:
       if (auto sec = timeofday_feature().get_seconds()) {
@@ -439,35 +430,35 @@ void WatchesFeature::format_builtin_value(BuiltinWatch id, StringSink& out) cons
       break;
     case BuiltinWatch::DoorClose:
       if (auto t = interactview_feature().door_close_timer())
-        out.append_fixed(static_cast<f64>(*t), 2);
+        out.append_fixed(*t, 2);
       break;
     case BuiltinWatch::Drown:
-      if (const auto& d = drownview_feature().telemetry(); d.active)
-        out.append_fixed(static_cast<f64>(d.drown_timer), 2);
+      if (drown.active)
+        out.append_fixed(drown.drown_timer, 2);
       break;
     case BuiltinWatch::FadeOut:
-      if (const auto& d = drownview_feature().telemetry(); d.active)
-        out.append_fixed(static_cast<f64>(d.fade_out_timer), 2);
+      if (drown.active)
+        out.append_fixed(drown.fade_out_timer, 2);
       break;
     case BuiltinWatch::Respawn:
-      if (const auto& d = drownview_feature().telemetry(); d.active)
-        out.append_fixed(static_cast<f64>(d.respawn_timer), 2);
+      if (drown.active)
+        out.append_fixed(drown.respawn_timer, 2);
       break;
     case BuiltinWatch::DrownState:
-      if (const auto& d = drownview_feature().telemetry(); d.active)
-        out.append_int(d.state);
+      if (drown.active)
+        out.append_int(drown.state);
       break;
     case BuiltinWatch::RespawnX:
-      if (const auto& d = drownview_feature().telemetry(); d.has_respawn_pos)
-        out.append_fixed(static_cast<f64>(d.respawn_pos.x), 2);
+      if (drown.has_respawn_pos)
+        out.append_fixed(drown.respawn_pos.x, 2);
       break;
     case BuiltinWatch::RespawnY:
-      if (const auto& d = drownview_feature().telemetry(); d.has_respawn_pos)
-        out.append_fixed(static_cast<f64>(d.respawn_pos.y), 2);
+      if (drown.has_respawn_pos)
+        out.append_fixed(drown.respawn_pos.y, 2);
       break;
     case BuiltinWatch::RespawnZ:
-      if (const auto& d = drownview_feature().telemetry(); d.has_respawn_pos)
-        out.append_fixed(static_cast<f64>(d.respawn_pos.z), 2);
+      if (drown.has_respawn_pos)
+        out.append_fixed(drown.respawn_pos.z, 2);
       break;
     default:
       break;
@@ -496,7 +487,7 @@ void WatchesFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
       format_builtin_value(id, vs);
       copy_to_array(row.value, vs.view());
       row.locked = store().builtins[i].locked;
-      row.rgb = store().builtins[i].locked ? 0xFFE090u : 0xECE8DEu;
+      row.rgb = row.locked ? 0xFFE090u : 0xECE8DEu;
     }
     const auto env = game::active_env();
     if (env.valid()) {
@@ -508,7 +499,7 @@ void WatchesFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
         auto txt = format_watch(store().custom[i], *env.mem);
         copy_to_array(row.value, txt.view());
         row.locked = store().custom[i].locked;
-        row.rgb = store().custom[i].locked ? 0xFFE090u : 0xECE8DEu;
+        row.rgb = row.locked ? 0xFFE090u : 0xECE8DEu;
       }
     }
     wf.visible = wf.count > 0;
@@ -523,11 +514,17 @@ void WatchesFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
     idf.show_buttons = input_display_buttons;
     idf.style = input_display_style;
     idf.size = input_display_size;
-    idf.attach = (input_display_attach == WatchAttach::AboveWatches)
-                     ? render::InputDisplayAttach::AboveWatches
-                     : (input_display_attach == WatchAttach::BelowWatches
-                            ? render::InputDisplayAttach::BelowWatches
-                            : render::InputDisplayAttach::Free);
+    switch (input_display_attach) {
+      case WatchAttach::AboveWatches:
+        idf.attach = render::InputDisplayAttach::AboveWatches;
+        break;
+      case WatchAttach::BelowWatches:
+        idf.attach = render::InputDisplayAttach::BelowWatches;
+        break;
+      default:
+        idf.attach = render::InputDisplayAttach::Free;
+        break;
+    }
     idf.corner = input_display_corner;
     idf.x = input_display_x;
     idf.y = input_display_y;

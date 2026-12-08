@@ -100,6 +100,11 @@ class LevitateFeature final : public app::Feature {
   bool record_follows_link() const noexcept;
   void write_record(uptr addr, f64 x, f64 y, f64 z, f32 vx, f32 vy, f32 vz,
                     bool write_motion) noexcept;
+  void mark_written() noexcept {
+    last_written_[0] = pos_x_;
+    last_written_[1] = pos_y_;
+    last_written_[2] = pos_z_;
+  }
   void float_start() noexcept;
   void float_step(f64 dt, bool menu_open) noexcept;
   void steer(f64 dt) noexcept;

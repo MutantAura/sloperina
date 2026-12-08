@@ -167,11 +167,6 @@ struct MenuPage {
   usize pinned = 0;
   usize pinned_end = 0;
   usize footer = 0;
-  i32 inner_first = 0;
-  i32 inner_rows = 0;
-  i32 inner_items = 0;
-  i32 inner_top = 0;
-  std::string_view inner_widest{};
 };
 
 // Modal per-frame input handler for a row being edited in place; returns false to stop editing.
@@ -202,7 +197,6 @@ class MenuSystem {
 
   void start_edit(MenuEditFn fn, std::string_view hint, bool alone = false) noexcept;
   void stop_edit() noexcept;
-  bool is_editing() const noexcept { return static_cast<bool>(edit_fn_); }
 
   void handle_input(u32 fired, bool select_pressed, bool back_pressed) noexcept;
   void handle_binds(BindManager& bm, u32 held, u32 pressed) noexcept;

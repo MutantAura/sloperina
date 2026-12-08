@@ -1,12 +1,8 @@
 #include "features/views/interactview.hpp"
 
-#include <cmath>
-#include <cstring>
-
 #include "app/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
-#include "core/containers.hpp"
 #include "game/actors.hpp"
 #include "game/env.hpp"
 #include "render/overlay3d.hpp"
@@ -34,9 +30,6 @@ const interact_actor_t* find_interact_actor(std::string_view name) noexcept {
 InteractViewFeature& interactview_feature() noexcept { return g_interactview; }
 
 std::optional<uptr> InteractViewFeature::door_close_address() const noexcept {
-  const auto env = game::active_env();
-  if (!env.valid() || !env.build->door_close_node_vtable)
-    return std::nullopt;
   return std::nullopt;
 }
 
@@ -72,14 +65,11 @@ void InteractViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
 }
 
 void InteractViewFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("scene", [this](app::MenuBuilder& v) {
-    v.submenu("environment", [this](app::MenuBuilder& env) {
-      env.submenu("actors", [this](app::MenuBuilder& m) {
-        m.setting_toggle("interaction ranges", shown)
-            .hint("draw actor talk and interaction radii");
-      });
-    });
-  });
+  root.submenu("scene")
+      .submenu("environment")
+      .submenu("actors")
+      .setting_toggle("interaction ranges", shown)
+      .hint("draw actor talk and interaction radii");
 }
 
 void InteractViewFeature::on_settings(app::SettingsVisitor& s) noexcept {

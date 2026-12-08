@@ -2,6 +2,7 @@
 #include "features/views/airwall_geom.hpp"
 
 #include <algorithm>
+#include <array>
 #include <optional>
 
 #include "app/remote.hpp"
@@ -50,12 +51,18 @@ std::optional<uptr> link_probe(const game::GameEnv& env) noexcept {
 void bounds_patch(render::Overlay3D& ov, Vec3 c, Vec3 u, Vec3 v, u32 rgba, bool xray) noexcept {
   const Vec3 p1 = c + u, p2 = c + u + v, p3 = c + v;
   ov.quad(c, p1, p2, p3, (rgba & 0x00FFFFFFu) | 0x30000000u, !xray, xray);
-  ov.line(c, p1, rgba, !xray, 1.5f, xray);
-  ov.line(p1, p2, rgba, !xray, 1.5f, xray);
-  ov.line(p2, p3, rgba, !xray, 1.5f, xray);
-  ov.line(p3, c, rgba, !xray, 1.5f, xray);
-  ov.line(c + u * 0.5f, p3 + u * 0.5f, rgba, !xray, 1.5f, xray);
-  ov.line(c + v * 0.5f, p1 + v * 0.5f, rgba, !xray, 1.5f, xray);
+  const std::array<std::array<Vec3, 2>, 6> lines = {{
+      {c, p1}, {p1, p2}, {p2, p3}, {p3, c}, {c + u * 0.5f, p3 + u * 0.5f}, {c + v * 0.5f, p1 + v * 0.5f},
+  }};
+  for (const auto& [a, b] : lines)
+    ov.line(a, b, rgba, !xray, 1.5f, xray);
+}
+
+// A 1.6 x 1.6 square lying flat at `y`, centred on (cx, cz).
+void flat_cell(render::Overlay3D& ov, f32 cx, f32 y, f32 cz, u32 rgba, bool xray) noexcept {
+  constexpr f32 kHalf = 0.8f;
+  ov.quad({cx - kHalf, y, cz - kHalf}, {cx + kHalf, y, cz - kHalf}, {cx + kHalf, y, cz + kHalf},
+          {cx - kHalf, y, cz + kHalf}, rgba, !xray, xray);
 }
 
 // The sides (and floor) of the ground map's box, grown by kBoxMargin, that are near Link: leaving
@@ -149,20 +156,10 @@ void VoidMapFeature::on_overlay(render::Overlay3D& ov) noexcept {
         const f32 cz = link_pos->z + static_cast<f32>(gz) * kStep;
         auto hit = game::phive_ground_cast({cx, link_pos->y + 4.0f, cz},
                                            {cx, link_pos->y - 12.0f, cz});
-        if (!hit.has_value() && show_deadly) {
-          const Vec3 c0{cx - 0.8f, link_pos->y, cz - 0.8f};
-          const Vec3 c1{cx + 0.8f, link_pos->y, cz - 0.8f};
-          const Vec3 c2{cx + 0.8f, link_pos->y, cz + 0.8f};
-          const Vec3 c3{cx - 0.8f, link_pos->y, cz + 0.8f};
-          ov.quad(c0, c1, c2, c3, 0x60FF2020u, !xray, xray);
-        } else if (hit.has_value() && show_ground) {
-          const f32 hit_y = hit->pos.y;
-          const Vec3 c0{cx - 0.8f, hit_y + 0.04f, cz - 0.8f};
-          const Vec3 c1{cx + 0.8f, hit_y + 0.04f, cz - 0.8f};
-          const Vec3 c2{cx + 0.8f, hit_y + 0.04f, cz + 0.8f};
-          const Vec3 c3{cx - 0.8f, hit_y + 0.04f, cz + 0.8f};
-          ov.quad(c0, c1, c2, c3, 0x4040E060u, !xray, xray);
-        }
+        if (!hit.has_value() && show_deadly)
+          flat_cell(ov, cx, link_pos->y, cz, 0x60FF2020u, xray);
+        else if (hit.has_value() && show_ground)
+          flat_cell(ov, cx, hit->pos.y + 0.04f, cz, 0x4040E060u, xray);
       }
     }
   }

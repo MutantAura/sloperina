@@ -41,20 +41,15 @@ class WarpFeature final : public app::Feature {
 
  private:
   struct Idle {};
-  struct Requested {
+  struct Route {
     FixedString<64> map;
     FixedString<64> spawn;
     bool has_starter = true;
     bool silent = false;
     FrameTimer timeout;
   };
-  struct ArmedFallback {
-    FixedString<64> map;
-    FixedString<64> spawn;
-    bool has_starter = true;
-    bool silent = false;
-    FrameTimer timeout;
-  };
+  struct Requested : Route {};
+  struct ArmedFallback : Route {};
 
   std::variant<Idle, Requested, ArmedFallback> state_{Idle{}};
   FixedString<64> last_map_{};

@@ -2,7 +2,6 @@
 
 #include "app/remote.hpp"
 #include "app/settings.hpp"
-#include "app/ui/builder.hpp"
 #include "game/actors.hpp"
 #include "game/link.hpp"
 #include "game/phive.hpp"
@@ -29,14 +28,7 @@ void TrailFeature::clear() noexcept {
 usize TrailFeature::sample_count() const noexcept { return g_trail_samples.size(); }
 
 void TrailFeature::record_sample(Vec3 pos, Vec3 vel) noexcept {
-  bool bounce = false;
-  if (has_prev_) {
-    const f32 dvx = vel.x - prev_vel_.x;
-    const f32 dvy = vel.y - prev_vel_.y;
-    const f32 dvz = vel.z - prev_vel_.z;
-    if (dvx * dvx + dvy * dvy + dvz * dvz >= kBounceDvSq)
-      bounce = true;
-  }
+  const bool bounce = has_prev_ && (vel - prev_vel_).len_sq() >= kBounceDvSq;
   prev_vel_ = vel;
   has_prev_ = true;
   g_trail_samples.push(TrailSample{pos, vel, bounce});
@@ -72,14 +64,9 @@ void TrailFeature::on_overlay(render::Overlay3D& ov) noexcept {
     const auto& a = g_trail_samples[i - 1];
     const auto& b = g_trail_samples[i];
     ov.line(a.pos, b.pos, 0xFFFFD040u, !xray, 2.0f, xray);
-    if (b.bounce) {
+    if (b.bounce)
       ov.ring(b.pos, 0.35f, 12, 0xFFFF4040u, !xray, 2.0f, xray);
-    }
   }
-}
-
-void TrailFeature::on_menu(app::MenuBuilder& /*root*/) noexcept {
-  // Master keeps cucco trail per-actor in the actor browser rather than in the scene menu.
 }
 
 void TrailFeature::on_settings(app::SettingsVisitor& s) noexcept {

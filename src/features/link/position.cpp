@@ -24,8 +24,6 @@ constexpr i32 kRetryEvery = 3;
 constexpr f64 kNear = 1.0;
 constexpr f64 kPi = 3.14159265358979;
 
-constexpr f64 abs_d(f64 v) noexcept { return v < 0.0 ? -v : v; }
-
 constinit PositionFeature g_position{};
 
 void act_save(void*) noexcept { g_position.save_now(); }
@@ -276,28 +274,21 @@ void PositionFeature::on_menu(app::MenuBuilder& root) noexcept {
   auto add_axis = [](app::MenuBuilder& sub, std::string_view lbl, int axis) {
     sub.dynamic_value(
            lbl,
-           [](void* ctx, StringSink& out) noexcept {
-             const int ax = static_cast<int>(reinterpret_cast<intptr_t>(ctx));
+           [axis](StringSink& out) noexcept {
              if (auto p = game::link_drawn_pos(); p.has_value()) {
-               const double v = (ax == 0) ? p->x : (ax == 1 ? p->y : p->z);
-               char buf[24]{};
-               std::snprintf(buf, sizeof(buf), "%.2f", v);
-               out.append(buf);
+               const double v = (axis == 0) ? p->x : (axis == 1 ? p->y : p->z);
+               out.append_fixed(v, 2);
              } else {
                out.append("N/A");
              }
            },
-           reinterpret_cast<void*>(static_cast<intptr_t>(axis)), true,
-           [axis]() noexcept { nudge_link_axis(axis, kStepVals[static_cast<usize>(step_idx)]); })
+           true,
+           [axis]() noexcept { nudge_link_axis(axis, kStepVals[static_cast<usize>(step_idx)]); },
+           [axis](int delta) noexcept {
+             nudge_link_axis(axis,
+                             static_cast<double>(delta) * kStepVals[static_cast<usize>(step_idx)]);
+           })
         .hint("d-left/right: move Link by step");
-    if (auto* p = app::menu_system().page(sub.page_id()); p && !p->items.empty()) {
-      if (auto* dv = std::get_if<app::DynamicValueData>(&p->items.back().data)) {
-        dv->on_change = [](int delta, void* ctx) noexcept {
-          const int ax = static_cast<int>(reinterpret_cast<intptr_t>(ctx));
-          nudge_link_axis(ax, static_cast<double>(delta) * kStepVals[static_cast<usize>(step_idx)]);
-        };
-      }
-    }
   };
 
   root.submenu("link", [&](app::MenuBuilder& link) {

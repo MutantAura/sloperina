@@ -106,9 +106,6 @@ constexpr usize kProbeMapSize = 0x1168u;
 constexpr u32 kPlayerGndFlags = 0x13D0u;
 constexpr u32 kPlayerGndFar = 0x2000000u;
 
-// Camera state offsets.
-constexpr u32 kCameraBegin = 0x450u;
-constexpr u32 kCameraTurnOff = 0x7F0u;
 constexpr u32 kMainCodeSize = 0x3C80000u;
 
 // Timeouts & frame thresholds.
@@ -125,12 +122,11 @@ constexpr u32 kCameraGuardFrames = 4u * kGameFps;
 constexpr u32 kCameraGuardReapplies = 3u;
 constexpr f32 kCameraNear = 0.1f;
 constexpr f32 kCameraStill = 0.01f;
-constexpr f32 kCameraTurnedDeg = 5.0f;
-
-constexpr std::string_view kSzmDir = "ootgz:/sloperinaGZ/memfiles";
-constexpr std::string_view kSzmExt = ".szm";
 
 constinit MemfileFeature g_memfile{};
+
+// 4 MiB pool kept outside MemfileFeature so its zero-initialized backing stays in .bss.
+constinit MemfilePool g_memfile_pool{};
 
 // Scratch buffer for capturing session fields before allocating exact PoolBuf.
 constinit std::array<SessionScalar, 1024> g_scalar_scratch{};
@@ -564,111 +560,6 @@ void restore_link_extra(const game::GameEnv& env, const MemfileSlot& st) noexcep
     (void)game::cct_set_velocity(link, st.vel);
 }
 
-uptr resolve_camera_component(const game::GameEnv& env) noexcept {
-  if (!env.build->player_camera_component || !env.build->player_camera_state)
-    return 0;
-  auto try_actor = [&](uptr actor) noexcept -> uptr {
-    if (!actor || (actor & 7u) != 0 ||
-        !env.mem->is_mapped(actor + kActorComps, 8u, platform::MemPerm::Read)) {
-      return 0;
-    }
-    auto comps = env.mem->read_ptr(actor + kActorComps);
-    if (!comps || (*comps & 7u) != 0 ||
-        !env.mem->is_mapped(*comps + env.build->player_camera_component, 8u,
-                            platform::MemPerm::Read)) {
-      return 0;
-    }
-    auto comp = env.mem->read_ptr(*comps + env.build->player_camera_component);
-    const usize state_span = env.build->player_camera_state + kCameraBegin + kCameraBytes;
-    const usize need = state_span > kCameraCompHead ? state_span : kCameraCompHead;
-    if (!comp || (*comp & 7u) != 0 ||
-        !env.mem->is_mapped(*comp, need, platform::MemPerm::ReadWrite)) {
-      return 0;
-    }
-    auto vt = env.mem->read_ptr(*comp);
-    if (!vt || *vt < env.main_base || (*vt - env.main_base) >= 0x5000000u)
-      return 0;
-    return *comp;
-  };
-  return try_actor(game::link_actor());
-}
-
-uptr resolve_camera_state(const game::GameEnv& env) noexcept {
-  if (!env.build->player_camera_state)
-    return 0;
-  const uptr comp = resolve_camera_component(env);
-  if (!comp)
-    return 0;
-  const uptr st = comp + env.build->player_camera_state;
-  if (!env.mem->is_mapped(st + kCameraBegin, kCameraBytes, platform::MemPerm::ReadWrite))
-    return 0;
-  return st;
-}
-
-void capture_camera_state(const game::GameEnv& env, MemfileSlot& st) noexcept {
-  st.have_camera = false;
-  st.have_component = false;
-  st.camera_actions = 0;
-  if (auto pose = game::CameraSteer::read_pose(); pose.has_value()) {
-    st.view[0] = static_cast<f32>(pose->eye[0]);
-    st.view[1] = static_cast<f32>(pose->eye[1]);
-    st.view[2] = static_cast<f32>(pose->eye[2]);
-    st.view[3] = static_cast<f32>(pose->at[0]);
-    st.view[4] = static_cast<f32>(pose->at[1]);
-    st.view[5] = static_cast<f32>(pose->at[2]);
-  }
-  if (uptr cs = resolve_camera_state(env)) {
-    if (env.mem->read_bytes(cs + kCameraBegin, st.camera))
-      st.have_camera = true;
-  }
-  if (uptr comp = resolve_camera_component(env)) {
-    if (env.mem->is_mapped(comp, kCameraCompHead, platform::MemPerm::Read) &&
-        env.mem->read_bytes(comp, st.comp_head) &&
-        env.mem->is_mapped(comp + kCameraTurnOff, kCameraTurnBytes, platform::MemPerm::Read) &&
-        env.mem->read_bytes(comp + kCameraTurnOff, st.comp_turn)) {
-      st.have_component = true;
-    }
-  }
-}
-
-void apply_camera_state(const game::GameEnv& env, const MemfileSlot& st) noexcept {
-  if (st.have_camera) {
-    if (uptr cs = resolve_camera_state(env))
-      (void)env.mem->write_bytes(cs + kCameraBegin, st.camera);
-  }
-  if (st.have_component) {
-    if (uptr comp = resolve_camera_component(env)) {
-      if (env.mem->is_mapped(comp + kCameraTurnOff, kCameraTurnBytes, platform::MemPerm::ReadWrite))
-        (void)env.mem->write_bytes(comp + kCameraTurnOff, st.comp_turn);
-    }
-  }
-  if (env.build->player_camera_snap) {
-    if (uptr comp = resolve_camera_component(env))
-      game::call_game<void(uptr)>(env.main_base, env.build->player_camera_snap, comp);
-  }
-}
-
-bool camera_angle_exceeded(const MemfileSlot& st) noexcept {
-  auto pose = game::CameraSteer::read_pose();
-  if (!pose.has_value())
-    return false;
-  const f32 sx = st.view[3] - st.view[0];
-  const f32 sz = st.view[5] - st.view[2];
-  const f32 cx = static_cast<f32>(pose->at[0] - pose->eye[0]);
-  const f32 cz = static_cast<f32>(pose->at[2] - pose->eye[2]);
-  const f32 sl = __builtin_sqrtf(sx * sx + sz * sz);
-  const f32 cl = __builtin_sqrtf(cx * cx + cz * cz);
-  if (sl < 0.01f || cl < 0.01f)
-    return false;
-  f32 dot = (sx * cx + sz * cz) / (sl * cl);
-  if (dot > 1.0f)
-    dot = 1.0f;
-  if (dot < -1.0f)
-    dot = -1.0f;
-  const f32 cos_thresh = std::cos(kCameraTurnedDeg * 3.14159265f / 180.0f);
-  return dot < cos_thresh;
-}
-
 void restore_vitals_and_clock(const MemfileSlot& st) noexcept {
   if (st.have_life) {
     if (auto hp = game::link_health(); hp.has_value())
@@ -691,35 +582,6 @@ void place_link_from_slot(const MemfileSlot& st) noexcept {
   }
 }
 
-bool ascii_less(std::string_view a, std::string_view b) noexcept {
-  const usize n = a.size() < b.size() ? a.size() : b.size();
-  for (usize i = 0; i < n; ++i) {
-    char ca = a[i];
-    char cb = b[i];
-    if (ca >= 'A' && ca <= 'Z')
-      ca = static_cast<char>(ca + ('a' - 'A'));
-    if (cb >= 'A' && cb <= 'Z')
-      cb = static_cast<char>(cb + ('a' - 'A'));
-    if (ca != cb)
-      return ca < cb;
-  }
-  return a.size() < b.size();
-}
-
-bool valid_item_name(std::string_view name) noexcept {
-  if (name.empty() || name.size() > kMemfileNameMax)
-    return false;
-  if (name == "." || name == "..")
-    return false;
-  for (char c : name) {
-    if (c == '/' || c == '\\' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' ||
-        c == '>' || c == '|') {
-      return false;
-    }
-  }
-  return true;
-}
-
 std::string_view active_game_version() noexcept {
   const auto env = game::active_env();
   return (env.valid() && env.build) ? env.build->version : std::string_view{"1.0.0"};
@@ -728,6 +590,8 @@ std::string_view active_game_version() noexcept {
 }  // namespace
 
 MemfileFeature& memfile_feature() noexcept { return g_memfile; }
+
+MemfilePool& MemfileFeature::pool() noexcept { return g_memfile_pool; }
 
 bool MemfileFeature::loading() const noexcept {
   return !std::holds_alternative<Idle>(state_) && !std::holds_alternative<SavingGd>(state_) &&
@@ -819,12 +683,12 @@ bool MemfileFeature::save_slot(usize idx) noexcept {
     s.child = *child ? 1 : 0;
 
   if (session_)
-    capture_session_fields(s, pool_);
+    capture_session_fields(s, g_memfile_pool);
   capture_link_extra(env, s);
   capture_camera_state(env, s);
   if (actors_) {
-    (void)capture_actors_and_cuccos(s, pool_);
-    (void)capture_held_actor(s, pool_);
+    (void)capture_actors_and_cuccos(s, g_memfile_pool);
+    (void)capture_held_actor(s, g_memfile_pool);
   }
 
   // Kick GameDataMgr binary serializer into a RAII PoolBuf.
@@ -832,7 +696,7 @@ bool MemfileFeature::save_slot(usize idx) noexcept {
   u32 buf_size = 0;
   if (env.build->gd_request_save && gd_file0_desc(env, mgr, buf_size)) {
     world_hook(env, env.build->wm_on_save);
-    auto staging = MemfileBuf::alloc(pool_, buf_size);
+    auto staging = MemfileBuf::alloc(g_memfile_pool, buf_size);
     if (staging && game::call_game<bool(void*, void*, int)>(
                        env.main_base, env.build->gd_request_save, reinterpret_cast<void*>(mgr),
                        staging.data(), 0)) {
@@ -1255,22 +1119,7 @@ void MemfileFeature::on_frame(bool menu_open) noexcept {
   }
 }
 
-// --- SD card export/import & folder browser ----------------------------------------------------
-
-void MemfileFeature::build_sd_path(FixedString<256>& out, std::string_view name,
-                                   std::string_view ext) const noexcept {
-  out.clear();
-  out.append(kSzmDir);
-  if (!browsing_.empty()) {
-    out.push_back('/');
-    out.append(browsing_.view());
-  }
-  if (!name.empty()) {
-    out.push_back('/');
-    out.append(name);
-    out.append(ext);
-  }
-}
+// --- SD card export/import ---------------------------------------------------------------------
 
 bool MemfileFeature::export_slot(usize idx, platform::IFileSystem& fs, std::string_view path,
                                  std::string_view name) noexcept {
@@ -1278,7 +1127,7 @@ bool MemfileFeature::export_slot(usize idx, platform::IFileSystem& fs, std::stri
     render::post_notice("that memfile is empty");
     return false;
   }
-  auto buf = encode_szm_alloc(slots_[idx], name, active_game_version(), PACKAGE_VERSION, pool_);
+  auto buf = encode_szm_alloc(slots_[idx], name, active_game_version(), PACKAGE_VERSION, g_memfile_pool);
   if (!buf) {
     set_status(szm_error_message(buf.error()));
     render::post_notice(szm_error_message(buf.error()));
@@ -1319,7 +1168,7 @@ bool MemfileFeature::import_slot(usize idx, platform::IFileSystem& fs,
     }
     fsz = *fsize;
   }
-  auto buf = MemfileBuf::alloc(pool_, static_cast<usize>(fsz));
+  auto buf = MemfileBuf::alloc(g_memfile_pool, static_cast<usize>(fsz));
   if (!buf) {
     set_status(szm_error_message(SzmError::OutOfMemory));
     render::post_notice(szm_error_message(SzmError::OutOfMemory));
@@ -1332,10 +1181,10 @@ bool MemfileFeature::import_slot(usize idx, platform::IFileSystem& fs,
     return false;
   }
   MemfileSlot loaded{};
-  auto res = decode_szm({buf.data(), *n}, loaded, active_game_version(), pool_);
+  auto res = decode_szm({buf.data(), *n}, loaded, active_game_version(), g_memfile_pool);
   if (!res.has_value() && res.error() == SzmError::OutOfMemory && slots_[idx].occupied) {
     slots_[idx].clear();
-    res = decode_szm({buf.data(), *n}, loaded, active_game_version(), pool_);
+    res = decode_szm({buf.data(), *n}, loaded, active_game_version(), g_memfile_pool);
   }
   if (!res.has_value()) {
     set_status(szm_error_message(res.error()));
@@ -1347,461 +1196,12 @@ bool MemfileFeature::import_slot(usize idx, platform::IFileSystem& fs,
   return true;
 }
 
-i32 MemfileFeature::list_files(platform::IFileSystem& fs) noexcept {
-  file_count_ = 0;
-  folder_count_ = 0;
-  FixedString<256> dir{};
-  build_sd_path(dir, {}, {});
-  auto dh = fs.open_dir(dir.view(), platform::OpenDirMode::All);
-  if (!dh.has_value())
-    return 0;
-  platform::ScopedDir guard(fs, *dh);
-
-  std::array<FixedString<kMemfileNameMax + 1>, kMemfileFilesMax> dirs{};
-  std::array<FixedString<kMemfileNameMax + 1>, kMemfileFilesMax> files{};
-  i32 ndirs = 0;
-  i32 nfiles = 0;
-
-  std::array<platform::DirEntry, 16> batch{};
-  while (true) {
-    auto got = fs.read_dir(guard.handle(), batch);
-    if (!got.has_value() || *got == 0)
-      break;
-    for (usize i = 0; i < *got; ++i) {
-      const auto sv = batch[i].name_view();
-      if (batch[i].type == platform::DirEntryType::Directory) {
-        if (valid_item_name(sv) && ndirs < static_cast<i32>(kMemfileFilesMax))
-          dirs[ndirs++].assign(sv);
-      } else {
-        if (sv.size() > kSzmExt.size() && sv.substr(sv.size() - kSzmExt.size()) == kSzmExt) {
-          const auto stem = sv.substr(0, sv.size() - kSzmExt.size());
-          if (valid_item_name(stem) && nfiles < static_cast<i32>(kMemfileFilesMax))
-            files[nfiles++].assign(stem);
-        }
-      }
-    }
-  }
-
-  std::sort(dirs.begin(), dirs.begin() + ndirs,
-            [](const auto& a, const auto& b) { return ascii_less(a.view(), b.view()); });
-  std::sort(files.begin(), files.begin() + nfiles,
-            [](const auto& a, const auto& b) { return ascii_less(a.view(), b.view()); });
-
-  for (i32 i = 0; i < ndirs && file_count_ < static_cast<i32>(kMemfileFilesMax); ++i)
-    file_names_[file_count_++] = dirs[i];
-  folder_count_ = file_count_;
-  for (i32 i = 0; i < nfiles && file_count_ < static_cast<i32>(kMemfileFilesMax); ++i)
-    file_names_[file_count_++] = files[i];
-  return file_count_;
-}
-
-std::string_view MemfileFeature::file_name(i32 i) const noexcept {
-  if (i < 0 || i >= file_count_)
-    return {};
-  return file_names_[i].view();
-}
-
-bool MemfileFeature::browse_into(i32 i, platform::IFileSystem& fs) noexcept {
-  if (i < 0 || i >= folder_count_)
-    return false;
-  const auto sub = file_names_[i].view();
-  const usize need = browsing_.size() + (browsing_.empty() ? 0 : 1) + sub.size();
-  if (need >= kMemfileFolderLen)
-    return false;
-  if (!browsing_.empty())
-    browsing_.push_back('/');
-  browsing_.append(sub);
-  (void)list_files(fs);
-  return true;
-}
-
-void MemfileFeature::browse_up(platform::IFileSystem& fs) noexcept {
-  if (browsing_.empty())
-    return;
-  const auto sv = browsing_.view();
-  usize slash = sv.size();
-  for (usize i = sv.size(); i > 0; --i) {
-    if (sv[i - 1] == '/') {
-      slash = i - 1;
-      break;
-    }
-  }
-  if (slash < sv.size())
-    browsing_.assign(sv.substr(0, slash));
-  else
-    browsing_.clear();
-  (void)list_files(fs);
-}
-
-void MemfileFeature::browse_top(platform::IFileSystem& fs) noexcept {
-  browsing_.clear();
-  (void)list_files(fs);
-}
-
-bool MemfileFeature::make_folder(std::string_view name, platform::IFileSystem& fs) noexcept {
-  if (!valid_item_name(name)) {
-    render::post_notice("no name: no folder made");
-    return false;
-  }
-  (void)fs.create_dir("ootgz:/sloperinaGZ");
-  (void)fs.create_dir(kSzmDir);
-  FixedString<256> path{};
-  build_sd_path(path, name, {});
-  if (!fs.create_dir(path.view()).has_value()) {
-    render::post_notice("folder not made (see the log)");
-    return false;
-  }
-  (void)list_files(fs);
-  FixedString<48> nbuf{};
-  nbuf.assign(name);
-  render::post_noticef("folder made: %s", nbuf.c_str());
-  return true;
-}
-
-bool MemfileFeature::delete_folder(platform::IFileSystem& fs) noexcept {
-  if (browsing_.empty()) {
-    render::post_notice("the top folder can't be deleted");
-    return false;
-  }
-  FixedString<256> path{};
-  build_sd_path(path, {}, {});
-  if (!fs.delete_tree(path.view()).has_value()) {
-    render::post_notice("folder not deleted (see the log)");
-    return false;
-  }
-  browse_up(fs);
-  render::post_notice("folder deleted");
-  return true;
-}
-
-bool MemfileFeature::export_named(usize idx, std::string_view name,
-                                  platform::IFileSystem& fs) noexcept {
-  if (!valid_item_name(name)) {
-    render::post_notice("a memfile needs a name to export");
-    return false;
-  }
-  FixedString<256> path{};
-  build_sd_path(path, name, kSzmExt);
-  return export_slot(idx, fs, path.view(), name);
-}
-
-bool MemfileFeature::import_listed(i32 i, usize idx, platform::IFileSystem& fs) noexcept {
-  if (i < folder_count_ || i >= file_count_)
-    return false;
-  FixedString<256> path{};
-  build_sd_path(path, file_names_[i].view(), kSzmExt);
-  const bool ok = import_slot(idx, fs, path.view());
-  if (ok) {
-    render::post_noticef("%s imported to memfile %u", file_names_[i].c_str(),
-                         static_cast<unsigned>(idx + 1));
-  }
-  return ok;
-}
-
-bool MemfileFeature::delete_listed(i32 i, platform::IFileSystem& fs) noexcept {
-  if (i < folder_count_ || i >= file_count_)
-    return false;
-  FixedString<48> deleted_name{};
-  deleted_name.assign(file_names_[i].view());
-  FixedString<256> path{};
-  build_sd_path(path, file_names_[i].view(), kSzmExt);
-  if (!fs.delete_file(path.view()).has_value()) {
-    render::post_notice("memfile not deleted (see the log)");
-    return false;
-  }
-  (void)list_files(fs);
-  render::post_noticef("deleted %s", deleted_name.c_str());
-  return true;
-}
-
-// --- Settings, Menu & Remote -------------------------------------------------------------------
+// --- Settings & Remote -------------------------------------------------------------------------
 
 void MemfileFeature::on_settings(app::SettingsVisitor& s) noexcept {
   s.visit("memfile_fast_reload", fast_reload_);
   s.visit("memfile_session", session_);
   s.visit("memfile_actors", actors_);
-}
-
-void MemfileFeature::rebuild_delete_page() noexcept {
-  if (delete_page_id_ == 0xFFFFu)
-    return;
-  auto& ms = app::menu_system();
-  auto* page = ms.page(delete_page_id_);
-  if (!page)
-    return;
-  page->items.clear();
-
-  static FixedString<96> s_del_title{};
-  s_del_title.clear();
-  s_del_title.append("delete memfiles");
-  if (!browsing_.empty()) {
-    s_del_title.append("/");
-    s_del_title.append(browsing_.view());
-  }
-  static FixedString<96> s_del_counts{};
-  s_del_counts.clear();
-  const i32 n_files = file_count_ - folder_count_;
-  s_del_counts.append("and everything in it: ");
-  s_del_counts.append_int(n_files);
-  s_del_counts.append(n_files == 1 ? " memfile, " : " memfiles, ");
-  s_del_counts.append_int(folder_count_);
-  s_del_counts.append(folder_count_ == 1 ? " folder" : " folders");
-
-  app::MenuBuilder b(ms, delete_page_id_);
-  b.label(s_del_title.view(), true)
-      .label(s_del_counts.view(), true)
-      .label("this can't be undone", false)
-      .end_group()
-      .action("no",
-              [this]() noexcept {
-                render::post_notice("folder kept");
-                app::menu_system().goto_page(browser_page_id_);
-              })
-      .hint("keep this folder and go back")
-      .action("yes, delete folder",
-              [this]() noexcept {
-                (void)delete_folder(platform::sd_fs());
-                rebuild_browser_page();
-                app::menu_system().goto_page(browser_page_id_);
-              })
-      .hint("permanently delete this folder and everything in it");
-  page->cursor = 3;  // default to "no"
-  ms.refresh_page(delete_page_id_);
-}
-
-void MemfileFeature::rebuild_browser_page() noexcept {
-  if (browser_page_id_ == 0xFFFFu)
-    return;
-  auto& ms = app::menu_system();
-  auto* page = ms.page(browser_page_id_);
-  if (!page)
-    return;
-  const usize saved_cursor = page->cursor;
-  page->items.clear();
-  armed_import_ = -1;
-  armed_delete_ = -1;
-  file_part_idx_ = -1;
-  file_part_ = 0;
-
-  auto& fs = platform::sd_fs();
-  (void)list_files(fs);
-
-  const bool top = browsing_.empty();
-  static FixedString<96> s_path_label{};
-  s_path_label.clear();
-  s_path_label.append("memfiles");
-  if (!top) {
-    s_path_label.append("/");
-    s_path_label.append(browsing_.view());
-  }
-
-  static FixedString<96> s_slot_line{};
-  s_slot_line.clear();
-  s_slot_line.append("slot ");
-  s_slot_line.append_int(static_cast<i64>(active_slot_ + 1));
-  s_slot_line.append(": select a file to import, export here writes it");
-
-  static FixedString<48> s_cur_folder{};
-  s_cur_folder.clear();
-  if (top) {
-    s_cur_folder.append("memfiles");
-  } else {
-    const auto sv = browsing_.view();
-    usize last_slash = sv.size();
-    for (usize i = sv.size(); i > 0; --i) {
-      if (sv[i - 1] == '/') {
-        last_slash = i - 1;
-        break;
-      }
-    }
-    s_cur_folder.append(
-        last_slash + 1u < sv.size()
-            ? std::string_view(sv.data() + last_slash + 1u, sv.size() - last_slash - 1u)
-            : sv);
-  }
-
-  app::MenuBuilder b(ms, browser_page_id_);
-  b.label(s_path_label.view(), true);
-  b.action("new folder", [this]() noexcept {
-    app::ui::open_text_input("folder name", "", kMemfileNameMax,
-                             app::core_settings().system_keyboard, [this]() noexcept {
-      const auto txt = app::ui::osk().text();
-      if (!txt.empty()) {
-        (void)make_folder(txt, platform::sd_fs());
-        rebuild_browser_page();
-      }
-    });
-  }).gfx_icon(render::gfx_icon::kFolderAdd)
-      .hint("new folder: {bind_select} names a folder, made in this one");
-
-  b.action("export here", [this]() noexcept {
-    if (!slots_[active_slot_].occupied) {
-      render::post_notice("that memfile is empty");
-      return;
-    }
-    const std::string_view def = slots_[active_slot_].map.view();
-    app::ui::open_text_input(
-        "memfile name", def, kMemfileNameMax, app::core_settings().system_keyboard,
-        [this]() noexcept {
-          const auto txt = app::ui::osk().text();
-          if (!txt.empty()) {
-            (void)export_named(active_slot_, txt, platform::sd_fs());
-            rebuild_browser_page();
-          }
-        });
-  }).gfx_icon(render::gfx_icon::kSaveAdd)
-      .hint("export here: {bind_select} names the selected slot's memfile, then writes it into this folder");
-
-  if (!top && delete_page_id_ != 0xFFFFu) {
-    b.action("delete this folder", [this]() noexcept {
-      rebuild_delete_page();
-      app::menu_system().goto_page(delete_page_id_);
-    }).gfx_icon(render::gfx_icon::kFolderRemove)
-        .hint("delete this folder: asks first, then deletes it and every memfile and folder in it");
-  }
-
-  b.label(s_slot_line.view(), true);
-  b.heading("files").end_group();
-
-  // Current folder's own row (at top: memfiles; in subfolder: up a folder).
-  b.action(s_cur_folder.view(), [this]() noexcept {
-    if (browsing_.empty())
-      return;
-    browse_up(platform::sd_fs());
-    rebuild_browser_page();
-  }).gfx_icon(top ? render::gfx_icon::kFolder : render::gfx_icon::kFolderUp)
-      .hint(top ? "sloperinaGZ/memfiles: the top folder"
-                : "{bind_select}: up a folder, to the one this is in");
-
-  for (i32 i = 0; i < folder_count_; ++i) {
-    b.action(file_names_[i].view(), [this, i]() noexcept {
-      if (browse_into(i, platform::sd_fs()))
-        rebuild_browser_page();
-    }).indent(1)
-        .gfx_icon(render::gfx_icon::kFolder)
-        .hint("{bind_select}: open this folder");
-  }
-
-  for (i32 i = folder_count_; i < file_count_; ++i) {
-    b.dynamic_value(
-         file_names_[i].view(),
-         [](void* ctx, StringSink& out) noexcept {
-           const i32 idx = static_cast<i32>(reinterpret_cast<intptr_t>(ctx));
-           if (g_memfile.armed_delete_ == idx) {
-             out.append("press again: delete");
-           } else if (g_memfile.armed_import_ == idx) {
-             out.append("press again: replace");
-           } else if (g_memfile.file_part_idx_ == idx && g_memfile.file_part_ == 1) {
-             out.append("[delete]");
-           } else {
-             out.append("import");
-           }
-         },
-         reinterpret_cast<void*>(static_cast<intptr_t>(i)), true,
-         [this, i]() noexcept {
-           const bool del_mode = (file_part_idx_ == i && file_part_ == 1);
-           if (del_mode) {
-             armed_import_ = -1;
-             if (armed_delete_ != i) {
-               armed_delete_ = i;
-               return;
-             }
-             armed_delete_ = -1;
-             if (delete_listed(i, platform::sd_fs()))
-               rebuild_browser_page();
-             return;
-           }
-           armed_delete_ = -1;
-           if (slots_[active_slot_].occupied && armed_import_ != i) {
-             armed_import_ = i;
-             return;
-           }
-           armed_import_ = -1;
-           if (import_listed(i, active_slot_, platform::sd_fs()))
-             app::menu_system().goto_page(slot_page_id_);
-         })
-        .indent(1)
-        .gfx_icon(render::gfx_icon::kSave)
-        .hint("{bind_select}: import or delete   d-left/right: switch import / delete");
-    if (auto* p = ms.page(browser_page_id_); p && !p->items.empty()) {
-      if (auto* dv = std::get_if<app::DynamicValueData>(&p->items.back().data)) {
-        dv->on_change = [](int delta, void* ctx) noexcept {
-          const i32 idx = static_cast<i32>(reinterpret_cast<intptr_t>(ctx));
-          if (g_memfile.file_part_idx_ != idx) {
-            g_memfile.file_part_idx_ = idx;
-            g_memfile.file_part_ = delta > 0 ? 1 : 0;
-          } else {
-            g_memfile.file_part_ = (g_memfile.file_part_ == 0) ? 1 : 0;
-          }
-          g_memfile.armed_import_ = -1;
-          g_memfile.armed_delete_ = -1;
-        };
-      }
-    }
-  }
-
-  if (file_count_ == 0) {
-    b.label("(empty)", false).indent(1);
-  }
-
-  b.end_group().back("return");
-  ms.refresh_page(browser_page_id_);
-  if (!page->items.empty())
-    page->cursor = saved_cursor < page->items.size() ? saved_cursor : (page->items.size() - 1);
-}
-
-void MemfileFeature::on_menu(app::MenuBuilder& root) noexcept {
-  static constinit i32 slot_idx = 0;
-  static constexpr std::array<std::string_view, 5> kSlotChoiceLabels = {"1", "2", "3", "4", "5"};
-  static constexpr std::array<std::string_view, 5> kSlotRowLabels = {
-      "slot 1", "slot 2", "slot 3", "slot 4", "slot 5"};
-
-  root.submenu("save / memfile management", [this](app::MenuBuilder& sm) {
-    sm.submenu("memfiles", [this](app::MenuBuilder& m) {
-      slot_page_id_ = m.page_id();
-      m.choice("slot", slot_idx, kSlotChoiceLabels,
-               [this]() noexcept { active_slot_ = static_cast<usize>(slot_idx); })
-          .hint("select memfile slot 1-5")
-          .action("save memfile", [this]() noexcept { (void)save_slot(active_slot_); })
-          .hint("{bind_mem_save}: save current state into the selected slot")
-          .action("load memfile", [this]() noexcept { (void)load_slot(active_slot_); })
-          .hint("{bind_mem_load}: restore state from the selected slot")
-          .submenu("import/export",
-                   [this](app::MenuBuilder& fm) {
-                     browser_page_id_ = fm.page_id();
-                     delete_page_id_ = app::menu_system().create_page("delete folder");
-                     if (auto* p = app::menu_system().page(browser_page_id_)) {
-                       p->on_enter = [this]() noexcept { rebuild_browser_page(); };
-                     }
-                   })
-          .gfx_icon(render::gfx_icon::kFolder)
-          .hint("import or export .szm memfiles on the SD card")
-          .toggle("fast same-map", fast_reload_)
-          .hint("skip full reload when loading a memfile on the same map")
-          .toggle("session flags", session_)
-          .hint("include session flags in memfiles")
-          .toggle("restore actors", actors_)
-          .hint("restore scene actors when loading a memfile")
-          .back("return");
-      for (usize i = 0; i < kMemfileSlots; ++i) {
-        m.dynamic_value(
-            kSlotRowLabels[i],
-            [](void* ctx, StringSink& out) noexcept {
-              const auto packed = reinterpret_cast<usize>(ctx);
-              g_memfile.format_slot_text(packed, out);
-            },
-            reinterpret_cast<void*>(i), false);
-      }
-      m.dynamic_value(
-           "status",
-           [](void* ctx, StringSink& out) noexcept {
-             const auto* self = static_cast<const MemfileFeature*>(ctx);
-             out.append(self->status_text().empty() ? "ready" : self->status_text());
-           },
-           this, false)
-          .footer_rows(kMemfileSlots + 1);
-    });
-  });
 }
 
 bool MemfileFeature::on_remote(std::string_view cmd, std::string_view args,
@@ -1815,7 +1215,7 @@ bool MemfileFeature::on_remote(std::string_view cmd, std::string_view args,
     usize sp = 0;
     while (sp < s.size() && s[sp] != ' ')
       ++sp;
-    auto tok = s.substr(0, sp);
+    auto tok = sv_slice(s, 0, sp);
     s.remove_prefix(sp);
     return tok;
   };

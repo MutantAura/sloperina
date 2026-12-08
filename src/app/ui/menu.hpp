@@ -22,6 +22,48 @@ inline constexpr usize kMaxItemsPerPage = 64;
 inline constexpr usize kMaxMenuDepth = 8;
 
 // Zero-heap, trivially-copyable small-buffer callable for MenuBuilder actions & callbacks.
+template <typename Sig, usize MaxSize = 24>
+class SmallFn;
+
+template <typename R, typename... Args, usize MaxSize>
+class SmallFn<R(Args...), MaxSize> {
+ public:
+  constexpr SmallFn() noexcept = default;
+  constexpr SmallFn(std::nullptr_t) noexcept {}
+
+  template <typename F>
+    requires(!std::same_as<std::decay_t<F>, SmallFn> &&
+             !std::same_as<std::decay_t<F>, std::nullptr_t> &&
+             std::is_trivially_copyable_v<std::decay_t<F>> &&
+             sizeof(std::decay_t<F>) <= MaxSize && alignof(std::decay_t<F>) <= 8 &&
+             std::is_invocable_r_v<R, const std::decay_t<F>&, Args...>)
+  SmallFn(F fn) noexcept {
+    using Fn = std::decay_t<F>;
+    std::memcpy(storage_.data(), &fn, sizeof(Fn));
+    invoke_ = [](const void* buf, Args... args) noexcept -> R {
+      alignas(Fn) u8 tmp[sizeof(Fn)];
+      std::memcpy(tmp, buf, sizeof(Fn));
+      if constexpr (std::is_void_v<R>) {
+        (*reinterpret_cast<const Fn*>(tmp))(static_cast<Args&&>(args)...);
+      } else {
+        return (*reinterpret_cast<const Fn*>(tmp))(static_cast<Args&&>(args)...);
+      }
+    };
+  }
+
+  constexpr explicit operator bool() const noexcept { return invoke_ != nullptr; }
+  R operator()(Args... args) const noexcept {
+    if (invoke_)
+      return invoke_(storage_.data(), static_cast<Args&&>(args)...);
+    if constexpr (!std::is_void_v<R>)
+      return R{};
+  }
+
+ private:
+  alignas(8) std::array<u8, MaxSize> storage_{};
+  R (*invoke_)(const void*, Args...) noexcept = nullptr;
+};
+
 template <usize MaxSize = 24>
 class SmallAction {
  public:
@@ -117,12 +159,11 @@ struct ChoiceData {
   SmallAction<> on_change{};
 };
 struct DynamicValueData {
-  void (*format)(void* ctx, StringSink& out) noexcept = nullptr;
-  void* ctx = nullptr;
+  SmallFn<void(StringSink&)> format{};
   bool selectable = false;
   bool plain = false;
   SmallAction<> on_activate{};
-  void (*on_change)(int delta, void* ctx) noexcept = nullptr;
+  SmallFn<void(int)> on_change{};
 };
 
 using MenuItemPayload = std::variant<LabelData, HeadingData, SubmenuData, ToggleData, IntRangeData,
@@ -204,10 +245,15 @@ class MenuSystem {
   void activate_item() noexcept;
   void go_back() noexcept;
 
+  static constexpr usize kDefaultVisibleRows = 16;
+  usize effective_visible_rows() const noexcept {
+    return visible_rows_ != 0 ? visible_rows_ : kDefaultVisibleRows;
+  }
+
   FixedVec<MenuPage, kMaxMenuPages> pages_{};
   FixedVec<u16, kMaxMenuDepth> stack_{};
   bool open_ = false;
-  usize visible_rows_ = 16;
+  usize visible_rows_ = 0;  // 0 -> kDefaultVisibleRows (keeps g_menu in .bss)
   mutable i8 nav_dir_ = 0;
   bool select_held_ = false;
   bool select_used_as_mod_ = false;

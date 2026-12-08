@@ -20,9 +20,9 @@ constexpr std::array<std::string_view, 3> kHitModes = {{"off", "outline", "fill"
 u32 classify_actor_color(std::string_view name, bool invincible) noexcept {
   if (invincible)
     return 0xCC9090FFu;  // HV_INVINCIBLE
-  if (name.size() >= 6 && name.substr(0, 6) == "Enemy_")
+  if (name.starts_with("Enemy_"))
     return 0xCCFF3838u;  // HV_ATTACK / enemy
-  if (name.size() >= 5 && name.substr(0, 5) == "Item_")
+  if (name.starts_with("Item_"))
     return 0xCC40FF80u;  // HV_PICKUP
   return 0xCC40C0FFu;    // HV_HURT / bump
 }

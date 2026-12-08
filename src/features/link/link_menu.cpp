@@ -1,6 +1,8 @@
 #include "features/link/link_menu.hpp"
 
+#include <array>
 #include <cstdio>
+#include <utility>
 
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
@@ -114,59 +116,73 @@ void set_pouch_one(void* ctx, bool next) noexcept {
 
 render::GamePic icon_for_label(std::string_view l) noexcept {
   using P = render::GamePic;
-  if (l.find("stick") != std::string_view::npos) return P::Stick;
-  if (l.find("nut") != std::string_view::npos) return P::Nut;
-  if (l.find("slingshot") != std::string_view::npos) return P::Slingshot;
-  if (l.find("boomerang") != std::string_view::npos) return P::Boomerang;
-  if (l.find("bean") != std::string_view::npos) return P::Bean;
-  if (l.find("bombchu") != std::string_view::npos) return P::Bombchu;
-  if (l.find("bomb") != std::string_view::npos) return P::Bomb;
-  if (l.find("fire arrow") != std::string_view::npos || l.find("arrow fire") != std::string_view::npos) return P::ArrowFire;
-  if (l.find("ice arrow") != std::string_view::npos || l.find("arrow ice") != std::string_view::npos) return P::ArrowIce;
-  if (l.find("light arrow") != std::string_view::npos || l.find("arrow light") != std::string_view::npos) return P::ArrowLight;
-  if (l.find("bow") != std::string_view::npos) return P::Bow;
-  if (l.find("hammer") != std::string_view::npos) return P::Hammer;
-  if (l.find("longshot") != std::string_view::npos) return P::Longshot;
-  if (l.find("hookshot") != std::string_view::npos) return P::Hookshot;
-  if (l.find("din") != std::string_view::npos) return P::Din;
-  if (l.find("farore") != std::string_view::npos) return P::Farore;
-  if (l.find("nayru") != std::string_view::npos) return P::Nayru;
-  if (l.find("ocarina of time") != std::string_view::npos) return P::OcarinaTime;
-  if (l.find("ocarina") != std::string_view::npos) return P::OcarinaFairy;
-  if (l.find("kokiri sword") != std::string_view::npos) return P::SwordKokiri;
-  if (l.find("master sword") != std::string_view::npos) return P::SwordMaster;
-  if (l.find("broken") != std::string_view::npos) return P::SwordBroken;
-  if (l.find("biggoron") != std::string_view::npos) return P::SwordBiggoron;
-  if (l.find("knife") != std::string_view::npos) return P::SwordGiant;
-  if (l.find("deku shield") != std::string_view::npos) return P::ShieldDeku;
-  if (l.find("hylian shield") != std::string_view::npos) return P::ShieldHylian;
-  if (l.find("mirror shield") != std::string_view::npos) return P::ShieldMirror;
-  if (l.find("goron tunic") != std::string_view::npos) return P::TunicGoron;
-  if (l.find("zora tunic") != std::string_view::npos) return P::TunicZora;
-  if (l.find("iron boots") != std::string_view::npos) return P::BootsIron;
-  if (l.find("hover boots") != std::string_view::npos) return P::BootsHover;
-  if (l.find("lens") != std::string_view::npos) return P::Lens;
-  if (l.find("keaton") != std::string_view::npos) return P::MaskKeaton;
-  if (l.find("skull mask") != std::string_view::npos) return P::MaskSkull;
-  if (l.find("spooky") != std::string_view::npos) return P::MaskSpooky;
-  if (l.find("bunny") != std::string_view::npos) return P::MaskBunny;
-  if (l.find("goron mask") != std::string_view::npos) return P::MaskGoron;
-  if (l.find("zora mask") != std::string_view::npos) return P::MaskZora;
-  if (l.find("gerudo mask") != std::string_view::npos) return P::MaskGerudo;
-  if (l.find("mask of truth") != std::string_view::npos) return P::MaskTruth;
-  if (l.find("weird egg") != std::string_view::npos) return P::WeirdEgg;
-  if (l.find("pocket egg") != std::string_view::npos) return P::PocketEgg;
-  if (l.find("pocket cucco") != std::string_view::npos) return P::PocketCucco;
-  if (l.find("cucco") != std::string_view::npos) return P::Cucco;
-  if (l.find("zelda") != std::string_view::npos && l.find("letter") != std::string_view::npos) return P::ZeldaLetter;
-  if (l.find("cojiro") != std::string_view::npos) return P::Cojiro;
-  if (l.find("mushroom") != std::string_view::npos) return P::OddMushroom;
-  if (l.find("odd potion") != std::string_view::npos) return P::OddPotion;
-  if (l.find("saw") != std::string_view::npos) return P::PoacherSaw;
-  if (l.find("prescription") != std::string_view::npos) return P::Prescription;
-  if (l.find("frog") != std::string_view::npos) return P::EyeballFrog;
-  if (l.find("eye drops") != std::string_view::npos) return P::EyeDrops;
-  if (l.find("claim") != std::string_view::npos) return P::ClaimCheck;
+  if (l.find("zelda") != std::string_view::npos && l.find("letter") != std::string_view::npos)
+    return P::ZeldaLetter;
+  struct Rule {
+    std::string_view needle;
+    P pic;
+  };
+  static constexpr std::array<Rule, 55> kRules = {{
+      {"stick", P::Stick},
+      {"nut", P::Nut},
+      {"slingshot", P::Slingshot},
+      {"boomerang", P::Boomerang},
+      {"bean", P::Bean},
+      {"bombchu", P::Bombchu},
+      {"bomb", P::Bomb},
+      {"fire arrow", P::ArrowFire},
+      {"arrow fire", P::ArrowFire},
+      {"ice arrow", P::ArrowIce},
+      {"arrow ice", P::ArrowIce},
+      {"light arrow", P::ArrowLight},
+      {"arrow light", P::ArrowLight},
+      {"bow", P::Bow},
+      {"hammer", P::Hammer},
+      {"longshot", P::Longshot},
+      {"hookshot", P::Hookshot},
+      {"din", P::Din},
+      {"farore", P::Farore},
+      {"nayru", P::Nayru},
+      {"ocarina of time", P::OcarinaTime},
+      {"ocarina", P::OcarinaFairy},
+      {"kokiri sword", P::SwordKokiri},
+      {"master sword", P::SwordMaster},
+      {"broken", P::SwordBroken},
+      {"biggoron", P::SwordBiggoron},
+      {"knife", P::SwordGiant},
+      {"deku shield", P::ShieldDeku},
+      {"hylian shield", P::ShieldHylian},
+      {"mirror shield", P::ShieldMirror},
+      {"goron tunic", P::TunicGoron},
+      {"zora tunic", P::TunicZora},
+      {"iron boots", P::BootsIron},
+      {"hover boots", P::BootsHover},
+      {"lens", P::Lens},
+      {"keaton", P::MaskKeaton},
+      {"skull mask", P::MaskSkull},
+      {"spooky", P::MaskSpooky},
+      {"bunny", P::MaskBunny},
+      {"goron mask", P::MaskGoron},
+      {"zora mask", P::MaskZora},
+      {"gerudo mask", P::MaskGerudo},
+      {"mask of truth", P::MaskTruth},
+      {"weird egg", P::WeirdEgg},
+      {"pocket egg", P::PocketEgg},
+      {"pocket cucco", P::PocketCucco},
+      {"cucco", P::Cucco},
+      {"cojiro", P::Cojiro},
+      {"mushroom", P::OddMushroom},
+      {"odd potion", P::OddPotion},
+      {"saw", P::PoacherSaw},
+      {"prescription", P::Prescription},
+      {"frog", P::EyeballFrog},
+      {"eye drops", P::EyeDrops},
+      {"claim", P::ClaimCheck},
+  }};
+  for (const auto& r : kRules) {
+    if (l.find(r.needle) != std::string_view::npos)
+      return r.pic;
+  }
   return P::None;
 }
 
@@ -275,10 +291,7 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
                  render::post_notice("health refilled");
                }
              })
-          .hint("d-left/right: adjust   {bind_select}: fill");
-      if (auto* p = app::menu_system().page(sub.page_id()); p && !p->items.empty()) {
-        if (auto* dv = std::get_if<app::DynamicValueData>(&p->items.back().data)) {
-          dv->on_change = [](int delta, void*) noexcept {
+          .on_change([](int delta) noexcept {
             if (auto hp = game::link_health(); hp.has_value()) {
               const i32 cur = hp->cur.read().value_or(0);
               const i32 mx = hp->max.read().value_or(12);
@@ -287,23 +300,19 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
               if (next > mx) next = 0;
               (void)hp->cur.write(next);
             }
-          };
-        }
-      }
+          })
+          .hint("d-left/right: adjust   {bind_select}: fill");
       sub.dynamic_value(
              "heart containers",
-             [](void*, StringSink& out) noexcept {
+             [](StringSink& out) noexcept {
                if (auto hp = game::link_health(); hp.has_value()) {
                  out.append_int(hp->max.read().value_or(12) / 4);
                } else {
                  out.append("N/A");
                }
              },
-             nullptr, true)
-          .hint("d-left/right: change max hearts");
-      if (auto* p = app::menu_system().page(sub.page_id()); p && !p->items.empty()) {
-        if (auto* dv = std::get_if<app::DynamicValueData>(&p->items.back().data)) {
-          dv->on_change = [](int delta, void*) noexcept {
+             true)
+          .on_change([](int delta) noexcept {
             if (auto hp = game::link_health(); hp.has_value()) {
               i32 hc = hp->max.read().value_or(12) / 4 + delta;
               if (hc < 1) hc = 20;
@@ -312,55 +321,49 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
               if (hp->cur.read().value_or(0) > hc * 4)
                 (void)hp->cur.write(hc * 4);
             }
-          };
-        }
-      }
+          })
+          .hint("d-left/right: change max hearts");
       sub.dynamic_value(
              "rupees",
-             [](void*, StringSink& out) noexcept {
+             [](StringSink& out) noexcept {
                if (auto gd = game::active_gamedata(); gd.has_value())
                  out.append_int(gd->get_int(game::field::kRupees).value_or(0));
                else
                  out.append("N/A");
              },
-             nullptr, true,
+             true,
              []() noexcept {
                if (auto gd = game::active_gamedata(); gd.has_value()) {
                  const i32 cap = gd->get_int(game::field::kWalletCap).value_or(99);
                  gd->set_int(game::field::kRupees, cap > 0 ? cap : 99);
                }
+             },
+             [](int delta) noexcept {
+               if (auto gd = game::active_gamedata(); gd.has_value()) {
+                 const i32 cap = gd->get_int(game::field::kWalletCap).value_or(99);
+                 i32 v = gd->get_int(game::field::kRupees).value_or(0) + delta;
+                 if (v < 0) v = cap;
+                 if (v > cap) v = 0;
+                 gd->set_int(game::field::kRupees, v);
+               }
              })
           .hint("d-left/right: adjust   {bind_select}: fill");
-      if (auto* p = app::menu_system().page(sub.page_id()); p && !p->items.empty()) {
-        if (auto* dv = std::get_if<app::DynamicValueData>(&p->items.back().data)) {
-          dv->on_change = [](int delta, void*) noexcept {
-            if (auto gd = game::active_gamedata(); gd.has_value()) {
-              const i32 cap = gd->get_int(game::field::kWalletCap).value_or(99);
-              i32 v = gd->get_int(game::field::kRupees).value_or(0) + delta;
-              if (v < 0) v = cap;
-              if (v > cap) v = 0;
-              gd->set_int(game::field::kRupees, v);
-            }
-          };
-        }
-      }
     });
 
     link.submenu("equips", [](app::MenuBuilder& eq) {
       auto add_slot = [&](std::string_view name, u32 field_hash) {
         eq.dynamic_value(
             name,
-            [](void* ctx, StringSink& out) noexcept {
-              const u32 h = static_cast<u32>(reinterpret_cast<uptr>(ctx));
+            [field_hash](StringSink& out) noexcept {
               if (auto gd = game::active_gamedata(); gd.has_value()) {
-                if (auto s = gd->get_str(h); s.has_value()) {
+                if (auto s = gd->get_str(field_hash); s.has_value()) {
                   format_worn_name(s->view(), out);
                   return;
                 }
               }
               out.append("none");
             },
-            reinterpret_cast<void*>(static_cast<uptr>(field_hash)), false);
+            false);
       };
       add_slot("sword", game::field::kEquipWeapon);
       add_slot("shield", game::field::kEquipShield);
@@ -541,27 +544,22 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
                    game::pouch_refresh_ui();
                  }
                })
+            .on_change([p](int delta) noexcept {
+              if (auto gd = game::active_gamedata(); gd.has_value()) {
+                const i32 cap = p->cap ? gd->get_int(p->cap).value_or(p->fixed) : p->fixed;
+                const i32 hi = cap > 0 ? cap : 99;
+                i32 v = gd->get_int(p->count).value_or(0) + delta;
+                if (v < 0) v = hi;
+                if (v > hi) v = 0;
+                gd->set_int(p->count, v);
+                if (v > 0 && p->acquired)
+                  (void)gd->set_bool(p->acquired, true);
+                game::pouch_refresh_ui();
+              }
+            })
             .hint("d-left/right: adjust   {bind_select}: fill");
         if (i < static_cast<int>(kAmmoIcons.size()))
           sub.icon(kAmmoIcons[static_cast<usize>(i)]);
-        if (auto* pg = app::menu_system().page(sub.page_id()); pg && !pg->items.empty()) {
-          if (auto* dv = std::get_if<app::DynamicValueData>(&pg->items.back().data)) {
-            dv->on_change = [](int delta, void* ctx) noexcept {
-              const auto* am = static_cast<const ammo_t*>(ctx);
-              if (auto gd = game::active_gamedata(); gd.has_value()) {
-                const i32 cap = am->cap ? gd->get_int(am->cap).value_or(am->fixed) : am->fixed;
-                const i32 hi = cap > 0 ? cap : 99;
-                i32 v = gd->get_int(am->count).value_or(0) + delta;
-                if (v < 0) v = hi;
-                if (v > hi) v = 0;
-                gd->set_int(am->count, v);
-                if (v > 0 && am->acquired)
-                  (void)gd->set_bool(am->acquired, true);
-                game::pouch_refresh_ui();
-              }
-            };
-          }
-        }
       }
     });
 
@@ -617,65 +615,58 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
         if (std::string_view(p->label).find("ocarina") != std::string_view::npos)
           add_inv_check(sub, p);
       }
+      auto add_upgrade = [&](app::MenuBuilder& target, game::UpgradeKind kind,
+                             const game::UpgradeDef* u) {
+        target.dynamic_value(
+            u->name,
+            [kind](StringSink& out) noexcept {
+              const auto& def = game::kUpgrades[static_cast<usize>(kind)];
+              const i32 lvl = game::upgrade_level(kind);
+              out.append((lvl >= 0 && lvl < static_cast<i32>(def.n_levels))
+                             ? def.level_names[static_cast<usize>(lvl)]
+                             : "?");
+            },
+            true,
+            [kind, u]() noexcept {
+              const i32 cur = game::upgrade_level(kind);
+              const i32 next = (cur + 1) % static_cast<i32>(u->n_levels);
+              if (u->capacity_hash) {
+                if (auto gd = game::active_gamedata(); gd.has_value())
+                  gd->set_int(u->capacity_hash, u->capacity[static_cast<usize>(next)]);
+              }
+              game::pouch_refresh_ui();
+            });
+      };
       sub.heading("strength upgrades");
       for (usize i = 0; i < game::kUpgrades.size(); ++i) {
         const auto kind = static_cast<game::UpgradeKind>(i);
         const auto* u = &game::kUpgrades[i];
         if (u->name == "strength" || u->name == "gauntlets" || u->name == "bracelet") {
-          sub.dynamic_value(
-              u->name,
-              [](void* ctx, StringSink& out) noexcept {
-                const auto k = static_cast<game::UpgradeKind>(reinterpret_cast<uptr>(ctx));
-                const auto& def = game::kUpgrades[static_cast<usize>(k)];
-                const i32 lvl = game::upgrade_level(k);
-                out.append((lvl >= 0 && lvl < static_cast<i32>(def.n_levels))
-                               ? def.level_names[static_cast<usize>(lvl)]
-                               : "?");
-              },
-              reinterpret_cast<void*>(static_cast<uptr>(i)), true,
-              [kind, u]() noexcept {
-                const i32 cur = game::upgrade_level(kind);
-                const i32 next = (cur + 1) % static_cast<i32>(u->n_levels);
-                if (u->capacity_hash) {
-                  if (auto gd = game::active_gamedata(); gd.has_value())
-                    gd->set_int(u->capacity_hash, u->capacity[static_cast<usize>(next)]);
-                }
-                game::pouch_refresh_ui();
-              }).icon(render::GamePic::Gauntlets);
+          add_upgrade(sub, kind, u);
+          sub.icon(render::GamePic::Gauntlets);
         }
       }
       sub.heading("capacity upgrades");
+      static constexpr std::array<std::pair<std::string_view, render::GamePic>, 7> kCapIcons = {{
+          {"wallet", render::GamePic::Wallet},
+          {"bomb bag", render::GamePic::BombBag},
+          {"quiver", render::GamePic::Quiver},
+          {"bullet bag", render::GamePic::BulletBag},
+          {"stick bag", render::GamePic::StickBag},
+          {"nut bag", render::GamePic::NutBag},
+          {"scale", render::GamePic::Scale},
+      }};
       for (usize i = 0; i < game::kUpgrades.size(); ++i) {
         const auto kind = static_cast<game::UpgradeKind>(i);
         const auto* u = &game::kUpgrades[i];
         if (u->name != "strength" && u->name != "gauntlets" && u->name != "bracelet") {
-          sub.dynamic_value(
-              u->name,
-              [](void* ctx, StringSink& out) noexcept {
-                const auto k = static_cast<game::UpgradeKind>(reinterpret_cast<uptr>(ctx));
-                const auto& def = game::kUpgrades[static_cast<usize>(k)];
-                const i32 lvl = game::upgrade_level(k);
-                out.append((lvl >= 0 && lvl < static_cast<i32>(def.n_levels))
-                               ? def.level_names[static_cast<usize>(lvl)]
-                               : "?");
-              },
-              reinterpret_cast<void*>(static_cast<uptr>(i)), true,
-              [kind, u]() noexcept {
-                const i32 cur = game::upgrade_level(kind);
-                const i32 next = (cur + 1) % static_cast<i32>(u->n_levels);
-                if (u->capacity_hash) {
-                  if (auto gd = game::active_gamedata(); gd.has_value())
-                    gd->set_int(u->capacity_hash, u->capacity[static_cast<usize>(next)]);
-                }
-                game::pouch_refresh_ui();
-              });
-          if (u->name == "wallet") sub.icon(render::GamePic::Wallet);
-          else if (u->name == "bomb bag") sub.icon(render::GamePic::BombBag);
-          else if (u->name == "quiver") sub.icon(render::GamePic::Quiver);
-          else if (u->name == "bullet bag") sub.icon(render::GamePic::BulletBag);
-          else if (u->name == "stick bag") sub.icon(render::GamePic::StickBag);
-          else if (u->name == "nut bag") sub.icon(render::GamePic::NutBag);
-          else if (u->name == "scale") sub.icon(render::GamePic::Scale);
+          add_upgrade(sub, kind, u);
+          for (const auto& [name, pic] : kCapIcons) {
+            if (u->name == name) {
+              sub.icon(pic);
+              break;
+            }
+          }
         }
       }
       sub.heading("fairy upgrades");
@@ -717,29 +708,23 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
               const auto* kp = &data_small_keys[sk];
               dm.dynamic_value(
                   "small keys",
-                  [](void* ctx, StringSink& out) noexcept {
-                    const auto* num = static_cast<const number_t*>(ctx);
+                  [kp](StringSink& out) noexcept {
                     auto gd = game::active_gamedata();
-                    out.append_int(gd.has_value() ? gd->get_int(num->hash).value_or(0) : 0);
+                    out.append_int(gd.has_value() ? gd->get_int(kp->hash).value_or(0) : 0);
                   },
-                  const_cast<number_t*>(kp), true,
+                  true,
                   [kp]() noexcept {
                     if (auto gd = game::active_gamedata(); gd.has_value())
                       gd->set_int(kp->hash, (gd->get_int(kp->hash).value_or(0) + 1) % 10);
-                  });
-              if (auto* pg = app::menu_system().page(dm.page_id()); pg && !pg->items.empty()) {
-                if (auto* dv = std::get_if<app::DynamicValueData>(&pg->items.back().data)) {
-                  dv->on_change = [](int delta, void* ctx) noexcept {
-                    const auto* num = static_cast<const number_t*>(ctx);
+                  },
+                  [kp](int delta) noexcept {
                     if (auto gd = game::active_gamedata(); gd.has_value()) {
-                      i32 v = gd->get_int(num->hash).value_or(0) + delta;
+                      i32 v = gd->get_int(kp->hash).value_or(0) + delta;
                       if (v < 0) v = 9;
                       if (v > 9) v = 0;
-                      gd->set_int(num->hash, v);
+                      gd->set_int(kp->hash, v);
                     }
-                  };
-                }
-              }
+                  });
               break;
             }
           }

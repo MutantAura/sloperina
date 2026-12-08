@@ -45,13 +45,11 @@ void MemViewFeature::rebuild_page() noexcept {
   app::MenuBuilder b(ms, page_id_);
   b.dynamic_value(
       "address",
-      [](void*, StringSink& out) noexcept {
-        char buf[24]{};
-        std::snprintf(buf, sizeof(buf), "0x%010llX",
-                      static_cast<unsigned long long>(g_memview.base_addr()));
-        out.append(buf);
+      [this](StringSink& out) noexcept {
+        out.append("0x");
+        out.append_hex_padded(base_addr_, 10);
       },
-      nullptr, false);
+      false);
   b.choice("view", format, kViewFormats, {});
   b.action("go to main", [this]() noexcept {
     if (auto env = game::active_env(); env.valid())
@@ -78,17 +76,15 @@ void MemViewFeature::rebuild_page() noexcept {
   for (usize r = 0; r < kMemRows; ++r) {
     b.dynamic_value(
         kRowOffsets[r],
-        [](void* ctx, StringSink& out) noexcept {
-          const usize row = reinterpret_cast<usize>(ctx);
-          const uptr addr = g_memview.base_addr() + row * 8u;
+        [this, r](StringSink& out) noexcept {
+          const uptr addr = base_addr_ + r * 8u;
           const auto env = game::active_env();
           if (!env.valid() || !addr) {
             out.append("--");
             return;
           }
-          std::array<char, 48> buf{};
-          int n = 0;
-          if (g_memview.format == 0) {
+          const usize before = out.size();
+          if (format == 0) {
             // byte: 8 bytes
             u8 bytes[8]{};
             bool ok = true;
@@ -101,11 +97,13 @@ void MemViewFeature::rebuild_page() noexcept {
               bytes[i] = *v;
             }
             if (ok) {
-              n = std::snprintf(buf.data(), buf.size(), "%02x %02x %02x %02x %02x %02x %02x %02x",
-                                bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5],
-                                bytes[6], bytes[7]);
+              for (usize i = 0; i < 8; ++i) {
+                if (i > 0)
+                  out.push_back(' ');
+                out.append_hex_padded(bytes[i], 2, false);
+              }
             }
-          } else if (g_memview.format == 1) {
+          } else if (format == 1) {
             // halfword: 4 x u16
             u16 h[4]{};
             bool ok = true;
@@ -118,33 +116,40 @@ void MemViewFeature::rebuild_page() noexcept {
               h[i] = *v;
             }
             if (ok) {
-              n = std::snprintf(buf.data(), buf.size(), "%04x %04x %04x %04x", h[0], h[1], h[2],
-                                h[3]);
+              for (usize i = 0; i < 4; ++i) {
+                if (i > 0)
+                  out.push_back(' ');
+                out.append_hex_padded(h[i], 4, false);
+              }
             }
-          } else if (g_memview.format == 3) {
+          } else if (format == 3) {
             auto a = env.mem->read<f32>(addr);
             auto b = env.mem->read<f32>(addr + 4u);
-            if (a && b)
-              n = std::snprintf(buf.data(), buf.size(), "%.4g  %.4g", static_cast<double>(*a),
-                                static_cast<double>(*b));
-          } else if (g_memview.format == 4) {
-            auto p = env.mem->read_ptr(addr);
-            if (p)
-              n = std::snprintf(buf.data(), buf.size(), "0x%010llx",
-                                static_cast<unsigned long long>(*p));
+            if (a && b) {
+              std::array<char, 48> buf{};
+              const int n = std::snprintf(buf.data(), buf.size(), "%.4g  %.4g",
+                                          static_cast<double>(*a), static_cast<double>(*b));
+              if (n > 0)
+                out.append({buf.data(), static_cast<usize>(n)});
+            }
+          } else if (format == 4) {
+            if (auto p = env.mem->read_ptr(addr)) {
+              out.append("0x");
+              out.append_hex_padded(*p, 10, false);
+            }
           } else {
             auto a = env.mem->read<u32>(addr);
             auto b = env.mem->read<u32>(addr + 4u);
-            if (a && b)
-              n = std::snprintf(buf.data(), buf.size(), "%08x %08x", static_cast<unsigned>(*a),
-                                static_cast<unsigned>(*b));
+            if (a && b) {
+              out.append_hex_padded(*a, 8, false);
+              out.push_back(' ');
+              out.append_hex_padded(*b, 8, false);
+            }
           }
-          if (n > 0)
-            out.append({buf.data(), static_cast<usize>(n)});
-          else
+          if (out.size() == before)
             out.append("????????");
         },
-        reinterpret_cast<void*>(r), true, [this, r]() noexcept {
+        true, [this, r]() noexcept {
           const uptr addr = base_addr_ + r * 8u;
           if (format == 4) {
             if (auto env = game::active_env(); env.valid()) {

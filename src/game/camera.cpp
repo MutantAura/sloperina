@@ -14,18 +14,6 @@ namespace gz::game {
 
 namespace {
 
-f32 fast_sqrtf(f32 v) noexcept {
-  if (v <= 0.0f)
-    return 0.0f;
-#if defined(__aarch64__)
-  f32 r;
-  __asm__("fsqrt %s0, %s1" : "=w"(r) : "w"(v));
-  return r;
-#else
-  return __builtin_sqrtf(v);
-#endif
-}
-
 constexpr u32 kCameraManagerCamera = 0x68;
 constexpr u32 kCameraMatrixOff = 0x08;
 constexpr u32 kCameraEyeFOff = 0x38;

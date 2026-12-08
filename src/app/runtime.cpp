@@ -408,12 +408,6 @@ void on_frame() noexcept {
     const u64 rem = kSplashFrames - g_runtime.frames_run;
     ui_buf.splash.alpha =
         (rem < kSplashFade) ? (static_cast<f32>(rem) / static_cast<f32>(kSplashFade)) : 1.0f;
-    auto copy_str = [](auto& dst, std::string_view src) {
-      const usize n = src.size() < dst.size() - 1 ? src.size() : dst.size() - 1;
-      for (usize i = 0; i < n; ++i)
-        dst[i] = src[i];
-      dst[n] = '\0';
-    };
     FixedString<64> title;
     title.append("sloperinaGZ - ");
     title.append(kBuildVersion);
@@ -424,10 +418,10 @@ void on_frame() noexcept {
     const auto bname = format_bind(bm.bind(Command::MenuOpen));
     prompt.append(bname.view());
     prompt.append(": open the menu");
-    copy_str(ui_buf.splash.title, title.view());
-    copy_str(ui_buf.splash.date, date.view());
-    copy_str(ui_buf.splash.url, "practicerom.com/oothd");
-    copy_str(ui_buf.splash.prompt, prompt.view());
+    copy_to_array(ui_buf.splash.title, title.view());
+    copy_to_array(ui_buf.splash.date, date.view());
+    copy_to_array(ui_buf.splash.url, "practicerom.com/oothd");
+    copy_to_array(ui_buf.splash.prompt, prompt.view());
   }
   render::cpu_ui_channel().publish();
 

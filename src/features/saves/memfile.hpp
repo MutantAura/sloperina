@@ -14,6 +14,10 @@
 #include "core/types.hpp"
 #include "platform/fs.hpp"
 
+namespace gz::game {
+struct GameEnv;
+}
+
 namespace gz::features {
 
 inline constexpr usize kMemfileSlots = 5;
@@ -40,6 +44,9 @@ inline constexpr usize kPlayerRestartBytes = 0x2Cu;
 inline constexpr u32 kGdSaveMagic = 0x01020304u;
 inline constexpr u32 kGdMaxSaveBuf = 4u << 20;
 inline constexpr u32 kDaySeconds = 86400u;
+
+inline constexpr std::string_view kSzmDir = "ootgz:/sloperinaGZ/memfiles";
+inline constexpr std::string_view kSzmExt = ".szm";
 
 // SZMF v2 binary container constants (100% wire-compatible with master).
 inline constexpr std::array<char, 4> kSzmMagic = {'S', 'Z', 'M', 'F'};
@@ -342,6 +349,11 @@ void begin_held_restore(const MemfileSlot& slot) noexcept;
 bool step_held_restore(const MemfileSlot& slot) noexcept;
 void cancel_held_restore() noexcept;
 
+// Camera capture, restore & guard helpers (implemented in memfile_camera.cpp).
+void capture_camera_state(const game::GameEnv& env, MemfileSlot& st) noexcept;
+void apply_camera_state(const game::GameEnv& env, const MemfileSlot& st) noexcept;
+bool camera_angle_exceeded(const MemfileSlot& st) noexcept;
+
 class MemfileFeature final : public app::Feature {
  public:
   constexpr MemfileFeature() noexcept = default;
@@ -384,7 +396,7 @@ class MemfileFeature final : public app::Feature {
 
   const MemfileSlot& slot(usize idx) const noexcept { return slots_[idx % kMemfileSlots]; }
   MemfileSlot& slot_mut(usize idx) noexcept { return slots_[idx % kMemfileSlots]; }
-  MemfilePool& pool() noexcept { return pool_; }
+  MemfilePool& pool() noexcept;
 
   bool fast_reload() const noexcept { return fast_reload_; }
   void set_fast_reload(bool v) noexcept { fast_reload_ = v; }
@@ -460,7 +472,6 @@ class MemfileFeature final : public app::Feature {
   std::array<MemfileSlot, kMemfileSlots> slots_{};
   MemfileSlot staging_slot_{};
   MemfileBuf saving_staging_{};
-  MemfilePool pool_{};
   State state_{Idle{}};
 
   usize active_slot_ = 0;

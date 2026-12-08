@@ -14,13 +14,6 @@ u32 apply_alpha(u32 rgba, f32 mult) noexcept {
   return (rgba & 0x00FFFFFFu) | (na << 24);
 }
 
-std::string_view cstr_view(const char* s, usize cap) noexcept {
-  usize n = 0;
-  while (n < cap && s[n] != '\0')
-    ++n;
-  return {s, n};
-}
-
 }  // namespace
 
 void IUiCanvas::draw_line(i32 x0, i32 y0, i32 x1, i32 y1, i32 width, u32 rgba) noexcept {

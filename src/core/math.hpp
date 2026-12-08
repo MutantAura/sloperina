@@ -68,6 +68,8 @@ struct Mat44 {
       {0.0f, 0.0f, 0.0f, 1.0f},
   };
 
+  static constexpr Mat44 zero() noexcept { return {{{}}}; }
+
   constexpr Vec4 mul(Vec4 v) const noexcept {
     return {
         m[0][0] * v.x + m[0][1] * v.y + m[0][2] * v.z + m[0][3] * v.w,
@@ -81,6 +83,23 @@ struct Mat44 {
 template <typename T>
 constexpr T clamp(T value, T lo, T hi) noexcept {
   return value < lo ? lo : (value > hi ? hi : value);
+}
+
+constexpr f32 clampf(f32 value, f32 lo, f32 hi) noexcept { return clamp(value, lo, hi); }
+
+constexpr f32 abs_f(f32 v) noexcept { return v < 0.0f ? -v : v; }
+constexpr f64 abs_d(f64 v) noexcept { return v < 0.0 ? -v : v; }
+
+inline f32 fast_sqrtf(f32 v) noexcept {
+  if (v <= 0.0f)
+    return 0.0f;
+#if defined(__aarch64__)
+  f32 r;
+  __asm__("fsqrt %s0, %s1" : "=w"(r) : "w"(v));
+  return r;
+#else
+  return __builtin_sqrtf(v);
+#endif
 }
 
 constexpr f32 lerp(f32 a, f32 b, f32 t) noexcept { return a + (b - a) * t; }

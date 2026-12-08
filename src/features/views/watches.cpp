@@ -1,7 +1,6 @@
 #include "features/views/watches.hpp"
 
 #include <cmath>
-#include <cstdio>
 #include <cstring>
 
 #include "app/binds.hpp"
@@ -203,61 +202,52 @@ FixedString<48> WatchesFeature::format_watch(const MemoryWatch& w,
     out.append(w.label.view());
     out.append(": ");
   }
-  std::array<char, 32> buf{};
-  int n = 0;
+  auto sink = out.sink();
+  const usize before = sink.size();
   switch (w.type) {
-    case WatchType::U8: {
-      auto v = mem.read<u8>(w.addr);
-      n = v ? std::snprintf(buf.data(), buf.size(), "%u", static_cast<unsigned>(*v)) : 0;
+    case WatchType::U8:
+      if (auto v = mem.read<u8>(w.addr))
+        sink.append_int(*v);
       break;
-    }
-    case WatchType::I8: {
-      auto v = mem.read<i8>(w.addr);
-      n = v ? std::snprintf(buf.data(), buf.size(), "%d", static_cast<int>(*v)) : 0;
+    case WatchType::I8:
+      if (auto v = mem.read<i8>(w.addr))
+        sink.append_int(*v);
       break;
-    }
-    case WatchType::U16: {
-      auto v = mem.read<u16>(w.addr);
-      n = v ? std::snprintf(buf.data(), buf.size(), "%u", static_cast<unsigned>(*v)) : 0;
+    case WatchType::U16:
+      if (auto v = mem.read<u16>(w.addr))
+        sink.append_int(*v);
       break;
-    }
-    case WatchType::I16: {
-      auto v = mem.read<i16>(w.addr);
-      n = v ? std::snprintf(buf.data(), buf.size(), "%d", static_cast<int>(*v)) : 0;
+    case WatchType::I16:
+      if (auto v = mem.read<i16>(w.addr))
+        sink.append_int(*v);
       break;
-    }
-    case WatchType::U32: {
-      auto v = mem.read<u32>(w.addr);
-      n = v ? std::snprintf(buf.data(), buf.size(), "%u", static_cast<unsigned>(*v)) : 0;
+    case WatchType::U32:
+      if (auto v = mem.read<u32>(w.addr))
+        sink.append_int(*v);
       break;
-    }
-    case WatchType::I32: {
-      auto v = mem.read<i32>(w.addr);
-      n = v ? std::snprintf(buf.data(), buf.size(), "%d", static_cast<int>(*v)) : 0;
+    case WatchType::I32:
+      if (auto v = mem.read<i32>(w.addr))
+        sink.append_int(*v);
       break;
-    }
-    case WatchType::F32: {
-      auto v = mem.read<f32>(w.addr);
-      n = v ? std::snprintf(buf.data(), buf.size(), "%.3f", static_cast<double>(*v)) : 0;
+    case WatchType::F32:
+      if (auto v = mem.read<f32>(w.addr))
+        sink.append_fixed(static_cast<f64>(*v), 3);
       break;
-    }
-    case WatchType::Hex32: {
-      auto v = mem.read<u32>(w.addr);
-      n = v ? std::snprintf(buf.data(), buf.size(), "0x%08X", static_cast<unsigned>(*v)) : 0;
+    case WatchType::Hex32:
+      if (auto v = mem.read<u32>(w.addr)) {
+        sink.append("0x");
+        sink.append_hex_padded(*v, 8);
+      }
       break;
-    }
-    case WatchType::Hex64: {
-      auto v = mem.read<u64>(w.addr);
-      n = v ? std::snprintf(buf.data(), buf.size(), "0x%016llX",
-                            static_cast<unsigned long long>(*v))
-            : 0;
+    case WatchType::Hex64:
+      if (auto v = mem.read<u64>(w.addr)) {
+        sink.append("0x");
+        sink.append_hex_padded(*v, 16);
+      }
       break;
-    }
   }
-  if (n > 0)
-    out.append({buf.data(), static_cast<usize>(n)});
-  else
-    out.append("?");
+  if (sink.size() == before)
+    sink.append("?");
   return out;
 }
 
@@ -364,35 +354,41 @@ void WatchesFeature::on_frame(bool menu_open) noexcept {
 }
 
 void WatchesFeature::format_builtin_value(BuiltinWatch id, StringSink& out) const noexcept {
-  std::array<char, 48> buf{};
-  int n = 0;
+  const usize before = out.size();
   switch (id) {
     case BuiltinWatch::X:
-      n = has_pos_ ? std::snprintf(buf.data(), buf.size(), "%.2f", static_cast<double>(pos_.x)) : 0;
+      if (has_pos_)
+        out.append_fixed(static_cast<f64>(pos_.x), 2);
       break;
     case BuiltinWatch::Y:
-      n = has_pos_ ? std::snprintf(buf.data(), buf.size(), "%.2f", static_cast<double>(pos_.y)) : 0;
+      if (has_pos_)
+        out.append_fixed(static_cast<f64>(pos_.y), 2);
       break;
     case BuiltinWatch::Z:
-      n = has_pos_ ? std::snprintf(buf.data(), buf.size(), "%.2f", static_cast<double>(pos_.z)) : 0;
+      if (has_pos_)
+        out.append_fixed(static_cast<f64>(pos_.z), 2);
       break;
     case BuiltinWatch::Speed:
-      n = std::snprintf(buf.data(), buf.size(), "%.2f", static_cast<double>(h_speed_));
+      out.append_fixed(static_cast<f64>(h_speed_), 2);
       break;
     case BuiltinWatch::YSpeed:
-      n = std::snprintf(buf.data(), buf.size(), "%.2f", static_cast<double>(y_speed_));
+      out.append_fixed(static_cast<f64>(y_speed_), 2);
       break;
     case BuiltinWatch::Facing:
-      n = std::snprintf(buf.data(), buf.size(), "%.1f", static_cast<double>(facing_deg_));
+      out.append_fixed(static_cast<f64>(facing_deg_), 1);
       break;
     case BuiltinWatch::Health:
-      n = has_hp_ ? std::snprintf(buf.data(), buf.size(), "%d/%d", hp_cur_, hp_max_) : 0;
+      if (has_hp_) {
+        out.append_int(hp_cur_);
+        out.push_back('/');
+        out.append_int(hp_max_);
+      }
       break;
     case BuiltinWatch::Rupees:
-      n = std::snprintf(buf.data(), buf.size(), "%d", rupees_);
+      out.append_int(rupees_);
       break;
     case BuiltinWatch::Magic:
-      n = std::snprintf(buf.data(), buf.size(), "%d", magic_);
+      out.append_int(magic_);
       break;
     case BuiltinWatch::Map:
       out.append(map_name_.view());
@@ -401,99 +397,78 @@ void WatchesFeature::format_builtin_value(BuiltinWatch id, StringSink& out) cons
       out.append(is_child_ ? "child" : "adult");
       return;
     case BuiltinWatch::Frame:
-      n = std::snprintf(buf.data(), buf.size(), "%u", game_frame_);
+      out.append_int(game_frame_);
       break;
     case BuiltinWatch::Timer: {
       const u32 total_cs = (timer_frames_ * 100u) / 60u;
       const u32 mins = total_cs / 6000u;
       const u32 secs = (total_cs / 100u) % 60u;
       const u32 cs = total_cs % 100u;
-      n = std::snprintf(buf.data(), buf.size(), "%u:%02u.%02u", mins, secs, cs);
+      out.append_int(mins);
+      out.push_back(':');
+      out.append_uint_padded(secs, 2);
+      out.push_back('.');
+      out.append_uint_padded(cs, 2);
       break;
     }
     case BuiltinWatch::Lag:
-      n = std::snprintf(buf.data(), buf.size(), "%u", lag_frames_);
+      out.append_int(lag_frames_);
       break;
-    case BuiltinWatch::Airwall: {
-      auto q = airwall_feature().query_link();
-      n = q ? std::snprintf(buf.data(), buf.size(), "%.2f%s", static_cast<double>(q->penetration),
-                            q->inside ? " IN" : "")
-            : 0;
-      break;
-    }
-    case BuiltinWatch::JsHeight:
-      n = has_js_height_
-              ? std::snprintf(buf.data(), buf.size(), "%.2f", static_cast<double>(js_height_))
-              : 0;
-      break;
-    case BuiltinWatch::TimeOfDay: {
-      auto sec = timeofday_feature().get_seconds();
-      if (sec) {
-        const u32 s_int = static_cast<u32>(*sec);
-        const u32 h = (s_int / 3600u) % 24u;
-        const u32 m = (s_int / 60u) % 60u;
-        n = std::snprintf(buf.data(), buf.size(), "%02u:%02u", h, m);
+    case BuiltinWatch::Airwall:
+      if (auto q = airwall_feature().query_link()) {
+        out.append_fixed(static_cast<f64>(q->penetration), 2);
+        if (q->inside)
+          out.append(" IN");
       }
       break;
-    }
-    case BuiltinWatch::DoorClose: {
-      auto t = interactview_feature().door_close_timer();
-      n = t ? std::snprintf(buf.data(), buf.size(), "%.2f", static_cast<double>(*t)) : 0;
+    case BuiltinWatch::JsHeight:
+      if (has_js_height_)
+        out.append_fixed(static_cast<f64>(js_height_), 2);
       break;
-    }
-    case BuiltinWatch::Drown: {
-      const auto& d = drownview_feature().telemetry();
-      n = d.active ? std::snprintf(buf.data(), buf.size(), "%.2f",
-                                   static_cast<double>(d.drown_timer))
-                   : 0;
+    case BuiltinWatch::TimeOfDay:
+      if (auto sec = timeofday_feature().get_seconds()) {
+        const u32 s_int = static_cast<u32>(*sec);
+        out.append_uint_padded((s_int / 3600u) % 24u, 2);
+        out.push_back(':');
+        out.append_uint_padded((s_int / 60u) % 60u, 2);
+      }
       break;
-    }
-    case BuiltinWatch::FadeOut: {
-      const auto& d = drownview_feature().telemetry();
-      n = d.active ? std::snprintf(buf.data(), buf.size(), "%.2f",
-                                   static_cast<double>(d.fade_out_timer))
-                   : 0;
+    case BuiltinWatch::DoorClose:
+      if (auto t = interactview_feature().door_close_timer())
+        out.append_fixed(static_cast<f64>(*t), 2);
       break;
-    }
-    case BuiltinWatch::Respawn: {
-      const auto& d = drownview_feature().telemetry();
-      n = d.active ? std::snprintf(buf.data(), buf.size(), "%.2f",
-                                   static_cast<double>(d.respawn_timer))
-                   : 0;
+    case BuiltinWatch::Drown:
+      if (const auto& d = drownview_feature().telemetry(); d.active)
+        out.append_fixed(static_cast<f64>(d.drown_timer), 2);
       break;
-    }
-    case BuiltinWatch::DrownState: {
-      const auto& d = drownview_feature().telemetry();
-      n = d.active ? std::snprintf(buf.data(), buf.size(), "%u", d.state) : 0;
+    case BuiltinWatch::FadeOut:
+      if (const auto& d = drownview_feature().telemetry(); d.active)
+        out.append_fixed(static_cast<f64>(d.fade_out_timer), 2);
       break;
-    }
-    case BuiltinWatch::RespawnX: {
-      const auto& d = drownview_feature().telemetry();
-      n = d.has_respawn_pos
-              ? std::snprintf(buf.data(), buf.size(), "%.2f", static_cast<double>(d.respawn_pos.x))
-              : 0;
+    case BuiltinWatch::Respawn:
+      if (const auto& d = drownview_feature().telemetry(); d.active)
+        out.append_fixed(static_cast<f64>(d.respawn_timer), 2);
       break;
-    }
-    case BuiltinWatch::RespawnY: {
-      const auto& d = drownview_feature().telemetry();
-      n = d.has_respawn_pos
-              ? std::snprintf(buf.data(), buf.size(), "%.2f", static_cast<double>(d.respawn_pos.y))
-              : 0;
+    case BuiltinWatch::DrownState:
+      if (const auto& d = drownview_feature().telemetry(); d.active)
+        out.append_int(d.state);
       break;
-    }
-    case BuiltinWatch::RespawnZ: {
-      const auto& d = drownview_feature().telemetry();
-      n = d.has_respawn_pos
-              ? std::snprintf(buf.data(), buf.size(), "%.2f", static_cast<double>(d.respawn_pos.z))
-              : 0;
+    case BuiltinWatch::RespawnX:
+      if (const auto& d = drownview_feature().telemetry(); d.has_respawn_pos)
+        out.append_fixed(static_cast<f64>(d.respawn_pos.x), 2);
       break;
-    }
+    case BuiltinWatch::RespawnY:
+      if (const auto& d = drownview_feature().telemetry(); d.has_respawn_pos)
+        out.append_fixed(static_cast<f64>(d.respawn_pos.y), 2);
+      break;
+    case BuiltinWatch::RespawnZ:
+      if (const auto& d = drownview_feature().telemetry(); d.has_respawn_pos)
+        out.append_fixed(static_cast<f64>(d.respawn_pos.z), 2);
+      break;
     default:
       break;
   }
-  if (n > 0)
-    out.append({buf.data(), static_cast<usize>(n)});
-  else
+  if (out.size() == before)
     out.append("--");
 }
 
@@ -503,12 +478,6 @@ void WatchesFeature::on_hud(render::TextPanel& /*hud*/) noexcept {
 
 void WatchesFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
   ensure_builtins_init();
-  auto copy_str = [](auto& dst, std::string_view src) {
-    const usize n = src.size() < dst.size() - 1 ? src.size() : dst.size() - 1;
-    for (usize i = 0; i < n; ++i)
-      dst[i] = src[i];
-    dst[n] = '\0';
-  };
 
   if (show_hud) {
     auto& wf = ui.watches;
@@ -522,11 +491,11 @@ void WatchesFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
         continue;
       const auto id = static_cast<BuiltinWatch>(i);
       auto& row = wf.rows[wf.count++];
-      copy_str(row.label, builtin_label(id));
+      copy_to_array(row.label, builtin_label(id));
       std::array<char, 40> vbuf{};
       StringSink vs(vbuf);
       format_builtin_value(id, vs);
-      copy_str(row.value, vs.view());
+      copy_to_array(row.value, vs.view());
       row.locked = builtins_[i].locked;
       row.rgb = builtins_[i].locked ? 0xFFE090u : 0xECE8DEu;
     }
@@ -536,9 +505,9 @@ void WatchesFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
         if (!custom_[i].visible)
           continue;
         auto& row = wf.rows[wf.count++];
-        copy_str(row.label, custom_[i].label.view());
+        copy_to_array(row.label, custom_[i].label.view());
         auto txt = format_watch(custom_[i], *env.mem);
-        copy_str(row.value, txt.view());
+        copy_to_array(row.value, txt.view());
         row.locked = custom_[i].locked;
         row.rgb = custom_[i].locked ? 0xFFE090u : 0xECE8DEu;
       }
@@ -707,12 +676,13 @@ bool WatchesFeature::on_remote(std::string_view cmd, std::string_view args,
     out.append("map=");
     out.append(map_name_.view());
     if (has_pos_) {
-      std::array<char, 64> buf{};
-      const int n = std::snprintf(buf.data(), buf.size(), " pos=(%.2f,%.2f,%.2f)",
-                                  static_cast<double>(pos_.x), static_cast<double>(pos_.y),
-                                  static_cast<double>(pos_.z));
-      if (n > 0)
-        out.append({buf.data(), static_cast<usize>(n)});
+      out.append(" pos=(");
+      out.append_fixed(static_cast<f64>(pos_.x), 2);
+      out.push_back(',');
+      out.append_fixed(static_cast<f64>(pos_.y), 2);
+      out.push_back(',');
+      out.append_fixed(static_cast<f64>(pos_.z), 2);
+      out.push_back(')');
     }
     if (has_hp_) {
       out.append(" hp=");

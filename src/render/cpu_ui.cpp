@@ -3,6 +3,7 @@
 #include <cstdarg>
 #include <cstdio>
 
+#include "core/string.hpp"
 #include "render/font_bitmap.hpp"
 #include "render/nvn_types.hpp"
 
@@ -81,7 +82,14 @@ void TextPanel::clear(u32 bg) noexcept {
   page_id = 0;
   nav_dir = 0;
   selected_item_id = -1;
+  x = 24;
+  y = 24;
+  scale = 2;
+  menu_opacity = 60;
   bg_rgb = bg;
+  bind_select = 0xFFFFFFFFu;
+  bind_return = 0xFFFFFFFFu;
+  bind_menu = 0xFFFFFFFFu;
   cols = 0;
   rows = 0;
   scroll_first = 0;
@@ -127,41 +135,19 @@ void TextPanel::set_row_meta(usize row, RowKind kind, u8 indent, bool selected,
   rm.kind = kind;
   rm.indent = indent;
   rm.selected = selected;
-  usize n = label.size() < rm.label.size() - 1 ? label.size() : rm.label.size() - 1;
-  for (usize i = 0; i < n; ++i)
-    rm.label[i] = label[i];
-  rm.label[n] = '\0';
-  n = value.size() < rm.value.size() - 1 ? value.size() : rm.value.size() - 1;
-  for (usize i = 0; i < n; ++i)
-    rm.value[i] = value[i];
-  rm.value[n] = '\0';
+  copy_to_array(rm.label, label);
+  copy_to_array(rm.value, value);
 }
 
-void TextPanel::set_crumb(std::string_view text) noexcept {
-  const usize n = text.size() < crumb.size() - 1 ? text.size() : crumb.size() - 1;
-  for (usize i = 0; i < n; ++i)
-    crumb[i] = text[i];
-  crumb[n] = '\0';
-}
+void TextPanel::set_crumb(std::string_view text) noexcept { copy_to_array(crumb, text); }
 
-void TextPanel::set_hint(std::string_view text) noexcept {
-  const usize n = text.size() < hint.size() - 1 ? text.size() : hint.size() - 1;
-  for (usize i = 0; i < n; ++i)
-    hint[i] = text[i];
-  hint[n] = '\0';
-}
+void TextPanel::set_hint(std::string_view text) noexcept { copy_to_array(hint, text); }
 
 void TextPanel::set_widest(std::string_view label, std::string_view value,
                            std::string_view hint_text) noexcept {
-  auto copy_to = [](auto& dst, std::string_view src) {
-    const usize n = src.size() < dst.size() - 1 ? src.size() : dst.size() - 1;
-    for (usize i = 0; i < n; ++i)
-      dst[i] = src[i];
-    dst[n] = '\0';
-  };
-  copy_to(widest_label, label);
-  copy_to(widest_value, value);
-  copy_to(widest_hint, hint_text);
+  copy_to_array(widest_label, label);
+  copy_to_array(widest_value, value);
+  copy_to_array(widest_hint, hint_text);
 }
 
 void TextPanel::put_text(usize col, usize row, std::string_view text, u32 rgb) noexcept {
@@ -258,10 +244,7 @@ void post_notice(std::string_view msg, u32 rgb) noexcept {
   for (usize i = kMaxLogNotices - 1; i > 0; --i)
     g_notices[i] = g_notices[i - 1];
   LogNoticeEntry e{};
-  const usize n = msg.size() < e.text.size() - 1 ? msg.size() : e.text.size() - 1;
-  for (usize i = 0; i < n; ++i)
-    e.text[i] = msg[i];
-  e.text[n] = '\0';
+  copy_to_array(e.text, msg);
   e.rgb = rgb;
   e.age_frames = 0;
   e.max_frames = kNoticeTotalFrames;

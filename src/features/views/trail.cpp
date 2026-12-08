@@ -12,11 +12,20 @@ namespace gz::features {
 namespace {
 
 constinit TrailFeature g_trail{};
+// Kept outside TrailFeature (which has a vptr) so the 40 KB ring buffer stays in .bss.
+constinit RingBuf<TrailSample, 1440> g_trail_samples{};
 constexpr f32 kBounceDvSq = 20.0f * 20.0f;
 
 }  // namespace
 
 TrailFeature& trail_feature() noexcept { return g_trail; }
+
+void TrailFeature::clear() noexcept {
+  g_trail_samples.clear();
+  has_prev_ = false;
+}
+
+usize TrailFeature::sample_count() const noexcept { return g_trail_samples.size(); }
 
 void TrailFeature::record_sample(Vec3 pos, Vec3 vel) noexcept {
   bool bounce = false;
@@ -29,7 +38,7 @@ void TrailFeature::record_sample(Vec3 pos, Vec3 vel) noexcept {
   }
   prev_vel_ = vel;
   has_prev_ = true;
-  samples_.push(TrailSample{pos, vel, bounce});
+  g_trail_samples.push(TrailSample{pos, vel, bounce});
 }
 
 void TrailFeature::on_frame(bool /*menu_open*/) noexcept {
@@ -55,12 +64,12 @@ void TrailFeature::on_frame(bool /*menu_open*/) noexcept {
 }
 
 void TrailFeature::on_overlay(render::Overlay3D& ov) noexcept {
-  if (!shown || samples_.size() < 2)
+  if (!shown || g_trail_samples.size() < 2)
     return;
 
-  for (usize i = 1; i < samples_.size(); ++i) {
-    const auto& a = samples_[i - 1];
-    const auto& b = samples_[i];
+  for (usize i = 1; i < g_trail_samples.size(); ++i) {
+    const auto& a = g_trail_samples[i - 1];
+    const auto& b = g_trail_samples[i];
     ov.line(a.pos, b.pos, 0xFFFFD040u, !xray, 2.0f, xray);
     if (b.bounce) {
       ov.ring(b.pos, 0.35f, 12, 0xFFFF4040u, !xray, 2.0f, xray);

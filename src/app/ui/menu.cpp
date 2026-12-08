@@ -161,7 +161,7 @@ void MenuSystem::update_scroll(MenuPage& p) noexcept {
   const usize scroll_end = list_end - pin_bot;
   const usize scroll_count = scroll_end > scroll_start ? scroll_end - scroll_start : 0;
 
-  usize avail = visible_rows_;
+  usize avail = effective_visible_rows();
   const usize overhead = pin_top + pin_bot + (p.footer > 0 ? p.footer + 1 : 0);
   if (avail > overhead + 1)
     avail -= overhead;
@@ -364,7 +364,7 @@ void MenuSystem::adjust_item(int delta, bool big) noexcept {
                  },
                  [delta](DynamicValueData& dv) noexcept {
                    if (dv.on_change)
-                     dv.on_change(delta, dv.ctx);
+                     dv.on_change(delta);
                  },
                  [](auto&) noexcept {},
              },
@@ -629,7 +629,7 @@ void MenuSystem::render(render::TextPanel& out, i32 scale) const noexcept {
   const usize scroll_end = list_end - pin_bot;
   const usize scroll_count = scroll_end > scroll_start ? scroll_end - scroll_start : 0;
 
-  usize avail = visible_rows_;
+  usize avail = effective_visible_rows();
   const usize overhead = pin_top + pin_bot + (p.footer > 0 ? p.footer + 1 : 0);
   if (avail > overhead + 1)
     avail -= overhead;
@@ -724,7 +724,7 @@ void MenuSystem::render(render::TextPanel& out, i32 scale) const noexcept {
               FixedString<40> val;
               if (dv.format) {
                 auto sink = val.sink();
-                dv.format(dv.ctx, sink);
+                dv.format(sink);
               }
               if (!val.empty())
                 out.put_text(28, row, val.view(), fg);

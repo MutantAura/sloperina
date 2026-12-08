@@ -123,48 +123,36 @@ void TimeOfDayFeature::on_menu(app::MenuBuilder& root) noexcept {
              nullptr, false)
           .dynamic_value(
               "hour",
-              [](void*, StringSink& out) noexcept {
+              [](StringSink& out) noexcept {
                 if (auto s = g_tod.get_seconds(); s.has_value()) {
                   const i32 hh = ((static_cast<i32>(*s / 60.0f) % 1440 + 1440) % 1440) / 60;
-                  char buf[8]{};
-                  std::snprintf(buf, sizeof(buf), "%02d", hh);
-                  out.append(buf);
+                  out.append_uint_padded(static_cast<u64>(hh), 2);
                 } else {
                   out.append("N/A");
                 }
               },
-              nullptr, true)
-          .hint("d-left/right: change the hour");
-      if (auto* pg = app::menu_system().page(sub.page_id()); pg && !pg->items.empty()) {
-        if (auto* dv = std::get_if<app::DynamicValueData>(&pg->items.back().data)) {
-          dv->on_change = [](int delta, void*) noexcept {
+              true)
+          .on_change([](int delta) noexcept {
             const f32 cur = g_tod.get_seconds().value_or(0.0f);
             (void)g_tod.set_seconds(cur + static_cast<f32>(delta) * 3600.0f);
-          };
-        }
-      }
-      sub.dynamic_value(
-             "minute",
-             [](void*, StringSink& out) noexcept {
-               if (auto s = g_tod.get_seconds(); s.has_value()) {
-                 const i32 mm = ((static_cast<i32>(*s / 60.0f) % 1440 + 1440) % 1440) % 60;
-                 char buf[8]{};
-                 std::snprintf(buf, sizeof(buf), "%02d", mm);
-                 out.append(buf);
-               } else {
-                 out.append("N/A");
-               }
-             },
-             nullptr, true)
-          .hint("d-left/right: change the minute");
-      if (auto* pg = app::menu_system().page(sub.page_id()); pg && !pg->items.empty()) {
-        if (auto* dv = std::get_if<app::DynamicValueData>(&pg->items.back().data)) {
-          dv->on_change = [](int delta, void*) noexcept {
+          })
+          .hint("d-left/right: change the hour")
+          .dynamic_value(
+              "minute",
+              [](StringSink& out) noexcept {
+                if (auto s = g_tod.get_seconds(); s.has_value()) {
+                  const i32 mm = ((static_cast<i32>(*s / 60.0f) % 1440 + 1440) % 1440) % 60;
+                  out.append_uint_padded(static_cast<u64>(mm), 2);
+                } else {
+                  out.append("N/A");
+                }
+              },
+              true)
+          .on_change([](int delta) noexcept {
             const f32 cur = g_tod.get_seconds().value_or(0.0f);
             (void)g_tod.set_seconds(cur + static_cast<f32>(delta) * 60.0f);
-          };
-        }
-      }
+          })
+          .hint("d-left/right: change the minute");
       sub.toggle("freeze time", frozen)
           .hint("stop the day/night clock from advancing")
           .heading("set to")

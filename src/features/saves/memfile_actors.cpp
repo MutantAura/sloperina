@@ -130,7 +130,7 @@ u32 fnv1a_str(std::string_view s) noexcept {
 }
 
 bool starts_with(std::string_view s, std::string_view prefix) noexcept {
-  return s.size() >= prefix.size() && s.substr(0, prefix.size()) == prefix;
+  return s.starts_with(prefix);
 }
 
 bool is_cucco_name(std::string_view s) noexcept {

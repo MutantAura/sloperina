@@ -38,7 +38,7 @@ inline constexpr u8 kUnlock = 0x81;
 
 struct TextCell {
   u8 ch = 0;
-  u32 rgb = 0xFFFFFFu;
+  u32 rgb = 0;
 };
 
 enum class RowKind : u8 {
@@ -65,9 +65,9 @@ struct RowMeta {
   bool is_choice = false;   // Draws < value > chevrons around value
   bool grid = false;        // Monospace grid alignment (memory viewer, OSK, watches)
   u8 squeeze_from = 0;      // Narrower columns from this col onward in grid mode
-  i16 cursor_start = -1;    // Sub-range cursor start char (-1 = whole row)
+  i16 cursor_start = 0;     // Sub-range cursor start char (-1 = whole row; set in TextPanel::clear)
   i16 cursor_len = 0;       // Sub-range cursor length
-  i32 item_id = -1;         // Stable item index on page for cursor animation
+  i32 item_id = 0;          // Stable item index on page for cursor animation (-1 when unset)
   GamePic icon = GamePic::None;
   u8 gfx_icon = 0;
   std::array<char, 64> label{};
@@ -83,13 +83,13 @@ struct TextPanel {
   bool has_any_check = false;
   u16 page_id = 0;
   i8 nav_dir = 0;  // +1 enter submenu, -1 back, 0 same/open
-  i32 selected_item_id = -1;
-  i32 x = 24;
-  i32 y = 24;
-  i32 scale = 2;             // Legacy integer scale (1..3) for CPU fallback
+  i32 selected_item_id = 0;
+  i32 x = 0;
+  i32 y = 0;
+  i32 scale = 0;             // Legacy integer scale (1..3) for CPU fallback (0 -> default 2)
   i32 scale_units = 0;       // NUI_SC_ONE (16) units: 0=auto, 32=2x, 40=2.5x, 48=3x
-  i32 menu_opacity = 60;     // 0..100 (default 60 -> 84% box density)
-  u32 bg_rgb = 0x14161Eu;
+  i32 menu_opacity = 0;      // 0..100 (default 60 set in clear())
+  u32 bg_rgb = 0;
   usize cols = 0;
   usize rows = 0;
   i32 scroll_first = 0;
@@ -100,9 +100,9 @@ struct TextPanel {
   i32 inner_visible = 0;
   i32 inner_total = 0;
   i32 inner_top = 0;
-  u32 bind_select = 0xFFFFFFFFu;
-  u32 bind_return = 0xFFFFFFFFu;
-  u32 bind_menu = 0xFFFFFFFFu;
+  u32 bind_select = 0;
+  u32 bind_return = 0;
+  u32 bind_menu = 0;
   std::array<char, 192> crumb{};
   std::array<char, 256> hint{};
   std::array<char, 64> widest_label{};
@@ -154,25 +154,25 @@ enum class InputDisplayAttach : u8 {
 struct WatchRow {
   std::array<char, 16> label{};
   std::array<char, 40> value{};
-  u32 rgb = 0xFFFFFFu;
+  u32 rgb = 0;
   bool locked = false;
 };
 
 struct WatchFrame {
   bool visible = false;
-  bool show_header = true;
-  PanelCorner corner = PanelCorner::BottomLeft;
-  i32 x = 24;
-  i32 y = 24;
+  bool show_header = false;
+  PanelCorner corner = PanelCorner::TopLeft;
+  i32 x = 0;
+  i32 y = 0;
   usize count = 0;
   std::array<WatchRow, 24> rows{};
 };
 
 struct LogNoticeEntry {
   std::array<char, 96> text{};
-  u32 rgb = 0xCDC8BEu;
+  u32 rgb = 0;
   u16 age_frames = 0;
-  u16 max_frames = 40;
+  u16 max_frames = 0;
 };
 
 struct LogFrame {
@@ -182,16 +182,16 @@ struct LogFrame {
 
 struct InputDisplayFrame {
   bool visible = false;
-  bool show_background = true;
-  bool show_lstick = true;
-  bool show_rstick = true;
-  bool show_buttons = true;
+  bool show_background = false;
+  bool show_lstick = false;
+  bool show_rstick = false;
+  bool show_buttons = false;
   InputDisplayStyle style = InputDisplayStyle::Row;
-  InputDisplaySize size = InputDisplaySize::Medium;
+  InputDisplaySize size = InputDisplaySize::Small;
   InputDisplayAttach attach = InputDisplayAttach::AboveWatches;
-  PanelCorner corner = PanelCorner::BottomLeft;
-  i32 x = 24;
-  i32 y = 24;
+  PanelCorner corner = PanelCorner::TopLeft;
+  i32 x = 0;
+  i32 y = 0;
   u32 buttons = 0;
   i32 lx = 0;
   i32 ly = 0;
@@ -202,7 +202,7 @@ struct InputDisplayFrame {
 
 struct GuideFrame {
   bool visible = false;
-  f32 alpha = 1.0f;
+  f32 alpha = 0.0f;
   std::array<char, 192> text{};
 };
 
@@ -213,7 +213,7 @@ struct PauseIconState {
 
 struct SplashState {
   bool visible = false;
-  f32 alpha = 1.0f;
+  f32 alpha = 0.0f;
   std::array<char, 64> title{};
   std::array<char, 64> date{};
   std::array<char, 64> url{};
@@ -222,7 +222,7 @@ struct SplashState {
 
 struct CpuUiFrame {
   UiStyle style = UiStyle::Native;
-  f32 opacity = 0.60f;
+  f32 opacity = 0.0f;
   i32 scale_units = 0;
   TextPanel menu{};
   TextPanel notice{};

@@ -255,17 +255,40 @@ class MenuBuilder {
     return *this;
   }
 
-  MenuBuilder& dynamic_value(std::string_view text,
-                             void (*format)(void* ctx, StringSink& out) noexcept,
-                             void* ctx = nullptr, bool selectable = false,
-                             SmallAction<> on_activate = {}) noexcept {
+  MenuBuilder& dynamic_value(std::string_view text, SmallFn<void(StringSink&)> format,
+                             bool selectable = false, SmallAction<> on_activate = {},
+                             SmallFn<void(int)> on_change = {}) noexcept {
     if (auto* p = sys_.page(page_id_)) {
       p->items.push_back(MenuItem{
           .label = text,
           .indent = grouping_ ? u8{1} : u8{0},
-          .data = DynamicValueData{
-              .format = format, .ctx = ctx, .selectable = selectable, .on_activate = on_activate},
+          .data = DynamicValueData{.format = format,
+                                   .selectable = selectable,
+                                   .on_activate = on_activate,
+                                   .on_change = on_change},
       });
+    }
+    return *this;
+  }
+
+  MenuBuilder& dynamic_value(std::string_view text,
+                             void (*format)(void* ctx, StringSink& out) noexcept,
+                             void* ctx = nullptr, bool selectable = false,
+                             SmallAction<> on_activate = {}) noexcept {
+    return dynamic_value(
+        text,
+        SmallFn<void(StringSink&)>(
+            [format, ctx](StringSink& out) noexcept {
+              if (format)
+                format(ctx, out);
+            }),
+        selectable, on_activate);
+  }
+
+  MenuBuilder& on_change(SmallFn<void(int)> fn) noexcept {
+    if (auto* p = sys_.page(page_id_); p && !p->items.empty()) {
+      if (auto* dv = std::get_if<DynamicValueData>(&p->items.back().data))
+        dv->on_change = fn;
     }
     return *this;
   }

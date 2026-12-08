@@ -14,9 +14,8 @@ namespace {
 constinit DrownViewFeature g_drownview{};
 
 bool is_drownable_animal(std::string_view name) noexcept {
-  return (name.size() >= 12 && name.substr(0, 12) == "Animal_Kokko") ||
-         (name.size() >= 10 && name.substr(0, 10) == "Animal_Dog") ||
-         (name.size() >= 12 && name.substr(0, 12) == "Animal_Horse");
+  return name.starts_with("Animal_Kokko") || name.starts_with("Animal_Dog") ||
+         name.starts_with("Animal_Horse");
 }
 
 }  // namespace

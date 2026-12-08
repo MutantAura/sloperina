@@ -22,19 +22,11 @@ class FrameTraceFeature final : public app::Feature {
   bool enabled = false;
 
  private:
-  struct TraceEvent {
-    u8 kind = 0;  // 1=SetRT, 2=Draw, 3=EndRec, 4=Submit
-    u8 num_colors = 0;
-    u32 count = 0;
-    uptr ptr = 0;
-  };
-
   void flush_to_sd() noexcept;
 
   bool armed_ = false;
   u32 event_count_ = 0;
   u32 rt_count_ = 0;
-  std::array<TraceEvent, 512> events_{};
 };
 
 FrameTraceFeature& frametrace_feature() noexcept;

@@ -25,18 +25,14 @@ class TrailFeature final : public app::Feature {
   bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
 
   void record_sample(Vec3 pos, Vec3 vel = {}) noexcept;
-  void clear() noexcept {
-    samples_.clear();
-    has_prev_ = false;
-  }
-  usize sample_count() const noexcept { return samples_.size(); }
+  void clear() noexcept;
+  usize sample_count() const noexcept;
 
   bool shown = false;
   bool xray = false;
   u64 tracked_instance_id = 0;
 
  private:
-  RingBuf<TrailSample, 1440> samples_{};
   Vec3 prev_vel_{};
   bool has_prev_ = false;
 };

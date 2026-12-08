@@ -37,13 +37,6 @@ void copy_padded_str(char* dst, usize len, std::string_view src) noexcept {
   std::memset(dst + n, 0, len - n);
 }
 
-std::string_view cstr_view(const char* buf, usize max_len) noexcept {
-  usize n = 0;
-  while (n < max_len && buf[n] != '\0')
-    ++n;
-  return {buf, n};
-}
-
 bool finite_f32(f32 v) noexcept {
   return v == v && v > -1e9f && v < 1e9f;
 }

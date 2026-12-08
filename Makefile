@@ -151,7 +151,8 @@ HOST_LIB_SRCS         = $(SRCDIR)/platform/sd_ipc.cpp $(SRCDIR)/app/binds.cpp $(
                         $(SRCDIR)/features/link/ragdoll.cpp $(SRCDIR)/features/link/hsstore.cpp \
                         $(SRCDIR)/features/link/lank.cpp \
                         $(SRCDIR)/features/saves/memfile.cpp $(SRCDIR)/features/saves/memfile_szm.cpp \
-                        $(SRCDIR)/features/saves/memfile_actors.cpp \
+                        $(SRCDIR)/features/saves/memfile_actors.cpp $(SRCDIR)/features/saves/memfile_camera.cpp \
+                        $(SRCDIR)/features/saves/memfile_browser.cpp \
                         $(SRCDIR)/features/saves/savebackup.cpp \
                         $(SRCDIR)/features/scene/warp.cpp $(SRCDIR)/features/scene/quests.cpp \
                         $(SRCDIR)/features/scene/eventskip.cpp $(SRCDIR)/features/scene/timeofday.cpp \

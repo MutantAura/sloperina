@@ -19,9 +19,10 @@ class TripleBuffer : NonCopyable {
 
   // Game thread: publish the populated back buffer and claim the spare buffer for the next frame.
   void publish() noexcept {
-    const u32 packed = write_idx_ | kFreshBit;
+    // shared_ encodes (slot ^ 1u) | fresh so zero-initialized memory starts at slot 1, not fresh.
+    const u32 packed = (write_idx_ ^ 1u) | kFreshBit;
     const u32 prev = shared_.exchange(packed, std::memory_order_acq_rel);
-    write_idx_ = prev & kIndexMask;
+    write_idx_ = (prev & kIndexMask) ^ 1u;
   }
 
   // Game thread: populate back buffer via callback and publish atomically.
@@ -37,22 +38,25 @@ class TripleBuffer : NonCopyable {
     const u32 cur = shared_.load(std::memory_order_relaxed);
     if ((cur & kFreshBit) == 0)
       return false;
-    const u32 prev = shared_.exchange(read_idx_, std::memory_order_acq_rel);
-    read_idx_ = prev & kIndexMask;
+    // read_idx_ encodes (slot ^ 2u) so zero-initialized memory starts at slot 2.
+    const u32 cur_read_slot = read_idx_ ^ 2u;
+    const u32 prev = shared_.exchange(cur_read_slot ^ 1u, std::memory_order_acq_rel);
+    const u32 new_read_slot = (prev & kIndexMask) ^ 1u;
+    read_idx_ = new_read_slot ^ 2u;
     return true;
   }
 
   // Render thread: read the currently held front buffer.
-  const T& read_buf() const noexcept { return slots_[read_idx_]; }
+  const T& read_buf() const noexcept { return slots_[read_idx_ ^ 2u]; }
 
  private:
   static constexpr u32 kIndexMask = 0x3u;
   static constexpr u32 kFreshBit = 0x4u;
 
   std::array<T, 3> slots_{};
-  alignas(64) u32 write_idx_ = 0;
-  alignas(64) std::atomic<u32> shared_{1};
-  alignas(64) u32 read_idx_ = 2;
+  alignas(64) u32 write_idx_ = 0;         // logical write slot = write_idx_ (init: 0)
+  alignas(64) std::atomic<u32> shared_{0};  // logical shared slot = (raw & 3) ^ 1 (init: 1)
+  alignas(64) u32 read_idx_ = 0;          // logical read slot = read_idx_ ^ 2 (init: 2)
 };
 
 }  // namespace gz

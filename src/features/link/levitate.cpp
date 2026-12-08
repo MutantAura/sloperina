@@ -66,9 +66,6 @@ constexpr u8 kCapturedMotion[kMotionSize] = {
     0xcc, 0xcf, 0x8d, 0x40, 0xfc, 0xf9, 0x9f, 0x3e, 0x24, 0x3c, 0xa1, 0xbf,
 };
 
-constexpr f64 abs_d(f64 v) noexcept { return v < 0.0 ? -v : v; }
-constexpr f32 abs_f(f32 v) noexcept { return v < 0.0f ? -v : v; }
-
 constexpr f64 approach(f64 v, f64 target, f64 step) noexcept {
   if (v < target)
     return v + step < target ? v + step : target;

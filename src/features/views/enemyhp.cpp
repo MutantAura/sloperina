@@ -16,9 +16,7 @@ namespace {
 
 constinit EnemyHpFeature g_enemyhp{};
 
-bool is_enemy_actor(std::string_view name) noexcept {
-  return name.size() >= 6 && name.substr(0, 6) == "Enemy_";
-}
+bool is_enemy_actor(std::string_view name) noexcept { return name.starts_with("Enemy_"); }
 
 }  // namespace
 

@@ -43,6 +43,23 @@ static void test_fixed_string_and_parse() {
   assert(parse_i64("-123") == -123);
   assert(parse_i64("+99") == 99);
   assert(!parse_i64(""));
+
+  FixedString<32> fmt;
+  fmt.append_fixed(-12.346, 2);
+  assert(fmt == "-12.35");
+  fmt.clear();
+  fmt.append_fixed(-0.0001, 2);
+  assert(fmt == "0.00");
+  fmt.clear();
+  fmt.append_uint_padded(7, 3);
+  assert(fmt == "007");
+  fmt.clear();
+  fmt.append_hex_padded(0xABu, 4, false);
+  assert(fmt == "00ab");
+
+  std::array<char, 6> arr{};
+  copy_to_array(arr, "abcdefg");
+  assert(cstr_view(arr.data(), arr.size()) == "abcde");
 }
 
 static void test_containers() {

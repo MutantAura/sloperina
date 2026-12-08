@@ -81,6 +81,57 @@ class StringSink {
     return written;
   }
 
+  usize append_uint_padded(u64 val, usize min_width) noexcept {
+    std::array<char, 24> tmp{};
+    auto [ptr, ec] = std::to_chars(tmp.data(), tmp.data() + tmp.size(), val, 10);
+    if (ec != std::errc{})
+      return 0;
+    const usize digits = static_cast<usize>(ptr - tmp.data());
+    usize written = 0;
+    for (usize i = digits; i < min_width; ++i) {
+      if (push_back('0'))
+        ++written;
+    }
+    written += append({tmp.data(), digits});
+    return written;
+  }
+
+  usize append_hex_padded(u64 val, usize width, bool uppercase = true) noexcept {
+    return append_hex(val, width, uppercase);
+  }
+
+  usize append_fixed(f64 val, int decimals) noexcept {
+    if (decimals < 0)
+      decimals = 0;
+    if (decimals > 6)
+      decimals = 6;
+    if (!(val == val))
+      return append("nan");
+    if (val > 1e15)
+      return append("inf");
+    if (val < -1e15)
+      return append("-inf");
+
+    usize written = 0;
+    const bool neg = val < 0.0;
+    const f64 abs_v = neg ? -val : val;
+    u64 scale = 1;
+    for (int i = 0; i < decimals; ++i)
+      scale *= 10;
+    const u64 scaled = static_cast<u64>(abs_v * static_cast<f64>(scale) + 0.5);
+    if (neg && scaled > 0) {
+      if (push_back('-'))
+        ++written;
+    }
+    written += append_int(scaled / scale);
+    if (decimals > 0) {
+      if (push_back('.'))
+        ++written;
+      written += append_uint_padded(scaled % scale, static_cast<usize>(decimals));
+    }
+    return written;
+  }
+
   constexpr const char* c_str() const noexcept { return cap_ > 0 ? data_ : ""; }
   constexpr usize size() const noexcept { return *len_; }
   constexpr bool empty() const noexcept { return *len_ == 0; }
@@ -160,6 +211,16 @@ class FixedString {
     return sink().append_hex(val, min_width, uppercase);
   }
 
+  usize append_uint_padded(u64 val, usize min_width) noexcept {
+    return sink().append_uint_padded(val, min_width);
+  }
+
+  usize append_hex_padded(u64 val, usize width, bool uppercase = true) noexcept {
+    return sink().append_hex_padded(val, width, uppercase);
+  }
+
+  usize append_fixed(f64 val, int decimals) noexcept { return sink().append_fixed(val, decimals); }
+
   constexpr StringSink sink() noexcept { return StringSink(buf_.data(), Capacity, &len_); }
 
   constexpr const char* c_str() const noexcept { return buf_.data(); }
@@ -184,6 +245,26 @@ constexpr std::string_view sv_slice(std::string_view s, usize pos,
     return {};
   const usize avail = s.size() - pos;
   return {s.data() + pos, len < avail ? len : avail};
+}
+
+// Copies `src` into fixed null-terminated char array `dst`, truncating cleanly.
+template <usize N>
+constexpr void copy_to_array(std::array<char, N>& dst, std::string_view src) noexcept {
+  static_assert(N >= 1);
+  const usize n = src.size() < (N - 1) ? src.size() : (N - 1);
+  for (usize i = 0; i < n; ++i)
+    dst[i] = src[i];
+  dst[n] = '\0';
+}
+
+// View of a fixed-capacity, possibly non-null-terminated C string buffer.
+constexpr std::string_view cstr_view(const char* s, usize cap) noexcept {
+  if (!s)
+    return {};
+  usize n = 0;
+  while (n < cap && s[n] != '\0')
+    ++n;
+  return {s, n};
 }
 
 constexpr char ascii_lower(char c) noexcept {

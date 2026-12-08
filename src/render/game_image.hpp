@@ -7,10 +7,10 @@
 
 namespace gz::render {
 
-// Matches master gameimage.h picture & item icon IDs.
+// Matches master gameimage.h picture & item icon IDs (None = 0 for .bss zero-init).
 enum class GamePic : i32 {
-  None = -1,
-  Pro = 0,
+  None = 0,
+  Pro = 1,
   Grip,
   Console,
   CursorLine,

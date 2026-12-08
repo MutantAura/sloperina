@@ -28,16 +28,8 @@ constexpr f32 kBeamHeight = 14.0f;
 constexpr f32 kPrismRadius = 0.14f;
 constexpr f32 kPi2 = 6.28318530718f;
 
-std::string_view trim_sv(std::string_view s) noexcept {
-  while (!s.empty() && (s.front() == ' ' || s.front() == '\t' || s.front() == '\r'))
-    s.remove_prefix(1);
-  while (!s.empty() && (s.back() == ' ' || s.back() == '\t' || s.back() == '\r'))
-    s.remove_suffix(1);
-  return s;
-}
-
 bool parse_f32(std::string_view s, f32& out) noexcept {
-  s = trim_sv(s);
+  s = trim_ascii(s);
   if (s.empty())
     return false;
   bool neg = false;
@@ -78,7 +70,7 @@ bool split_csv_field(std::string_view& rest, std::string_view& field) noexcept {
   usize comma = 0;
   while (comma < rest.size() && rest[comma] != ',')
     ++comma;
-  field = trim_sv(rest.substr(0, comma));
+  field = trim_ascii(sv_slice(rest, 0, comma));
   if (comma < rest.size())
     rest.remove_prefix(comma + 1);
   else
@@ -170,7 +162,7 @@ bool MarkersFeature::load_file(platform::IFileSystem& fs) noexcept {
     usize nl = 0;
     while (nl < text.size() && text[nl] != '\n')
       ++nl;
-    std::string_view line = trim_sv(text.substr(0, nl));
+    std::string_view line = trim_ascii(sv_slice(text, 0, nl));
     text.remove_prefix(nl < text.size() ? nl + 1 : text.size());
     if (line.empty() || line.front() == '#')
       continue;
@@ -181,7 +173,7 @@ bool MarkersFeature::load_file(platform::IFileSystem& fs) noexcept {
         !split_csv_field(line, f_map)) {
       continue;
     }
-    const std::string_view f_name = trim_sv(line);
+    const std::string_view f_name = trim_ascii(line);
     if (f_shown != "0" && f_shown != "1")
       continue;
     f32 x = 0.0f, y = 0.0f, z = 0.0f;

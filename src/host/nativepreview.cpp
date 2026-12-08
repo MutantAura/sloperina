@@ -106,11 +106,14 @@ int main(int argc, char** argv) {
   frame.watches.count = 2;
   std::strncpy(frame.watches.rows[0].label.data(), "pos", 15);
   std::strncpy(frame.watches.rows[0].value.data(), "12.34, 5.67, -89.01", 39);
+  frame.watches.rows[0].rgb = 0xFFFFFFu;
   std::strncpy(frame.watches.rows[1].label.data(), "timer", 15);
   std::strncpy(frame.watches.rows[1].value.data(), "01:23.45", 39);
+  frame.watches.rows[1].rgb = 0xFFFFFFu;
   frame.watches.rows[1].locked = true;
 
   frame.input_display.visible = true;
+  frame.input_display.size = InputDisplaySize::Medium;
   frame.input_display.buttons = 0x45u;
 
   frame.guide.visible = true;

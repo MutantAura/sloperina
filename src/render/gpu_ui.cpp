@@ -5,6 +5,7 @@
 
 #include "app/binds.hpp"
 #include "core/alloc.hpp"
+#include "core/math.hpp"
 #include "core/string.hpp"
 #include "platform/libc_imports.hpp"
 #include "platform/log.hpp"
@@ -175,13 +176,14 @@ struct Quad {
   f32 y = 0.0f;
   f32 w = 0.0f;
   f32 h = 0.0f;
-  f32 m00 = 1.0f;
+  f32 m00 = 0.0f;
   f32 m01 = 0.0f;
   f32 m10 = 0.0f;
-  f32 m11 = 1.0f;
+  f32 m11 = 0.0f;
   GpuColor c[4]{};
   f32 u0 = 0.0f, v0 = 0.0f, u1 = 0.0f, v1 = 0.0f;
   bool textured = false;
+  bool custom_xform = false;  // false -> identity 2x2 matrix (keeps g_quads in .bss)
   u8 tex_slot = 0;  // 0 = RG8 glyph/shape atlas, 1 = RGBA8 game icon atlas, 2..4 = controller pics
 };
 
@@ -434,20 +436,6 @@ void draw_faded_strip(f32 x0, f32 x1, f32 y, f32 h, f32 fl_frac, f32 fr_frac, u3
   }
 }
 
-f32 clampf(f32 v, f32 lo, f32 hi) noexcept { return v < lo ? lo : (v > hi ? hi : v); }
-
-f32 fast_sqrt(f32 v) noexcept {
-  if (v <= 0.0f)
-    return 0.0f;
-#if defined(__aarch64__)
-  f32 r;
-  __asm__("fsqrt %s0, %s1" : "=w"(r) : "w"(v));
-  return r;
-#else
-  return __builtin_sqrtf(v);
-#endif
-}
-
 // Master nativeui.c Hermite cubic curve between keys at 0 and n.
 f32 hermite(f32 f, f32 n, f32 v0, f32 s0, f32 v1, f32 s1) noexcept {
   const f32 t = clampf(f / n, 0.0f, 1.0f);
@@ -472,7 +460,7 @@ f32 dist_seg(f32 px, f32 py, f32 ax, f32 ay, f32 bx, f32 by) noexcept {
   const f32 t = len2 > 1e-6f ? clampf((apx * abx + apy * aby) / len2, 0.0f, 1.0f) : 0.0f;
   const f32 dx = px - (ax + abx * t);
   const f32 dy = py - (ay + aby * t);
-  return fast_sqrt(dx * dx + dy * dy);
+  return fast_sqrtf(dx * dx + dy * dy);
 }
 
 // Allocates a WxH slot in the RG8 atlas and returns its AtlasEntry (or existing cached entry).
@@ -612,7 +600,7 @@ void paint_check_off(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
       const f32 qy = (py < 0 ? -py : py) - (box - rad);
       const f32 ox = qx > 0 ? qx : 0.0f;
       const f32 oy = qy > 0 ? qy : 0.0f;
-      const f32 sd = fast_sqrt(ox * ox + oy * oy) + (qx > qy ? (qx < 0 ? qx : 0.0f) : (qy < 0 ? qy : 0.0f)) - rad;
+      const f32 sd = fast_sqrtf(ox * ox + oy * oy) + (qx > qy ? (qx < 0 ? qx : 0.0f) : (qy < 0 ? qy : 0.0f)) - rad;
       const f32 ring = (sd < 0 ? -sd : sd) - stroke * 0.5f;
       const f32 cov = clampf(0.5f - ring, 0.0f, 1.0f);
       row[static_cast<usize>(x) * 2u + 0u] = 255u;
@@ -638,7 +626,7 @@ void paint_check_on(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
       const f32 qy = (py < 0 ? -py : py) - (box - rad);
       const f32 ox = qx > 0 ? qx : 0.0f;
       const f32 oy = qy > 0 ? qy : 0.0f;
-      const f32 sd = fast_sqrt(ox * ox + oy * oy) + (qx > qy ? (qx < 0 ? qx : 0.0f) : (qy < 0 ? qy : 0.0f)) - rad;
+      const f32 sd = fast_sqrtf(ox * ox + oy * oy) + (qx > qy ? (qx < 0 ? qx : 0.0f) : (qy < 0 ? qy : 0.0f)) - rad;
       const f32 box_a = clampf(0.5f - sd, 0.0f, 1.0f);
       // Dark checkmark tick carved inside the gold box (luminance 0 where tick sits).
       const f32 d1 = dist_seg(fx, fy, s * 0.24f, s * 0.52f, s * 0.43f, s * 0.72f);
@@ -695,7 +683,7 @@ void paint_disc(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
     for (i32 x = 0; x < w; ++x) {
       const f32 dx = static_cast<f32>(x) + 0.5f - r;
       const f32 dy = static_cast<f32>(y) + 0.5f - r;
-      const f32 d = fast_sqrt(dx * dx + dy * dy) - (r - 1.0f);
+      const f32 d = fast_sqrtf(dx * dx + dy * dy) - (r - 1.0f);
       const f32 cov = clampf(0.5f - d, 0.0f, 1.0f);
       row[static_cast<usize>(x) * 2u + 0u] = 255u;
       row[static_cast<usize>(x) * 2u + 1u] = static_cast<u8>(cov * 255.0f + 0.5f);
@@ -1969,7 +1957,7 @@ void paint_cap_ring(u8* base, i32 ax, i32 ay, i32 w, i32 h, const void* arg) noe
     for (i32 x = 0; x < w; ++x) {
       const f32 dx = static_cast<f32>(x) + 0.5f - static_cast<f32>(w) * 0.5f;
       const f32 dy = static_cast<f32>(y) + 0.5f - static_cast<f32>(h) * 0.5f;
-      const f32 d = radius - fast_sqrt(dx * dx + dy * dy);
+      const f32 d = radius - fast_sqrtf(dx * dx + dy * dy);
       const f32 cov = (d < line * 0.5f) ? (d + 0.5f) : (line + 0.5f - d);
       write_rg8_pixel(base, ax, ay, x, y, cov_byte(cov));
     }
@@ -1991,7 +1979,7 @@ f32 mini_box_sdf(f32 px, f32 py, f32 w, f32 h) noexcept {
   const f32 ox = qx > 0.0f ? qx : 0.0f;
   const f32 oy = qy > 0.0f ? qy : 0.0f;
   const f32 in = qx > qy ? qx : qy;
-  return fast_sqrt(ox * ox + oy * oy) + (in < 0.0f ? in : 0.0f) - r;
+  return fast_sqrtf(ox * ox + oy * oy) + (in < 0.0f ? in : 0.0f) - r;
 }
 
 void paint_mini_shape(u8* base, i32 ax, i32 ay, i32 w, i32 h, const void* arg) noexcept {
@@ -2371,7 +2359,7 @@ void draw_input_display_at_gpu(const InputDisplayFrame& pad, f32 x, f32 y, f32 b
         const f32 top = my - R + static_cast<f32>(j);
         const f32 dy = top + 0.5f - my;
         if (dy * dy >= R * R) continue;
-        const f32 half = fast_sqrt(R * R - dy * dy);
+        const f32 half = fast_sqrtf(R * R - dy * dy);
         const f32 h = (top + 1.0f > my + R) ? (my + R - top) : 1.0f;
         const f32 sx0 = cx - half / (k * scale);
         const f32 sx1 = cx + half / (k * scale);
@@ -2747,11 +2735,11 @@ void emit_watch_panel_gpu(const TextPanel& panel) noexcept {
 
 void write_element(u8* dst, const Quad& q) noexcept {
   f32 e[kElementWords]{};
-  e[0] = q.m00;
-  e[1] = q.m01;
+  e[0] = q.custom_xform ? q.m00 : 1.0f;
+  e[1] = q.custom_xform ? q.m01 : 0.0f;
   e[3] = q.x;
-  e[4] = q.m10;
-  e[5] = q.m11;
+  e[4] = q.custom_xform ? q.m10 : 0.0f;
+  e[5] = q.custom_xform ? q.m11 : 1.0f;
   e[7] = q.y;
   for (int i = 0; i < 4; ++i) {
     e[12 + 4 * i] = q.c[i].r;
@@ -3036,7 +3024,7 @@ void push_line(f32 x0, f32 y0, f32 x1, f32 y1, f32 width, GpuColor col) noexcept
     return;
   const f32 dx = x1 - x0;
   const f32 dy = y1 - y0;
-  const f32 len = fast_sqrt(dx * dx + dy * dy);
+  const f32 len = fast_sqrtf(dx * dx + dy * dy);
   if (len < 0.01f)
     return;
   constexpr u32 kLineProfileKey = 0x51000010u;
@@ -3047,6 +3035,7 @@ void push_line(f32 x0, f32 y0, f32 x1, f32 y1, f32 width, GpuColor col) noexcept
   const f32 c = dx / len;
   const f32 sn = dy / len;
   Quad q{};
+  q.custom_xform = true;
   q.m00 = c;
   q.m01 = -sn;
   q.m10 = sn;
@@ -3079,6 +3068,7 @@ void push_tri_2d(f32 ax, f32 ay, f32 bx, f32 by, f32 cx, f32 cy, GpuColor col) n
   if (!ae)
     return;
   Quad q{};
+  q.custom_xform = true;
   q.m00 = bx - ax;
   q.m01 = cx - ax;
   q.m10 = by - ay;

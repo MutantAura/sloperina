@@ -23,9 +23,8 @@ namespace {
 constinit GuardViewFeature g_guardview{};
 
 bool is_guard_actor(std::string_view name) noexcept {
-  return (name.size() >= 18 && name.substr(0, 18) == "Npc_Hylia_Soldier_") ||
-         (name.size() >= 11 && name.substr(0, 11) == "Npc_Gerudo_") ||
-         (name.size() >= 14 && name.substr(0, 14) == "Enemy_Gerudo_");
+  return name.starts_with("Npc_Hylia_Soldier_") || name.starts_with("Npc_Gerudo_") ||
+         name.starts_with("Enemy_Gerudo_");
 }
 
 }  // namespace

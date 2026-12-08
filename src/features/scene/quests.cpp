@@ -29,16 +29,6 @@ uptr challenge_mgr() noexcept {
   return (mgr.has_value() && *mgr >= 0x1000u) ? *mgr : 0;
 }
 
-void set_quest_stage_action(void* ctx) noexcept {
-  const uptr packed = reinterpret_cast<uptr>(ctx);
-  const int qi = static_cast<int>(packed >> 8);
-  const int si = static_cast<int>(packed & 0xFFu);
-  if (qi < 0 || qi >= data_n_quests || si < 0 || si >= data_quests[qi].n_stages)
-    return;
-  const auto& q = data_quests[qi];
-  (void)g_quests.set_stage(q, murmur3(q.stages[si]));
-}
-
 void act_mark_tutorials_seen(void*) noexcept {
   auto gd = game::active_gamedata();
   if (!gd.has_value())
@@ -96,8 +86,10 @@ void QuestsFeature::on_menu(app::MenuBuilder& root) noexcept {
         const auto& q = data_quests[i];
         sub.submenu(q.label, [&, i](app::MenuBuilder& qm) {
           for (int s = 0; s < q.n_stages; ++s) {
-            const uptr packed = (static_cast<uptr>(i) << 8) | static_cast<uptr>(s);
-            qm.action(q.stages[s], set_quest_stage_action, reinterpret_cast<void*>(packed));
+            qm.action(q.stages[s], [i, s]() noexcept {
+              const auto& quest = data_quests[i];
+              (void)g_quests.set_stage(quest, murmur3(quest.stages[s]));
+            });
           }
         });
       }

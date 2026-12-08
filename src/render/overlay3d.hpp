@@ -14,9 +14,9 @@ namespace gz::render {
 struct OverlayLine {
   Vec3 a{};
   Vec3 b{};
-  u32 rgba = 0xFFFFFFFFu;
-  f32 width = 2.0f;
-  bool depth_test = true;
+  u32 rgba = 0;
+  f32 width = 0.0f;
+  bool depth_test = false;
   bool xray = false;
 };
 
@@ -24,8 +24,8 @@ struct OverlayTri {
   Vec3 a{};
   Vec3 b{};
   Vec3 c{};
-  u32 rgba = 0x80FFFFFFu;
-  bool depth_test = true;
+  u32 rgba = 0;
+  bool depth_test = false;
   bool xray = false;
 };
 
@@ -35,18 +35,18 @@ struct OverlayBar {
   Vec3 world_pos{};
   i32 hp = 0;
   i32 max_hp = 0;
-  f32 hp_frac = 1.0f;
-  f32 trail_frac = 1.0f;
-  u32 fill_rgba = 0xD02B21FFu;
-  u32 trail_rgba = 0xF5DB9EFFu;
-  i32 probe_slot = -1;
+  f32 hp_frac = 0.0f;
+  f32 trail_frac = 0.0f;
+  u32 fill_rgba = 0;
+  u32 trail_rgba = 0;
+  i32 probe_slot = 0;
   bool xray = false;
   FixedString<32> label{};
 };
 
 struct OverlayLabel {
   Vec3 pos{};
-  u32 rgba = 0xFFFFFFFFu;
+  u32 rgba = 0;
   FixedString<32> text{};
 };
 
@@ -62,7 +62,7 @@ inline constexpr usize kMaxOverlayLabels = 64;
 inline constexpr usize kMaxOverlayOccluders = 4;
 
 struct Overlay3DList {
-  Mat44 view_proj{};
+  Mat44 view_proj = Mat44::zero();
   bool has_camera = false;
   FixedVec<OverlayLine, kMaxOverlayLines> lines{};
   FixedVec<OverlayTri, kMaxOverlayTris> tris{};

@@ -18,7 +18,8 @@ inline constexpr usize kMaxQuads = 4096;
 // Colours a frame's depth-tested quads may have: each is a layer pass, composited at the end
 // (its element is one of the last kLayerColours).
 inline constexpr usize kLayerColours = 16;
-inline constexpr usize kFrameQuads = kMaxQuads - kLayerColours;
+inline constexpr usize kMaskQuads = 4;  // the Link mask's, before the layer colours'
+inline constexpr usize kFrameQuads = kMaxQuads - kLayerColours - kMaskQuads;
 inline constexpr i32 kAtlasW = 1024;
 inline constexpr i32 kAtlasH = 1024;
 inline constexpr usize kAtlasBpp = 2;  // RG8: luminance, alpha
@@ -53,6 +54,8 @@ struct Quad {
   f32 m02 = 0.0f, m12 = 0.0f;
   f32 m20 = 0.0f, m21 = 0.0f, m22 = 0.0f, z = 0.0f;
   bool depth_tested = false;  // drawn into its colour's layer against the scene's depth
+  bool scene = false;         // depth_tested: against the whole scene, else against Link alone
+  bool mask = false;          // drawn with the Link mask material
   bool world = false;         // its matrix gives world points: drawn with the camera's view
   bool triangle = false;      // only (0, 0), (w, 0), (0, h)
   u8 layer = 0;
@@ -177,16 +180,21 @@ void push_line(f32 x0, f32 y0, f32 x1, f32 y1, f32 width, GpuColor col) noexcept
 void push_tri_2d(f32 ax, f32 ay, f32 bx, f32 by, f32 cx, f32 cy, GpuColor col) noexcept;
 
 // --- Scene depth (gpu_context.cpp) ---------------------------------------------------------------
-// Whether this frame has the scene's depth: the quads below are hidden where it's nearer. Without
-// it push_line_scene draws as push_line and push_world_face draws nothing.
+// Whether this frame has the scene's depth: the quads below are hidden where it's nearer (with
+// `scene`) or where Link is nearer (without). Without it push_line_tested draws as push_line and
+// push_world_face draws nothing.
 bool scene_depth_active() noexcept;
+// Whether the frame has Link's box, for the quads hidden only by him.
+bool link_depth_active() noexcept;
 // The camera the frame's world faces are seen with (row-major, z / w the game's depth 0..1).
 void set_world_view(const Mat44& view_proj) noexcept;
 // A line whose ends are at depths d0 and d1 (0 near .. 1 far, as the game's depth buffer).
-void push_line_scene(f32 x0, f32 y0, f32 d0, f32 x1, f32 y1, f32 d1, f32 width, GpuColor col) noexcept;
+void push_line_tested(f32 x0, f32 y0, f32 d0, f32 x1, f32 y1, f32 d1, f32 width, GpuColor col,
+                      bool scene) noexcept;
 // The world parallelogram corner, corner + u, corner + u + v, corner + v (or with `triangle` only
 // corner, corner + u, corner + v).
-void push_world_face(Vec3 corner, Vec3 u, Vec3 v, bool triangle, GpuColor col) noexcept;
+void push_world_face(Vec3 corner, Vec3 u, Vec3 v, bool triangle, GpuColor col,
+                     bool scene) noexcept;
 
 // --- Shapes & rich text (gpu_shapes.cpp) -------------------------------------------------------
 void draw_checkbox(f32 x, f32 y, f32 sz, bool on, u32 rgb, f32 alpha) noexcept;

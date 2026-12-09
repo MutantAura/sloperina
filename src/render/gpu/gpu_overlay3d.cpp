@@ -21,6 +21,7 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
     return {(c.x * inv * 0.5f + 0.5f) * sw, (0.5f - c.y * inv * 0.5f) * sh};
   };
   const bool layered = scene_depth_active();
+  const bool behind_link = link_depth_active();
   if (layered)
     set_world_view(ov.view_proj);
   auto push_soft_tri = [&](Vec3 a, Vec3 b, Vec3 c, GpuColor col) noexcept {
@@ -71,8 +72,8 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
     if (quad_count() + 2u >= kOverlayQuadBudget)
       break;
     const GpuColor col = rgba_to_gpu(tr.rgba);
-    if (tr.depth_test && layered) {
-      push_world_face(tr.a, tr.b - tr.a, tr.c - tr.a, !tr.parallelogram, col);
+    if (tr.depth_test ? layered : behind_link) {
+      push_world_face(tr.a, tr.b - tr.a, tr.c - tr.a, !tr.parallelogram, col, tr.depth_test);
       continue;
     }
     if (!tr.parallelogram) {
@@ -93,13 +94,14 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
   constexpr f32 kGlowScale = 9.0f / 2.4f;
   constexpr f32 kGlowAlpha = 0.22f;
   usize n_glows = 0;
-  // Scene depth of a point `ahead` units in front, moved nearer by a margin so lines lying on a
-  // surface are not cut by it.
+  // Scene depth of a point `ahead` units in front, moved nearer by a margin: a wide one for lines
+  // the scenery hides (they lie on surfaces), a narrow one for lines only Link hides.
   const auto& vp = ov.view_proj.m;
   const f32 depth_a = vp[2][0] * vp[3][0] + vp[2][1] * vp[3][1] + vp[2][2] * vp[3][2];
   const f32 depth_b = vp[2][3] - depth_a * vp[3][3];
-  auto line_depth = [&](f32 ahead) noexcept {
-    const f32 nearer = ahead - (0.30f + 0.01f * ahead);
+  auto line_depth = [&](f32 ahead, bool scene) noexcept {
+    const f32 margin = scene ? 0.30f + 0.01f * ahead : 0.03f + 0.003f * ahead;
+    const f32 nearer = ahead - margin;
     return nearer < 0.01f ? 0.0f : clampf(depth_a + depth_b / nearer, 0.0f, 1.0f);
   };
   for (const auto& ln : ov.lines) {
@@ -119,12 +121,13 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
     f32 far = (proj->near - kFadeFrom) / kFadeOver;
     far = far < 0.0f ? 0.0f : (far > 1.0f ? 1.0f : far);
     col.a *= 1.0f - (1.0f - kFadeTo) * far;
-    const bool tested = ln.depth_test && layered;
-    const f32 da = tested ? line_depth(proj->wa) : 0.0f;
-    const f32 db = tested ? line_depth(proj->wb) : 0.0f;
+    const bool tested = ln.depth_test ? layered : behind_link;
+    const f32 da = tested ? line_depth(proj->wa, ln.depth_test) : 0.0f;
+    const f32 db = tested ? line_depth(proj->wb, ln.depth_test) : 0.0f;
     auto draw = [&](f32 width, GpuColor c) noexcept {
       if (tested)
-        push_line_scene(proj->a.x, proj->a.y, da, proj->b.x, proj->b.y, db, width, c);
+        push_line_tested(proj->a.x, proj->a.y, da, proj->b.x, proj->b.y, db, width, c,
+                         ln.depth_test);
       else
         push_line(proj->a.x, proj->a.y, proj->b.x, proj->b.y, width, c);
     };

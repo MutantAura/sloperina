@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstring>
+#include <optional>
 #include <utility>
 
 #include "core/alloc.hpp"
@@ -62,7 +63,9 @@ enum : int {
   kFmtR8 = 0x01,
   kSwizzleOne = 1,
   kTextureCompressible = 0x8,
+  kDepthFuncLess = 2,
   kDepthFuncLequal = 4,
+  kDepthFuncAlways = 8,
   kDepthModeNearIsMinusW = 0,
   kOriginLowerLeft = 0,
   kClearAllChannels = 0xF,
@@ -235,7 +238,10 @@ constinit usize g_n_quads = 0;
 // picture in that colour (sampled as 1, 1, 1, R).
 constinit bool g_depth_usable = false;
 constinit NvnObj g_depth_tested{};
+constinit NvnObj g_depth_beyond{};
+constinit NvnObj g_depth_far{};
 constinit usize g_off_world = 0;
+constinit usize g_off_mask = 0;
 constinit NvnMemoryPool g_layer_pool{};
 constinit NvnObj g_layer{};
 constinit NvnObj g_layer_view{};
@@ -247,6 +253,8 @@ constinit bool g_layer_failed = false;
 constinit const NvnTexture* g_frame_depth = nullptr;
 constinit bool g_frame_depth_clear = false;
 constinit std::array<GpuColor, kLayerColours> g_layer_colours{};
+constinit std::array<bool, kLayerColours> g_layer_scene{};
+constinit std::optional<OverlayLinkBox> g_frame_link{};
 constinit usize g_n_layer_colours = 0;
 constinit f32 g_world[16]{};  // world points to clip space, column-major
 constexpr f32 kFaceNearer = 0.05f;  // units a face is tested nearer than it is
@@ -758,16 +766,20 @@ f32 clip_z(f32 d) noexcept {
 
 // Puts `q` in its colour's layer, in white with the colour's alpha; false when all the frame's
 // layer colours are taken by other colours.
-bool into_layer(Quad& q, GpuColor col) noexcept {
+bool into_layer(Quad& q, GpuColor col, bool scene) noexcept {
   usize k = 0;
-  while (k < g_n_layer_colours && (g_layer_colours[k].r != col.r ||
-                                   g_layer_colours[k].g != col.g || g_layer_colours[k].b != col.b))
+  while (k < g_n_layer_colours &&
+         (g_layer_colours[k].r != col.r || g_layer_colours[k].g != col.g ||
+          g_layer_colours[k].b != col.b || g_layer_scene[k] != scene))
     ++k;
   if (k == kLayerColours)
     return false;
-  if (k == g_n_layer_colours)
+  if (k == g_n_layer_colours) {
+    g_layer_scene[k] = scene;
     g_layer_colours[g_n_layer_colours++] = col;
+  }
   q.layer = static_cast<u8>(k);
+  q.scene = scene;
   for (auto& c : q.c)
     c = GpuColor{1.0f, 1.0f, 1.0f, col.a};
   return true;
@@ -776,6 +788,8 @@ bool into_layer(Quad& q, GpuColor col) noexcept {
 }  // namespace
 
 bool scene_depth_active() noexcept { return g_frame_depth != nullptr; }
+
+bool link_depth_active() noexcept { return g_frame_depth != nullptr && g_frame_link.has_value(); }
 
 void set_world_view(const Mat44& vp) noexcept {
   const f32 k = clip_z(1.0f) - clip_z(0.0f);
@@ -794,14 +808,14 @@ void set_world_view(const Mat44& vp) noexcept {
       g_world[col * 4 + row] = m[row][col];
 }
 
-void push_line_scene(f32 x0, f32 y0, f32 d0, f32 x1, f32 y1, f32 d1, f32 width,
-                     GpuColor col) noexcept {
+void push_line_tested(f32 x0, f32 y0, f32 d0, f32 x1, f32 y1, f32 d1, f32 width, GpuColor col,
+                      bool scene) noexcept {
   const usize before = g_n_quads;
   push_line(x0, y0, x1, y1, width, col);
   if (g_n_quads == before || !g_frame_depth)
     return;
   Quad& q = g_quads[g_n_quads - 1];
-  if (!into_layer(q, col))
+  if (!into_layer(q, col, scene))
     return;
   const f32 z0 = clip_z(d0);
   const f32 z1 = clip_z(d1);
@@ -810,13 +824,14 @@ void push_line_scene(f32 x0, f32 y0, f32 d0, f32 x1, f32 y1, f32 d1, f32 width,
   q.depth_tested = true;
 }
 
-void push_world_face(Vec3 corner, Vec3 u, Vec3 v, bool triangle, GpuColor col) noexcept {
+void push_world_face(Vec3 corner, Vec3 u, Vec3 v, bool triangle, GpuColor col,
+                     bool scene) noexcept {
   const f32 w = fast_sqrtf(u.x * u.x + u.y * u.y + u.z * u.z);
   const f32 h = fast_sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
   if (!g_frame_depth || g_n_quads >= kFrameQuads || w < 1e-4f || h < 1e-4f || col.a <= 0.001f)
     return;
   Quad q{};
-  if (!into_layer(q, col))
+  if (!into_layer(q, col, scene))
     return;
   q.custom_xform = true;
   q.x = corner.x;
@@ -909,6 +924,7 @@ bool init_data_pool(AtlasInit& ai) noexcept {
   g_off_material = at; at += kUniformSize;
   g_off_view = at; at += kSlots * kUniformSize;
   g_off_world = at; at += kSlots * kUniformSize;
+  g_off_mask = at; at += kUniformSize;
   at = round_up(at, kPage);
   const usize tex_desc = static_cast<usize>(dev_info(kInfoTexDescSize, 32));
   const usize smp_desc = static_cast<usize>(dev_info(kInfoSmpDescSize, 32));
@@ -947,6 +963,10 @@ bool init_data_pool(AtlasInit& ai) noexcept {
   const u32 discard_clear = 0x2u;
   std::memcpy(&mat[10], &discard_clear, 4);
   std::memcpy(g_data_mem.data() + g_off_material, mat, sizeof(mat));
+  // The Link mask (the layer, sampled as 1, 1, 1, R) to its opposite's alpha: discarded on him.
+  f32 mask[16] = {0, 0, 0, -1, 1, 1, 1, 1, 1, 1};
+  std::memcpy(&mask[10], &discard_clear, 4);
+  std::memcpy(g_data_mem.data() + g_off_mask, mask, sizeof(mask));
 
   g.tb_storage(&ai.tb, &g_data_pool, static_cast<isize>(g_off_atlas));
   g.tb_storage(&ai.icon_tb, &g_data_pool, static_cast<isize>(g_off_icon_atlas));
@@ -999,10 +1019,14 @@ void init_pipeline_states() noexcept {
   g.depth_test(&g_depth, false);
   g.depth_write(&g_depth, false);
   if (g_depth_usable) {
-    g.depth_defaults(&g_depth_tested);
-    g.depth_test(&g_depth_tested, true);
-    g.depth_write(&g_depth_tested, false);
-    g.depth_func(&g_depth_tested, kDepthFuncLequal);
+    NvnObj* states[3] = {&g_depth_tested, &g_depth_beyond, &g_depth_far};
+    static constexpr int kFuncs[3] = {kDepthFuncLequal, kDepthFuncLess, kDepthFuncAlways};
+    for (int i = 0; i < 3; ++i) {
+      g.depth_defaults(states[i]);
+      g.depth_test(states[i], true);
+      g.depth_write(states[i], i == 2);
+      g.depth_func(states[i], kFuncs[i]);
+    }
   }
 
   for (int a = 0; a < 2; ++a) {
@@ -1090,12 +1114,27 @@ bool make_layer(i32 w, i32 h) noexcept {
   return true;
 }
 
+// Whether the overlay has lines or faces to hide behind the scenery or behind Link.
+bool overlay_needs_depth(const Overlay3DList& ov) noexcept {
+  if (!ov.has_camera)
+    return false;
+  const bool link = ov.link_box.has_value();
+  for (const auto& ln : ov.lines)
+    if (ln.depth_test || link)
+      return true;
+  for (const auto& tr : ov.tris)
+    if (tr.depth_test || link)
+      return true;
+  return false;
+}
+
 // Sets this frame's scene depth from scene_depth_lines, making the layer on first use.
-void begin_frame_depth(i32 tex_w, i32 tex_h) noexcept {
+void begin_frame_depth(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept {
   g_frame_depth = nullptr;
   g_frame_depth_clear = false;
+  g_frame_link.reset();
   g_n_layer_colours = 0;
-  if (!g_depth_usable || g_layer_failed)
+  if (!g_depth_usable || g_layer_failed || !overlay_needs_depth(ov))
     return;
   const auto lines = scene_depth_lines(tex_w, tex_h);
   if (!lines.has_value() || !lines->texture)
@@ -1109,6 +1148,7 @@ void begin_frame_depth(i32 tex_w, i32 tex_h) noexcept {
     return;
   g_frame_depth = lines->texture;
   g_frame_depth_clear = lines->prime;
+  g_frame_link = ov.link_box;
 }
 
 // Emits all HUD/menu/overlay quads into g_quads; false if there is nothing to draw.
@@ -1124,7 +1164,7 @@ bool emit_ui_quads(const CpuUiFrame& frame, const Overlay3DList& ov, i32 tex_w,
     return false;
 
   g_n_quads = 0;
-  begin_frame_depth(tex_w, tex_h);
+  begin_frame_depth(ov, tex_w, tex_h);
   const f32 fp_px = gpu::compute_fp_px(frame.scale_units, frame.menu.scale, tex_h);
   const f32 band_op = clampf(frame.opacity, 0.0f, 1.0f);
 
@@ -1190,6 +1230,7 @@ void upload_one_icon(NvnCommandBuffer* cmd) noexcept {
 struct DrawState {
   int prog = -1;
   int tex = 0;
+  bool mask = false;
 };
 
 // Binds the pipeline state, the pixel view and the glyph atlas shared by every pass.
@@ -1220,6 +1261,10 @@ bool draw_quad(NvnCommandBuffer* cmd, const Quad& q, usize elem_at, DrawState& s
     g.cmd_program(cmd, &g_programs[want_prog], kStagesGraphics);
     st.prog = want_prog;
   }
+  if (q.mask != st.mask) {
+    st.mask = q.mask;
+    g.cmd_uniform(cmd, kStageFragment, 4, g_data_gpu + (q.mask ? g_off_mask : g_off_material), 64);
+  }
   if (q.textured && static_cast<int>(q.tex_slot) != st.tex) {
     st.tex = static_cast<int>(q.tex_slot);
     NvnHandle h = g_atlas_handle;
@@ -1245,23 +1290,107 @@ struct LayerPass {
   bool after_composite;
 };
 
-// Colour k's layer: cleared, its depth-tested quads drawn into it against the scene depth, then
-// laid over the picture in that colour.
-void draw_layer_colour(LayerPass& pass, usize k) noexcept {
-  NvnCommandBuffer* cmd = pass.cmd;
-  auto* layer_target = reinterpret_cast<NvnTexture*>(&g_layer);
+// A quad over the whole picture sampling the layer.
+Quad layer_quad(const LayerPass& pass, GpuColor c) noexcept {
+  Quad q = make_quad(0.0f, 0.0f, static_cast<f32>(pass.tex_w), static_cast<f32>(pass.tex_h), c);
+  const bool lower_left = g.device_origin && g.device_origin(g_dev) == kOriginLowerLeft;
+  q.u0 = 0.0f;
+  q.u1 = 1.0f;
+  q.v0 = lower_left ? 1.0f : 0.0f;
+  q.v1 = 1.0f - q.v0;
+  q.textured = true;
+  q.tex_slot = kTexSlotLayer;
+  return q;
+}
+
+// Writes `q` to reserved element `index` and draws it.
+void draw_reserved(const LayerPass& pass, const Quad& q, usize index, DrawState& st) noexcept {
+  const usize at = pass.elems_base + index * kElementSize;
+  write_element(g_data_mem.data() + at, q);
+  draw_quad(pass.cmd, q, at, st);
+}
+
+// Puts translated quad `q` at a depth plane on the picture: depth = p[0] x + p[1] y + p[2], x and
+// y 0..1.
+void plane_z(Quad& q, const std::array<f32, 3>& p, f32 sw, f32 sh) noexcept {
+  const f32 k = clip_z(1.0f) - clip_z(0.0f);
+  q.m20 = k * p[0] / sw;
+  q.m21 = k * p[1] / sh;
+  q.z = k * (p[0] * q.x / sw + p[1] * q.y / sh + p[2]) + clip_z(0.0f);
+}
+
+// Binds the layer and the scene depth as targets, cleared to transparent.
+void target_layer(LayerPass& pass) noexcept {
   static constexpr f32 kClear[4] = {0, 0, 0, 0};
-  if (pass.after_composite)
-    g.cmd_barrier(cmd, (NvnBarrierBit::OrderPrimitives | NvnBarrierBit::OrderFragments).raw());
-  g.cmd_targets(cmd, 1, &layer_target, nullptr, g_frame_depth, nullptr);
-  g.cmd_viewport(cmd, 0, 0, g_layer_w, g_layer_h);
-  g.cmd_scissor(cmd, 0, 0, g_layer_w, g_layer_h);
-  g.cmd_depth_range(cmd, 0.0f, 1.0f);
-  g.cmd_clear_colour(cmd, 0, kClear, kClearAllChannels);
+  auto* layer_target = reinterpret_cast<NvnTexture*>(&g_layer);
+  g.cmd_targets(pass.cmd, 1, &layer_target, nullptr, g_frame_depth, nullptr);
+  g.cmd_viewport(pass.cmd, 0, 0, g_layer_w, g_layer_h);
+  g.cmd_scissor(pass.cmd, 0, 0, g_layer_w, g_layer_h);
+  g.cmd_depth_range(pass.cmd, 0.0f, 1.0f);
+  g.cmd_clear_colour(pass.cmd, 0, kClear, kClearAllChannels);
   if (pass.clear_depth) {
-    g.cmd_clear_depth(cmd, 1.0f, true, 0, 0);
+    g.cmd_clear_depth(pass.cmd, 1.0f, true, 0, 0);
     pass.clear_depth = false;
   }
+}
+
+// Makes the scene depth Link's alone. Into the layer, his mask: what of the depth is in his box
+// (in its rectangle, between his front and back, above the ground); then the depth goes to the
+// far plane wherever the mask isn't.
+void draw_link_mask(LayerPass& pass) noexcept {
+  NvnCommandBuffer* cmd = pass.cmd;
+  const auto barrier_zcull = (NvnBarrierBit::OrderPrimitives | NvnBarrierBit::OrderFragments |
+                              NvnBarrierBit::InvalidateZcull)
+                                 .raw();
+  g.cmd_barrier(cmd, barrier_zcull);
+  target_layer(pass);
+  bind_frame(cmd, pass.view_at);
+  const f32 sw = static_cast<f32>(pass.tex_w);
+  const f32 sh = static_cast<f32>(pass.tex_h);
+  const OverlayLinkBox& box = *g_frame_link;
+  const Quad rect = make_quad(box.x0 * sw, box.y0 * sh, (box.x1 - box.x0) * sw,
+                              (box.y1 - box.y0) * sh, GpuColor{1.0f, 1.0f, 1.0f, 1.0f});
+  Quad in_front = rect;
+  Quad behind = rect;
+  for (auto& c : behind.c)
+    c = GpuColor{0.0f, 0.0f, 0.0f, 1.0f};
+  Quad ground = behind;
+  plane_z(in_front, box.front, sw, sh);
+  plane_z(behind, box.back, sw, sh);
+  plane_z(ground, box.ground, sw, sh);
+  const usize base = kMaxQuads - kLayerColours - kMaskQuads;
+  DrawState st{};
+  g.cmd_depth(cmd, &g_depth_tested);
+  draw_reserved(pass, in_front, base, st);
+  g.cmd_depth(cmd, &g_depth_beyond);
+  draw_reserved(pass, behind, base + 1, st);
+  g.cmd_depth(cmd, &g_depth_tested);
+  draw_reserved(pass, ground, base + 2, st);
+  g.cmd_barrier(cmd, (NvnBarrierBit::OrderPrimitives | NvnBarrierBit::OrderFragments |
+                      NvnBarrierBit::InvalidateTexture)
+                         .raw());
+
+  g.cmd_targets(cmd, 0, nullptr, nullptr, g_frame_depth, nullptr);
+  g.cmd_viewport(cmd, 0, 0, g_layer_w, g_layer_h);
+  g.cmd_scissor(cmd, 0, 0, g_layer_w, g_layer_h);
+  Quad far = layer_quad(pass, GpuColor{1.0f, 1.0f, 1.0f, 1.0f});
+  far.mask = true;
+  far.z = clip_z(1.0f);
+  g.cmd_depth(cmd, &g_depth_far);
+  draw_reserved(pass, far, base + 3, st);
+  g.cmd_depth(cmd, &g_depth);
+  g.cmd_uniform(cmd, kStageFragment, 4, g_data_gpu + g_off_material, 64);
+  g.cmd_barrier(cmd, barrier_zcull);
+  pass.after_composite = false;
+}
+
+// Colour k's layer: cleared, its depth-tested quads drawn into it against the depth as it is
+// now, then laid over the picture in that colour.
+void draw_layer_colour(LayerPass& pass, usize k) noexcept {
+  NvnCommandBuffer* cmd = pass.cmd;
+  if (pass.after_composite)
+    g.cmd_barrier(cmd, (NvnBarrierBit::OrderPrimitives | NvnBarrierBit::OrderFragments).raw());
+  target_layer(pass);
   bind_frame(cmd, pass.view_at);
   g.cmd_depth(cmd, &g_depth_tested);
   DrawState st{};
@@ -1285,18 +1414,8 @@ void draw_layer_colour(LayerPass& pass, usize k) noexcept {
   g.cmd_scissor(cmd, 0, 0, pass.tex_w, pass.tex_h);
   GpuColor c = g_layer_colours[k];
   c.a = 1.0f;
-  Quad q = make_quad(0.0f, 0.0f, static_cast<f32>(pass.tex_w), static_cast<f32>(pass.tex_h), c);
-  const bool lower_left = g.device_origin && g.device_origin(g_dev) == kOriginLowerLeft;
-  q.u0 = 0.0f;
-  q.u1 = 1.0f;
-  q.v0 = lower_left ? 1.0f : 0.0f;
-  q.v1 = 1.0f - q.v0;
-  q.textured = true;
-  q.tex_slot = kTexSlotLayer;
-  const usize at = pass.elems_base + (kFrameQuads + k) * kElementSize;
-  write_element(g_data_mem.data() + at, q);
   st = DrawState{-1, -1};
-  draw_quad(cmd, q, at, st);
+  draw_reserved(pass, layer_quad(pass, c), kMaxQuads - kLayerColours + k, st);
   pass.after_composite = true;
 }
 
@@ -1316,23 +1435,30 @@ void record_quad_draws(NvnCommandBuffer* cmd, NvnTexture* target, i32 tex_w, i32
     write_element(g_data_mem.data() + elems_base + i * kElementSize, g_quads[i]);
 
   g.cmd_render_enable(cmd, true);
+  // The scene-tested colours first, against the scene depth as the game left it; then the depth
+  // is made Link's alone and the Link-tested colours go against it. On a new depth's first frame
+  // the game's isn't copied in yet: all go against the cleared depth.
   const bool layered = g_frame_depth && (g_n_layer_colours > 0 || g_frame_depth_clear);
   if (layered) {
     LayerPass pass{cmd, target, tex_w, tex_h, elems_base, view_at, world_at,
                    g_frame_depth_clear, false};
-    g.cmd_barrier(cmd, (NvnBarrierBit::OrderPrimitives | NvnBarrierBit::OrderFragments |
-                        NvnBarrierBit::InvalidateZcull)
-                           .raw());
-    if (g_n_layer_colours == 0) {
-      auto* layer_target = reinterpret_cast<NvnTexture*>(&g_layer);
-      g.cmd_targets(cmd, 1, &layer_target, nullptr, g_frame_depth, nullptr);
-      g.cmd_viewport(cmd, 0, 0, g_layer_w, g_layer_h);
-      g.cmd_scissor(cmd, 0, 0, g_layer_w, g_layer_h);
-      g.cmd_depth_range(cmd, 0.0f, 1.0f);
-      g.cmd_clear_depth(cmd, 1.0f, true, 0, 0);
+    const bool scene_first = !g_frame_depth_clear;
+    if (scene_first) {
+      g.cmd_barrier(cmd, (NvnBarrierBit::OrderPrimitives | NvnBarrierBit::OrderFragments |
+                          NvnBarrierBit::InvalidateZcull)
+                             .raw());
+      for (usize k = 0; k < g_n_layer_colours; ++k)
+        if (g_layer_scene[k])
+          draw_layer_colour(pass, k);
+    }
+    if (g_frame_link.has_value()) {
+      draw_link_mask(pass);
+    } else if (pass.clear_depth) {
+      target_layer(pass);
     }
     for (usize k = 0; k < g_n_layer_colours; ++k)
-      draw_layer_colour(pass, k);
+      if (!g_layer_scene[k] || !scene_first)
+        draw_layer_colour(pass, k);
     if (g_frame_depth_clear)
       scene_depth_primed();
   }

@@ -112,4 +112,91 @@ std::optional<ProjectedLine> clip_and_project_line(const Mat44& vp, Vec3 a, Vec3
   };
 }
 
+namespace {
+
+// Picture x, y (0..1, y down) and depth of a world point; nullopt when it is behind `kNearW`.
+std::optional<std::array<f32, 3>> on_picture(const Mat44& vp, Vec3 p) noexcept {
+  constexpr f32 kNearW = 0.05f;
+  const Vec4 c = vp.mul({p.x, p.y, p.z, 1.0f});
+  if (c.w < kNearW)
+    return std::nullopt;
+  const f32 inv = 1.0f / c.w;
+  return std::array<f32, 3>{c.x * inv * 0.5f + 0.5f, 0.5f - c.y * inv * 0.5f, c.z * inv};
+}
+
+// The plane through three picture points (x, y, depth) as depth = g[0] x + g[1] y + g[2].
+std::optional<std::array<f32, 3>> plane_through(const std::array<f32, 3> (&p)[3]) noexcept {
+  const f32 ax = p[1][0] - p[0][0], ay = p[1][1] - p[0][1], ad = p[1][2] - p[0][2];
+  const f32 bx = p[2][0] - p[0][0], by = p[2][1] - p[0][1], bd = p[2][2] - p[0][2];
+  const f32 det = ax * by - ay * bx;
+  if (det > -1e-9f && det < 1e-9f)
+    return std::nullopt;
+  std::array<f32, 3> g{};
+  g[0] = (ad * by - ay * bd) / det;
+  g[1] = (ax * bd - ad * bx) / det;
+  g[2] = p[0][2] - g[0] * p[0][0] - g[1] * p[0][1];
+  return g;
+}
+
+// The plane through o, o + u and o + v as a depth plane on the picture.
+std::optional<std::array<f32, 3>> depth_plane(const Mat44& vp, Vec3 o, Vec3 u, Vec3 v) noexcept {
+  const auto a = on_picture(vp, o);
+  const auto b = on_picture(vp, o + u);
+  const auto c = on_picture(vp, o + v);
+  if (!a || !b || !c)
+    return std::nullopt;
+  const std::array<f32, 3> pts[3] = {*a, *b, *c};
+  return plane_through(pts);
+}
+
+}  // namespace
+
+std::optional<OverlayLinkBox> link_box_on_picture(const Mat44& vp, Vec3 feet, f32 radius,
+                                                  f32 top) noexcept {
+  constexpr f32 kFeet = 0.04f;  // the ground under him is this much below his drawn position
+  auto level = [](f32 x, f32 z) noexcept -> std::optional<Vec3> {
+    const f32 len = fast_sqrtf(x * x + z * z);
+    if (len < 1e-4f)
+      return std::nullopt;
+    return Vec3{x / len, 0.0f, z / len};
+  };
+  const auto right = level(vp.m[0][0], vp.m[0][2]);
+  const auto ahead = level(vp.m[3][0], vp.m[3][2]);
+  if (!right || !ahead)
+    return std::nullopt;
+  const Vec3 up{0.0f, 1.0f, 0.0f};
+  OverlayLinkBox box{1.0f, 1.0f, 0.0f, 0.0f};
+  for (int c = 0; c < 8; ++c) {
+    const f32 sr = (c & 1) ? radius : -radius;
+    const f32 sa = (c & 2) ? radius : -radius;
+    const f32 h = (c & 4) ? top : kFeet;
+    const auto p = on_picture(vp, {feet.x + sr * right->x + sa * ahead->x, feet.y + h,
+                                   feet.z + sr * right->z + sa * ahead->z});
+    if (!p)
+      return std::nullopt;
+    box.x0 = (*p)[0] < box.x0 ? (*p)[0] : box.x0;
+    box.x1 = (*p)[0] > box.x1 ? (*p)[0] : box.x1;
+    box.y0 = (*p)[1] < box.y0 ? (*p)[1] : box.y0;
+    box.y1 = (*p)[1] > box.y1 ? (*p)[1] : box.y1;
+  }
+  box.x0 = clampf(box.x0, 0.0f, 1.0f);
+  box.y0 = clampf(box.y0, 0.0f, 1.0f);
+  box.x1 = clampf(box.x1, 0.0f, 1.0f);
+  box.y1 = clampf(box.y1, 0.0f, 1.0f);
+  if (box.x1 <= box.x0 || box.y1 <= box.y0)
+    return std::nullopt;
+  const Vec3 front = feet - *ahead * radius;
+  const Vec3 back = feet + *ahead * radius;
+  const Vec3 floor{feet.x, feet.y + kFeet, feet.z};
+  const auto pf = depth_plane(vp, front, *right, up);
+  const auto pb = depth_plane(vp, back, *right, up);
+  const auto pg = depth_plane(vp, floor, *right, *ahead);
+  if (!pf || !pb || !pg)
+    return std::nullopt;
+  box.front = *pf;
+  box.back = *pb;
+  box.ground = *pg;
+  return box;
+}
+
 }  // namespace gz::render

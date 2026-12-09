@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <optional>
 #include <string_view>
 
@@ -13,6 +14,8 @@ namespace gz::render {
 
 // Every overlay colour (the `rgba` fields and arguments) is packed 0xAARRGGBB (rgba_to_gpu()).
 
+// Lines and faces without `depth_test` are hidden where Link is nearer, when the list has a
+// `link_box`.
 struct OverlayLine {
   Vec3 a{};
   Vec3 b{};
@@ -53,6 +56,13 @@ struct OverlayLabel {
   FixedString<32> text{};
 };
 
+// Link's box on the picture: x and y 0..1 (y down) round it, and its front, back and floor as
+// depth planes, depth = p[0] x + p[1] y + p[2].
+struct OverlayLinkBox {
+  f32 x0 = 0.0f, y0 = 0.0f, x1 = 0.0f, y1 = 0.0f;
+  std::array<f32, 3> front{}, back{}, ground{};
+};
+
 inline constexpr usize kMaxOverlayLines = 2048;
 inline constexpr usize kMaxOverlayTris = 3072;
 inline constexpr usize kMaxOverlayBars = 32;
@@ -61,6 +71,7 @@ inline constexpr usize kMaxOverlayLabels = 64;
 struct Overlay3DList {
   Mat44 view_proj = Mat44::zero();
   bool has_camera = false;
+  std::optional<OverlayLinkBox> link_box{};
   FixedVec<OverlayLine, kMaxOverlayLines> lines{};
   FixedVec<OverlayTri, kMaxOverlayTris> tris{};
   FixedVec<OverlayBar, kMaxOverlayBars> bars{};
@@ -68,6 +79,7 @@ struct Overlay3DList {
 
   void clear() noexcept {
     has_camera = false;
+    link_box.reset();
     lines.clear();
     tris.clear();
     bars.clear();
@@ -107,6 +119,8 @@ class Overlay3D {
             f32 width = 2.0f, bool xray = false) noexcept;
   void beam(Vec3 base, f32 radius, f32 height, u32 rgba, bool depth_test = false,
             f32 width = 2.0f, bool xray = false) noexcept;
+  void set_link_box(std::optional<OverlayLinkBox> box) noexcept { list_.link_box = box; }
+  const Mat44* view_proj() const noexcept { return list_.has_camera ? &list_.view_proj : nullptr; }
   void bar(const OverlayBar& b) noexcept;
   void label(Vec3 pos, std::string_view text, u32 rgba) noexcept;
 
@@ -126,6 +140,11 @@ std::optional<Vec2> project_world_point(const Mat44& vp, Vec3 world, i32 screen_
 // Clips a 3D segment against the camera near plane (w >= eps) and projects to pixel space + NDC depth.
 std::optional<ProjectedLine> clip_and_project_line(const Mat44& vp, Vec3 a, Vec3 b, i32 screen_w,
                                                    i32 screen_h) noexcept;
+
+// Link's box for feet position `feet`: `radius` each way round him, square to the camera, from
+// just over his feet to `top`. nullopt when the camera is inside it or it is off the picture.
+std::optional<OverlayLinkBox> link_box_on_picture(const Mat44& vp, Vec3 feet, f32 radius,
+                                                  f32 top) noexcept;
 
 TripleBuffer<Overlay3DList>& overlay3d_channel() noexcept;
 

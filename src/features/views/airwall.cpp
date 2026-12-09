@@ -171,7 +171,33 @@ std::optional<AirwallQuery> AirwallFeature::query_link() const noexcept {
   return query_at(game::current_map().view(), *pos);
 }
 
+namespace {
+
+constexpr f32 kLinkRadiusChild = 0.35f;
+constexpr f32 kLinkRadiusAdult = 0.45f;
+constexpr f32 kLinkTopChild = 1.45f;
+constexpr f32 kLinkTopAdult = 2.05f;
+
+// Gives the overlay Link's box, so the lines and faces the scenery doesn't hide are hidden
+// where Link is nearer; none while the walls are shown through Link.
+void set_link_box(render::Overlay3D& ov, bool through_link) noexcept {
+  const Mat44* vp = ov.view_proj();
+  if (through_link || !vp)
+    return;
+  const auto pos = game::link_drawn_pos();
+  if (!pos.has_value())
+    return;
+  auto gd = game::active_gamedata();
+  const bool child = gd.has_value() && gd->get_bool(game::field::kIsChildhood).value_or(true);
+  ov.set_link_box(render::link_box_on_picture(*vp, *pos,
+                                              child ? kLinkRadiusChild : kLinkRadiusAdult,
+                                              child ? kLinkTopChild : kLinkTopAdult));
+}
+
+}  // namespace
+
 void AirwallFeature::on_overlay(render::Overlay3D& ov) noexcept {
+  set_link_box(ov, xray);
   if (!shown)
     return;
   const auto link_pos = game::link_drawn_pos();

@@ -8,12 +8,15 @@
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "features/debug/placer.hpp"
+#include "features/saves/memfile.hpp"
 #include "game/actors.hpp"
 #include "game/env.hpp"
 #include "game/link.hpp"
 #include "game/offsets.hpp"
 #include "platform/libc_imports.hpp"
 #include "platform/log.hpp"
+#include "platform/svc.hpp"
+#include "render/cpu_ui.hpp"
 #include "render/overlay3d.hpp"
 #include "render/overlay_palette.hpp"
 
@@ -406,6 +409,429 @@ void scan() noexcept {
       add_found(g.choices[i].actor);
 }
 
+
+// --- a door's close countdown (FINDINGS 9.38) -----------------------------------------------------
+// A SelectorDoorCanClose node keeps a float at node+0x20: CloseWaitFrame (135) while anyone holds
+// the door open, counted down once nobody does; the door closes at 0. A door has two: one in its
+// own AI (a module made the first time the door opens, then kept) and one in the event Link's
+// opening runs (made for that event). Both are found by their class: the vtable at +0, the unit at
+// +8 (the unit's +8 its controller, whose +0x1F0 is the door). They're looked for in the door's AI
+// controllers' units, and in the heap a slice a frame while a door is watched or being shut. The
+// watch shows whichever node is counting, else the event's, else the door's own.
+
+constexpr u32 kDoorNodeTimer = 0x20;
+constexpr u32 kDoorNodeRadius = 0x40;    // -> DoorRadius (an input: a pointer)
+constexpr usize kDoorScanSlice = 2u << 20;
+constexpr int kDoorWalkFrames = 6;
+constexpr int kDoorCtrlFrames = 120;
+constexpr usize kUnitNodesSpan = 0x4000;
+constexpr uptr kDoorScanNear = 64u << 20;
+constexpr usize kDoorNodes = 4;
+constexpr usize kDoorCtrls = 6;
+constexpr int kDoorRebindFrames = 60;
+
+// Opening: the door's attention sender ([[door+0x270]+0x160]) reserved for its OpenDoor action by
+// the door's own handle for a moment, as an NPC opens it; then put back as it was.
+constexpr u32 kSenderReserved = 0xAC;
+constexpr u32 kSenderAction = 0xB0;
+constexpr u32 kSenderHandle = 0xB8;
+constexpr u32 kSenderSaved = 0xA8;
+constexpr u32 kReserveOpenDoor = 0x9AB0000u + 4;
+constexpr int kOpenHold = 20;
+// Shutting: every count set to 0 and DoorRadius pointed at a 0 of ours, so nobody near holds it.
+constexpr int kCloseHold = 90;
+constexpr int kCloseLookMax = 240;
+constexpr f32 kDoorOpenDeg = 6.0f;
+constexpr u32 kBbBoolCount = 0x188;
+constexpr u32 kBbBoolNames = 0x190;
+constexpr u32 kBbBoolValues = 0x1A0;
+
+struct DoorNode {
+  uptr node = 0;
+  f32 last = 0.0f;
+  int quiet = 1000;  // frames since it changed
+  bool own = false;  // the door's own AI's, not an event's
+};
+
+struct HeldNode {
+  uptr node = 0, radius = 0, door = 0;
+};
+
+struct Doors {
+  uptr watched = 0, hint = 0;
+  u64 watched_id = 0;
+  int rebind = 0;
+  uptr scan_at = 0, scan_start = 0, heap_lo = 0, heap_hi = 0, region_end = 0;
+  bool wrapped = false;
+  std::array<DoorNode, kDoorNodes> nodes{};
+  usize n_nodes = 0;
+  uptr nodes_door = 0;
+  std::array<uptr, kDoorCtrls> ctrls{};
+  usize n_ctrls = 0;
+  uptr close_door = 0;
+  int close_look = 0, close_hold = 0;
+  std::array<HeldNode, kDoorNodes> held{};
+  usize n_held = 0;
+  bool walk_now = false;
+  uptr open_door = 0, open_sender = 0;
+  int open_hold = 0;
+  std::array<u8, 0x28> open_saved{};
+  bool was_loading = false;
+  int walk_wait = 0, ctrl_wait = 0;
+};
+
+constinit Doors dr{};
+constinit const f32 g_no_radius = 0.0f;
+constinit std::array<u64, kUnitNodesSpan / 8> g_unit_span{};
+
+bool aligned8(uptr p) noexcept { return p >= 0x1000u && (p & 7u) == 0; }
+
+uptr ptr8(uptr a) noexcept { return aligned8(a) ? read_ptr(a) : 0; }
+
+bool mapped_r(uptr p, usize n) noexcept { return mem()->is_mapped(p, n, platform::MemPerm::Read); }
+
+u64 door_vt() noexcept {
+  const auto& env = game::active_env();
+  return env.main_base + env.build->door_close_node_vtable;
+}
+
+bool door_node_of(uptr node, uptr door) noexcept {
+  if (!aligned8(node) || !mapped_r(node, 0x48) || read_ptr(node) != door_vt())
+    return false;
+  const uptr ctrl = ptr8(ptr8(node + 8) + 8);
+  return ctrl && ptr8(ctrl + 0x1F0) == door;
+}
+
+// The controller of the door's AIComponent (actor+0x270 -> +0x48 -> +0x28 -> first entry +0x18).
+uptr own_controller(uptr door) noexcept {
+  const uptr comps = ptr8(door + 0x270);
+  const uptr ai = comps ? ptr8(comps + 0x48) : 0;
+  const uptr set = ai ? ptr8(ai + 0x28) : 0;
+  const uptr entries = set ? ptr8(set + 8) : 0;
+  const uptr entry = entries ? ptr8(entries) : 0;
+  return entry ? ptr8(entry + 0x18) : 0;
+}
+
+bool is_ctrl_of(uptr p, uptr actor) noexcept { return aligned8(p) && ptr8(p + 0x1F0) == actor; }
+
+void add_ctrl(uptr c) noexcept {
+  for (usize i = 0; i < dr.n_ctrls; ++i)
+    if (dr.ctrls[i] == c)
+      return;
+  if (dr.n_ctrls < kDoorCtrls)
+    dr.ctrls[dr.n_ctrls++] = c;
+}
+
+// The door's AI controllers: its AIComponent's, and those its components hold, directly or through
+// a holder's +0x18 (the event performer's, for Link's walk-through event).
+void find_controllers(uptr door) noexcept {
+  dr.n_ctrls = 0;
+  if (const uptr own = own_controller(door); is_ctrl_of(own, door))
+    add_ctrl(own);
+  const uptr comps = ptr8(door + 0x270);
+  if (!comps)
+    return;
+  std::array<uptr, 0x400 / 8> table{};
+  if (!mem()->read_bytes(comps, std::span<u8>(reinterpret_cast<u8*>(table.data()), sizeof(table))))
+    return;
+  for (const uptr c : table) {
+    if (!aligned8(c) || !mapped_r(c, 0x100))
+      continue;
+    if (is_ctrl_of(c, door))
+      add_ctrl(c);
+    std::array<uptr, 0x100 / 8> inner{};
+    if (!mem()->read_bytes(c, std::span<u8>(reinterpret_cast<u8*>(inner.data()), sizeof(inner))))
+      continue;
+    for (const uptr p : inner) {
+      if (!aligned8(p) || p == door || p == comps)
+        continue;
+      if (is_ctrl_of(p, door))
+        add_ctrl(p);
+      else if (const uptr q = ptr8(p + 0x18); is_ctrl_of(q, door))
+        add_ctrl(q);
+    }
+  }
+}
+
+f32 node_count(uptr node) noexcept { return mem()->read<f32>(node + kDoorNodeTimer).value_or(0.0f); }
+
+void add_door_node(uptr node, uptr door) noexcept {
+  for (usize i = 0; i < dr.n_nodes; ++i)
+    if (dr.nodes[i].node == node)
+      return;
+  if (dr.n_nodes == kDoorNodes) {
+    for (usize i = 1; i < kDoorNodes; ++i)
+      dr.nodes[i - 1] = dr.nodes[i];
+    --dr.n_nodes;
+  }
+  DoorNode& n = dr.nodes[dr.n_nodes++];
+  n.node = node;
+  n.last = node_count(node);
+  n.quiet = 1000;
+  n.own = ptr8(ptr8(node + 8) + 8) == own_controller(door);
+  dr.hint = node;
+  platform::log_printf("door close watch: %#lx's node %#lx (%s)", static_cast<unsigned long>(door),
+                       static_cast<unsigned long>(node), n.own ? "its own AI" : "an event's");
+}
+
+// Its controllers' units' nodes, and the memory just after each unit (a module's nodes are made
+// there), looked through for close nodes.
+void walk_controllers(uptr door) noexcept {
+  const u64 want = door_vt();
+  for (usize c = 0; c < dr.n_ctrls; ++c) {
+    const uptr ctrl = dr.ctrls[c];
+    const u32 count = is_ctrl_of(ctrl, door) ? mem()->read<u32>(ctrl + 0x18).value_or(0) : 0;
+    const uptr units = count && count <= 64 ? ptr8(ctrl + 0x20) : 0;
+    for (u32 j = 0; units && j < count; ++j) {
+      const uptr unit = ptr8(units + 0x18u * j);
+      if (!unit || ptr8(unit + 8) != ctrl)
+        continue;
+      const u32 n = mem()->read<u32>(unit + 0x28).value_or(0);
+      if (n > 1024)
+        continue;
+      const uptr nodes = ptr8(unit + 0x30);
+      if (nodes && mapped_r(nodes, static_cast<usize>(n) * 0x18))
+        for (u32 k = 0; k < n; ++k)
+          if (const uptr node = ptr8(nodes + 0x18u * k); door_node_of(node, door))
+            add_door_node(node, door);
+      if (!mem()->read_bytes(unit, std::span<u8>(reinterpret_cast<u8*>(g_unit_span.data()), kUnitNodesSpan)))
+        continue;
+      for (usize w = 0; w < g_unit_span.size(); ++w)
+        if (g_unit_span[w] == want && door_node_of(unit + w * 8, door))
+          add_door_node(unit + w * 8, door);
+    }
+  }
+}
+
+void scan_restart() noexcept {
+  u64 start = 0, size = 0;
+  if (!platform::svc::get_info(4, 0, &start) || !platform::svc::get_info(5, 0, &size) || !size) {
+    dr.heap_lo = dr.heap_hi = 0;
+    return;
+  }
+  dr.heap_lo = static_cast<uptr>(start), dr.heap_hi = static_cast<uptr>(start + size);
+  const uptr from = dr.hint > dr.heap_lo + kDoorScanNear ? dr.hint - kDoorScanNear : dr.heap_lo;
+  dr.scan_at = dr.scan_start = from < dr.heap_hi ? from & ~static_cast<uptr>(7) : dr.heap_lo;
+  dr.region_end = dr.scan_at;
+  dr.wrapped = false;
+}
+
+// One slice of the heap search; a node found (the search goes on after it next time), or 0.
+uptr scan_step(uptr door) noexcept {
+  if (dr.heap_hi <= dr.heap_lo)
+    scan_restart();
+  if (dr.heap_hi <= dr.heap_lo)
+    return 0;
+  const u64 want = door_vt();
+  usize budget = kDoorScanSlice;
+  while (budget) {
+    if (dr.wrapped && dr.scan_at >= dr.scan_start) {
+      scan_restart();
+      return 0;
+    }
+    if (dr.scan_at >= dr.heap_hi) {
+      dr.scan_at = dr.region_end = dr.heap_lo;
+      dr.wrapped = true;
+      continue;
+    }
+    if (dr.scan_at >= dr.region_end) {
+      platform::svc::MemInfo info{};
+      if (platform::svc::query_memory(&info, dr.scan_at) != 0 || !info.size) {
+        dr.scan_at = dr.heap_hi;
+        continue;
+      }
+      dr.region_end = static_cast<uptr>(info.addr + info.size);
+      if ((info.perm & 3u) != 3u || info.type == 0) {
+        dr.scan_at = dr.region_end;
+        continue;
+      }
+    }
+    uptr stop = dr.region_end < dr.heap_hi ? dr.region_end : dr.heap_hi;
+    if (dr.wrapped && stop > dr.scan_start && dr.scan_at < dr.scan_start)
+      stop = dr.scan_start;
+    if (stop - dr.scan_at > budget)
+      stop = dr.scan_at + budget;
+    budget -= stop - dr.scan_at;
+    for (auto* w = reinterpret_cast<const volatile u64*>(dr.scan_at);
+         reinterpret_cast<uptr>(w) < stop; ++w)
+      if (*w == want && door_node_of(reinterpret_cast<uptr>(w), door)) {
+        dr.scan_at = reinterpret_cast<uptr>(w + 1);
+        return reinterpret_cast<uptr>(w);
+      }
+    dr.scan_at = stop;
+  }
+  return 0;
+}
+
+// The node to show: counting lately, else an event's, else the door's own; -1 with none.
+int live_node() noexcept {
+  int best = -1;
+  for (usize i = 0; i < dr.n_nodes; ++i) {
+    const auto& n = dr.nodes[i];
+    if (best < 0 || n.quiet < dr.nodes[best].quiet || (n.quiet == dr.nodes[best].quiet && !n.own && dr.nodes[best].own))
+      best = static_cast<int>(i);
+  }
+  return best;
+}
+
+// The door's slot in the actor table: an entry whose +0x40 is the actor, its generation at +0x48.
+bool door_handle(uptr door, uptr& entry, u32& generation) noexcept {
+  std::array<uptr, 0x400 / 8> words{};
+  if (!mem()->read_bytes(door, std::span<u8>(reinterpret_cast<u8*>(words.data()), sizeof(words))))
+    return false;
+  for (const uptr e : words) {
+    if (!aligned8(e) || (e >= door && e < door + 0x1000) || !mapped_r(e + 0x40, 0x10))
+      continue;
+    if (read_ptr(e + 0x40) == door) {
+      entry = e;
+      generation = mem()->read<u32>(e + 0x48).value_or(0);
+      return true;
+    }
+  }
+  return false;
+}
+
+// Its AI's blackboard bool IsOpenDoor, for a door with no Root bone: 1, 0, or -1 unknown.
+int blackboard_open(uptr door) noexcept {
+  const uptr comps = door ? ptr8(door + 0x270) : 0;
+  const uptr first = comps ? ptr8(comps) : 0;
+  const uptr bb = first ? ptr8(first + 0x10) : 0;
+  const u32 n = bb ? mem()->read<u32>(bb + kBbBoolCount).value_or(0) : 0;
+  if (!n || n > 256)
+    return -1;
+  const uptr names = ptr8(bb + kBbBoolNames), values = mem()->read<uptr>(bb + kBbBoolValues).value_or(0);
+  if (!names || values < 0x1000u || !mapped_r(names, n * 8u) || !mapped_r(values, n))
+    return -1;
+  for (u32 i = 0; i < n; ++i) {
+    const auto name = game::active_env().read_cstr<16>(ptr8(names + 8u * i));
+    if (name && name->view() == "IsOpenDoor")
+      return mem()->read<u8>(values + i).value_or(0) ? 1 : 0;
+  }
+  return -1;
+}
+
+void open_step() noexcept {
+  if (!dr.open_sender || --dr.open_hold > 0)
+    return;
+  game::ActorInfo a{};
+  if (game::actor_read(dr.open_door, a) && a.state >= 4 && a.state <= 5)
+    (void)mem()->write_bytes(dr.open_sender + kSenderSaved, dr.open_saved);
+  platform::log_printf("open door: %#lx: its sender let go", static_cast<unsigned long>(dr.open_door));
+  dr.open_sender = 0;
+}
+
+void close_release() noexcept {
+  for (usize i = 0; i < dr.n_held; ++i)
+    if (door_node_of(dr.held[i].node, dr.held[i].door) &&
+        read_ptr(dr.held[i].node + kDoorNodeRadius) == reinterpret_cast<uptr>(&g_no_radius))
+      (void)mem()->write<uptr>(dr.held[i].node + kDoorNodeRadius, dr.held[i].radius);
+  dr.n_held = 0;
+}
+
+// Once a frame: opening and shutting, and the search for the nodes of the door watched or shut.
+void door_frame() noexcept {
+  if (!game::active_env())
+    return;
+  open_step();
+  const bool loading = memfile_feature().loading();
+  const bool in_load = loading || dr.was_loading;
+  auto& iv = interactview_feature();
+  if (!dr.watched && dr.watched_id && !loading) {
+    const uptr rebound = game::actor_find_instance(dr.watched_id);
+    if (rebound && iv.is_door(rebound)) {
+      dr.watched = rebound;
+      dr.rebind = 0;
+      dr.n_nodes = 0, dr.nodes_door = 0, dr.n_ctrls = 0;
+      platform::log_printf("door close watch: rebound %#lx (id %#lx)", static_cast<unsigned long>(rebound),
+                           static_cast<unsigned long>(dr.watched_id));
+    } else if (--dr.rebind <= 0) {
+      dr.watched_id = 0;
+      dr.rebind = 0;
+    }
+  }
+  const uptr door = dr.close_door ? dr.close_door : dr.watched;
+  if (!door) {
+    dr.n_nodes = 0, dr.nodes_door = 0;
+    dr.was_loading = loading;
+    return;
+  }
+  game::ActorInfo a{};
+  if (!game::actor_read(door, a) || a.state < 4 || a.state > 5) {
+    dr.n_held = 0, dr.n_nodes = 0, dr.nodes_door = 0;
+    if (door == dr.close_door) {
+      dr.close_door = 0;
+    } else if (in_load && dr.watched_id) {
+      dr.watched = 0;
+      dr.rebind = kDoorRebindFrames;
+    } else {
+      iv.door_watch(0);
+    }
+    dr.was_loading = loading;
+    return;
+  }
+  dr.was_loading = loading;
+  if (dr.nodes_door != door) {
+    dr.n_nodes = 0, dr.nodes_door = door, dr.n_ctrls = 0;
+    scan_restart();
+  }
+  usize kept = 0;
+  for (usize i = 0; i < dr.n_nodes; ++i) {
+    DoorNode n = dr.nodes[i];
+    if (!door_node_of(n.node, door)) {
+      platform::log_printf("door close watch: %#lx's node %#lx gone", static_cast<unsigned long>(door),
+                           static_cast<unsigned long>(n.node));
+      continue;
+    }
+    const f32 v = node_count(n.node);
+    n.quiet = v != n.last ? 0 : n.quiet + 1;
+    n.last = v;
+    dr.nodes[kept++] = n;
+  }
+  dr.n_nodes = kept;
+  const bool shutting = door == dr.close_door;
+  if (--dr.ctrl_wait <= 0 || dr.walk_now) {
+    find_controllers(door);
+    dr.ctrl_wait = kDoorCtrlFrames;
+  }
+  if (--dr.walk_wait <= 0 || dr.walk_now || shutting) {
+    walk_controllers(door);
+    dr.walk_wait = kDoorWalkFrames;
+  }
+  dr.walk_now = false;
+  if (const uptr found = scan_step(door))
+    add_door_node(found, door);
+  if (!shutting)
+    return;
+  if (!dr.n_nodes) {
+    if (--dr.close_look <= 0) {
+      render::post_notice("close door: its count wasn't found (open it first)");
+      dr.close_door = 0;
+    }
+    return;
+  }
+  if (dr.close_hold == 0)
+    render::post_notice("closing the door");
+  for (usize i = 0; i < dr.n_nodes; ++i) {
+    const uptr node = dr.nodes[i].node;
+    bool is_held = false;
+    for (usize k = 0; k < dr.n_held; ++k)
+      is_held |= dr.held[k].node == node;
+    if (!is_held && dr.n_held < kDoorNodes) {
+      dr.held[dr.n_held++] = {node, read_ptr(node + kDoorNodeRadius), door};
+      (void)mem()->write<uptr>(node + kDoorNodeRadius, reinterpret_cast<uptr>(&g_no_radius));
+    }
+    (void)mem()->write<f32>(node + kDoorNodeTimer, 0.0f);
+  }
+  const f32 angle = iv.door_angle(door);
+  if (++dr.close_hold >= kCloseHold || (dr.close_hold > 10 && angle >= 0 && angle < 1.0f)) {
+    platform::log_printf("close door: %#lx: %d nodes held at 0 for %d frames, turned %.1f deg now",
+                         static_cast<unsigned long>(door), static_cast<int>(dr.n_held), dr.close_hold,
+                         static_cast<double>(angle));
+    close_release();
+    dr.close_door = 0, dr.close_hold = 0;
+  }
+}
+
 bool contains(std::string_view text, std::string_view word) noexcept {
   return text.find(word) != std::string_view::npos;
 }
@@ -520,22 +946,101 @@ void target_lines(Emit& e, const Shown& s) noexcept {
 
 InteractViewFeature& interactview_feature() noexcept { return g_interactview; }
 
-std::optional<uptr> InteractViewFeature::door_close_address() const noexcept {
-  return std::nullopt;
+void InteractViewFeature::door_watch(uptr door) noexcept {
+  if (door == dr.watched && (!door || dr.rebind == 0))
+    return;
+  dr.watched = door;
+  dr.watched_id = 0;
+  dr.rebind = 0;
+  if (door) {
+    dr.watched_id = game::actor_instance_id(door).value_or(0);
+    platform::log_printf("door close watch: %#lx (id %#lx)", static_cast<unsigned long>(door),
+                         static_cast<unsigned long>(dr.watched_id));
+  }
 }
 
-std::optional<f32> InteractViewFeature::door_close_timer() const noexcept {
-  auto addr = door_close_address();
-  if (!addr.has_value())
-    return std::nullopt;
-  const auto env = game::active_env();
-  if (!env.valid())
-    return std::nullopt;
-  auto v = env.mem->read<f32>(*addr);
-  return v.has_value() ? std::optional<f32>{*v} : std::nullopt;
+uptr InteractViewFeature::door_watched() const noexcept { return dr.watched; }
+
+void InteractViewFeature::door_text(StringSink& out) const noexcept {
+  if (!dr.watched) {
+    out.append("-");
+    return;
+  }
+  const int i = dr.nodes_door == dr.watched ? live_node() : -1;
+  if (i < 0) {
+    out.append("closed");
+    return;
+  }
+  out.append_fixed(node_count(dr.nodes[i].node), 0);
+}
+
+std::optional<uptr> InteractViewFeature::door_close_address() const noexcept {
+  const int i = dr.watched && dr.nodes_door == dr.watched ? live_node() : -1;
+  return i >= 0 ? std::optional<uptr>(dr.nodes[i].node + kDoorNodeTimer) : std::nullopt;
+}
+
+bool InteractViewFeature::door_open(uptr door) noexcept {
+  if (!is_door(door))
+    return false;
+  if (dr.open_sender || door_is_open(door) == 1)
+    return true;
+  const uptr comps = ptr8(door + 0x270);
+  const uptr sender = comps ? ptr8(comps + 0x160) : 0;
+  uptr entry = 0;
+  u32 generation = 0;
+  if (!sender || !mem()->is_mapped(sender + kSenderSaved, dr.open_saved.size(), platform::MemPerm::ReadWrite) ||
+      !door_handle(door, entry, generation)) {
+    render::post_notice("open door: this door can't be opened from here");
+    return false;
+  }
+  if (mem()->read<u8>(sender + kSenderReserved).value_or(0))
+    return true;
+  if (!mem()->read_bytes(sender + kSenderSaved, dr.open_saved))
+    return false;
+  (void)mem()->write<uptr>(sender + kSenderHandle + 8, entry);
+  (void)mem()->write<u32>(sender + kSenderHandle + 0x10, generation);
+  (void)mem()->write<u32>(sender + kSenderAction, kReserveOpenDoor);
+  (void)mem()->write<u8>(sender + kSenderReserved, 1);
+  dr.open_door = door, dr.open_sender = sender, dr.open_hold = kOpenHold;
+  platform::log_printf("open door: %#lx: its sender %#lx reserved by itself (entry %#lx, %u)",
+                       static_cast<unsigned long>(door), static_cast<unsigned long>(sender),
+                       static_cast<unsigned long>(entry), generation);
+  return true;
+}
+
+f32 InteractViewFeature::door_angle(uptr door) const noexcept {
+  const auto m = door ? game::actor_bone_matrix(door, "Root") : std::nullopt;
+  std::array<f32, 9> rot{};
+  if (!m || !mem()->read_bytes(door + game::off::kActorRot,
+                               std::span<u8>(reinterpret_cast<u8*>(rot.data()), sizeof(rot))))
+    return -1.0f;
+  const f32 bx = (*m)[0], bz = (*m)[8], ax = rot[0], az = rot[6];
+  const f32 bl = fast_sqrtf(bx * bx + bz * bz), al = fast_sqrtf(ax * ax + az * az);
+  if (bl < 1e-3f || al < 1e-3f)
+    return -1.0f;
+  const f32 c = (bx * ax + bz * az) / (bl * al), sn = (bx * az - bz * ax) / (bl * al);
+  return abs_f(atan2f(sn, c) / kDeg);
+}
+
+int InteractViewFeature::door_is_open(uptr door) const noexcept {
+  const f32 angle = door_angle(door);
+  if (angle >= 0)
+    return angle > kDoorOpenDeg ? 1 : 0;
+  return blackboard_open(door);
+}
+
+void InteractViewFeature::door_close_now(uptr door) noexcept {
+  if (!is_door(door))
+    return;
+  close_release();
+  dr.close_door = door, dr.close_look = kCloseLookMax, dr.close_hold = 0;
+  dr.walk_now = true;
+  platform::log_printf("close door: %#lx (turned %.1f deg)", static_cast<unsigned long>(door),
+                       static_cast<double>(door_angle(door)));
 }
 
 void InteractViewFeature::on_frame(bool) noexcept {
+  door_frame();
   const auto link = active() ? game::link_drawn_pos() : std::nullopt;
   if (!link || !game::active_env().valid()) {
     g.n_shown = 0;
@@ -849,6 +1354,29 @@ void InteractViewFeature::on_settings(app::SettingsVisitor& s) noexcept {
 
 bool InteractViewFeature::on_remote(std::string_view cmd, std::string_view args,
                                     StringSink& out) noexcept {
+  // "doortimer <name>": the door close watch put on the first of that name, and what it reads now.
+  if (cmd == "doortimer") {
+    std::array<uptr, 8> found{};
+    const usize n = args.empty() ? 0 : game::actors_named(args, found);
+    if (!n) {
+      out.append("doortimer: none named ");
+      out.append(args);
+      return true;
+    }
+    door_watch(found[0]);
+    out.append("doortimer: ");
+    out.append(args);
+    out.append(" 0x");
+    out.append_hex(found[0], 0, false);
+    out.append(": ");
+    door_text(out);
+    out.append(", open ");
+    out.append_int(door_is_open(found[0]));
+    out.append(" (turned ");
+    out.append_fixed(door_angle(found[0]), 1);
+    out.append(" deg)");
+    return true;
+  }
   if (cmd != "interactview")
     return false;
   (void)app::remote_toggle_flag("interactview", args, shown, out);

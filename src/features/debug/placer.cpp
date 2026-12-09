@@ -421,17 +421,27 @@ void panel_row(render::TextPanel& p, usize row, render::RowKind kind, std::strin
 
 // --- an actor's options (minus while browsing) ---------------------------------------------------
 // Its own switches, each for it alone whatever scene > environment says: a guard's vision and
-// path, its interaction ranges' parts, a drowning animal's watches and respawn point, a cucco's
-// teleport trail, and the kinds of hitboxes it has.
+// path, its interaction ranges' parts, a door's close timer watch, a drowning animal's watches
+// and respawn point, a cucco's teleport trail, and the kinds of hitboxes it has. A door also gets
+// "open door" / "close door" in the menu.
 
-enum OptKind : u8 { kOptVision, kOptPath, kOptInteract, kOptDrownWatch, kOptRespawn, kOptTrail, kOptHit };
+enum OptKind : u8 {
+  kOptVision,
+  kOptPath,
+  kOptInteract,
+  kOptDoorWatch,
+  kOptDrownWatch,
+  kOptRespawn,
+  kOptTrail,
+  kOptHit,
+};
 
 struct Opt {
   OptKind kind = kOptVision;
   u8 part = 0;
 };
 
-constexpr usize kMaxOpts = 2 + InteractViewFeature::kParts + 3 + kHitParts;
+constexpr usize kMaxOpts = 2 + InteractViewFeature::kParts + 1 + 3 + kHitParts;
 
 constexpr std::array<std::string_view, kHitParts> kHitLabels = {"attack hitboxes", "bump boxes", "invincibility",
                                                                 "hurtboxes", "collectables"};
@@ -452,6 +462,20 @@ constexpr std::array<BuiltinWatch, 7> kDrownWatches = {
     BuiltinWatch::DrownState, BuiltinWatch::Drown,    BuiltinWatch::FadeOut,  BuiltinWatch::Respawn,
     BuiltinWatch::RespawnX,   BuiltinWatch::RespawnY, BuiltinWatch::RespawnZ,
 };
+
+bool door_watched(uptr actor) noexcept {
+  return actor && interactview_feature().door_watched() == actor &&
+         watches_feature().builtin_enabled(BuiltinWatch::DoorClose);
+}
+
+void set_door_watch(uptr actor, bool on) noexcept {
+  auto& w = watches_feature();
+  w.set_builtin_enabled(BuiltinWatch::DoorClose, on);
+  interactview_feature().door_watch(on ? actor : 0);
+  if (on)
+    w.show_hud = true;
+  platform::log_printf("placer: door close watch %s", on ? "on" : "off");
+}
 
 bool drown_watched(uptr actor) noexcept {
   if (!actor || drownview_feature().watched() != actor)
@@ -491,6 +515,8 @@ usize options_of(uptr actor, std::span<Opt> out) noexcept {
       if (iv.has_part(actor, part) || iv.own(actor, part))
         out[n++] = {kOptInteract, p};
     }
+  if (iv.is_door(actor))
+    out[n++] = {kOptDoorWatch, 0};
   auto& dv = drownview_feature();
   const DrownKind dk = dv.kind(actor);
   if (dk != kDrownNone || dv.own(actor)) {
@@ -515,6 +541,8 @@ bool option_on(uptr actor, Opt o) noexcept {
       return guardview_feature().own(actor, GuardViewFeature::kPath);
     case kOptInteract:
       return interactview_feature().own(actor, static_cast<InteractViewFeature::Part>(o.part));
+    case kOptDoorWatch:
+      return door_watched(actor);
     case kOptDrownWatch:
       return drown_watched(actor);
     case kOptRespawn:
@@ -539,6 +567,9 @@ void option_set(uptr actor, Opt o, bool on) noexcept {
       break;
     case kOptInteract:
       interactview_feature().toggle(actor, static_cast<InteractViewFeature::Part>(o.part));
+      break;
+    case kOptDoorWatch:
+      set_door_watch(actor, on);
       break;
     case kOptDrownWatch:
       set_drown_watch(actor, on);
@@ -566,6 +597,9 @@ void option_label(uptr actor, Opt o, StringSink& out) noexcept {
     case kOptInteract:
       interactview_feature().part_label(actor, static_cast<InteractViewFeature::Part>(o.part), out);
       break;
+    case kOptDoorWatch:
+      out.append("close timer watch");
+      break;
     case kOptDrownWatch:
       out.append("drown timer watches");
       break;
@@ -590,6 +624,8 @@ std::string_view option_hint(uptr actor, Opt o) noexcept {
                                                  : "the path it walks (the rail the map gives it)";
     case kOptInteract:
       return kInteractHints[o.part];
+    case kOptDoorWatch:
+      return "door closes in the watches: frames until it shuts (135 while held open)";
     case kOptDrownWatch:
       return "in the watches: what it's doing in deep water, and in frames until it fades out, its fade, "
              "until it's back";
@@ -605,6 +641,18 @@ std::string_view option_hint(uptr actor, Opt o) noexcept {
       return kHitHints[o.part];
   }
   return {};
+}
+
+// "open door" while it's shut, "close door" while it's open.
+void act_door(uptr door) noexcept {
+  auto& iv = interactview_feature();
+  const bool open = iv.door_is_open(door) == 1;
+  platform::log_printf("placer: %s (turned %.1f deg)", open ? "close door" : "open door",
+                       static_cast<double>(iv.door_angle(door)));
+  if (open)
+    iv.door_close_now(door);
+  else if (iv.door_open(door))
+    render::post_notice("opening the door");
 }
 
 struct Options {
@@ -634,12 +682,21 @@ void open_options(uptr actor) noexcept {
     option_label(actor, g_opts.opts[i], sink);
   }
   menu.rebuild_page(g_opts.page, [](app::MenuBuilder& b) noexcept {
-    for (usize i = 0; i < g_opts.n; ++i)
+    for (usize i = 0; i < g_opts.n; ++i) {
       b.check(
            g_opts.labels[i].view(),
            [i]() noexcept { return option_on(g_opts.actor, g_opts.opts[i]); },
            [i](bool on) noexcept { option_set(g_opts.actor, g_opts.opts[i], on); })
           .hint(option_hint(g_opts.actor, g_opts.opts[i]));
+      if (g_opts.opts[i].kind == kOptDoorWatch)
+        b.dynamic_value(
+             "",
+             [](StringSink& out) noexcept {
+               out.append(interactview_feature().door_is_open(g_opts.actor) == 1 ? "close door" : "open door");
+             },
+             true, []() noexcept { act_door(g_opts.actor); })
+            .hint("A: it opens by itself, or it shuts at once, even with link holding it open");
+    }
     b.back("return");
   });
   if (auto* p = menu.page(g_opts.page))

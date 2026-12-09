@@ -42,9 +42,20 @@ class InteractViewFeature final : public app::Feature {
   // "6 near   A: Npc_Foo", "nothing to talk to near", "off".
   void status_text(StringSink& out) const noexcept;
 
-  // Live swinging door close timer & address (used by W_DOOR_CLOSE watch).
-  std::optional<f32> door_close_timer() const noexcept;
+  // The door close watch: the door it's for (0: none; found again after a memfile load), and its
+  // value: frames left before the door shuts (135 while it's held open), "closed" with no count.
+  void door_watch(uptr door) noexcept;
+  uptr door_watched() const noexcept;
+  void door_text(StringSink& out) const noexcept;
   std::optional<uptr> door_close_address() const noexcept;
+  // Opens it by itself (as an NPC does), wherever Link is.
+  bool door_open(uptr door) noexcept;
+  // Shuts it now, even with someone holding it open.
+  void door_close_now(uptr door) noexcept;
+  // Its panel turned from shut, degrees; -1 without a Root bone.
+  f32 door_angle(uptr door) const noexcept;
+  // 1 open, 0 shut, -1 unknown.
+  int door_is_open(uptr door) const noexcept;
 
   bool shown = false;
   std::array<bool, kParts> parts = {true, true, true, true};

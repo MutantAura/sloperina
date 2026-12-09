@@ -114,6 +114,13 @@ void WatchesFeature::set_builtin_locked(BuiltinWatch id, bool on) noexcept {
     e->locked = drownview_feature().lock_set(on) && on;
   } else if (on && id == BuiltinWatch::TimeOfDay) {
     e->locked_u32 = timeofday_feature().get_seconds().value_or(0u);
+  } else if (on && id == BuiltinWatch::DoorClose) {
+    const auto addr = interactview_feature().door_close_address();
+    const auto v = addr ? to_optional(game::active_env().mem->read<f32>(*addr)) : std::nullopt;
+    if (v)
+      e->locked_val = *v;
+    else
+      e->locked = false;
   } else if (on && id == BuiltinWatch::YSpeed) {
     e->locked_val = y_speed_;
   } else if (on && id == BuiltinWatch::Facing) {
@@ -341,6 +348,10 @@ void WatchesFeature::on_frame(bool menu_open) noexcept {
   const auto& tod = store().builtins[std::to_underlying(BuiltinWatch::TimeOfDay)];
   if (tod.locked)
     timeofday_feature().set_seconds(tod.locked_u32);
+  const auto& door = store().builtins[std::to_underlying(BuiltinWatch::DoorClose)];
+  if (door.locked)
+    if (const auto addr = interactview_feature().door_close_address())
+      (void)game::active_env().mem->write<f32>(*addr, static_cast<f32>(door.locked_val));
   const auto& ys = store().builtins[std::to_underlying(BuiltinWatch::YSpeed)];
   if (ys.locked && link)
     (void)game::cct_set_vertical_velocity(link, static_cast<f32>(ys.locked_val));
@@ -426,8 +437,7 @@ void WatchesFeature::format_builtin_value(BuiltinWatch id, StringSink& out) cons
       }
       break;
     case BuiltinWatch::DoorClose:
-      if (auto t = interactview_feature().door_close_timer())
-        out.append_fixed(*t, 2);
+      interactview_feature().door_text(out);
       break;
     case BuiltinWatch::Drown:
       drown.text(kDwDrown, out);

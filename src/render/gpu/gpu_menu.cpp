@@ -486,7 +486,7 @@ void draw_row_game_icon(const RowCtx& c, const RowMeta& rm, f32 ry, f32 icon_x) 
   const f32 fp_px = m.fp_px;
   const i32 slot = game_image_icon_slot(rm.icon);
   if (slot >= 0 && slot < kIconAtlasSlots && icon_is_uploaded(slot) &&
-      quad_count() < kMaxQuads) {
+      quad_count() < kFrameQuads) {
     const auto box = game_image_icon_box(rm.icon);
     const f32 bw = (box[2] - box[0]) > 0.05f ? (box[2] - box[0]) : 1.0f;
     const f32 bh = (box[3] - box[1]) > 0.05f ? (box[3] - box[1]) : 1.0f;

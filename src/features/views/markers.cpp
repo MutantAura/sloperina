@@ -143,11 +143,11 @@ void MarkersFeature::on_overlay(render::Overlay3D& ov) noexcept {
     const u32 col = 0xFFFFD840u;
     const u32 beam_col = 0xCCFFAA20u;
 
-    ov.ring({m.pos.x, m.pos.y + 0.05f, m.pos.z}, kRingRadius, kRingSegs, col, true, 2.0f);
+    ov.ring({m.pos.x, m.pos.y + 0.05f, m.pos.z}, kRingRadius, kRingSegs, col, false, 2.0f);
     if (show_beams) {
       for (const Vec2 e : kPrismEdges) {
         const Vec3 base{m.pos.x + e.x * kPrismRadius, m.pos.y, m.pos.z + e.y * kPrismRadius};
-        ov.line(base, base + Vec3{0.0f, kBeamHeight, 0.0f}, beam_col, true, 1.5f);
+        ov.line(base, base + Vec3{0.0f, kBeamHeight, 0.0f}, beam_col, false, 1.5f);
       }
     }
 

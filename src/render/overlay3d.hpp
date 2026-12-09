@@ -18,17 +18,19 @@ struct OverlayLine {
   Vec3 b{};
   u32 rgba = 0;
   f32 width = 0.0f;
-  bool depth_test = false;
+  bool depth_test = false;  // hidden where the scenery is nearer
   bool xray = false;
 };
 
+// A triangle a, b, c; with `parallelogram`, the parallelogram a, b, b + c - a, c.
 struct OverlayTri {
   Vec3 a{};
   Vec3 b{};
   Vec3 c{};
   u32 rgba = 0;
-  bool depth_test = false;
+  bool depth_test = false;  // hidden where the scenery is nearer
   bool xray = false;
+  bool parallelogram = false;
 };
 
 struct OverlayBar {
@@ -78,7 +80,9 @@ struct ProjectedLine {
   Vec2 b{};
   f32 za = 0.0f;
   f32 zb = 0.0f;
-  f32 near = 0.0f;  // the nearer end's clip-space w (its depth from the camera, metres)
+  f32 wa = 0.0f;    // clip-space w of each end (distance ahead of the camera)
+  f32 wb = 0.0f;
+  f32 near = 0.0f;  // the smaller of the two
 };
 
 // Unified 3D world-space overlay builder shared by all visualization features.
@@ -91,16 +95,17 @@ class Overlay3D {
     list_.has_camera = true;
   }
 
-  void line(Vec3 a, Vec3 b, u32 rgba, bool depth_test = true, f32 width = 2.0f,
+  void line(Vec3 a, Vec3 b, u32 rgba, bool depth_test = false, f32 width = 2.0f,
             bool xray = false) noexcept;
-  void tri(Vec3 a, Vec3 b, Vec3 c, u32 rgba, bool depth_test = true, bool xray = false) noexcept;
-  void quad(Vec3 a, Vec3 b, Vec3 c, Vec3 d, u32 rgba, bool depth_test = true,
+  void tri(Vec3 a, Vec3 b, Vec3 c, u32 rgba, bool depth_test = false, bool xray = false) noexcept;
+  // The parallelogram a, b, c, d (d = a + c - b), as one face.
+  void quad(Vec3 a, Vec3 b, Vec3 c, Vec3 d, u32 rgba, bool depth_test = false,
             bool xray = false) noexcept;
-  void box(Vec3 lo, Vec3 hi, u32 rgba, bool depth_test = true, f32 width = 2.0f,
+  void box(Vec3 lo, Vec3 hi, u32 rgba, bool depth_test = false, f32 width = 2.0f,
            bool xray = false) noexcept;
-  void ring(Vec3 center, f32 radius, u32 segments, u32 rgba, bool depth_test = true,
+  void ring(Vec3 center, f32 radius, u32 segments, u32 rgba, bool depth_test = false,
             f32 width = 2.0f, bool xray = false) noexcept;
-  void beam(Vec3 base, f32 radius, f32 height, u32 rgba, bool depth_test = true,
+  void beam(Vec3 base, f32 radius, f32 height, u32 rgba, bool depth_test = false,
             f32 width = 2.0f, bool xray = false) noexcept;
   void bar(const OverlayBar& b) noexcept;
   void label(Vec3 pos, std::string_view text, u32 rgba) noexcept;

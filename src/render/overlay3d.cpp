@@ -22,8 +22,8 @@ void Overlay3D::tri(Vec3 a, Vec3 b, Vec3 c, u32 rgba, bool depth_test, bool xray
 
 void Overlay3D::quad(Vec3 a, Vec3 b, Vec3 c, Vec3 d, u32 rgba, bool depth_test,
                      bool xray) noexcept {
-  tri(a, b, c, rgba, depth_test, xray);
-  tri(a, c, d, rgba, depth_test, xray);
+  (void)c;
+  (void)list_.tris.push_back(OverlayTri{a, b, d, rgba, depth_test, xray, true});
 }
 
 void Overlay3D::box(Vec3 lo, Vec3 hi, u32 rgba, bool depth_test, f32 width, bool xray) noexcept {
@@ -106,6 +106,8 @@ std::optional<ProjectedLine> clip_and_project_line(const Mat44& vp, Vec3 a, Vec3
       .b = {(cb.x * inv_b * 0.5f + 0.5f) * sw, (0.5f - cb.y * inv_b * 0.5f) * sh},
       .za = ca.z * inv_a,
       .zb = cb.z * inv_b,
+      .wa = ca.w,
+      .wb = cb.w,
       .near = ca.w < cb.w ? ca.w : cb.w,
   };
 }

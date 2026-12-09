@@ -90,15 +90,15 @@ f32 wall_penetration(const airwall_t& w, const airshape_t* shapes, Vec3 world,
 }
 
 void draw_wall(render::Overlay3D& ov, const airwall_t& w, const airshape_t* shapes, u32 rgba,
-               bool xray, u32 fill_rgba) noexcept {
+               bool scene_tested, u32 fill_rgba) noexcept {
   constexpr int kCylSegments = 16;
   constexpr int kCylSideEvery = 4;
   constexpr f32 kLineW = 2.4f;
   const WallFrame f = WallFrame::of(w);
-  const auto edge = [&](Vec3 a, Vec3 b) noexcept { ov.line(a, b, rgba, !xray, kLineW, xray); };
+  const auto edge = [&](Vec3 a, Vec3 b) noexcept { ov.line(a, b, rgba, scene_tested, kLineW); };
   const auto face = [&](Vec3 c, Vec3 u_end, Vec3 v_end) noexcept {
     if (fill_rgba != 0)
-      ov.quad(c, u_end, u_end + (v_end - c), v_end, fill_rgba, !xray, xray);
+      ov.quad(c, u_end, u_end + (v_end - c), v_end, fill_rgba, scene_tested);
   };
   for (u8 k = 0; k < w.n_shapes; ++k) {
     const airshape_t& sh = shapes[w.first_shape + k];
@@ -198,7 +198,7 @@ void AirwallFeature::on_overlay(render::Overlay3D& ov) noexcept {
     const bool inside =
         link_pos.has_value() && wall_penetration(w, data_airshapes, *link_pos) > 0.0f;
     const u32 col = inside ? 0xFFFF3030u : (is_push ? 0xCCFF9020u : 0xCC40C0FFu);
-    draw_wall(ov, w, data_airshapes, col, xray);
+    draw_wall(ov, w, data_airshapes, col, false);
   }
 }
 

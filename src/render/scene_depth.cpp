@@ -16,6 +16,13 @@ namespace gz::render {
 namespace {
 
 constexpr int kNvnFmtDepth32F = 0x34;
+constexpr int kNvnTarget2D = 1;
+constexpr int kNvnTextureCompressible = 0x8;
+constexpr int kNvnPoolCpuNoAccess = 0x1;
+constexpr int kNvnPoolCompressible = 0x80;
+constexpr u32 kLinesKeep = 30;              // presents the copy goes on after the overlay last asked
+constexpr u32 kLinesFresh = 2;              // presents a copy is good for
+constexpr i32 kLinesPixels = 1536 * 864;    // the copy's most pixels (the game's scene resolution)
 constexpr int kNvnSyncFlushForCpu = 0x1;
 constexpr int kNvnSyncTimeoutExpired = 2;
 constexpr int kNvnOriginLowerLeft = 0;
@@ -52,6 +59,16 @@ struct DepthNvnFns {
   void (*queue_fence)(NvnQueue*, NvnSync*, int, int) = nullptr;
   int (*sync_wait)(const NvnSync*, u64) = nullptr;
   int (*window_origin)(const NvnDevice*) = nullptr;
+  void (*tb_device)(void*, NvnDevice*) = nullptr;
+  void (*tb_defaults)(void*) = nullptr;
+  void (*tb_target)(void*, int) = nullptr;
+  void (*tb_format)(void*, int) = nullptr;
+  void (*tb_size)(void*, int, int) = nullptr;
+  void (*tb_flags)(void*, int) = nullptr;
+  usize (*tb_storage_size)(const void*) = nullptr;
+  usize (*tb_storage_align)(const void*) = nullptr;
+  void (*tb_storage)(void*, const NvnMemoryPool*, isize) = nullptr;
+  bool (*texture_init)(void*, const void*) = nullptr;
 };
 
 struct AskBatch {
@@ -102,6 +119,18 @@ constinit NvnMemoryPool g_result_pool{};
 constinit GameBuf g_result_mem{};
 
 constinit std::array<KnownBar, kMaxKnown> g_known{};
+
+constinit NvnDevice* g_device = nullptr;
+constinit NvnMemoryPool g_line_pool{};
+constinit NvnObj g_line_texture{};
+constinit GameBuf g_line_mem{};
+constinit i32 g_line_w = 0;
+constinit i32 g_line_h = 0;
+constinit std::atomic<bool> g_line_failed{false};
+constinit std::atomic<bool> g_line_primed{false};
+constinit std::atomic<u32> g_lines_asked{0};
+constinit std::atomic<u32> g_line_copied{0};
+constinit std::atomic<bool> g_line_any{false};
 constinit u64 g_last_result = 0;
 
 f32 ms_between(u64 then, u64 now) noexcept {
@@ -129,7 +158,17 @@ bool init_depth_nvn(NvnGetProcFn get_proc, NvnDevice* dev) noexcept {
         fetch(f.copy_to_buffer, "nvnCommandBufferCopyTextureToBuffer") &&
         fetch(f.sync_init, "nvnSyncInitialize") && fetch(f.queue_fence, "nvnQueueFenceSync") &&
         fetch(f.sync_wait, "nvnSyncWait") &&
-        fetch(f.window_origin, "nvnDeviceGetWindowOriginMode"))) {
+        fetch(f.window_origin, "nvnDeviceGetWindowOriginMode") &&
+        fetch(f.tb_device, "nvnTextureBuilderSetDevice") &&
+        fetch(f.tb_defaults, "nvnTextureBuilderSetDefaults") &&
+        fetch(f.tb_target, "nvnTextureBuilderSetTarget") &&
+        fetch(f.tb_format, "nvnTextureBuilderSetFormat") &&
+        fetch(f.tb_size, "nvnTextureBuilderSetSize2D") &&
+        fetch(f.tb_flags, "nvnTextureBuilderSetFlags") &&
+        fetch(f.tb_storage_size, "nvnTextureBuilderGetStorageSize") &&
+        fetch(f.tb_storage_align, "nvnTextureBuilderGetStorageAlignment") &&
+        fetch(f.tb_storage, "nvnTextureBuilderSetStorage") &&
+        fetch(f.texture_init, "nvnTextureInitialize"))) {
     platform::log_raw("scene_depth: missing NVN proc; bars will show through walls");
     g_failed = true;
     return false;
@@ -152,6 +191,7 @@ bool init_depth_nvn(NvnGetProcFn get_proc, NvnDevice* dev) noexcept {
     for (usize i = 0; i < kMaxPoints; ++i)
       *result_at(s, i) = kUnwritten;
 
+  g_device = dev;
   g_lower_left = (g_fns.window_origin(dev) == kNvnOriginLowerLeft);
   g_ready.store(true, std::memory_order_release);
   platform::log_printf("scene_depth: ready (origin %s)", g_lower_left ? "lower-left" : "upper-left");
@@ -213,11 +253,22 @@ void wrap_copy_tex_to_tex(NvnCommandBuffer* cmd, const NvnTexture* src, const vo
   if (g_orig_copy_tex)
     g_orig_copy_tex(cmd, src, src_view, src_reg, dst, dst_view, dst_reg, flags);
   i32 w = 0, h = 0;
-  if (!g_ready.load(std::memory_order_acquire) || !cmd ||
-      g_keep_last.load(std::memory_order_relaxed) || !is_scene_copy(src, src_reg, dst, w, h)) {
+  if (!g_ready.load(std::memory_order_acquire) || !cmd || !is_scene_copy(src, src_reg, dst, w, h))
     return;
+  // The scene's depth into ours, scaled to its size (the game's barrier before its copy covers it).
+  const u32 now = g_presents.load(std::memory_order_relaxed);
+  if (g_line_primed.load(std::memory_order_acquire) &&
+      !g_line_failed.load(std::memory_order_relaxed) &&
+      now - g_lines_asked.load(std::memory_order_relaxed) <= kLinesKeep) {
+    const NvnRegion from{0, 0, 0, w, h, 1};
+    const NvnRegion into{0, 0, 0, g_line_w, g_line_h, 1};
+    g_orig_copy_tex(cmd, src, src_view, &from, reinterpret_cast<const NvnTexture*>(&g_line_texture),
+                    nullptr, &into, 0);
+    g_line_copied.store(now, std::memory_order_relaxed);
+    g_line_any.store(true, std::memory_order_release);
   }
-  copy_points(cmd, src, src_view, w, h);
+  if (!g_keep_last.load(std::memory_order_relaxed))
+    copy_points(cmd, src, src_view, w, h);
 }
 
 i32 known_slot(uptr id, u64 now, bool make) noexcept {
@@ -261,7 +312,70 @@ bool read_slot(usize s, u64 now) noexcept {
   return true;
 }
 
+bool make_line_texture(i32 w, i32 h) noexcept {
+  NvnObj tb{};
+  g_fns.tb_device(&tb, g_device);
+  g_fns.tb_defaults(&tb);
+  g_fns.tb_target(&tb, kNvnTarget2D);
+  g_fns.tb_format(&tb, kNvnFmtDepth32F);
+  g_fns.tb_size(&tb, w, h);
+  g_fns.tb_flags(&tb, kNvnTextureCompressible);
+  usize align = g_fns.tb_storage_align(&tb);
+  if (align < kPageSize)
+    align = kPageSize;
+  const usize size = (g_fns.tb_storage_size(&tb) + align - 1) / align * align;
+  g_line_mem = GameBuf::alloc(size, align);
+  if (!g_line_mem ||
+      !g_fns.pool.make_pool(g_device, &g_line_pool, g_line_mem.data(), size,
+                            kNvnPoolCpuNoAccess | kNvnPoolGpuCached | kNvnPoolCompressible)) {
+    platform::log_printf("scene_depth: no memory for the overlay's depth (%u KiB); it shows through",
+                         static_cast<unsigned>(size / 1024));
+    g_line_mem = {};
+    return false;
+  }
+  g_fns.tb_storage(&tb, &g_line_pool, 0);
+  if (!g_fns.texture_init(&g_line_texture, &tb)) {
+    platform::log_raw("scene_depth: the overlay's depth texture didn't initialise");
+    return false;
+  }
+  g_line_w = w;
+  g_line_h = h;
+  platform::log_printf("scene_depth: overlay depth %dx%d (%u KiB)", w, h,
+                       static_cast<unsigned>(size / 1024));
+  return true;
+}
+
 }  // namespace
+
+std::optional<SceneDepthLines> scene_depth_lines(i32 area_w, i32 area_h) noexcept {
+  const u32 now = g_presents.load(std::memory_order_relaxed);
+  g_lines_asked.store(now, std::memory_order_relaxed);
+  if (!g_ready.load(std::memory_order_acquire) || g_line_failed.load(std::memory_order_relaxed) ||
+      area_w <= 0 || area_h <= 0)
+    return std::nullopt;
+  if (!g_line_mem) {
+    f32 k = 1.0f;
+    while (static_cast<f32>(area_w) * k * static_cast<f32>(area_h) * k > static_cast<f32>(kLinesPixels))
+      k *= 0.99f;
+    if (!make_line_texture(static_cast<i32>(static_cast<f32>(area_w) * k) & ~7,
+                           static_cast<i32>(static_cast<f32>(area_h) * k) & ~7)) {
+      g_line_failed.store(true, std::memory_order_relaxed);
+      return std::nullopt;
+    }
+  }
+  const auto* tex = reinterpret_cast<const NvnTexture*>(&g_line_texture);
+  if (!g_line_primed.load(std::memory_order_acquire))
+    return SceneDepthLines{tex, g_line_w, g_line_h, true};
+  const bool fresh = now - g_line_copied.load(std::memory_order_relaxed) <= kLinesFresh ||
+                     g_keep_last.load(std::memory_order_relaxed);
+  if (!g_line_any.load(std::memory_order_acquire) || !fresh)
+    return std::nullopt;
+  return SceneDepthLines{tex, g_line_w, g_line_h, false};
+}
+
+void scene_depth_primed() noexcept { g_line_primed.store(true, std::memory_order_release); }
+
+void scene_depth_lines_give_up() noexcept { g_line_failed.store(true, std::memory_order_relaxed); }
 
 void* scene_depth_wrap(std::string_view name, void* proc) noexcept {
   if (name == "nvnCommandBufferCopyTextureToTexture" && proc) {

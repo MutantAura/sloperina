@@ -116,12 +116,12 @@ void PlacerFeature::on_frame(bool menu_open) noexcept {
 void PlacerFeature::on_overlay(render::Overlay3D& ov) noexcept {
   if (mode == PlacerMode::Off || hide_ui)
     return;
-  ov.ring({cursor.x, cursor.y + 0.06f, cursor.z}, 0.6f, 20, 0xFF40FF80u, true, 2.0f);
-  ov.beam(cursor, 0.12f, 6.0f, 0xCC40FF80u, true, 1.5f);
+  ov.ring({cursor.x, cursor.y + 0.06f, cursor.z}, 0.6f, 20, 0xFF40FF80u, false, 2.0f);
+  ov.beam(cursor, 0.12f, 6.0f, 0xCC40FF80u, false, 1.5f);
   const f32 rad = yaw_deg * (3.14159265f / 180.0f);
   ov.line({cursor.x, cursor.y + 0.2f, cursor.z},
           {cursor.x + std::sin(rad) * 1.2f, cursor.y + 0.2f, cursor.z + std::cos(rad) * 1.2f},
-          0xFFFFD040u, true, 2.5f);
+          0xFFFFD040u, false, 2.5f);
 }
 
 void PlacerFeature::on_menu(app::MenuBuilder& root) noexcept {

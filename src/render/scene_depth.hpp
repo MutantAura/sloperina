@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <span>
 #include <string_view>
 
@@ -36,5 +37,22 @@ void scene_depth_set_keep_last(bool keep) noexcept;
 
 // Forgets every bar's depth results (host tests).
 void scene_depth_reset() noexcept;
+
+// Our copy of the scene's depth (Depth32F, the area's shape at most the game's scene resolution),
+// for hiding 3D overlay lines and faces behind the scenery.
+struct SceneDepthLines {
+  const NvnTexture* texture = nullptr;
+  i32 w = 0;
+  i32 h = 0;
+  bool prime = false;  // new: clear it to the far plane before the GPU first copies into it
+};
+
+// Render thread, before the overlay is drawn: the depth texture when the game copied its scene depth
+// into it lately (or `prime` the first time); nullopt otherwise. Asking keeps the copies going.
+std::optional<SceneDepthLines> scene_depth_lines(i32 area_w, i32 area_h) noexcept;
+// Render thread: the priming clear is in this frame's commands.
+void scene_depth_primed() noexcept;
+// Render thread: the overlay can't use the depth (no memory for its layer): stop copying.
+void scene_depth_lines_give_up() noexcept;
 
 }  // namespace gz::render

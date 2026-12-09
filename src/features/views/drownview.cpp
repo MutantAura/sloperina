@@ -46,7 +46,7 @@ void DrownViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
     return;
   if (telem_.has_respawn_pos) {
     ov.ring({telem_.respawn_pos.x, telem_.respawn_pos.y + 0.08f, telem_.respawn_pos.z}, 0.75f, 20,
-            0xCC40A0FFu, !xray, 2.0f, xray);
+            0xCC40A0FFu, false, 2.0f, xray);
     ov.label({telem_.respawn_pos.x, telem_.respawn_pos.y + 0.8f, telem_.respawn_pos.z}, "respawn",
              0xFF80D0FFu);
   }

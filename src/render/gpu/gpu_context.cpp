@@ -7,6 +7,7 @@
 #include "core/alloc.hpp"
 #include "platform/libc_imports.hpp"
 #include "platform/log.hpp"
+#include "render/scene_depth.hpp"
 #include "render/ui_shader.hpp"
 
 namespace gz::render {
@@ -58,6 +59,13 @@ enum : int {
   kInfoSmpDescSize = 0x10,
   kInfoReservedTex = 0x11,
   kInfoReservedSmp = 0x12,
+  kFmtR8 = 0x01,
+  kSwizzleOne = 1,
+  kTextureCompressible = 0x8,
+  kDepthFuncLequal = 4,
+  kDepthModeNearIsMinusW = 0,
+  kOriginLowerLeft = 0,
+  kClearAllChannels = 0xF,
 };
 
 struct ShaderData {
@@ -140,11 +148,22 @@ struct ShaderData {
   X(tb_packaged_layout, "nvnTextureBuilderSetPackagedTextureLayout", void, (void*, const u8*)) \
   X(pool_flush, "nvnMemoryPoolFlushMappedRange", void, (const NvnMemoryPool*, isize, usize))
 
+// Needed together for hiding overlay lines and faces behind the scenery.
+#define GPU_NVN_DEPTH(X) \
+  X(depth_func, "nvnDepthStencilStateSetDepthFunc", void, (void*, int)) \
+  X(cmd_depth_range, "nvnCommandBufferSetDepthRange", void, (NvnCommandBuffer*, f32, f32)) \
+  X(cmd_clear_depth, "nvnCommandBufferClearDepthStencil", void, (NvnCommandBuffer*, f32, bool, int, int)) \
+  X(depth_mode, "nvnDeviceGetDepthMode", int, (const NvnDevice*)) \
+  X(cmd_clear_colour, "nvnCommandBufferClearColor", void, (NvnCommandBuffer*, int, const f32*, int)) \
+  X(view_defaults, "nvnTextureViewSetDefaults", void, (void*)) \
+  X(view_swizzle, "nvnTextureViewSetSwizzle", void, (void*, int, int, int, int))
+
 struct GpuNvn {
   NvnPoolProcs pool{};
 #define X(n, str, ret, args) ret(*n) args = nullptr;
   GPU_NVN_REQUIRED(X)
   GPU_NVN_OPTIONAL(X)
+  GPU_NVN_DEPTH(X)
 #undef X
 };
 
@@ -211,6 +230,28 @@ constinit i32 g_dirty_y1 = 0;
 constinit std::array<Quad, kMaxQuads> g_quads{};
 constinit usize g_n_quads = 0;
 
+// The depth layer: R8 coverage at the scene depth copy's size. Depth-tested quads are drawn into
+// it one colour at a time, in white with their alpha, against that depth; it is then laid over the
+// picture in that colour (sampled as 1, 1, 1, R).
+constinit bool g_depth_usable = false;
+constinit NvnObj g_depth_tested{};
+constinit usize g_off_world = 0;
+constinit NvnMemoryPool g_layer_pool{};
+constinit NvnObj g_layer{};
+constinit NvnObj g_layer_view{};
+constinit GameBuf g_layer_mem{};
+constinit i32 g_layer_w = 0;
+constinit i32 g_layer_h = 0;
+constinit NvnHandle g_layer_handle = 0;
+constinit bool g_layer_failed = false;
+constinit const NvnTexture* g_frame_depth = nullptr;
+constinit bool g_frame_depth_clear = false;
+constinit std::array<GpuColor, kLayerColours> g_layer_colours{};
+constinit usize g_n_layer_colours = 0;
+constinit f32 g_world[16]{};  // world points to clip space, column-major
+constexpr f32 kFaceNearer = 0.05f;  // units a face is tested nearer than it is
+constexpr u8 kTexSlotLayer = 5;
+
 
 bool load_procs(NvnDevice* dev, NvnGetProcFn get_proc) noexcept {
   bool ok = g.pool.load(dev, get_proc);
@@ -220,6 +261,11 @@ bool load_procs(NvnDevice* dev, NvnGetProcFn get_proc) noexcept {
   if (ok) {
 #define X(n, str, ret, args) g.n = reinterpret_cast<decltype(g.n)>(get_proc(dev, str));
     GPU_NVN_OPTIONAL(X)
+#undef X
+    g_depth_usable = true;
+#define X(n, str, ret, args) \
+  g_depth_usable = (g.n = reinterpret_cast<decltype(g.n)>(get_proc(dev, str))) && g_depth_usable;
+    GPU_NVN_DEPTH(X)
 #undef X
   }
   return ok;
@@ -253,10 +299,16 @@ void write_element(u8* dst, const Quad& q) noexcept {
   f32 e[kElementWords]{};
   e[0] = q.custom_xform ? q.m00 : 1.0f;
   e[1] = q.custom_xform ? q.m01 : 0.0f;
+  e[2] = q.m02;
   e[3] = q.x;
   e[4] = q.custom_xform ? q.m10 : 0.0f;
   e[5] = q.custom_xform ? q.m11 : 1.0f;
+  e[6] = q.m12;
   e[7] = q.y;
+  e[8] = q.m20;
+  e[9] = q.m21;
+  e[10] = q.m22;
+  e[11] = q.z;
   for (int i = 0; i < 4; ++i) {
     e[12 + 4 * i] = q.c[i].r;
     e[13 + 4 * i] = q.c[i].g;
@@ -353,7 +405,7 @@ namespace gpu {
 usize quad_count() noexcept { return g_n_quads; }
 
 void push_quad(const Quad& q) noexcept {
-  if (g_n_quads < kMaxQuads)
+  if (g_n_quads < kFrameQuads)
     g_quads[g_n_quads++] = q;
 }
 
@@ -377,7 +429,7 @@ Quad make_quad(f32 x, f32 y, f32 w, f32 h, GpuColor c) noexcept {
 }
 
 void push_rect_corners(f32 x, f32 y, f32 w, f32 h, const GpuColor c[4]) noexcept {
-  if (w <= 0.0f || h <= 0.0f || g_n_quads >= kMaxQuads)
+  if (w <= 0.0f || h <= 0.0f || g_n_quads >= kFrameQuads)
     return;
   Quad& q = g_quads[g_n_quads++];
   q = make_quad(x, y, w, h, c[0]);
@@ -528,7 +580,7 @@ const AtlasEntry* get_or_paint_shape_arg(
 }
 
 void push_ctrl_image(int dev, f32 x, f32 y, f32 w, f32 h, const f32 st[4], GpuColor col) noexcept {
-  if (dev < 0 || dev > 2 || !g_ctrl_ok[dev] || w <= 0.0f || h <= 0.0f || g_n_quads >= kMaxQuads)
+  if (dev < 0 || dev > 2 || !g_ctrl_ok[dev] || w <= 0.0f || h <= 0.0f || g_n_quads >= kFrameQuads)
     return;
   Quad& q = g_quads[g_n_quads++];
   q = make_quad(x, y, w, h, col);
@@ -541,7 +593,7 @@ void push_ctrl_image(int dev, f32 x, f32 y, f32 w, f32 h, const f32 st[4], GpuCo
 }
 
 void push_atlas_entry(const AtlasEntry* ae, f32 x, f32 y, f32 w, f32 h, GpuColor c) noexcept {
-  if (!ae || g_n_quads >= kMaxQuads)
+  if (!ae || g_n_quads >= kFrameQuads)
     return;
   Quad& q = g_quads[g_n_quads++];
   q = make_quad(x, y, w, h, c);
@@ -642,7 +694,7 @@ void push_text(f32 x, f32 y, std::string_view text, FontFace face, i32 px_h, Gpu
 
 
 void push_line(f32 x0, f32 y0, f32 x1, f32 y1, f32 width, GpuColor col) noexcept {
-  if (g_n_quads >= kMaxQuads || width <= 0.0f || col.a <= 0.001f)
+  if (g_n_quads >= kFrameQuads || width <= 0.0f || col.a <= 0.001f)
     return;
   const f32 dx = x1 - x0;
   const f32 dy = y1 - y0;
@@ -672,7 +724,7 @@ void push_line(f32 x0, f32 y0, f32 x1, f32 y1, f32 width, GpuColor col) noexcept
 }
 
 void push_tri_2d(f32 ax, f32 ay, f32 bx, f32 by, f32 cx, f32 cy, GpuColor col) noexcept {
-  if (g_n_quads >= kMaxQuads || col.a <= 0.001f)
+  if (g_n_quads >= kFrameQuads || col.a <= 0.001f)
     return;
   // Skip degenerate or huge off-screen triangles.
   const f32 area2 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
@@ -696,6 +748,93 @@ void push_tri_2d(f32 ax, f32 ay, f32 bx, f32 by, f32 cx, f32 cy, GpuColor col) n
   g_quads[g_n_quads++] = q;
 }
 
+namespace {
+
+// The clip z giving depth `d` (0..1): GL depth mode maps clip z -1..1 to depth 0..1.
+f32 clip_z(f32 d) noexcept {
+  const bool gl = !g.depth_mode || g.depth_mode(g_dev) == kDepthModeNearIsMinusW;
+  return gl ? 2.0f * d - 1.0f : d;
+}
+
+// Puts `q` in its colour's layer, in white with the colour's alpha; false when all the frame's
+// layer colours are taken by other colours.
+bool into_layer(Quad& q, GpuColor col) noexcept {
+  usize k = 0;
+  while (k < g_n_layer_colours && (g_layer_colours[k].r != col.r ||
+                                   g_layer_colours[k].g != col.g || g_layer_colours[k].b != col.b))
+    ++k;
+  if (k == kLayerColours)
+    return false;
+  if (k == g_n_layer_colours)
+    g_layer_colours[g_n_layer_colours++] = col;
+  q.layer = static_cast<u8>(k);
+  for (auto& c : q.c)
+    c = GpuColor{1.0f, 1.0f, 1.0f, col.a};
+  return true;
+}
+
+}  // namespace
+
+bool scene_depth_active() noexcept { return g_frame_depth != nullptr; }
+
+void set_world_view(const Mat44& vp) noexcept {
+  const f32 k = clip_z(1.0f) - clip_z(0.0f);
+  const f32 c0 = clip_z(0.0f);
+  f32 m[4][4]{};
+  for (int col = 0; col < 4; ++col) {
+    m[0][col] = vp.m[0][col];
+    m[1][col] = vp.m[1][col];
+    m[3][col] = vp.m[3][col];
+    m[2][col] = k * vp.m[2][col] + c0 * vp.m[3][col];
+  }
+  const f32 z_ahead = m[2][0] * m[3][0] + m[2][1] * m[3][1] + m[2][2] * m[3][2];
+  m[2][3] -= z_ahead * kFaceNearer;
+  for (int col = 0; col < 4; ++col)
+    for (int row = 0; row < 4; ++row)
+      g_world[col * 4 + row] = m[row][col];
+}
+
+void push_line_scene(f32 x0, f32 y0, f32 d0, f32 x1, f32 y1, f32 d1, f32 width,
+                     GpuColor col) noexcept {
+  const usize before = g_n_quads;
+  push_line(x0, y0, x1, y1, width, col);
+  if (g_n_quads == before || !g_frame_depth)
+    return;
+  Quad& q = g_quads[g_n_quads - 1];
+  if (!into_layer(q, col))
+    return;
+  const f32 z0 = clip_z(d0);
+  const f32 z1 = clip_z(d1);
+  q.m20 = (z1 - z0) / q.w;
+  q.z = z0;
+  q.depth_tested = true;
+}
+
+void push_world_face(Vec3 corner, Vec3 u, Vec3 v, bool triangle, GpuColor col) noexcept {
+  const f32 w = fast_sqrtf(u.x * u.x + u.y * u.y + u.z * u.z);
+  const f32 h = fast_sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+  if (!g_frame_depth || g_n_quads >= kFrameQuads || w < 1e-4f || h < 1e-4f || col.a <= 0.001f)
+    return;
+  Quad q{};
+  if (!into_layer(q, col))
+    return;
+  q.custom_xform = true;
+  q.x = corner.x;
+  q.y = corner.y;
+  q.z = corner.z;
+  q.m00 = u.x / w;
+  q.m01 = v.x / h;
+  q.m10 = u.y / w;
+  q.m11 = v.y / h;
+  q.m20 = u.z / w;
+  q.m21 = v.z / h;
+  q.w = w;
+  q.h = h;
+  q.depth_tested = true;
+  q.world = true;
+  q.triangle = triangle;
+  g_quads[g_n_quads++] = q;
+}
 
 }  // namespace gpu
 
@@ -769,6 +908,7 @@ bool init_data_pool(AtlasInit& ai) noexcept {
   g_off_shadow = at; at += kUniformSize;
   g_off_material = at; at += kUniformSize;
   g_off_view = at; at += kSlots * kUniformSize;
+  g_off_world = at; at += kSlots * kUniformSize;
   at = round_up(at, kPage);
   const usize tex_desc = static_cast<usize>(dev_info(kInfoTexDescSize, 32));
   const usize smp_desc = static_cast<usize>(dev_info(kInfoSmpDescSize, 32));
@@ -858,6 +998,12 @@ void init_pipeline_states() noexcept {
   g.depth_defaults(&g_depth);
   g.depth_test(&g_depth, false);
   g.depth_write(&g_depth, false);
+  if (g_depth_usable) {
+    g.depth_defaults(&g_depth_tested);
+    g.depth_test(&g_depth_tested, true);
+    g.depth_write(&g_depth_tested, false);
+    g.depth_func(&g_depth_tested, kDepthFuncLequal);
+  }
 
   for (int a = 0; a < 2; ++a) {
     g.attrib_defaults(&g_attribs[a]);
@@ -903,6 +1049,68 @@ bool gpu_ui_ready() noexcept { return g_ready; }
 
 namespace {
 
+// The depth layer at w x h: an R8 render target, sampled as 1, 1, 1, R.
+bool make_layer(i32 w, i32 h) noexcept {
+  NvnObj tb{};
+  g.tb_device(&tb, g_dev);
+  g.tb_defaults(&tb);
+  g.tb_target(&tb, kTarget2D);
+  g.tb_format(&tb, kFmtR8);
+  g.tb_size(&tb, w, h);
+  g.tb_levels(&tb, 1);
+  g.tb_flags(&tb, kTextureCompressible);
+  usize align = g.tb_storage_align(&tb);
+  if (align < kPage)
+    align = kPage;
+  const usize size = round_up(g.tb_storage_size(&tb), align);
+  g_layer_mem = GameBuf::alloc(size, align);
+  if (!g_layer_mem ||
+      !make_pool(&g_layer_pool, g_layer_mem.data(), size,
+                 (NvnPoolFlag::CpuNoAccess | NvnPoolFlag::GpuCached | NvnPoolFlag::Compressible)
+                     .raw())) {
+    platform::log_printf("gpu_ui: no memory for the depth layer (%u KiB)",
+                         static_cast<unsigned>(size / 1024));
+    return false;
+  }
+  g.tb_storage(&tb, &g_layer_pool, 0);
+  if (!g.texture_init(&g_layer, &tb)) {
+    platform::log_raw("gpu_ui: depth layer texture failed to initialise");
+    return false;
+  }
+  const int id = g_our_tex_id + kTexSlotLayer;
+  g.view_defaults(&g_layer_view);
+  g.view_swizzle(&g_layer_view, kSwizzleOne, kSwizzleOne, kSwizzleOne, kSwizzleR);
+  g.texture_pool_register(&g_texture_pool, id, &g_layer, &g_layer_view);
+  g_layer_handle = g.texture_handle(g_dev, id, g_our_smp_id);
+  g_descriptors_dirty = true;
+  g_layer_w = w;
+  g_layer_h = h;
+  platform::log_printf("gpu_ui: depth layer %dx%d (%u KiB)", w, h,
+                       static_cast<unsigned>(size / 1024));
+  return true;
+}
+
+// Sets this frame's scene depth from scene_depth_lines, making the layer on first use.
+void begin_frame_depth(i32 tex_w, i32 tex_h) noexcept {
+  g_frame_depth = nullptr;
+  g_frame_depth_clear = false;
+  g_n_layer_colours = 0;
+  if (!g_depth_usable || g_layer_failed)
+    return;
+  const auto lines = scene_depth_lines(tex_w, tex_h);
+  if (!lines.has_value() || !lines->texture)
+    return;
+  if (!g_layer_mem && !make_layer(lines->w, lines->h)) {
+    g_layer_failed = true;
+    scene_depth_lines_give_up();
+    return;
+  }
+  if (lines->w != g_layer_w || lines->h != g_layer_h)
+    return;
+  g_frame_depth = lines->texture;
+  g_frame_depth_clear = lines->prime;
+}
+
 // Emits all HUD/menu/overlay quads into g_quads; false if there is nothing to draw.
 bool emit_ui_quads(const CpuUiFrame& frame, const Overlay3DList& ov, i32 tex_w,
                    i32 tex_h) noexcept {
@@ -916,6 +1124,7 @@ bool emit_ui_quads(const CpuUiFrame& frame, const Overlay3DList& ov, i32 tex_w,
     return false;
 
   g_n_quads = 0;
+  begin_frame_depth(tex_w, tex_h);
   const f32 fp_px = gpu::compute_fp_px(frame.scale_units, frame.menu.scale, tex_h);
   const f32 band_op = clampf(frame.opacity, 0.0f, 1.0f);
 
@@ -923,7 +1132,7 @@ bool emit_ui_quads(const CpuUiFrame& frame, const Overlay3DList& ov, i32 tex_w,
   const f32 br_offset = gpu::emit_hud_widgets_gpu(frame, tex_w, tex_h, fp_px, band_op);
   gpu::emit_menu_panel_gpu(frame.menu, tex_w, tex_h);
   gpu::emit_hud_overlays_gpu(frame, br_offset, tex_w, tex_h, fp_px, band_op);
-  return g_n_quads != 0;
+  return g_n_quads != 0 || g_frame_depth_clear;
 }
 
 // Upload any newly rasterized glyph rows to the GPU atlas.
@@ -978,24 +1187,13 @@ void upload_one_icon(NvnCommandBuffer* cmd) noexcept {
 
 }
 
-// Writes view/element data for the slot, binds pipeline state and draws all quads.
-void record_quad_draws(NvnCommandBuffer* cmd, NvnTexture* target, i32 tex_w, i32 tex_h,
-                       usize slot) noexcept {
-  const f32 sw = static_cast<f32>(tex_w);
-  const f32 sh = static_cast<f32>(tex_h);
-  const f32 view[16] = {2.0f / sw, 0, 0, 0, 0, -2.0f / sh, 0, 0, 0, 0, 1, 0, -1, 1, 0, 1};
-  const usize view_at = g_off_view + slot * kUniformSize;
-  std::memcpy(g_data_mem.data() + view_at, view, sizeof(view));
+struct DrawState {
+  int prog = -1;
+  int tex = 0;
+};
 
-  const usize elems_base = g_off_elements + slot * kMaxQuads * kElementSize;
-  for (usize i = 0; i < g_n_quads; ++i)
-    write_element(g_data_mem.data() + elems_base + i * kElementSize, g_quads[i]);
-
-  NvnTexture* rt = target;
-  g.cmd_render_enable(cmd, true);
-  g.cmd_targets(cmd, 1, &rt, nullptr, nullptr, nullptr);
-  g.cmd_viewport(cmd, 0, 0, tex_w, tex_h);
-  g.cmd_scissor(cmd, 0, 0, tex_w, tex_h);
+// Binds the pipeline state, the pixel view and the glyph atlas shared by every pass.
+void bind_frame(NvnCommandBuffer* cmd, usize view_at) noexcept {
   g.cmd_blend(cmd, &g_blend);
   g.cmd_colour(cmd, &g_colour);
   g.cmd_channels(cmd, &g_channels);
@@ -1011,29 +1209,146 @@ void record_quad_draws(NvnCommandBuffer* cmd, NvnTexture* target, i32 tex_w, i32
   g.cmd_texture_pool(cmd, &g_texture_pool);
   g.cmd_sampler_pool(cmd, &g_sampler_pool);
   g.cmd_texture(cmd, kStageFragment, 8, g_atlas_handle);
+}
 
-  int bound_prog = -1;
-  int bound_tex = 0;
+// Draws `q` from its element at `elem_at`; false when command memory runs short.
+bool draw_quad(NvnCommandBuffer* cmd, const Quad& q, usize elem_at, DrawState& st) noexcept {
+  if (g.cmd_free && g.cmd_free(cmd) < kCmdReserve)
+    return false;
+  const int want_prog = q.textured ? 1 : 0;
+  if (want_prog != st.prog) {
+    g.cmd_program(cmd, &g_programs[want_prog], kStagesGraphics);
+    st.prog = want_prog;
+  }
+  if (q.textured && static_cast<int>(q.tex_slot) != st.tex) {
+    st.tex = static_cast<int>(q.tex_slot);
+    NvnHandle h = g_atlas_handle;
+    if (st.tex == 1)
+      h = g_icon_handle;
+    else if (st.tex >= 2 && st.tex <= 4)
+      h = g_ctrl_handle[st.tex - 2];
+    else if (st.tex == kTexSlotLayer)
+      h = g_layer_handle;
+    g.cmd_texture(cmd, kStageFragment, 8, h);
+  }
+  g.cmd_storage(cmd, kStageVertex, 6, g_data_gpu + elem_at, kElementSize);
+  g.cmd_draw(cmd, kPrimTriangleStrip, 0, q.triangle ? 3 : 4);
+  return true;
+}
+
+struct LayerPass {
+  NvnCommandBuffer* cmd;
+  NvnTexture* target;
+  i32 tex_w, tex_h;
+  usize elems_base, view_at, world_at;
+  bool clear_depth;
+  bool after_composite;
+};
+
+// Colour k's layer: cleared, its depth-tested quads drawn into it against the scene depth, then
+// laid over the picture in that colour.
+void draw_layer_colour(LayerPass& pass, usize k) noexcept {
+  NvnCommandBuffer* cmd = pass.cmd;
+  auto* layer_target = reinterpret_cast<NvnTexture*>(&g_layer);
+  static constexpr f32 kClear[4] = {0, 0, 0, 0};
+  if (pass.after_composite)
+    g.cmd_barrier(cmd, (NvnBarrierBit::OrderPrimitives | NvnBarrierBit::OrderFragments).raw());
+  g.cmd_targets(cmd, 1, &layer_target, nullptr, g_frame_depth, nullptr);
+  g.cmd_viewport(cmd, 0, 0, g_layer_w, g_layer_h);
+  g.cmd_scissor(cmd, 0, 0, g_layer_w, g_layer_h);
+  g.cmd_depth_range(cmd, 0.0f, 1.0f);
+  g.cmd_clear_colour(cmd, 0, kClear, kClearAllChannels);
+  if (pass.clear_depth) {
+    g.cmd_clear_depth(cmd, 1.0f, true, 0, 0);
+    pass.clear_depth = false;
+  }
+  bind_frame(cmd, pass.view_at);
+  g.cmd_depth(cmd, &g_depth_tested);
+  DrawState st{};
+  for (int world = 1; world >= 0; --world) {
+    g.cmd_uniform(cmd, kStageVertex, 1, g_data_gpu + (world ? pass.world_at : pass.view_at),
+                  kUniformSize);
+    for (usize i = 0; i < g_n_quads; ++i) {
+      const Quad& q = g_quads[i];
+      if (q.depth_tested && q.layer == k && q.world == (world != 0) &&
+          !draw_quad(cmd, q, pass.elems_base + i * kElementSize, st))
+        break;
+    }
+  }
+  g.cmd_depth(cmd, &g_depth);
+  g.cmd_barrier(cmd, (NvnBarrierBit::OrderPrimitives | NvnBarrierBit::OrderFragments |
+                      NvnBarrierBit::InvalidateTexture)
+                         .raw());
+
+  g.cmd_targets(cmd, 1, &pass.target, nullptr, nullptr, nullptr);
+  g.cmd_viewport(cmd, 0, 0, pass.tex_w, pass.tex_h);
+  g.cmd_scissor(cmd, 0, 0, pass.tex_w, pass.tex_h);
+  GpuColor c = g_layer_colours[k];
+  c.a = 1.0f;
+  Quad q = make_quad(0.0f, 0.0f, static_cast<f32>(pass.tex_w), static_cast<f32>(pass.tex_h), c);
+  const bool lower_left = g.device_origin && g.device_origin(g_dev) == kOriginLowerLeft;
+  q.u0 = 0.0f;
+  q.u1 = 1.0f;
+  q.v0 = lower_left ? 1.0f : 0.0f;
+  q.v1 = 1.0f - q.v0;
+  q.textured = true;
+  q.tex_slot = kTexSlotLayer;
+  const usize at = pass.elems_base + (kFrameQuads + k) * kElementSize;
+  write_element(g_data_mem.data() + at, q);
+  st = DrawState{-1, -1};
+  draw_quad(cmd, q, at, st);
+  pass.after_composite = true;
+}
+
+// Writes view/element data for the slot, draws the depth layers, then every other quad.
+void record_quad_draws(NvnCommandBuffer* cmd, NvnTexture* target, i32 tex_w, i32 tex_h,
+                       usize slot) noexcept {
+  const f32 sw = static_cast<f32>(tex_w);
+  const f32 sh = static_cast<f32>(tex_h);
+  const f32 view[16] = {2.0f / sw, 0, 0, 0, 0, -2.0f / sh, 0, 0, 0, 0, 1, 0, -1, 1, 0, 1};
+  const usize view_at = g_off_view + slot * kUniformSize;
+  std::memcpy(g_data_mem.data() + view_at, view, sizeof(view));
+  const usize world_at = g_off_world + slot * kUniformSize;
+  std::memcpy(g_data_mem.data() + world_at, g_world, sizeof(g_world));
+
+  const usize elems_base = g_off_elements + slot * kMaxQuads * kElementSize;
+  for (usize i = 0; i < g_n_quads; ++i)
+    write_element(g_data_mem.data() + elems_base + i * kElementSize, g_quads[i]);
+
+  g.cmd_render_enable(cmd, true);
+  const bool layered = g_frame_depth && (g_n_layer_colours > 0 || g_frame_depth_clear);
+  if (layered) {
+    LayerPass pass{cmd, target, tex_w, tex_h, elems_base, view_at, world_at,
+                   g_frame_depth_clear, false};
+    g.cmd_barrier(cmd, (NvnBarrierBit::OrderPrimitives | NvnBarrierBit::OrderFragments |
+                        NvnBarrierBit::InvalidateZcull)
+                           .raw());
+    if (g_n_layer_colours == 0) {
+      auto* layer_target = reinterpret_cast<NvnTexture*>(&g_layer);
+      g.cmd_targets(cmd, 1, &layer_target, nullptr, g_frame_depth, nullptr);
+      g.cmd_viewport(cmd, 0, 0, g_layer_w, g_layer_h);
+      g.cmd_scissor(cmd, 0, 0, g_layer_w, g_layer_h);
+      g.cmd_depth_range(cmd, 0.0f, 1.0f);
+      g.cmd_clear_depth(cmd, 1.0f, true, 0, 0);
+    }
+    for (usize k = 0; k < g_n_layer_colours; ++k)
+      draw_layer_colour(pass, k);
+    if (g_frame_depth_clear)
+      scene_depth_primed();
+  }
+
+  NvnTexture* rt = target;
+  g.cmd_targets(cmd, 1, &rt, nullptr, nullptr, nullptr);
+  g.cmd_viewport(cmd, 0, 0, tex_w, tex_h);
+  g.cmd_scissor(cmd, 0, 0, tex_w, tex_h);
+  bind_frame(cmd, view_at);
+  DrawState st{};
   for (usize i = 0; i < g_n_quads; ++i) {
-    if (g.cmd_free && g.cmd_free(cmd) < kCmdReserve)
+    const Quad& q = g_quads[i];
+    if ((q.depth_tested && layered) || q.world)
+      continue;
+    if (!draw_quad(cmd, q, elems_base + i * kElementSize, st))
       break;
-    const int want_prog = g_quads[i].textured ? 1 : 0;
-    if (want_prog != bound_prog) {
-      g.cmd_program(cmd, &g_programs[want_prog], kStagesGraphics);
-      bound_prog = want_prog;
-    }
-    if (g_quads[i].textured && static_cast<int>(g_quads[i].tex_slot) != bound_tex) {
-      bound_tex = static_cast<int>(g_quads[i].tex_slot);
-      NvnHandle h = g_atlas_handle;
-      if (bound_tex == 1)
-        h = g_icon_handle;
-      else if (bound_tex >= 2 && bound_tex <= 4)
-        h = g_ctrl_handle[bound_tex - 2];
-      g.cmd_texture(cmd, kStageFragment, 8, h);
-    }
-    const NvnAddr elem_addr = g_data_gpu + elems_base + i * kElementSize;
-    g.cmd_storage(cmd, kStageVertex, 6, elem_addr, kElementSize);
-    g.cmd_draw(cmd, kPrimTriangleStrip, 0, 4);
   }
 }
 

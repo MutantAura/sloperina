@@ -9,7 +9,7 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
     return;
 
   // Reserve ~600 quads for menu/watches/input-display UI drawn afterwards.
-  constexpr usize kOverlayQuadBudget = kMaxQuads > 640u ? (kMaxQuads - 640u) : 512u;
+  constexpr usize kOverlayQuadBudget = kFrameQuads > 640u ? (kFrameQuads - 640u) : 512u;
   const f32 sw = static_cast<f32>(tex_w);
   const f32 sh = static_cast<f32>(tex_h);
   const f32 px_scale = sh / 1080.0f;
@@ -20,13 +20,14 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
     const f32 inv = 1.0f / c.w;
     return {(c.x * inv * 0.5f + 0.5f) * sw, (0.5f - c.y * inv * 0.5f) * sh};
   };
-  for (const auto& tr : ov.tris) {
-    if (quad_count() + 2u >= kOverlayQuadBudget)
-      break;
+  const bool layered = scene_depth_active();
+  if (layered)
+    set_world_view(ov.view_proj);
+  auto push_soft_tri = [&](Vec3 a, Vec3 b, Vec3 c, GpuColor col) noexcept {
     const Vec4 v[3] = {
-        ov.view_proj.mul({tr.a.x, tr.a.y, tr.a.z, 1.0f}),
-        ov.view_proj.mul({tr.b.x, tr.b.y, tr.b.z, 1.0f}),
-        ov.view_proj.mul({tr.c.x, tr.c.y, tr.c.z, 1.0f}),
+        ov.view_proj.mul({a.x, a.y, a.z, 1.0f}),
+        ov.view_proj.mul({b.x, b.y, b.z, 1.0f}),
+        ov.view_proj.mul({c.x, c.y, c.z, 1.0f}),
     };
     Vec4 poly[4]{};
     int n_out = 0;
@@ -48,8 +49,7 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
       }
     }
     if (n_out < 3)
-      continue;
-    const GpuColor col = rgba_to_gpu(tr.rgba);
+      return;
     const Vec2 p0 = to_screen(poly[0]);
     const Vec2 p1 = to_screen(poly[1]);
     const Vec2 p2 = to_screen(poly[2]);
@@ -66,6 +66,22 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
       if (!outside(p0, p2, p3))
         push_tri_2d(p0.x, p0.y, p2.x, p2.y, p3.x, p3.y, col);
     }
+  };
+  for (const auto& tr : ov.tris) {
+    if (quad_count() + 2u >= kOverlayQuadBudget)
+      break;
+    const GpuColor col = rgba_to_gpu(tr.rgba);
+    if (tr.depth_test && layered) {
+      push_world_face(tr.a, tr.b - tr.a, tr.c - tr.a, !tr.parallelogram, col);
+      continue;
+    }
+    if (!tr.parallelogram) {
+      push_soft_tri(tr.a, tr.b, tr.c, col);
+      continue;
+    }
+    const Vec3 far_corner = tr.b + tr.c - tr.a;
+    push_soft_tri(tr.a, tr.b, far_corner, col);
+    push_soft_tri(tr.a, far_corner, tr.c, col);
   }
 
   // 2. 3D lines (smooth rotated anti-aliased GPU quads, matching master overlayui.c): full alpha
@@ -77,6 +93,15 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
   constexpr f32 kGlowScale = 9.0f / 2.4f;
   constexpr f32 kGlowAlpha = 0.22f;
   usize n_glows = 0;
+  // Scene depth of a point `ahead` units in front, moved nearer by a margin so lines lying on a
+  // surface are not cut by it.
+  const auto& vp = ov.view_proj.m;
+  const f32 depth_a = vp[2][0] * vp[3][0] + vp[2][1] * vp[3][1] + vp[2][2] * vp[3][2];
+  const f32 depth_b = vp[2][3] - depth_a * vp[3][3];
+  auto line_depth = [&](f32 ahead) noexcept {
+    const f32 nearer = ahead - (0.30f + 0.01f * ahead);
+    return nearer < 0.01f ? 0.0f : clampf(depth_a + depth_b / nearer, 0.0f, 1.0f);
+  };
   for (const auto& ln : ov.lines) {
     if (quad_count() + 2u >= kOverlayQuadBudget)
       break;
@@ -94,13 +119,22 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
     f32 far = (proj->near - kFadeFrom) / kFadeOver;
     far = far < 0.0f ? 0.0f : (far > 1.0f ? 1.0f : far);
     col.a *= 1.0f - (1.0f - kFadeTo) * far;
+    const bool tested = ln.depth_test && layered;
+    const f32 da = tested ? line_depth(proj->wa) : 0.0f;
+    const f32 db = tested ? line_depth(proj->wb) : 0.0f;
+    auto draw = [&](f32 width, GpuColor c) noexcept {
+      if (tested)
+        push_line_scene(proj->a.x, proj->a.y, da, proj->b.x, proj->b.y, db, width, c);
+      else
+        push_line(proj->a.x, proj->a.y, proj->b.x, proj->b.y, width, c);
+    };
     if (n_glows < kMaxGlows && quad_count() + 2u < kOverlayQuadBudget) {
       GpuColor glow = col;
       glow.a *= kGlowAlpha;
-      push_line(proj->a.x, proj->a.y, proj->b.x, proj->b.y, w * kGlowScale, glow);
+      draw(w * kGlowScale, glow);
       ++n_glows;
     }
-    push_line(proj->a.x, proj->a.y, proj->b.x, proj->b.y, w, col);
+    draw(w, col);
   }
 
   // 3. Floating enemy HP bars (master overlayui.c style + scene_depth 4-probe occlusion).

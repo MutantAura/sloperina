@@ -63,9 +63,9 @@ void TrailFeature::on_overlay(render::Overlay3D& ov) noexcept {
   for (usize i = 1; i < g_trail_samples.size(); ++i) {
     const auto& a = g_trail_samples[i - 1];
     const auto& b = g_trail_samples[i];
-    ov.line(a.pos, b.pos, 0xFFFFD040u, !xray, 2.0f, xray);
+    ov.line(a.pos, b.pos, 0xFFFFD040u, false, 2.0f, xray);
     if (b.bounce)
-      ov.ring(b.pos, 0.35f, 12, 0xFFFF4040u, !xray, 2.0f, xray);
+      ov.ring(b.pos, 0.35f, 12, 0xFFFF4040u, false, 2.0f, xray);
   }
 }
 

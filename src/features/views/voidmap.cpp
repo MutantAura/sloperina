@@ -1274,7 +1274,8 @@ void draw_areas(render::Overlay3D& ov, std::optional<Vec3> link_pos, bool xray) 
     if (w.kind != 3)
       continue;
     const u32 rgb = i == inside ? render::palette::kInside : render::palette::kVoidArea;
-    draw_wall(ov, w, data_airshapes, rgb, xray, render::palette::with_alpha(rgb, render::palette::kFaceAlpha));
+    draw_wall(ov, w, data_airshapes, rgb, !xray,
+              render::palette::with_alpha(rgb, render::palette::kFaceAlpha));
   }
 }
 

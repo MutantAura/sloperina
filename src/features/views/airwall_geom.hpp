@@ -51,8 +51,9 @@ f32 wall_penetration(const airwall_t& w, const airshape_t* shapes, Vec3 world,
                      f32 margin = 0.0f) noexcept;
 
 // Outlines each of the wall's shapes (box edges; cylinder end rings and four side lines), and
-// with a non-zero `fill_rgba` fills their sides (box faces, cylinder side quads).
+// with a non-zero `fill_rgba` fills their sides (box faces, cylinder side quads). `scene_tested`:
+// hidden where the scenery is nearer.
 void draw_wall(render::Overlay3D& ov, const airwall_t& w, const airshape_t* shapes, u32 rgba,
-               bool xray, u32 fill_rgba = 0) noexcept;
+               bool scene_tested, u32 fill_rgba = 0) noexcept;
 
 }  // namespace gz::features

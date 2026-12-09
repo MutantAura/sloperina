@@ -79,11 +79,13 @@ struct NvnPoolProcs {
 };
 
 enum class NvnPoolFlag : int {
+  CpuNoAccess = 0x01,
   CpuUncached = 0x02,
   CpuCached = 0x04,
   GpuUncached = 0x10,
   GpuCached = 0x20,
   ShaderCode = 0x40,
+  Compressible = 0x80,
 };
 using NvnPoolFlags = BitFlags<NvnPoolFlag>;
 constexpr NvnPoolFlags operator|(NvnPoolFlag a, NvnPoolFlag b) noexcept {
@@ -95,6 +97,7 @@ enum class NvnBarrierBit : int {
   OrderFragments = 0x02,
   InvalidateTexture = 0x10,
   InvalidateTextureDescriptor = 0x40,
+  InvalidateZcull = 0x80,
 };
 using NvnBarrierBits = BitFlags<NvnBarrierBit>;
 constexpr NvnBarrierBits operator|(NvnBarrierBit a, NvnBarrierBit b) noexcept {

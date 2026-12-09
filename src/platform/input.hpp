@@ -123,6 +123,27 @@ class IInput {
   void set_block_game(bool block) noexcept { arbitrator().block_game = block; }
 };
 
+// The sticks, with the ones a remote script drives in its values.
+inline StickState sticks_with_remote(const IInput& inp) noexcept {
+  StickState st = inp.sticks();
+  const auto& arb = inp.arbitrator();
+  if (arb.remote_active && arb.remote_sticks.left) {
+    st.lx = arb.remote_sticks.values.lx;
+    st.ly = arb.remote_sticks.values.ly;
+  }
+  if (arb.remote_active && arb.remote_sticks.right) {
+    st.rx = arb.remote_sticks.values.rx;
+    st.ry = arb.remote_sticks.values.ry;
+  }
+  return st;
+}
+
+// The held buttons, and those a remote script holds.
+inline u32 held_with_remote(const IInput& inp) noexcept {
+  const auto& arb = inp.arbitrator();
+  return inp.held() | (arb.remote_active ? arb.remote_buttons : 0u);
+}
+
 class NpadInput final : public IInput {
  public:
   constexpr NpadInput() noexcept = default;

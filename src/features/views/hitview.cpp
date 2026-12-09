@@ -986,6 +986,7 @@ void HitViewFeature::status_text(StringSink& out) const noexcept {
 }
 
 void HitViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
+  ov.set_hit(true);
   ++g.frame_no;
   g.n_found = 0;
   g.n_seen = 0;

@@ -833,8 +833,8 @@ void PlacerFeature::on_frame(bool menu_open) noexcept {
   }
 
   const auto& inp = platform::npad_input();
-  const auto st = inp.sticks();
-  const u32 held = inp.held();
+  const auto st = platform::sticks_with_remote(inp);
+  const u32 held = platform::held_with_remote(inp);
   const u32 pressed = held & ~g.held_before;
   g.held_before = held;
   namespace btn = app::btn;

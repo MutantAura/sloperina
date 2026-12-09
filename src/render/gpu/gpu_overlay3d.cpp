@@ -71,7 +71,10 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
   for (const auto& tr : ov.tris) {
     if (quad_count() + 2u >= kOverlayQuadBudget)
       break;
-    const GpuColor col = rgba_to_gpu(tr.rgba);
+    GpuColor col = rgba_to_gpu(tr.rgba);
+    col.a *= ov.fade * (tr.hit ? ov.hit_fade : 1.0f);
+    if (col.a <= 0.0f)
+      continue;
     if (tr.depth_test ? layered : behind_link) {
       push_world_face(tr.a, tr.b - tr.a, tr.c - tr.a, !tr.parallelogram, col, tr.depth_test);
       continue;
@@ -120,7 +123,9 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
     GpuColor col = rgba_to_gpu(ln.rgba);
     f32 far = (proj->near - kFadeFrom) / kFadeOver;
     far = far < 0.0f ? 0.0f : (far > 1.0f ? 1.0f : far);
-    col.a *= 1.0f - (1.0f - kFadeTo) * far;
+    col.a *= (1.0f - (1.0f - kFadeTo) * far) * ov.fade * (ln.hit ? ov.hit_fade : 1.0f);
+    if (col.a <= 0.0f)
+      continue;
     const bool tested = ln.depth_test ? layered : behind_link;
     const f32 da = tested ? line_depth(proj->wa, ln.depth_test) : 0.0f;
     const f32 db = tested ? line_depth(proj->wb, ln.depth_test) : 0.0f;
@@ -216,7 +221,7 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
       break;
     const auto& bar = ov.bars[pbars[i].idx];
     const uptr bar_id = bar.id != 0 ? bar.id : static_cast<uptr>(bar.probe_slot + 1);
-    const f32 occ = bar.xray ? 1.0f : scene_depth_bar_alpha(bar_id, now);
+    const f32 occ = (bar.xray ? 1.0f : scene_depth_bar_alpha(bar_id, now)) * ov.fade;
     if (occ <= 0.004f)
       continue;
 
@@ -295,8 +300,9 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
     if (p->x < -120.0f || p->x > sw + 120.0f || p->y < -60.0f || p->y > sh + 60.0f)
       continue;
     const i32 lpx = static_cast<i32>(18.0f * px_scale + 0.5f);
-    push_text(p->x, p->y, lbl.text.view(), FontFace::Regular, lpx > 12 ? lpx : 12,
-              rgba_to_gpu(lbl.rgba));
+    GpuColor col = rgba_to_gpu(lbl.rgba);
+    col.a *= ov.fade;
+    push_text(p->x, p->y, lbl.text.view(), FontFace::Regular, lpx > 12 ? lpx : 12, col);
   }
 }
 

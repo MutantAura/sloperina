@@ -79,7 +79,7 @@ void FreecamFeature::on_frame(bool menu_open) noexcept {
     return;
 
   const auto& inp = platform::npad_input();
-  const u32 held = inp.held();
+  const u32 held = platform::held_with_remote(inp);
   const u32 trig = held & ~prev_buttons_;
   prev_buttons_ = held;
 
@@ -104,7 +104,7 @@ void FreecamFeature::on_frame(bool menu_open) noexcept {
       }
 
       // Steer camera with left/right sticks + ZL/ZR vertical.
-      const auto st = inp.sticks();
+      const auto st = platform::sticks_with_remote(inp);
       const f32 lx = static_cast<f32>(st.lx) / 32767.0f;
       const f32 ly = static_cast<f32>(st.ly) / 32767.0f;
       const f32 rx = static_cast<f32>(st.rx) / 32767.0f;

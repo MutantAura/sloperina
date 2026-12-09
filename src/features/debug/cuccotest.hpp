@@ -1,43 +1,58 @@
 #pragma once
 
-#include <variant>
-
 #include "app/feature.hpp"
-#include "core/state_machine.hpp"
+#include "core/math.hpp"
+#include "core/string.hpp"
 #include "core/types.hpp"
 
 namespace gz::features {
 
+// Cucco drowning test (debug > tests > cucco tests > Try to Drown): with Link holding a cucco in
+// child Kakariko, it takes him to the well's ledge facing the water (unless `move` is off), sets the
+// cucco down into the water with A, presses A again as it falls past the grab height, and watches
+// whether it goes on drowning in his hands. Caught but not drowning, it sets it down again, up to
+// three times. The result goes to the log ("cucco test: ...") and on screen. Its A presses go
+// through the remote input; it waits while the menu is open.
 class CuccoTestFeature final : public app::Feature {
  public:
   constexpr CuccoTestFeature() noexcept = default;
 
   std::string_view name() const noexcept override { return "cuccotest"; }
   void on_frame(bool menu_open) noexcept override;
-  void on_input(platform::InputArbitrator& arb) noexcept override;
+  void on_frame_end() noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
 
-  void start() noexcept;
-  void stop() noexcept { state_ = Idle{}; }
-  bool active() const noexcept { return !std::holds_alternative<Idle>(state_); }
+  // Starts it, or stops it while it runs.
+  void toggle() noexcept;
+  bool running() const noexcept { return state_ != State::Off; }
+
+  bool move = true;  // take Link to the well's ledge first
 
  private:
-  struct Idle {};
-  struct Setup {
-    u32 tries_left = 3;
-    FrameTimer wait;
-  };
-  struct WaitGrab {
-    u32 tries_left = 3;
-    FrameTimer timeout;
-  };
-  struct PollDrown {
-    u32 tries_left = 3;
-    FrameTimer timeout;
-  };
+  enum class State : u8 { Off, Move, Settle, Start, SetDown, Fall, Grab };
 
-  bool inject_a_ = false;
-  std::variant<Idle, Setup, WaitGrab, PollDrown> state_{Idle{}};
+  bool find_held() noexcept;
+  bool held() const noexcept;
+  bool cucco_at(Vec3& out) const noexcept;
+  void drown_state(FixedString<48>& out) noexcept;
+  void press_a() noexcept;
+  void go(State s) noexcept;
+  void stop(std::string_view why) noexcept;
+
+  State state_ = State::Off;
+  uptr cucco_ = 0;
+  i32 frames_ = 0;
+  i32 tries_ = 0;
+  i32 presses_ = 0;
+  i32 drowning_n_ = 0;
+  i32 press_left_ = 0;
+  bool pressing_ = false;
+  f32 grab_y_ = 0.0f;
+  Vec3 way_[3]{};
+  Vec3 cur_{};
+  i32 way_n_ = 0;
+  i32 way_i_ = 0;
+  i32 lost_ = 0;
 };
 
 CuccoTestFeature& cuccotest_feature() noexcept;

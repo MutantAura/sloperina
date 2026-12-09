@@ -420,7 +420,6 @@ void publish_ui_frame(MenuSystem& ms, const BindManager& bm) noexcept {
   }();
   const bool hide_hud = (cs.hide_in_game_menus && game_menu_up) ||
                         (cs.hide_over_item_wheel && wheel_open);
-  render::scene_depth_set_keep_last(wheel_open && !cs.hide_world_over_item_wheel);
 
   auto& ui_buf = render::cpu_ui_channel().write_buf();
   ui_buf.opacity = static_cast<f32>(cs.menu_opacity) / 100.0f;
@@ -467,14 +466,75 @@ void publish_ui_frame(MenuSystem& ms, const BindManager& bm) noexcept {
   render::cpu_ui_channel().publish();
 }
 
+// The game's pause screen or map is up, or its item wheel with "hide world overlays over item
+// wheel".
+bool world_overlays_hidden() noexcept {
+  const auto gd = game::active_gamedata();
+  if (!gd.has_value() || !gd->game_paused())
+    return false;
+  return gd->game_menu_screen() || core_settings().hide_world_over_item_wheel;
+}
+
+// While the game is paused the last overlay frame stays, with the scene depth it was drawn with.
+// It fades out over kOverlayFadeFrames where the overlays are hidden and fades in again after; the
+// hitboxes fade out while paused.
+constexpr f32 kOverlayFadeFrames = 20.0f;
+constinit f32 g_ov_fade = 1.0f;
+constinit f32 g_ov_hit_fade = 1.0f;
+constinit bool g_ov_started = false;
+constinit bool g_ov_was_paused = false;
+
+f32 fade_toward(f32 v, bool up) noexcept {
+  constexpr f32 kStep = 1.0f / kOverlayFadeFrames;
+  return up ? (v + kStep < 1.0f ? v + kStep : 1.0f) : (v > kStep ? v - kStep : 0.0f);
+}
+
 void publish_overlay3d() noexcept {
-  auto& ov_list = render::overlay3d_channel().write_buf();
+  auto& ch = render::overlay3d_channel();
+  bool is_pause = false;
+  i32 pause_requests = 0;
+  const auto gd = game::active_gamedata();
+  const bool paused = gd.has_value() && gd->game_paused(&is_pause, &pause_requests);
+  if (paused != g_ov_was_paused) {
+    if (paused)
+      platform::log_printf("overlays: game paused (IsPause %d, GamePauseRequestCount %d): %s",
+                           is_pause ? 1 : 0, pause_requests,
+                           world_overlays_hidden() ? "hidden" : "still shown");
+    else
+      platform::log_raw("overlays: game unpaused");
+    g_ov_was_paused = paused;
+  }
+
+  if (paused && g_ov_started) {
+    g_ov_fade = fade_toward(g_ov_fade, !world_overlays_hidden());
+    g_ov_hit_fade = fade_toward(g_ov_hit_fade, false);
+    render::scene_depth_set_keep_last(g_ov_fade > 0.0f);
+    auto& kept = ch.write_buf_carry();
+    if (g_ov_fade <= 0.0f)
+      kept.clear();
+    kept.fade = g_ov_fade;
+    kept.hit_fade = g_ov_hit_fade;
+    ch.publish();
+    return;
+  }
+
+  render::scene_depth_set_keep_last(false);
+  g_ov_fade = g_ov_started ? fade_toward(g_ov_fade, true) : 1.0f;
+  g_ov_hit_fade = g_ov_started ? fade_toward(g_ov_hit_fade, true) : 1.0f;
+  g_ov_started = true;
+
+  auto& ov_list = ch.write_buf();
   ov_list.clear();
+  ov_list.fade = g_ov_fade;
+  ov_list.hit_fade = g_ov_hit_fade;
   render::Overlay3D ov(ov_list);
   if (auto vp = game::camera_view_proj(); vp.has_value())
     ov.set_camera(*vp);
-  for_each_feature([&](Feature& f) { f.on_overlay(ov); });
-  render::overlay3d_channel().publish();
+  for_each_feature([&](Feature& f) {
+    ov.set_hit(false);
+    f.on_overlay(ov);
+  });
+  ch.publish();
 }
 
 void on_frame() noexcept {

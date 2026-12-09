@@ -23,6 +23,7 @@ struct OverlayLine {
   f32 width = 0.0f;
   bool depth_test = false;  // hidden where the scenery is nearer
   bool xray = false;
+  bool hit = false;  // drawn at the list's hit_fade
 };
 
 // A triangle a, b, c; with `parallelogram`, the parallelogram a, b, b + c - a, c.
@@ -34,6 +35,7 @@ struct OverlayTri {
   bool depth_test = false;  // hidden where the scenery is nearer
   bool xray = false;
   bool parallelogram = false;
+  bool hit = false;  // drawn at the list's hit_fade
 };
 
 struct OverlayBar {
@@ -76,6 +78,9 @@ struct Overlay3DList {
   FixedVec<OverlayTri, kMaxOverlayTris> tris{};
   FixedVec<OverlayBar, kMaxOverlayBars> bars{};
   FixedVec<OverlayLabel, kMaxOverlayLabels> labels{};
+  // Every alpha is multiplied by fade, and that of the `hit` lines and faces by hit_fade too.
+  f32 fade = 1.0f;
+  f32 hit_fade = 1.0f;
 
   void clear() noexcept {
     has_camera = false;
@@ -120,6 +125,8 @@ class Overlay3D {
   void beam(Vec3 base, f32 radius, f32 height, u32 rgba, bool depth_test = false,
             f32 width = 2.0f, bool xray = false) noexcept;
   void set_link_box(std::optional<OverlayLinkBox> box) noexcept { list_.link_box = box; }
+  // Marks the lines and faces added from now on as `hit`.
+  void set_hit(bool hit) noexcept { hit_ = hit; }
   const Mat44* view_proj() const noexcept { return list_.has_camera ? &list_.view_proj : nullptr; }
   void bar(const OverlayBar& b) noexcept;
   void label(Vec3 pos, std::string_view text, u32 rgba) noexcept;
@@ -131,6 +138,7 @@ class Overlay3D {
 
  private:
   Overlay3DList& list_;
+  bool hit_ = false;
 };
 
 // Projects a world-space point into pixel coordinates (returns nullopt if behind near plane).

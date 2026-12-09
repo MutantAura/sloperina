@@ -13,17 +13,17 @@ constexpr f32 kNearClipW = 0.05f;
 TripleBuffer<Overlay3DList>& overlay3d_channel() noexcept { return g_overlay3d_channel; }
 
 void Overlay3D::line(Vec3 a, Vec3 b, u32 rgba, bool depth_test, f32 width, bool xray) noexcept {
-  (void)list_.lines.push_back(OverlayLine{a, b, rgba, width, depth_test, xray});
+  (void)list_.lines.push_back(OverlayLine{a, b, rgba, width, depth_test, xray, hit_});
 }
 
 void Overlay3D::tri(Vec3 a, Vec3 b, Vec3 c, u32 rgba, bool depth_test, bool xray) noexcept {
-  (void)list_.tris.push_back(OverlayTri{a, b, c, rgba, depth_test, xray});
+  (void)list_.tris.push_back(OverlayTri{a, b, c, rgba, depth_test, xray, false, hit_});
 }
 
 void Overlay3D::quad(Vec3 a, Vec3 b, Vec3 c, Vec3 d, u32 rgba, bool depth_test,
                      bool xray) noexcept {
   (void)c;
-  (void)list_.tris.push_back(OverlayTri{a, b, d, rgba, depth_test, xray, true});
+  (void)list_.tris.push_back(OverlayTri{a, b, d, rgba, depth_test, xray, true, hit_});
 }
 
 void Overlay3D::box(Vec3 lo, Vec3 hi, u32 rgba, bool depth_test, f32 width, bool xray) noexcept {

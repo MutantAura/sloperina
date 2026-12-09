@@ -215,6 +215,8 @@ void MenuSystem::set_open(bool o) noexcept {
   select_used_as_mod_ = false;
   if (!open_) {
     stop_edit();
+    if (stack_.size() == 1 && stack_.back() != 0)
+      stack_.clear();
     return;
   }
   if (stack_.empty() && !pages_.empty())
@@ -390,9 +392,16 @@ void MenuSystem::go_back() noexcept {
     if (auto* p = page(current_page()))
       ensure_valid_cursor(*p);
   } else {
-    open_ = false;
-    nav_dir_ = 0;
+    set_open(false);
   }
+}
+
+void MenuSystem::open_alone(u16 page_id) noexcept {
+  if (page_id >= pages_.size())
+    return;
+  stack_.clear();
+  stack_.push_back(page_id);
+  set_open(true);
 }
 
 void MenuSystem::handle_input(u32 fired, bool select_pressed, bool back_pressed) noexcept {

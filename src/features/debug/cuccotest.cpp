@@ -63,7 +63,7 @@ void CuccoTestFeature::on_frame(bool /*menu_open*/) noexcept {
             }
           },
           [&](PollDrown& pd) {
-            if (drownview_feature().telemetry().active) {
+            if (drownview_feature().watched() != 0) {
               platform::log_printf("cuccotest: drown state observed");
               state_ = Idle{};
               return;

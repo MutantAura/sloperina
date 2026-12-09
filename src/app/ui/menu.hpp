@@ -193,6 +193,8 @@ class MenuSystem {
 
   void set_visible_rows(usize rows) noexcept;
   void goto_page(u16 page_id) noexcept;
+  // Opens the menu on `page_id` alone: return or B closes the menu.
+  void open_alone(u16 page_id) noexcept;
   void refresh_page(u16 page_id) noexcept;
 
   void start_edit(MenuEditFn fn, std::string_view hint, bool alone = false) noexcept;

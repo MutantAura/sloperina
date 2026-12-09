@@ -18,6 +18,18 @@ class GuardViewFeature final : public app::Feature {
   void on_settings(app::SettingsVisitor& s) noexcept override;
   bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
 
+  enum Part : int { kVision, kPath };
+
+  // An actor with a SecurityGuardParam of its own.
+  bool is_guard(uptr actor) const noexcept;
+  // A guard, or an actor the layout links to a rail (a townsperson, a dog, a platform).
+  bool has_path(uptr actor) const noexcept;
+  // Each actor's own switches (the actor browser's options), forgotten when it goes.
+  bool own(uptr actor, Part what) const noexcept;
+  void toggle(uptr actor, Part what) noexcept;
+  // The menu's switch is on, or an actor's own.
+  bool active() const noexcept;
+
   // The menu's line: how many guards are near and what they're doing.
   void status_text(StringSink& out) const noexcept;
 

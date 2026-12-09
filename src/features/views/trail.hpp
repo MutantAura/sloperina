@@ -1,39 +1,27 @@
 #pragma once
 
 #include "app/feature.hpp"
-#include "core/containers.hpp"
-#include "core/math.hpp"
 #include "core/types.hpp"
 
 namespace gz::features {
 
-struct TrailSample {
-  Vec3 pos{};
-  Vec3 vel{};
-  bool bounce = false;
-};
-
+// Cucco teleport trail: Link's path through the physics substeps of a switched-on cucco's
+// teleport (its drowning's), drawn until the next. The patch's trail stub calls the function in
+// main+trail_slot with each character body's new position while the slot is set.
 class TrailFeature final : public app::Feature {
  public:
   constexpr TrailFeature() noexcept = default;
 
   std::string_view name() const noexcept override { return "trail"; }
+  void on_init() noexcept override;
   void on_frame(bool menu_open) noexcept override;
   void on_overlay(render::Overlay3D& ov) noexcept override;
-  void on_settings(app::SettingsVisitor& s) noexcept override;
-  bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
 
-  void record_sample(Vec3 pos, Vec3 vel = {}) noexcept;
-  void clear() noexcept;
-  usize sample_count() const noexcept;
-
-  bool shown = false;
-  bool xray = false;
-  u64 tracked_instance_id = 0;
-
- private:
-  Vec3 prev_vel_{};
-  bool has_prev_ = false;
+  // The patch's trail site is in place in this game version.
+  bool available() const noexcept;
+  // Each cucco's own switch: its teleports' trails recorded and drawn.
+  bool own(uptr actor) const noexcept;
+  void toggle(uptr actor) noexcept;
 };
 
 TrailFeature& trail_feature() noexcept;

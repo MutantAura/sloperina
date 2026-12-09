@@ -34,6 +34,12 @@ class HitViewFeature final : public app::Feature {
   bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
 
   bool active() const noexcept;
+  // Each actor's own switches (the actor browser's options): its parts shown whatever the menu
+  // says; forgotten when it goes.
+  bool own(uptr actor, usize part) const noexcept;
+  void toggle(uptr actor, usize part) noexcept;
+  // The parts the actor has bodies for (a bit a part), looked at again every 30 frames.
+  u8 parts_of(uptr actor) noexcept;
   void status_text(StringSink& out) const noexcept;
 
   bool shown = false;

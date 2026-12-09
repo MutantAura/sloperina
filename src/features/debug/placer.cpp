@@ -10,6 +10,12 @@
 #include "app/ui/menu.hpp"
 #include "features/debug/freecam.hpp"
 #include "features/link/position.hpp"
+#include "features/views/drownview.hpp"
+#include "features/views/guardview.hpp"
+#include "features/views/hitview.hpp"
+#include "features/views/interactview.hpp"
+#include "features/views/trail.hpp"
+#include "features/views/watches.hpp"
 #include "game/actors.hpp"
 #include "game/camera.hpp"
 #include "game/gamedata.hpp"
@@ -38,7 +44,8 @@ extern "C" {
 //   R3           hide the guide, the beam and the panel
 //   B            done: the camera as it was (exploring: Link back where he was)
 //   placing:     L / R the actor's facing, A make it here, Y kill the actor under the beam
-//   looking:     L / R the kind shown, A take Link to the actor or the spot, Y kill it
+//   looking:     L / R the kind shown, A take Link to the actor or the spot, Y kill it,
+//                minus its options
 //   exploring:   L / R the kind of place, A go to, Y take Link into rooms on / off
 
 namespace gz::features {
@@ -412,12 +419,245 @@ void panel_row(render::TextPanel& p, usize row, render::RowKind kind, std::strin
   p.row_meta[row].plain = plain;
 }
 
+// --- an actor's options (minus while browsing) ---------------------------------------------------
+// Its own switches, each for it alone whatever scene > environment says: a guard's vision and
+// path, its interaction ranges' parts, a drowning animal's watches and respawn point, a cucco's
+// teleport trail, and the kinds of hitboxes it has.
+
+enum OptKind : u8 { kOptVision, kOptPath, kOptInteract, kOptDrownWatch, kOptRespawn, kOptTrail, kOptHit };
+
+struct Opt {
+  OptKind kind = kOptVision;
+  u8 part = 0;
+};
+
+constexpr usize kMaxOpts = 2 + InteractViewFeature::kParts + 3 + kHitParts;
+
+constexpr std::array<std::string_view, kHitParts> kHitLabels = {"attack hitboxes", "bump boxes", "invincibility",
+                                                                "hurtboxes", "collectables"};
+constexpr std::array<std::string_view, kHitParts> kHitHints = {
+    "its attacks while they can hit (red), as scene > environment > hitboxes draws them",
+    "the bodies it bumps into link with (white)",
+    "where it's hit while it's invincible (purple)",
+    "where it can be hit (blue)",
+    "where link picks it up or catches it (gold)",
+};
+constexpr std::array<std::string_view, InteractViewFeature::kParts> kInteractHints = {
+    "where link can talk to it (facing it)",
+    "how far it reaches while z-targeting",
+    "dashed: where each breaks as link walks away",
+    "where it's held open: leave it and it closes 135 frames later",
+};
+constexpr std::array<BuiltinWatch, 7> kDrownWatches = {
+    BuiltinWatch::DrownState, BuiltinWatch::Drown,    BuiltinWatch::FadeOut,  BuiltinWatch::Respawn,
+    BuiltinWatch::RespawnX,   BuiltinWatch::RespawnY, BuiltinWatch::RespawnZ,
+};
+
+bool drown_watched(uptr actor) noexcept {
+  if (!actor || drownview_feature().watched() != actor)
+    return false;
+  for (const BuiltinWatch w : kDrownWatches)
+    if (watches_feature().builtin_enabled(w))
+      return true;
+  return false;
+}
+
+void set_drown_watch(uptr actor, bool on) noexcept {
+  auto& w = watches_feature();
+  for (const BuiltinWatch id : kDrownWatches)
+    w.set_builtin_enabled(id, on);
+  drownview_feature().watch(on ? actor : 0);
+  if (on)
+    w.show_hud = true;
+  platform::log_printf("placer: drown timer watches %s", on ? "on" : "off");
+}
+
+// Its options, in the order the menu lists them.
+usize options_of(uptr actor, std::span<Opt> out) noexcept {
+  usize n = 0;
+  if (!actor)
+    return 0;
+  const auto& gv = guardview_feature();
+  if (gv.is_guard(actor)) {
+    out[n++] = {kOptVision, 0};
+    out[n++] = {kOptPath, 0};
+  } else if (gv.has_path(actor)) {
+    out[n++] = {kOptPath, 0};
+  }
+  const auto& iv = interactview_feature();
+  if (iv.has(actor))
+    for (u8 p = 0; p < InteractViewFeature::kParts; ++p) {
+      const auto part = static_cast<InteractViewFeature::Part>(p);
+      if (iv.has_part(actor, part) || iv.own(actor, part))
+        out[n++] = {kOptInteract, p};
+    }
+  auto& dv = drownview_feature();
+  const DrownKind dk = dv.kind(actor);
+  if (dk != kDrownNone || dv.own(actor)) {
+    out[n++] = {kOptDrownWatch, 0};
+    out[n++] = {kOptRespawn, 0};
+  }
+  if (dk == kDrownCucco || trail_feature().own(actor))
+    out[n++] = {kOptTrail, 0};
+  auto& hv = hitview_feature();
+  const u8 has = hv.parts_of(actor);
+  for (u8 p = 0; p < kHitParts; ++p)
+    if (((has >> p) & 1u) || hv.own(actor, p))
+      out[n++] = {kOptHit, p};
+  return n;
+}
+
+bool option_on(uptr actor, Opt o) noexcept {
+  switch (o.kind) {
+    case kOptVision:
+      return guardview_feature().own(actor, GuardViewFeature::kVision);
+    case kOptPath:
+      return guardview_feature().own(actor, GuardViewFeature::kPath);
+    case kOptInteract:
+      return interactview_feature().own(actor, static_cast<InteractViewFeature::Part>(o.part));
+    case kOptDrownWatch:
+      return drown_watched(actor);
+    case kOptRespawn:
+      return drownview_feature().own(actor);
+    case kOptTrail:
+      return trail_feature().own(actor);
+    case kOptHit:
+      return hitview_feature().own(actor, o.part);
+  }
+  return false;
+}
+
+void option_set(uptr actor, Opt o, bool on) noexcept {
+  if (option_on(actor, o) == on)
+    return;
+  switch (o.kind) {
+    case kOptVision:
+      guardview_feature().toggle(actor, GuardViewFeature::kVision);
+      break;
+    case kOptPath:
+      guardview_feature().toggle(actor, GuardViewFeature::kPath);
+      break;
+    case kOptInteract:
+      interactview_feature().toggle(actor, static_cast<InteractViewFeature::Part>(o.part));
+      break;
+    case kOptDrownWatch:
+      set_drown_watch(actor, on);
+      break;
+    case kOptRespawn:
+      drownview_feature().toggle(actor);
+      break;
+    case kOptTrail:
+      trail_feature().toggle(actor);
+      break;
+    case kOptHit:
+      hitview_feature().toggle(actor, o.part);
+      break;
+  }
+}
+
+void option_label(uptr actor, Opt o, StringSink& out) noexcept {
+  switch (o.kind) {
+    case kOptVision:
+      out.append("vision");
+      break;
+    case kOptPath:
+      out.append(guardview_feature().is_guard(actor) ? "patrol path" : "path");
+      break;
+    case kOptInteract:
+      interactview_feature().part_label(actor, static_cast<InteractViewFeature::Part>(o.part), out);
+      break;
+    case kOptDrownWatch:
+      out.append("drown timer watches");
+      break;
+    case kOptRespawn:
+      out.append("respawn point");
+      break;
+    case kOptTrail:
+      out.append("teleport trail");
+      break;
+    case kOptHit:
+      out.append(kHitLabels[o.part]);
+      break;
+  }
+}
+
+std::string_view option_hint(uptr actor, Opt o) noexcept {
+  switch (o.kind) {
+    case kOptVision:
+      return "this guard's sight: where it catches link";
+    case kOptPath:
+      return guardview_feature().is_guard(actor) ? "the path this guard walks"
+                                                 : "the path it walks (the rail the map gives it)";
+    case kOptInteract:
+      return kInteractHints[o.part];
+    case kOptDrownWatch:
+      return "in the watches: what it's doing in deep water, and in frames until it fades out, its fade, "
+             "until it's back";
+    case kOptRespawn:
+      return drownview_feature().kind(actor) == kDrownHorse
+                 ? "where it comes back after drowning (pink): where it last landed"
+                 : "where it comes back after drowning (pink)";
+    case kOptTrail:
+      return trail_feature().available()
+                 ? "link's path through each physics substep when it teleports him, 8 frames"
+                 : "link's path when it teleports him: not on this game version or patch";
+    case kOptHit:
+      return kHitHints[o.part];
+  }
+  return {};
+}
+
+struct Options {
+  u16 page = app::MenuBuilder::kNoPage;
+  uptr actor = 0;
+  FixedString<64> title{};
+  std::array<Opt, kMaxOpts> opts{};
+  std::array<FixedString<40>, kMaxOpts> labels{};
+  usize n = 0;
+};
+
+constinit Options g_opts{};
+
+// The actor's own switches as a menu page of their own: return or B closes the menu, back to the
+// browser.
+void open_options(uptr actor) noexcept {
+  game::ActorInfo a{};
+  auto& menu = app::menu_system();
+  if (g_opts.page == app::MenuBuilder::kNoPage || !game::actor_read(actor, a))
+    return;
+  g_opts.actor = actor;
+  g_opts.title.assign(a.name.view());
+  g_opts.n = options_of(actor, g_opts.opts);
+  for (usize i = 0; i < g_opts.n; ++i) {
+    g_opts.labels[i].clear();
+    auto sink = g_opts.labels[i].sink();
+    option_label(actor, g_opts.opts[i], sink);
+  }
+  menu.rebuild_page(g_opts.page, [](app::MenuBuilder& b) noexcept {
+    for (usize i = 0; i < g_opts.n; ++i)
+      b.check(
+           g_opts.labels[i].view(),
+           [i]() noexcept { return option_on(g_opts.actor, g_opts.opts[i]); },
+           [i](bool on) noexcept { option_set(g_opts.actor, g_opts.opts[i], on); })
+          .hint(option_hint(g_opts.actor, g_opts.opts[i]));
+    b.back("return");
+  });
+  if (auto* p = menu.page(g_opts.page))
+    p->title = g_opts.title.view();
+  menu.open_alone(g_opts.page);
+  platform::log_printf("placer: %s's options", a.name.c_str());
+}
+
 }  // namespace
 
 PlacerFeature& placer_feature() noexcept { return g_placer; }
 
 uptr PlacerFeature::selected() const noexcept {
   return mode == PlacerMode::Look ? (g.target ? g.target : g.hover) : 0;
+}
+
+std::optional<Vec3> PlacerFeature::spot() const noexcept {
+  return mode != PlacerMode::Off ? std::optional<Vec3>(g.spot) : std::nullopt;
 }
 
 bool PlacerFeature::start(PlacerMode m, std::string_view actor_name) noexcept {
@@ -573,6 +813,12 @@ void PlacerFeature::on_frame(bool menu_open) noexcept {
       if (g.away && g.home_known && !pos.busy() && pos.goto_pos_quiet(g.home.x, g.home.y, g.home.z))
         g.away = false;
     }
+  }
+  if (mode == PlacerMode::Look && (pressed & btn::Minus)) {
+    const uptr actor = g.target ? g.target : g.hover;
+    std::array<Opt, kMaxOpts> opts{};
+    if (options_of(actor, opts) > 0)
+      open_options(actor);
   }
   if (mode != PlacerMode::Explore && (pressed & btn::Y)) {
     const uptr victim = g.target ? g.target : g.hover;
@@ -853,6 +1099,15 @@ void PlacerFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
     panel_row(p, row++, render::RowKind::Line, holds.view(), true);
   if (!instead.empty())
     panel_row(p, row++, render::RowKind::Line, instead.view(), false);
+  std::array<Opt, kMaxOpts> opts{};
+  const usize n_opts = mode == PlacerMode::Look ? options_of(at, opts) : 0;
+  for (usize i = 0; i < n_opts; ++i) {
+    FixedString<40> label;
+    auto sink = label.sink();
+    option_label(at, opts[i], sink);
+    panel_row(p, row++, option_on(at, opts[i]) ? render::RowKind::ToggleOn : render::RowKind::ToggleOff,
+              label.view(), true);
+  }
   panel_row(p, row++, render::RowKind::Line, list.view(), false);
   if (mode == PlacerMode::Explore)
     panel_row(p, row++, render::RowKind::Line, count.empty() ? std::string_view(" ") : count.view(), false);
@@ -877,7 +1132,10 @@ void PlacerFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
   if (mode == PlacerMode::Place) {
     guide.append("d-left/right next  L/R turn  A spawn  Y kill/despawn  R3 hide controls  B done");
   } else if (mode == PlacerMode::Look) {
-    guide.append("d-left/right next  L/R kind  A go to  Y kill/despawn  R3 hide controls  B done");
+    guide.append("d-left/right next  L/R kind  A go to  Y kill/despawn  ");
+    if (n_opts)
+      guide.append("minus actor options  ");
+    guide.append("R3 hide controls  B done");
   } else {
     guide.append("d-left/right next  L/R kind  A go to  Y take Link: ");
     guide.append(take_link ? "on" : "off");
@@ -903,6 +1161,7 @@ void PlacerFeature::on_menu(app::MenuBuilder& root) noexcept {
          if (look(look_kind))
            app::menu_system().set_open(false);
        }).hint("point the camera beam at loaded actors");
+      g_opts.page = app::menu_system().create_page("actor options").value_or(app::MenuBuilder::kNoPage);
     });
   });
 }

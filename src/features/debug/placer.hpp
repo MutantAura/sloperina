@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <optional>
 #include <string_view>
 
 #include "app/feature.hpp"
@@ -50,6 +51,8 @@ class PlacerFeature final : public app::Feature {
 
   // Browsing: the actor locked on to or under the beam (0: none, or not browsing).
   uptr selected() const noexcept;
+  // The beam's spot on the ground while the placer is on.
+  std::optional<Vec3> spot() const noexcept;
 
   PlacerMode mode = PlacerMode::Off;
   // Exploring: going to a dungeon room takes Link into it, which wakes its actors.

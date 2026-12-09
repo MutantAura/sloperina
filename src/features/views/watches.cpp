@@ -108,9 +108,10 @@ void WatchesFeature::set_builtin_locked(BuiltinWatch id, bool on) noexcept {
   if (!e)
     return;
   e->locked = on;
-  const bool drown = id == BuiltinWatch::Drown || id == BuiltinWatch::DrownState;
+  const bool drown = id == BuiltinWatch::Drown || id == BuiltinWatch::DrownState ||
+                     id == BuiltinWatch::FadeOut || id == BuiltinWatch::Respawn;
   if (drown) {
-    drownview_feature().set_locked(on);
+    e->locked = drownview_feature().lock_set(on) && on;
   } else if (on && id == BuiltinWatch::TimeOfDay) {
     e->locked_u32 = timeofday_feature().get_seconds().value_or(0u);
   } else if (on && id == BuiltinWatch::YSpeed) {
@@ -121,6 +122,9 @@ void WatchesFeature::set_builtin_locked(BuiltinWatch id, bool on) noexcept {
 }
 
 bool WatchesFeature::builtin_locked(BuiltinWatch id) const noexcept {
+  if (id == BuiltinWatch::Drown || id == BuiltinWatch::DrownState || id == BuiltinWatch::FadeOut ||
+      id == BuiltinWatch::Respawn)
+    return drownview_feature().is_locked();
   const auto* e = builtin_entry(id);
   return e && e->locked;
 }
@@ -344,7 +348,8 @@ void WatchesFeature::on_frame(bool menu_open) noexcept {
 
 void WatchesFeature::format_builtin_value(BuiltinWatch id, StringSink& out) const noexcept {
   const usize before = out.size();
-  const auto& drown = drownview_feature().telemetry();
+  auto& drown = drownview_feature();
+  Vec3 respawn{};
   switch (id) {
     case BuiltinWatch::X:
       if (has_pos_)
@@ -425,32 +430,28 @@ void WatchesFeature::format_builtin_value(BuiltinWatch id, StringSink& out) cons
         out.append_fixed(*t, 2);
       break;
     case BuiltinWatch::Drown:
-      if (drown.active)
-        out.append_fixed(drown.drown_timer, 2);
+      drown.text(kDwDrown, out);
       break;
     case BuiltinWatch::FadeOut:
-      if (drown.active)
-        out.append_fixed(drown.fade_out_timer, 2);
+      drown.text(kDwFade, out);
       break;
     case BuiltinWatch::Respawn:
-      if (drown.active)
-        out.append_fixed(drown.respawn_timer, 2);
+      drown.text(kDwRespawn, out);
       break;
     case BuiltinWatch::DrownState:
-      if (drown.active)
-        out.append_int(drown.state);
+      drown.text(kDwState, out);
       break;
     case BuiltinWatch::RespawnX:
-      if (drown.has_respawn_pos)
-        out.append_fixed(drown.respawn_pos.x, 2);
+      if (drown.respawn_point(respawn))
+        out.append_fixed(respawn.x, 3);
       break;
     case BuiltinWatch::RespawnY:
-      if (drown.has_respawn_pos)
-        out.append_fixed(drown.respawn_pos.y, 2);
+      if (drown.respawn_point(respawn))
+        out.append_fixed(respawn.y, 3);
       break;
     case BuiltinWatch::RespawnZ:
-      if (drown.has_respawn_pos)
-        out.append_fixed(drown.respawn_pos.z, 2);
+      if (drown.respawn_point(respawn))
+        out.append_fixed(respawn.z, 3);
       break;
     default:
       break;

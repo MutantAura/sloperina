@@ -8,6 +8,7 @@
 #include "app/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
+#include "features/debug/placer.hpp"
 #include "game/actors.hpp"
 #include "game/env.hpp"
 #include "game/gamedata.hpp"
@@ -45,6 +46,7 @@ constinit GuardViewFeature g_guardview{};
 
 constexpr f32 kRange = 60.0f;         // guards further from Link aren't looked at
 constexpr usize kMaxGuards = 16;
+constexpr usize kMaxChoices = 16;
 constexpr int kScanFrames = 20;
 constexpr int kLogFrames = 600;
 constexpr f32 kGroundLift = 0.05f;
@@ -113,7 +115,17 @@ struct Guard {
   bool rays_known = false;
 };
 
+// An actor's own switches (the actor browser's options), off until turned on.
+struct Choice {
+  uptr actor = 0;
+  u64 instance = 0;
+  std::array<bool, 2> shown{};
+};
+
 struct State {
+  std::array<Choice, kMaxChoices> choices{};
+  usize n_choices = 0;
+  uptr selected_before = 0;
   std::array<Guard, kMaxGuards> guards{};
   usize n_guards = 0;
   std::array<uptr, kMaxGuards> found{};
@@ -318,21 +330,79 @@ void log_guard(const Guard& gd) noexcept {
       static_cast<double>(gd.alert.below), static_cast<double>(gd.alert.above));
 }
 
-// The NPC actors near Link that are guards.
+u64 instance_of(uptr actor) noexcept {
+  const u64 id = game::actor_instance_id(actor).value_or(0);
+  return id == ~0ull || id == 0xFFFFFFFFull ? 0 : id;
+}
+
+int choice_of(uptr actor) noexcept {
+  for (usize i = 0; i < g.n_choices; ++i)
+    if (g.choices[i].actor == actor)
+      return static_cast<int>(i);
+  return -1;
+}
+
+bool own_of(uptr actor, int what) noexcept {
+  const int c = actor ? choice_of(actor) : -1;
+  return c >= 0 && g.choices[c].shown[what];
+}
+
+bool shows(uptr actor, int what) noexcept {
+  const auto& gv = guardview_feature();
+  return own_of(actor, what) || (gv.shown && (what == GuardViewFeature::kVision || gv.show_rails));
+}
+
+std::span<const railowner_t> owners_of(u64 instance) noexcept {
+  const auto all = game::data::rail_owners();
+  if (!instance)
+    return {};
+  const auto lo = std::lower_bound(all.begin(), all.end(), instance,
+                                   [](const railowner_t& o, u64 id) noexcept { return o.instance < id; });
+  auto hi = lo;
+  while (hi != all.end() && hi->instance == instance)
+    ++hi;
+  return {lo, hi};
+}
+
+// The guards with a choice of their own that are gone (a map change, killed) are forgotten.
+void forget_gone() noexcept {
+  usize kept = 0;
+  for (usize i = 0; i < g.n_choices; ++i) {
+    game::ActorInfo a{};
+    if (game::actor_read(g.choices[i].actor, a) && a.state >= 4 && a.state <= 5)
+      g.choices[kept++] = g.choices[i];
+  }
+  g.n_choices = kept;
+}
+
+// The NPC actors near Link (or the actor browser's spot) that are guards; the one the browser is
+// on first, and those with a choice of their own wherever they are.
 void scan(const game::GameEnv& env, Vec3 link) noexcept {
   g.n_found = 0;
+  const auto& placer = placer_feature();
+  const uptr selected = placer.selected();
+  const std::optional<Vec3> spot = placer.spot();
+  if (selected && is_guard(env, selected))
+    g.found[g.n_found++] = selected;
   game::for_each_actor([&](const game::ActorInfo& a) noexcept {
     if (g.n_found >= kMaxGuards)
       return false;
-    if (a.state < 4 || a.state > 5 || !a.name.view().starts_with("Npc_"))
+    if (a.state < 4 || a.state > 5 || !a.name.view().starts_with("Npc_") || a.ptr == selected)
       return true;
-    const Vec3 d = a.pos - link;
-    if (d.x * d.x + d.y * d.y + d.z * d.z > kRange * kRange)
-      return true;
-    if (is_guard(env, a.ptr))
+    const bool near_link = (a.pos - link).len_sq() <= kRange * kRange;
+    const bool near_spot = spot && (a.pos - *spot).len_sq() <= kRange * kRange;
+    if ((near_link || near_spot) && is_guard(env, a.ptr))
       g.found[g.n_found++] = a.ptr;
     return true;
   });
+  forget_gone();
+  for (usize i = 0; i < g.n_choices && g.n_found < kMaxGuards; ++i) {
+    bool listed = false;
+    for (usize k = 0; k < g.n_found; ++k)
+      listed |= g.found[k] == g.choices[i].actor;
+    if (!listed && is_guard(env, g.choices[i].actor))
+      g.found[g.n_found++] = g.choices[i].actor;
+  }
 }
 
 // --- drawing ------------------------------------------------------------------------------
@@ -456,6 +526,8 @@ const railmap_t* rail_map() noexcept {
 bool rail_has_guard(const rail_t& rail) noexcept {
   const int segments = rail.closed ? rail.n : rail.n - 1;
   for (usize i = 0; i < g.n_guards; ++i) {
+    if (!shows(g.guards[i].actor, GuardViewFeature::kPath))
+      continue;
     const Vec3 f = g.guards[i].feet;
     for (int s = 0; s < segments; ++s) {
       const f32* a = data_rail_points[rail.first + s].t;
@@ -472,6 +544,18 @@ bool rail_has_guard(const rail_t& rail) noexcept {
   return false;
 }
 
+// An actor whose own path switch is on walks this rail (the layout links them).
+bool rail_chosen(int r) noexcept {
+  for (usize i = 0; i < g.n_choices; ++i) {
+    if (!g.choices[i].shown[GuardViewFeature::kPath])
+      continue;
+    for (const railowner_t& o : owners_of(g.choices[i].instance))
+      if (o.rail == r)
+        return true;
+  }
+  return false;
+}
+
 void path_lines(render::Overlay3D& ov) noexcept {
   const railmap_t* map = rail_map();
   if (!map)
@@ -479,7 +563,7 @@ void path_lines(render::Overlay3D& ov) noexcept {
   const u32 rgb = render::palette::kGuardPath;
   for (int r = map->first; r < map->first + map->n; ++r) {
     const rail_t& rail = data_rails[r];
-    if (!rail_has_guard(rail))
+    if (!rail_chosen(r) && !rail_has_guard(rail))
       continue;
     for (int i = 0; i < rail.n; ++i) {
       const railpoint_t& p = data_rail_points[rail.first + i];
@@ -515,15 +599,17 @@ GuardViewFeature& guardview_feature() noexcept { return g_guardview; }
 void GuardViewFeature::on_frame(bool /*menu_open*/) noexcept {
   const auto& env = game::active_env();
   const auto link = game::link_drawn_pos();
-  if (!shown || !env || !link) {
+  if (!active() || !env || !link) {
     g.n_guards = 0;
     g.n_found = 0;
     g.scan_wait = 0;
     return;
   }
-  if (--g.scan_wait <= 0) {
+  const uptr selected = placer_feature().selected();
+  if (--g.scan_wait <= 0 || selected != g.selected_before) {
     scan(env, *link);
     g.scan_wait = kScanFrames;
+    g.selected_before = selected;
   }
   const std::array<Guard, kMaxGuards> was = g.guards;
   const usize n_was = g.n_guards;
@@ -552,13 +638,15 @@ void GuardViewFeature::on_frame(bool /*menu_open*/) noexcept {
   // The rays: a few guards a frame, in turn (a new one first).
   int budget = kRayBudget;
   for (usize i = 0; i < g.n_guards && budget >= kRays; ++i) {
-    if (!g.guards[i].rays_known) {
+    if (!g.guards[i].rays_known && shows(g.guards[i].actor, kVision)) {
       cast_rays(g.guards[i]);
       budget -= kRays;
     }
   }
   for (usize tries = 0; tries < g.n_guards && budget >= kRays; ++tries) {
     g.ray_next = (g.ray_next + 1) % g.n_guards;
+    if (!shows(g.guards[g.ray_next].actor, kVision))
+      continue;
     cast_rays(g.guards[g.ray_next]);
     budget -= kRays;
   }
@@ -580,12 +668,15 @@ void GuardViewFeature::on_frame(bool /*menu_open*/) noexcept {
 }
 
 void GuardViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
-  if (!shown)
+  if (!active())
     return;
   for (usize i = 0; i < g.n_guards; ++i)
-    sight_faces(ov, g.guards[i]);
+    if (shows(g.guards[i].actor, kVision))
+      sight_faces(ov, g.guards[i]);
   for (usize i = 0; i < g.n_guards; ++i) {
     const Guard& gd = g.guards[i];
+    if (!shows(gd.actor, kVision))
+      continue;
     const u32 rgb = kStatusColour[gd.status];
     if (gd.custom && gd.alert.range > 0.0f)
       band_lines(ov, gd, rgb);
@@ -593,8 +684,46 @@ void GuardViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
     if (gd.close > 0.0f)
       ring_lines(ov, gd, rgb);
   }
-  if (show_rails)
-    path_lines(ov);
+  path_lines(ov);
+}
+
+bool GuardViewFeature::is_guard(uptr actor) const noexcept {
+  const auto& env = game::active_env();
+  return env && actor && ::gz::features::is_guard(env, actor);
+}
+
+bool GuardViewFeature::has_path(uptr actor) const noexcept {
+  return is_guard(actor) || !owners_of(instance_of(actor)).empty();
+}
+
+bool GuardViewFeature::own(uptr actor, Part what) const noexcept { return own_of(actor, what); }
+
+void GuardViewFeature::toggle(uptr actor, Part what) noexcept {
+  const bool now = !own(actor, what);
+  int c = choice_of(actor);
+  if (c < 0) {
+    if (g.n_choices >= kMaxChoices) {
+      for (usize i = 1; i < kMaxChoices; ++i)
+        g.choices[i - 1] = g.choices[i];
+      --g.n_choices;
+    }
+    c = static_cast<int>(g.n_choices++);
+    g.choices[c] = Choice{actor, instance_of(actor), {}};
+  }
+  g.choices[c].shown[what] = now;
+  g.scan_wait = 0;
+  platform::log_printf("guard vision: %#lx %s %s (%d rails its own)", static_cast<unsigned long>(actor),
+                       what == kVision ? "vision" : "path", now ? "on" : "off",
+                       static_cast<int>(owners_of(instance_of(actor)).size()));
+}
+
+bool GuardViewFeature::active() const noexcept {
+  if (shown)
+    return true;
+  for (usize i = 0; i < g.n_choices; ++i)
+    if (g.choices[i].shown[kVision] || g.choices[i].shown[kPath])
+      return true;
+  return false;
 }
 
 void GuardViewFeature::status_text(StringSink& out) const noexcept {

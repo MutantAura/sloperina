@@ -25,6 +25,20 @@ class InteractViewFeature final : public app::Feature {
   void on_settings(app::SettingsVisitor& s) noexcept override;
   bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
 
+  // An actor Link can talk to or act on (the game's files say so), and which parts it has.
+  bool has(uptr actor) const noexcept;
+  bool has_part(uptr actor, Part part) const noexcept;
+  bool is_door(uptr actor) const noexcept;
+  // Each actor's own switches (the actor browser's options), forgotten when it goes.
+  bool own(uptr actor, Part part) const noexcept;
+  void toggle(uptr actor, Part part) noexcept;
+  // The menu's switch is on, or an actor's own.
+  bool active() const noexcept;
+  // "talk", "check, open door": what A does near it.
+  void actions(uptr actor, StringSink& out) const noexcept;
+  // "talk radius", "z-target talk", "target break line"...: by its first action.
+  void part_label(uptr actor, Part part, StringSink& out) const noexcept;
+
   // "6 near   A: Npc_Foo", "nothing to talk to near", "off".
   void status_text(StringSink& out) const noexcept;
 

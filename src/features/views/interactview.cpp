@@ -7,6 +7,7 @@
 #include "app/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
+#include "features/debug/placer.hpp"
 #include "game/actors.hpp"
 #include "game/env.hpp"
 #include "game/link.hpp"
@@ -103,7 +104,17 @@ struct Shown {
   bool holds_door = false;
 };
 
+// An actor's own switches (the actor browser's options), one a part, off until turned on.
+struct Choice {
+  uptr actor = 0;
+  std::array<bool, InteractViewFeature::kParts> shown{};
+};
+constexpr usize kMaxChoices = 16;
+
 struct State {
+  std::array<Choice, kMaxChoices> choices{};
+  usize n_choices = 0;
+  uptr selected_before = 0;
   std::array<Shown, kMaxActors> shown{};
   std::array<Shown, kMaxActors> was{};
   int n_shown = 0;
@@ -323,14 +334,80 @@ bool link_in_client(const Shown& s, const interact_client_t& c, Vec3 link, f64 f
 
 // --- each frame ----------------------------------------------------------------------------------
 
+const interact_actor_t* row_of_actor(uptr actor) noexcept {
+  game::ActorInfo a{};
+  return actor && game::actor_read(actor, a) ? row_of_named(actor, a.name.view()) : nullptr;
+}
+
+int choice_of(uptr actor) noexcept {
+  for (usize i = 0; i < g.n_choices; ++i)
+    if (g.choices[i].actor == actor)
+      return static_cast<int>(i);
+  return -1;
+}
+
+bool own_of(uptr actor, int part) noexcept {
+  const int c = actor ? choice_of(actor) : -1;
+  return c >= 0 && g.choices[c].shown[part];
+}
+
+bool shows(uptr actor, int part) noexcept {
+  const auto& iv = interactview_feature();
+  return own_of(actor, part) || (iv.shown && iv.parts[part]);
+}
+
+bool shows_any(uptr actor) noexcept {
+  for (int p = 0; p < InteractViewFeature::kParts; ++p)
+    if (shows(actor, p))
+      return true;
+  return false;
+}
+
+void forget_gone() noexcept {
+  usize kept = 0;
+  for (usize i = 0; i < g.n_choices; ++i) {
+    game::ActorInfo a{};
+    if (game::actor_read(g.choices[i].actor, a) && a.state >= 4 && a.state <= 5)
+      g.choices[kept++] = g.choices[i];
+  }
+  g.n_choices = kept;
+}
+
+void add_found(uptr actor) noexcept {
+  for (int k = 0; k < g.n_found; ++k)
+    if (g.found[k] == actor)
+      return;
+  if (g.n_found < kMaxActors)
+    g.found[g.n_found++] = actor;
+}
+
+// The actors near Link, and near the actor browser's spot while it's on (the one it's on first),
+// and those with a choice of their own wherever they are.
 void scan() noexcept {
   g.n_found = 0;
-  const usize n = game::actors_near(kRange, std::span<game::ActorNear>(g.near));
-  for (usize i = 0; i < n && g.n_found < kMaxActors; ++i) {
-    const auto& a = g.near[i];
-    if (!a.name.empty() && row_of_named(a.ptr, a.name.view()))
-      g.found[g.n_found++] = a.ptr;
+  forget_gone();
+  const auto& placer = placer_feature();
+  const uptr selected = placer.selected();
+  if (selected && row_of_actor(selected) && shows_any(selected))
+    add_found(selected);
+  const std::optional<Vec3> spot = placer.spot();
+  for (int pass = 0; pass < 2; ++pass) {
+    const usize n = pass == 0 ? game::actors_near(kRange, std::span<game::ActorNear>(g.near))
+                    : spot    ? game::actors_near_point(*spot, kRange, std::span<game::ActorNear>(g.near))
+                              : 0;
+    for (usize i = 0; i < n && g.n_found < kMaxActors; ++i) {
+      const auto& a = g.near[i];
+      if (!a.name.empty() && row_of_named(a.ptr, a.name.view()) && shows_any(a.ptr))
+        add_found(a.ptr);
+    }
   }
+  for (usize i = 0; i < g.n_choices; ++i)
+    if (shows_any(g.choices[i].actor))
+      add_found(g.choices[i].actor);
+}
+
+bool contains(std::string_view text, std::string_view word) noexcept {
+  return text.find(word) != std::string_view::npos;
 }
 
 // --- drawing -------------------------------------------------------------------------------------
@@ -459,15 +536,17 @@ std::optional<f32> InteractViewFeature::door_close_timer() const noexcept {
 }
 
 void InteractViewFeature::on_frame(bool) noexcept {
-  const auto link = shown ? game::link_drawn_pos() : std::nullopt;
+  const auto link = active() ? game::link_drawn_pos() : std::nullopt;
   if (!link || !game::active_env().valid()) {
     g.n_shown = 0;
     g.scan_wait = 0;
     return;
   }
-  if (--g.scan_wait <= 0) {
+  const uptr selected = placer_feature().selected();
+  if (--g.scan_wait <= 0 || selected != g.selected_before) {
     scan();
     g.scan_wait = kScanFrames;
+    g.selected_before = selected;
   }
   const auto facing = game::link_facing();
   const f64 fx = facing ? facing->fx : 0.0, fz = facing ? facing->fz : 1.0;
@@ -479,7 +558,7 @@ void InteractViewFeature::on_frame(bool) noexcept {
   g.n_shown = 0;
   for (int i = 0; i < g.n_found; ++i) {
     game::ActorInfo a{};
-    if (!game::actor_read(g.found[i], a))
+    if (!game::actor_read(g.found[i], a) || a.state < 4 || a.state > 5 || !shows_any(g.found[i]))
       continue;
     const interact_actor_t* row = row_of_named(g.found[i], a.name.view());
     if (!row)
@@ -536,21 +615,21 @@ void InteractViewFeature::on_frame(bool) noexcept {
 }
 
 void InteractViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
-  if (!shown || g.n_shown == 0)
+  if (g.n_shown == 0)
     return;
   Emit e(ov, xray);
-  const auto on = [this](Part p) noexcept { return parts[p]; };
+  const auto on = [](const Shown& s, Part p) noexcept { return shows(s.actor, p); };
 
   // Fills first (under the lines).
   for (int i = 0; i < g.n_shown; ++i) {
     const Shown& s = g.shown[i];
-    if (s.row->door_radius > 0.0f && on(kDoor)) {
+    if (s.row->door_radius > 0.0f && on(s, kDoor)) {
       const Vec3 centre{s.pos.x, s.pos.y + kLift, s.pos.z};
       const u32 rgb = s.holds_door ? render::palette::kDoorIn : render::palette::kDoor;
       for (int k = 0; k < kDoorSlices; ++k)
         e.tri(centre, door_point(s, k), door_point(s, k + 1), rgb);
     }
-    if (!on(kRadius))
+    if (!on(s, kRadius))
       continue;
     for (int c = 0; c < s.n_clients; ++c) {
       if (s.off[c] || client_of(s, c).lock_on)
@@ -577,17 +656,17 @@ void InteractViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
   }
   for (int i = 0; i < g.n_shown; ++i) {
     const Shown& s = g.shown[i];
-    if (s.row->door_radius > 0.0f && on(kDoor))
+    if (s.row->door_radius > 0.0f && on(s, kDoor))
       door_lines(e, s);
     for (int c = 0; c < s.n_clients; ++c) {
       if (s.off[c])
         continue;
       const Region& r = s.regions[c];
       const u32 rgb = colour_of(s, c);
-      const bool alone = !on(kRadius) && !on(kZTarget);
-      if (on(kBreak) && (alone || on(part_of(s, c))))
+      const bool alone = !on(s, kRadius) && !on(s, kZTarget);
+      if (on(s, kBreak) && (alone || on(s, part_of(s, c))))
         held_lines(e, s, c, rgb);
-      if (!on(part_of(s, c)))
+      if (!on(s, part_of(s, c)))
         continue;
       for (int k = 0; k < kRays; ++k) {
         const int j = (k + 1) % kRays;
@@ -602,6 +681,109 @@ void InteractViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
           e.line(ray_point(s, k, r.inner[k]), ray_point(s, k, r.outer[k]), rgb);
       }
     }
+  }
+}
+
+bool InteractViewFeature::has(uptr actor) const noexcept { return row_of_actor(actor) != nullptr; }
+
+bool InteractViewFeature::has_part(uptr actor, Part part) const noexcept {
+  const interact_actor_t* row = row_of_actor(actor);
+  if (!row)
+    return false;
+  if (part == kDoor)
+    return row->door_radius > 0.0f;
+  if (part == kBreak)
+    return row->n > 0;
+  for (int c = 0; c < row->n; ++c)
+    if (data_interact_clients[row->first + c].lock_on == (part == kZTarget))
+      return true;
+  return false;
+}
+
+bool InteractViewFeature::is_door(uptr actor) const noexcept { return has_part(actor, kDoor); }
+
+bool InteractViewFeature::own(uptr actor, Part part) const noexcept { return own_of(actor, part); }
+
+void InteractViewFeature::toggle(uptr actor, Part part) noexcept {
+  const bool now = !own(actor, part);
+  int c = choice_of(actor);
+  if (c < 0) {
+    if (g.n_choices >= kMaxChoices) {
+      for (usize i = 1; i < kMaxChoices; ++i)
+        g.choices[i - 1] = g.choices[i];
+      --g.n_choices;
+    }
+    c = static_cast<int>(g.n_choices++);
+    g.choices[c] = Choice{actor, {}};
+  }
+  g.choices[c].shown[part] = now;
+  g.scan_wait = 0;
+  static constexpr std::array<const char*, kParts> kPartNames = {"radius", "z-target", "target break line",
+                                                                 "door"};
+  platform::log_printf("interaction ranges: %#lx %s %s", static_cast<unsigned long>(actor), kPartNames[part],
+                       now ? "on" : "off");
+}
+
+bool InteractViewFeature::active() const noexcept {
+  if (shown)
+    return true;
+  for (usize i = 0; i < g.n_choices; ++i)
+    for (const bool on : g.choices[i].shown)
+      if (on)
+        return true;
+  return false;
+}
+
+void InteractViewFeature::actions(uptr actor, StringSink& out) const noexcept {
+  const interact_actor_t* row = row_of_actor(actor);
+  const usize start = out.size();
+  for (int c = 0; row && c < row->n; ++c) {
+    const interact_client_t& client = data_interact_clients[row->first + c];
+    if (client.lock_on)
+      continue;
+    FixedString<40> word{};
+    for (const char* p = client.action; *p; ++p) {
+      if (*p >= 'A' && *p <= 'Z' && p != client.action)
+        word.push_back(' ');
+      word.push_back(*p >= 'A' && *p <= 'Z' ? static_cast<char>(*p - 'A' + 'a') : *p);
+    }
+    if (contains(std::string_view(out.view().data() + start, out.size() - start), word.view()))
+      continue;
+    if (out.size() > start)
+      out.append(", ");
+    out.append(word.view());
+  }
+}
+
+void InteractViewFeature::part_label(uptr actor, Part part, StringSink& out) const noexcept {
+  if (part == kBreak && has_part(actor, kZTarget)) {
+    out.append("target break line");
+    return;
+  }
+  if (part == kDoor) {
+    out.append("door open/close radius");
+    return;
+  }
+  FixedString<64> all{};
+  auto sink = all.sink();
+  actions(actor, sink);
+  std::string_view what = all.view();
+  if (const usize comma = what.find(','); comma != std::string_view::npos)
+    what = std::string_view(what.data(), comma);
+  if (what.empty())
+    what = "interaction";
+  if (part == kBreak) {
+    out.append(what == "open treasure box" ? std::string_view{"open"} : what);
+    out.append(" prompt break line");
+  } else if (part == kRadius && what == "open door") {
+    out.append(what);
+    out.append(" prompt radius");
+  } else if (part == kRadius) {
+    out.append(what);
+    out.append(" radius");
+  } else {
+    out.append("z-target ");
+    out.append(what);
   }
 }
 

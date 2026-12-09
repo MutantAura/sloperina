@@ -121,6 +121,8 @@ struct BuildOffsets {
   ReqOff abyss_check;
   ReqOff trail_site;
   ReqOff trail_slot;
+  ReqOff vt_frame_counter_node;    // SelectorGenericFrameCounter AI node
+  ReqOff vt_generic_counter_node;  // ExecuteGenericCounter AI node
 
   ReqOff phive_raycast;
   ReqOff vt_raycast_hit;

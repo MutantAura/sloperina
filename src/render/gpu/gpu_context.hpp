@@ -14,7 +14,7 @@
 
 namespace gz::render::gpu {
 
-inline constexpr usize kMaxQuads = 2048;
+inline constexpr usize kMaxQuads = 4096;
 inline constexpr i32 kAtlasW = 1024;
 inline constexpr i32 kAtlasH = 1024;
 inline constexpr usize kAtlasBpp = 2;  // RG8: luminance, alpha

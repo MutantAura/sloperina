@@ -3,26 +3,37 @@
 #include "app/feature.hpp"
 #include "core/types.hpp"
 
+namespace gz {
+class StringSink;
+}
+
 namespace gz::features {
 
+// Where Link voids out (FINDINGS 9.8): the game's ground map round Link, its deadly cells, the
+// 8 unit fence Link has to stay in once there's no mapped ground under him and where that fence
+// moves, the map's outer box and the placed void areas.
 class VoidMapFeature final : public app::Feature {
  public:
   constexpr VoidMapFeature() noexcept = default;
 
   std::string_view name() const noexcept override { return "voidmap"; }
+  void on_frame(bool menu_open) noexcept override;
   void on_overlay(render::Overlay3D& ov) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& s) noexcept override;
   bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
 
+  // "on the map", "off the map  6.8 of 8.0", "VOID  deadly cell"...
+  void status_text(StringSink& out) const noexcept;
+
   bool shown = false;
-  bool show_ground = false;
-  bool show_deadly = true;
-  bool show_ring = true;
-  bool show_shift = true;
-  bool show_areas = true;
-  bool show_bounds = true;
-  bool xray = false;
+  bool show_ground = false;  // edges of the mapped ground
+  bool show_deadly = true;   // deadly cells, as columns
+  bool show_ring = true;     // the 8 unit fence round probe C's point
+  bool show_shift = true;    // ground tiles: green where the fence moves, red where it stays
+  bool show_areas = true;    // placed void areas
+  bool show_bounds = true;   // the ground map's outer box (+5 margin)
+  bool xray = false;         // also where the scenery is in front
 };
 
 VoidMapFeature& voidmap_feature() noexcept;

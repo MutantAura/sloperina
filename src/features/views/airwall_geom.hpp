@@ -50,8 +50,9 @@ f32 shape_penetration(const WallFrame& f, const airshape_t& sh, Vec3 local,
 f32 wall_penetration(const airwall_t& w, const airshape_t* shapes, Vec3 world,
                      f32 margin = 0.0f) noexcept;
 
-// Outlines each of the wall's shapes (box edges, cylinder end rings).
+// Outlines each of the wall's shapes (box edges; cylinder end rings and four side lines), and
+// with a non-zero `fill_rgba` fills their sides (box faces, cylinder side quads).
 void draw_wall(render::Overlay3D& ov, const airwall_t& w, const airshape_t* shapes, u32 rgba,
-               bool xray) noexcept;
+               bool xray, u32 fill_rgba = 0) noexcept;
 
 }  // namespace gz::features

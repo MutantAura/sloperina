@@ -68,8 +68,15 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
     }
   }
 
-  // 2. 3D lines (smooth rotated anti-aliased GPU quads, matching master overlayui.c).
-  const bool draw_glow = ov.lines.size() <= 350u;
+  // 2. 3D lines (smooth rotated anti-aliased GPU quads, matching master overlayui.c): full alpha
+  // within kFadeFrom metres, fading to kFadeTo over kFadeOver; the first kMaxGlows get a glow.
+  constexpr f32 kFadeFrom = 15.0f;
+  constexpr f32 kFadeOver = 45.0f;
+  constexpr f32 kFadeTo = 0.45f;
+  constexpr usize kMaxGlows = 500;
+  constexpr f32 kGlowScale = 9.0f / 2.4f;
+  constexpr f32 kGlowAlpha = 0.22f;
+  usize n_glows = 0;
   for (const auto& ln : ov.lines) {
     if (quad_count() + 2u >= kOverlayQuadBudget)
       break;
@@ -83,11 +90,15 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
       continue;
     }
     const f32 w = (ln.width > 0.5f ? ln.width : 2.2f) * px_scale;
-    const GpuColor col = rgba_to_gpu(ln.rgba);
-    if (draw_glow && quad_count() + 2u < kOverlayQuadBudget) {
+    GpuColor col = rgba_to_gpu(ln.rgba);
+    f32 far = (proj->near - kFadeFrom) / kFadeOver;
+    far = far < 0.0f ? 0.0f : (far > 1.0f ? 1.0f : far);
+    col.a *= 1.0f - (1.0f - kFadeTo) * far;
+    if (n_glows < kMaxGlows && quad_count() + 2u < kOverlayQuadBudget) {
       GpuColor glow = col;
-      glow.a *= 0.22f;
-      push_line(proj->a.x, proj->a.y, proj->b.x, proj->b.y, w * 3.2f, glow);
+      glow.a *= kGlowAlpha;
+      push_line(proj->a.x, proj->a.y, proj->b.x, proj->b.y, w * kGlowScale, glow);
+      ++n_glows;
     }
     push_line(proj->a.x, proj->a.y, proj->b.x, proj->b.y, w, col);
   }

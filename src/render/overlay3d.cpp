@@ -106,6 +106,7 @@ std::optional<ProjectedLine> clip_and_project_line(const Mat44& vp, Vec3 a, Vec3
       .b = {(cb.x * inv_b * 0.5f + 0.5f) * sw, (0.5f - cb.y * inv_b * 0.5f) * sh},
       .za = ca.z * inv_a,
       .zb = cb.z * inv_b,
+      .near = ca.w < cb.w ? ca.w : cb.w,
   };
 }
 

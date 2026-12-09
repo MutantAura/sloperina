@@ -2,6 +2,7 @@
 #include "features/views/airwall_geom.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 #include "app/remote.hpp"
@@ -89,31 +90,57 @@ f32 wall_penetration(const airwall_t& w, const airshape_t* shapes, Vec3 world,
 }
 
 void draw_wall(render::Overlay3D& ov, const airwall_t& w, const airshape_t* shapes, u32 rgba,
-               bool xray) noexcept {
+               bool xray, u32 fill_rgba) noexcept {
+  constexpr int kCylSegments = 16;
+  constexpr int kCylSideEvery = 4;
+  constexpr f32 kLineW = 2.4f;
   const WallFrame f = WallFrame::of(w);
+  const auto edge = [&](Vec3 a, Vec3 b) noexcept { ov.line(a, b, rgba, !xray, kLineW, xray); };
+  const auto face = [&](Vec3 c, Vec3 u_end, Vec3 v_end) noexcept {
+    if (fill_rgba != 0)
+      ov.quad(c, u_end, u_end + (v_end - c), v_end, fill_rgba, !xray, xray);
+  };
   for (u8 k = 0; k < w.n_shapes; ++k) {
     const airshape_t& sh = shapes[w.first_shape + k];
     if (sh.type == SHAPE_BOX) {
-      const Vec3 c{sh.a[0], sh.a[1], sh.a[2]};
-      const Vec3 h{sh.b[0], sh.b[1], sh.b[2]};
+      // Corner i: bit `axis` of i picks the +/- side on that axis.
       std::array<Vec3, 8> v{};
       for (usize i = 0; i < v.size(); ++i) {
-        // Bits 0/1 walk the bottom face's corners in order, bit 2 picks the top face.
-        const f32 sxn = (i & 3u) == 1u || (i & 3u) == 2u ? 1.0f : -1.0f;
-        const f32 szn = (i & 3u) >= 2u ? 1.0f : -1.0f;
-        const f32 syn = (i & 4u) ? 1.0f : -1.0f;
-        v[i] = f.to_world({c.x + sxn * h.x, c.y + syn * h.y, c.z + szn * h.z});
+        const auto side = [&](usize axis) noexcept {
+          return sh.a[axis] + (((i >> axis) & 1u) ? sh.b[axis] : -sh.b[axis]);
+        };
+        v[i] = f.to_world({side(0), side(1), side(2)});
       }
-      static constexpr std::array<std::array<u8, 2>, 12> kEdges = {{
-          {0, 1}, {1, 2}, {2, 3}, {3, 0}, {4, 5}, {5, 6},
-          {6, 7}, {7, 4}, {0, 4}, {1, 5}, {2, 6}, {3, 7},
-      }};
-      for (const auto& e : kEdges)
-        ov.line(v[e[0]], v[e[1]], rgba, !xray, 1.5f, xray);
+      for (usize i = 0; i < 8; ++i) {
+        for (usize axis = 0; axis < 3; ++axis) {
+          if (!((i >> axis) & 1u))
+            edge(v[i], v[i | (1u << axis)]);
+        }
+      }
+      for (usize axis = 0; axis < 3; ++axis) {
+        for (usize s = 0; s < 2; ++s) {
+          const usize from = s << axis;
+          face(v[from], v[from + (1u << ((axis + 1) % 3))], v[from + (1u << ((axis + 2) % 3))]);
+        }
+      }
     } else {
-      const f32 r = sh.radius * abs_f(w.s[0]);
-      ov.ring(f.to_world({sh.a[0], sh.a[1], sh.a[2]}), r, 16, rgba, !xray, 1.5f, xray);
-      ov.ring(f.to_world({sh.b[0], sh.b[1], sh.b[2]}), r, 16, rgba, !xray, 1.5f, xray);
+      std::array<Vec3, 2 * kCylSegments> p{};
+      for (int ring = 0; ring < 2; ++ring) {
+        const f32* c = ring ? sh.b : sh.a;
+        for (int j = 0; j < kCylSegments; ++j) {
+          const f32 ang = 6.2831853f * static_cast<f32>(j) / kCylSegments;
+          p[ring * kCylSegments + j] =
+              f.to_world({c[0] + sh.radius * std::cos(ang), c[1], c[2] + sh.radius * std::sin(ang)});
+        }
+      }
+      for (int j = 0; j < kCylSegments; ++j) {
+        const int n = (j + 1) % kCylSegments;
+        edge(p[j], p[n]);
+        edge(p[kCylSegments + j], p[kCylSegments + n]);
+        if (j % kCylSideEvery == 0)
+          edge(p[j], p[kCylSegments + j]);
+        face(p[j], p[n], p[kCylSegments + j]);
+      }
     }
   }
 }
@@ -192,6 +219,7 @@ void AirwallFeature::on_menu(app::MenuBuilder& root) noexcept {
                 .indent(2);
           });
         })
+        .submenu("void out", [](app::MenuBuilder&) noexcept {})
         .end_group();
   });
 }

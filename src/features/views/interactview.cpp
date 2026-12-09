@@ -1,28 +1,442 @@
 #include "features/views/interactview.hpp"
 
+#include <array>
+#include <cstring>
+#include <string_view>
+
 #include "app/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "game/actors.hpp"
 #include "game/env.hpp"
+#include "game/link.hpp"
+#include "game/offsets.hpp"
+#include "platform/libc_imports.hpp"
+#include "platform/log.hpp"
 #include "render/overlay3d.hpp"
+#include "render/overlay_palette.hpp"
 
 extern "C" {
 #include "game/generated/data.h"
 }
 
+// What A does near an actor comes from its attention clients (data_interact_*): each an action and
+// areas that must all hold. A fan "from Link" is in front of him (the actor within its radius and
+// angle of his facing, and its height band); seen round the actor that's a disc he stands in. A fan
+// "from the actor" is in front of the actor; a box is in the actor's own axes; a sphere is round it.
+// "Sized" areas count the actor's model box in. Each client's region is sampled along rays round
+// the actor in its own frame: filled for what A does, outlined for what only counts Z-targeting,
+// dashed where it breaks walking away (each reach plus its margin).
+
 namespace gz::features {
 
 namespace {
 
+using Part = InteractViewFeature::Part;
+
 constinit InteractViewFeature g_interactview{};
 
-const interact_actor_t* find_interact_actor(std::string_view name) noexcept {
-  for (int i = 0; i < data_n_interact_actors; ++i) {
-    if (std::string_view(data_interact_actors[i].actor) == name)
-      return &data_interact_actors[i];
+constexpr f32 kRange = 20.0f;   // actors further from Link aren't drawn
+constexpr int kMaxActors = 24;  // the nearest this many with interactions
+constexpr int kNearRead = 96;
+constexpr int kScanFrames = 15;
+constexpr int kMaxClients = 4;
+constexpr int kRays = 40;
+constexpr f32 kStep = 0.05f;
+constexpr f32 kMaxReach = 12.0f;
+constexpr f32 kLift = 0.06f;
+constexpr f32 kPi = 3.14159265f;
+constexpr f32 kDeg = kPi / 180.0f;
+constexpr u32 kActorModelBox = 0x3B8;  // min xyz, max xyz in its own axes
+constexpr int kDoorSlices = kRays / 2;
+constexpr int kMaxLines = 900;
+constexpr int kMaxFaces = 900;
+constexpr f32 kLineW = 2.4f;
+
+// Link's components +0x578: attention; +0x1A70 the A target's record, +0x1A60 ZL's (pointing back
+// at +0x1A70 with none); a record's actor at +8.
+constexpr u32 kLinkAttention = 0x578;
+constexpr u32 kAttentionDoAction = 0x1A70;
+constexpr u32 kAttentionLockOn = 0x1A60;
+constexpr u32 kTargetActor = 0x08;
+// Attention sender [comps+0x160] +0x3C: a byte per DoActionType, non-zero when switched off.
+constexpr u32 kCompSender = 0x160;
+constexpr u32 kSenderOff = 0x3C;
+
+enum : u8 { kFan = 0, kCylinderFan = 1, kSphere = 2, kBox = 3 };
+
+constexpr std::array<std::string_view, 29> kDoActions = {
+    "None",        "Talk",          "Awake",       "Lift",         "OpenDoor",       "OpenShutter",
+    "OpenTreasureBox", "PickUp",    "Take",        "Sleep",        "Check",          "Buy",
+    "Ride",        "PullOut",       "Crawl",       "Grab",         "BringAlong",     "UseBeansHole",
+    "Catch",       "PutIn",         "OpenForEvent", "Rematch",     "Touch",          "GrabSword",
+    "OpenChainLock", "BlueFireTarget", "FatalBlow", "BlueFishTarget", "DiggingHoleTour",
+};
+
+// Along ray k (2 pi k / kRays round from the actor's front): where the region starts and ends;
+// outer < 0 for none.
+struct Region {
+  std::array<f32, kRays> inner{};
+  std::array<f32, kRays> outer{};
+};
+
+struct Model {
+  Vec3 lo{};
+  Vec3 hi{};
+  f32 half = 0.01f;
+};
+
+struct Shown {
+  uptr actor = 0;
+  const interact_actor_t* row = nullptr;
+  Model model{};
+  Vec3 pos{};
+  f32 front[2] = {0.0f, 1.0f};
+  f32 side[2] = {1.0f, 0.0f};
+  int n_clients = 0;
+  std::array<Region, kMaxClients> regions{};
+  std::array<Region, kMaxClients> held{};
+  std::array<bool, kMaxClients> in_range{};
+  std::array<bool, kMaxClients> off{};
+  bool target = false;     // the game's A target now
+  bool candidate = false;  // what ZL would take
+  bool holds_door = false;
+};
+
+struct State {
+  std::array<Shown, kMaxActors> shown{};
+  std::array<Shown, kMaxActors> was{};
+  int n_shown = 0;
+  int scan_wait = 0;
+  std::array<uptr, kMaxActors> found{};
+  int n_found = 0;
+  std::array<game::ActorNear, kNearRead> near{};
+};
+
+constinit State g{};
+
+platform::IMemory* mem() noexcept { return game::active_env().mem; }
+
+uptr read_ptr(uptr addr) noexcept {
+  auto* m = mem();
+  if (!m || addr < 0x1000u || (addr & 7u))
+    return 0;
+  const uptr p = m->read<uptr>(addr).value_or(0);
+  return (p & 7u) ? 0 : p;
+}
+
+const interact_actor_t* row_of(std::string_view name) noexcept {
+  int lo = 0, hi = data_n_interact_actors - 1;
+  while (lo <= hi) {
+    const int mid = (lo + hi) / 2;
+    const int c = name.compare(data_interact_actors[mid].actor);
+    if (c == 0)
+      return &data_interact_actors[mid];
+    if (c < 0)
+      hi = mid - 1;
+    else
+      lo = mid + 1;
   }
   return nullptr;
+}
+
+// By its pack's name, else its own (chests run as TBox_Field_Iron).
+const interact_actor_t* row_of_named(uptr actor, std::string_view name) noexcept {
+  FixedString<64> pack{};
+  if (game::actor_pack_name(actor, pack)) {
+    if (const auto* row = row_of(pack.view()))
+      return row;
+  }
+  return name.empty() ? nullptr : row_of(name);
+}
+
+const interact_client_t& client_of(const Shown& s, int c) noexcept {
+  return data_interact_clients[s.row->first + c];
+}
+
+bool action_off(uptr actor, const char* action) noexcept {
+  int type = -1;
+  for (usize i = 0; action && i < kDoActions.size() && type < 0; ++i) {
+    if (kDoActions[i] == action)
+      type = static_cast<int>(i);
+  }
+  if (type <= 0)
+    return false;
+  const uptr sender = read_ptr(read_ptr(actor + game::off::kActorComponents) + kCompSender);
+  if (!sender)
+    return false;
+  return mem()->read<u8>(sender + kSenderOff + static_cast<u32>(type)).value_or(0) != 0;
+}
+
+uptr attention_actor(u32 slot) noexcept {
+  const uptr comps = read_ptr(game::link_actor() + game::off::kActorComponents);
+  const uptr attention = comps ? read_ptr(comps + kLinkAttention) : 0;
+  const uptr record = attention ? read_ptr(attention + slot) : 0;
+  if (!record || record == attention + kAttentionDoAction)
+    return 0;
+  return read_ptr(record + kTargetActor);
+}
+
+// --- regions -------------------------------------------------------------------------------------
+
+// Its model box; one the game wouldn't take (inside out, or not a model's) counts as none.
+Model read_model(uptr actor) noexcept {
+  Model m{};
+  std::array<f32, 6> box{};
+  if (!mem() || !mem()->read_bytes(actor + kActorModelBox,
+                                   std::span<u8>(reinterpret_cast<u8*>(box.data()), sizeof(box))))
+    return m;
+  for (const f32 v : box) {
+    if (!(v > -50.0f && v < 50.0f))
+      return m;
+  }
+  if (box[0] > box[3] || box[1] > box[4] || box[2] > box[5])
+    return m;
+  m.lo = {box[0], box[1], box[2]};
+  m.hi = {box[3], box[4], box[5]};
+  f32 half = 0.0f;
+  for (const f32 v : {m.lo.x, m.hi.x, m.lo.z, m.hi.z})
+    half = half > abs_f(v) ? half : abs_f(v);
+  m.half = half > 0.0f ? half : 0.01f;
+  return m;
+}
+
+bool same_model(const Model& a, const Model& b) noexcept {
+  return abs_f(a.lo.x - b.lo.x) <= 0.02f && abs_f(a.lo.y - b.lo.y) <= 0.02f &&
+         abs_f(a.lo.z - b.lo.z) <= 0.02f && abs_f(a.hi.x - b.hi.x) <= 0.02f &&
+         abs_f(a.hi.y - b.hi.y) <= 0.02f && abs_f(a.hi.z - b.hi.z) <= 0.02f;
+}
+
+interact_area_t sized_area(const interact_area_t& a, const Model& m) noexcept {
+  interact_area_t out = a;
+  if (!a.sized)
+    return out;
+  if (a.shape == kBox) {
+    out.lo[0] += m.lo.x, out.lo[1] += m.lo.y, out.lo[2] += m.lo.z;
+    out.hi[0] += m.hi.x, out.hi[1] += m.hi.y, out.hi[2] += m.hi.z;
+  } else {
+    out.radius += m.half;
+  }
+  return out;
+}
+
+// The point (x across, z ahead) in the actor's frame, in one area as the ground sees it.
+bool in_area(const interact_area_t& a, f32 x, f32 z, bool held) noexcept {
+  const f32 d2 = x * x + z * z, radius = a.radius + (held ? a.margin : 0.0f);
+  switch (a.shape) {
+    case kBox: {
+      const f32 m = held ? a.margin : 0.0f;
+      return x >= a.lo[0] - m && x <= a.hi[0] + m && z >= a.lo[2] - m && z <= a.hi[2] + m;
+    }
+    case kSphere:
+      return d2 < radius * radius;
+    default:
+      if (d2 >= radius * radius)
+        return false;
+      if (a.from_link || a.angle >= 360.0f)
+        return true;
+      return abs_f(atan2f(x, z) / kDeg) <= a.angle;
+  }
+}
+
+bool in_client(const interact_client_t& c, const Model& m, f32 x, f32 z, bool held) noexcept {
+  for (int i = 0; i < c.n_areas; ++i) {
+    if (!in_area(sized_area(data_interact_areas[c.first_area + i], m), x, z, held))
+      return false;
+  }
+  return true;
+}
+
+f32 reach_of(const interact_client_t& c, const Model& m) noexcept {
+  f32 reach = kMaxReach;
+  for (int i = 0; i < c.n_areas; ++i) {
+    const interact_area_t a = sized_area(data_interact_areas[c.first_area + i], m);
+    f32 r = a.shape == kBox ? 0.0f : a.radius + a.margin;
+    if (a.shape == kBox) {
+      for (int k = 0; k < 3; k += 2) {
+        r = r > -a.lo[k] + a.margin ? r : -a.lo[k] + a.margin;
+        r = r > a.hi[k] + a.margin ? r : a.hi[k] + a.margin;
+      }
+      r *= 1.42f;
+    }
+    reach = reach < r ? reach : r;
+  }
+  return reach;
+}
+
+void make_region(const interact_client_t& c, const Model& m, Region& r, bool held) noexcept {
+  const f32 reach = reach_of(c, m);
+  for (int k = 0; k < kRays; ++k) {
+    const f32 a = 2.0f * kPi * static_cast<f32>(k) / kRays, sx = sinf(a), cz = cosf(a);
+    r.inner[k] = 0.0f;
+    r.outer[k] = -1.0f;
+    for (f32 d = kStep / 2; d <= reach + kStep; d += kStep) {
+      if (in_client(c, m, sx * d, cz * d, held)) {
+        if (r.outer[k] < 0.0f)
+          r.inner[k] = d - kStep / 2 < 0.0f ? 0.0f : d - kStep / 2;
+        r.outer[k] = d;
+      } else if (r.outer[k] >= 0.0f) {
+        break;
+      }
+    }
+  }
+}
+
+// held: Link already has its attention, so each reach holds to its margin and a lock-on stops
+// checking the angle.
+bool link_in_area(const Shown& s, const interact_area_t& a, Vec3 link, f64 fx, f64 fz, bool held,
+                  bool lock_on) noexcept {
+  const f32 radius = a.radius + (held ? a.margin : 0.0f);
+  const f32 dx = s.pos.x - link.x, dy = s.pos.y - link.y, dz = s.pos.z - link.z;
+  const f32 x = -(dx * s.side[0] + dz * s.side[1]), z = -(dx * s.front[0] + dz * s.front[1]);
+  const f32 across = fast_sqrtf(dx * dx + dz * dz);
+  switch (a.shape) {
+    case kBox:
+      return in_area(a, x, z, held) && -dy >= a.lo[1] && -dy <= a.hi[1];
+    case kSphere:
+      return dx * dx + dy * dy + dz * dz < radius * radius;
+    default:
+      if (across >= radius)
+        return false;
+      if (a.from_link) {
+        if (across > 1e-3f && !(held && lock_on)) {
+          const f32 c = static_cast<f32>((dx * fx + dz * fz) / across);
+          const f32 off = atan2f(static_cast<f32>(dx * fz - dz * fx) / across, c) / kDeg;
+          if (abs_f(off) > a.angle)
+            return false;
+        }
+        return a.shape == kCylinderFan || (dy <= a.top && dy >= -a.bottom);
+      }
+      return in_area(a, x, z, held) && dy <= a.bottom && -dy <= a.top;
+  }
+}
+
+bool link_in_client(const Shown& s, const interact_client_t& c, Vec3 link, f64 fx, f64 fz,
+                    bool held) noexcept {
+  for (int i = 0; i < c.n_areas; ++i) {
+    const interact_area_t a = sized_area(data_interact_areas[c.first_area + i], s.model);
+    if (!link_in_area(s, a, link, fx, fz, held, c.lock_on != 0))
+      return false;
+  }
+  return true;
+}
+
+// --- each frame ----------------------------------------------------------------------------------
+
+void scan() noexcept {
+  g.n_found = 0;
+  const usize n = game::actors_near(kRange, std::span<game::ActorNear>(g.near));
+  for (usize i = 0; i < n && g.n_found < kMaxActors; ++i) {
+    const auto& a = g.near[i];
+    if (!a.name.empty() && row_of_named(a.ptr, a.name.view()))
+      g.found[g.n_found++] = a.ptr;
+  }
+}
+
+// --- drawing -------------------------------------------------------------------------------------
+
+class Emit {
+ public:
+  Emit(render::Overlay3D& ov, bool xray) noexcept : ov_(ov), xray_(xray) {}
+
+  void line(Vec3 a, Vec3 b, u32 rgb) noexcept {
+    if (lines_ >= kMaxLines)
+      return;
+    ++lines_;
+    ov_.line(a, b, rgb, !xray_, kLineW, xray_);
+  }
+  void tri(Vec3 a, Vec3 b, Vec3 c, u32 rgb) noexcept {
+    if (faces_ >= kMaxFaces)
+      return;
+    ++faces_;
+    ov_.tri(a, b, c, render::palette::with_alpha(rgb, render::palette::kRangeFaceAlpha), !xray_, xray_);
+  }
+
+ private:
+  render::Overlay3D& ov_;
+  bool xray_;
+  int lines_ = 0;
+  int faces_ = 0;
+};
+
+Vec3 ray_point(const Shown& s, int k, f32 d) noexcept {
+  const f32 a = 2.0f * kPi * static_cast<f32>(k) / kRays, x = sinf(a) * d, z = cosf(a) * d;
+  return {s.pos.x + s.side[0] * x + s.front[0] * z, s.pos.y + kLift,
+          s.pos.z + s.side[1] * x + s.front[1] * z};
+}
+
+bool is_talk(const interact_client_t& c) noexcept { return std::string_view(c.action) == "Talk"; }
+
+u32 colour_of(const Shown& s, int c) noexcept {
+  namespace pal = render::palette;
+  const auto& client = client_of(s, c);
+  const bool talk = is_talk(client);
+  if (client.lock_on)
+    return talk ? pal::kTalkLock : pal::kActLock;
+  if (s.target)
+    return talk ? pal::kTalkIn : pal::kActIn;
+  return talk ? pal::kTalk : pal::kAct;
+}
+
+// Where it breaks: the held region's outer edge, dashed.
+void held_lines(Emit& e, const Shown& s, int c, u32 rgb) noexcept {
+  const Region& h = s.held[c];
+  const Region& r = s.regions[c];
+  for (int k = 0; k < kRays; ++k) {
+    const int j = (k + 1) % kRays;
+    if (h.outer[k] < 0.0f || h.outer[j] < 0.0f ||
+        (h.outer[k] - r.outer[k] < 0.02f && h.outer[j] - r.outer[j] < 0.02f))
+      continue;
+    const Vec3 a = ray_point(s, k, h.outer[k]), b = ray_point(s, j, h.outer[j]);
+    const Vec3 m = (a + b) * 0.5f;
+    e.line(a, a + (m - a) * 0.55f, rgb);
+    e.line(m, m + (b - m) * 0.55f, rgb);
+  }
+}
+
+Part part_of(const Shown& s, int c) noexcept {
+  return client_of(s, c).lock_on ? InteractViewFeature::kZTarget : InteractViewFeature::kRadius;
+}
+
+// A door's half disc on its -X side, from behind it round to its front.
+Vec3 door_point(const Shown& s, int k) noexcept { return ray_point(s, kRays / 2 + k, s.row->door_radius); }
+
+// What its panel sweeps shutting: a half disc as wide as the door.
+void push_lines(Emit& e, const Shown& s) noexcept {
+  const f32 w = abs_f(s.model.lo.x) > abs_f(s.model.hi.x) ? abs_f(s.model.lo.x) : abs_f(s.model.hi.x);
+  if (!(w > 0.2f && w < 4.0f))
+    return;
+  Vec3 a{};
+  for (int k = 0; k <= kDoorSlices; ++k) {
+    const Vec3 b = ray_point(s, kRays / 2 + k, w);
+    if (k > 0)
+      e.line(a, b, render::palette::kGuardCaught);
+    a = b;
+  }
+}
+
+void door_lines(Emit& e, const Shown& s) noexcept {
+  push_lines(e, s);
+  const u32 rgb = s.holds_door ? render::palette::kDoorIn : render::palette::kDoor;
+  for (int k = 0; k < kDoorSlices; ++k)
+    e.line(door_point(s, k), door_point(s, k + 1), rgb);
+  e.line(door_point(s, 0), door_point(s, kDoorSlices), rgb);
+}
+
+// A diamond on a stem over what A acts on now (bright) or ZL would take (Z-target colour).
+void target_lines(Emit& e, const Shown& s) noexcept {
+  constexpr f32 kH = 2.2f, kR = 0.3f;
+  const u32 rgb = s.target ? render::palette::kTalkIn : render::palette::kTalkLock;
+  const Vec3 top{s.pos.x, s.pos.y + kH + 2 * kR, s.pos.z}, bottom{s.pos.x, s.pos.y + kH, s.pos.z};
+  const f32 mid = s.pos.y + kH + kR;
+  const std::array<Vec3, 4> side = {Vec3{s.pos.x + kR, mid, s.pos.z}, Vec3{s.pos.x, mid, s.pos.z + kR},
+                                    Vec3{s.pos.x - kR, mid, s.pos.z}, Vec3{s.pos.x, mid, s.pos.z - kR}};
+  for (int k = 0; k < 4; ++k) {
+    e.line(top, side[k], rgb);
+    e.line(bottom, side[k], rgb);
+    e.line(side[k], side[(k + 1) % 4], rgb);
+  }
+  e.line({s.pos.x, s.pos.y + kLift, s.pos.z}, bottom, rgb);
 }
 
 }  // namespace
@@ -44,36 +458,206 @@ std::optional<f32> InteractViewFeature::door_close_timer() const noexcept {
   return v.has_value() ? std::optional<f32>{*v} : std::nullopt;
 }
 
-void InteractViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
-  if (!shown)
+void InteractViewFeature::on_frame(bool) noexcept {
+  const auto link = shown ? game::link_drawn_pos() : std::nullopt;
+  if (!link || !game::active_env().valid()) {
+    g.n_shown = 0;
+    g.scan_wait = 0;
     return;
-
-  game::for_each_actor([&](const game::ActorInfo& a) noexcept {
-    const auto* def = find_interact_actor(a.name.view());
-    if (!def)
-      return;
-    for (int k = 0; k < def->n; ++k) {
-      const auto& cl = data_interact_clients[def->first + k];
-      for (int j = 0; j < cl.n_areas; ++j) {
-        const auto& sh = data_interact_areas[cl.first_area + j];
-        const f32 rad = sh.radius > 0.05f ? sh.radius : 1.5f;
-        const u32 col = cl.lock_on ? 0xCC40E0FFu : 0xCC60FF80u;
-        ov.ring({a.pos.x, a.pos.y + 0.08f, a.pos.z}, rad, 24, col, !xray, 1.5f, xray);
+  }
+  if (--g.scan_wait <= 0) {
+    scan();
+    g.scan_wait = kScanFrames;
+  }
+  const auto facing = game::link_facing();
+  const f64 fx = facing ? facing->fx : 0.0, fz = facing ? facing->fz : 1.0;
+  const uptr target = attention_actor(kAttentionDoAction);
+  const uptr candidate = attention_actor(kAttentionLockOn);
+  const int n_was = g.n_shown;
+  for (int i = 0; i < n_was; ++i)
+    g.was[i] = g.shown[i];
+  g.n_shown = 0;
+  for (int i = 0; i < g.n_found; ++i) {
+    game::ActorInfo a{};
+    if (!game::actor_read(g.found[i], a))
+      continue;
+    const interact_actor_t* row = row_of_named(g.found[i], a.name.view());
+    if (!row)
+      continue;
+    Shown& s = g.shown[g.n_shown];
+    const Shown* before = nullptr;
+    for (int k = 0; k < n_was; ++k) {
+      if (g.was[k].actor == g.found[i] && g.was[k].row == row)
+        before = &g.was[k];
+    }
+    const Model model = read_model(g.found[i]);
+    if (before && same_model(before->model, model)) {
+      s = *before;
+    } else {
+      s = before ? *before : Shown{};
+      s.actor = g.found[i];
+      s.row = row;
+      s.model = model;
+      s.n_clients = row->n < kMaxClients ? row->n : kMaxClients;
+      for (int c = 0; c < s.n_clients; ++c) {
+        make_region(client_of(s, c), s.model, s.regions[c], false);
+        make_region(client_of(s, c), s.model, s.held[c], true);
       }
     }
-  });
+    s.pos = a.pos;
+    // Rotation rows: column 0 its side (+X), column 2 its front (+Z).
+    std::array<f32, 9> rot{};
+    (void)game::active_env().mem->read_bytes(
+        g.found[i] + game::off::kActorRot, std::span<u8>(reinterpret_cast<u8*>(rot.data()), sizeof(rot)));
+    f32 zx = rot[2], zz = rot[8], len = fast_sqrtf(zx * zx + zz * zz);
+    if (len < 1e-3f)
+      zx = 0.0f, zz = 1.0f, len = 1.0f;
+    s.front[0] = zx / len, s.front[1] = zz / len;
+    f32 xx = rot[0], xz = rot[6], xl = fast_sqrtf(xx * xx + xz * xz);
+    if (xl < 1e-3f)
+      xx = s.front[1], xz = -s.front[0], xl = 1.0f;
+    s.side[0] = xx / xl, s.side[1] = xz / xl;
+    if (row->door_radius > 0.0f) {
+      const Vec3 d = *link - s.pos;
+      s.holds_door = d.x * d.x + d.y * d.y + d.z * d.z < row->door_radius * row->door_radius &&
+                     d.x * s.side[0] + d.z * s.side[1] < 0.0f;
+    }
+    for (int c = 0; c < s.n_clients; ++c) {
+      s.off[c] = action_off(g.found[i], client_of(s, c).action);
+      s.in_range[c] = link_in_client(s, client_of(s, c), *link, fx, fz, before && before->in_range[c]);
+    }
+    s.target = g.found[i] == target;
+    s.candidate = g.found[i] == candidate;
+    if (s.target != (before && before->target))
+      platform::log_printf("interaction ranges: %s %#lx %s Link's A target", a.name.c_str(),
+                           static_cast<unsigned long>(g.found[i]), s.target ? "is" : "isn't");
+    ++g.n_shown;
+  }
+}
+
+void InteractViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
+  if (!shown || g.n_shown == 0)
+    return;
+  Emit e(ov, xray);
+  const auto on = [this](Part p) noexcept { return parts[p]; };
+
+  // Fills first (under the lines).
+  for (int i = 0; i < g.n_shown; ++i) {
+    const Shown& s = g.shown[i];
+    if (s.row->door_radius > 0.0f && on(kDoor)) {
+      const Vec3 centre{s.pos.x, s.pos.y + kLift, s.pos.z};
+      const u32 rgb = s.holds_door ? render::palette::kDoorIn : render::palette::kDoor;
+      for (int k = 0; k < kDoorSlices; ++k)
+        e.tri(centre, door_point(s, k), door_point(s, k + 1), rgb);
+    }
+    if (!on(kRadius))
+      continue;
+    for (int c = 0; c < s.n_clients; ++c) {
+      if (s.off[c] || client_of(s, c).lock_on)
+        continue;
+      const Region& r = s.regions[c];
+      const u32 rgb = colour_of(s, c);
+      for (int k = 0; k < kRays; ++k) {
+        const int j = (k + 1) % kRays;
+        if (r.outer[k] < 0.0f || r.outer[j] < 0.0f)
+          continue;
+        const Vec3 ik = ray_point(s, k, r.inner[k]), ok = ray_point(s, k, r.outer[k]);
+        const Vec3 ij = ray_point(s, j, r.inner[j]), oj = ray_point(s, j, r.outer[j]);
+        e.tri(ik, ok, oj, rgb);
+        if (r.inner[k] > 0.01f || r.inner[j] > 0.01f)
+          e.tri(ik, oj, ij, rgb);
+      }
+    }
+  }
+
+  // The game's own answer first: no budget cuts it.
+  for (int i = 0; i < g.n_shown; ++i) {
+    if (g.shown[i].target || g.shown[i].candidate)
+      target_lines(e, g.shown[i]);
+  }
+  for (int i = 0; i < g.n_shown; ++i) {
+    const Shown& s = g.shown[i];
+    if (s.row->door_radius > 0.0f && on(kDoor))
+      door_lines(e, s);
+    for (int c = 0; c < s.n_clients; ++c) {
+      if (s.off[c])
+        continue;
+      const Region& r = s.regions[c];
+      const u32 rgb = colour_of(s, c);
+      const bool alone = !on(kRadius) && !on(kZTarget);
+      if (on(kBreak) && (alone || on(part_of(s, c))))
+        held_lines(e, s, c, rgb);
+      if (!on(part_of(s, c)))
+        continue;
+      for (int k = 0; k < kRays; ++k) {
+        const int j = (k + 1) % kRays;
+        if (r.outer[k] < 0.0f)
+          continue;
+        if (r.outer[j] >= 0.0f) {
+          e.line(ray_point(s, k, r.outer[k]), ray_point(s, j, r.outer[j]), rgb);
+          if (r.inner[k] > 0.1f || r.inner[j] > 0.1f)
+            e.line(ray_point(s, k, r.inner[k]), ray_point(s, j, r.inner[j]), rgb);
+        }
+        if (r.outer[j] < 0.0f || r.outer[(k + kRays - 1) % kRays] < 0.0f)
+          e.line(ray_point(s, k, r.inner[k]), ray_point(s, k, r.outer[k]), rgb);
+      }
+    }
+  }
+}
+
+void InteractViewFeature::status_text(StringSink& out) const noexcept {
+  if (!shown) {
+    out.append("off");
+    return;
+  }
+  const char* target = nullptr;
+  const char* candidate = nullptr;
+  for (int i = 0; i < g.n_shown; ++i) {
+    if (g.shown[i].target)
+      target = g.shown[i].row->actor;
+    if (g.shown[i].candidate)
+      candidate = g.shown[i].row->actor;
+  }
+  if (g.n_shown == 0) {
+    out.append("nothing to talk to near");
+    return;
+  }
+  out.append_int(g.n_shown);
+  out.append(" near");
+  if (target) {
+    out.append("   A: ");
+    out.append(target);
+  } else if (candidate) {
+    out.append("   ZL: ");
+    out.append(candidate);
+  }
 }
 
 void InteractViewFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("scene")
-      .submenu("environment")
-      .submenu("actors")
-      .setting_toggle("interaction ranges", shown)
-      .hint("draw actor talk and interaction radii");
+  static constexpr std::array<std::string_view, kParts> kLabels = {
+      "talk radius", "z-target talk", "target break line", "door open/close radius"};
+  static constexpr std::array<std::string_view, kParts> kHints = {
+      "where A works: talk, check, open... (cyan talk, lilac the rest)",
+      "the further reach while z-targeting (an outline)",
+      "dashed: where each breaks as link walks away",
+      "orange: a door stays open while anyone's here; leave it and it closes 135 frames later",
+  };
+  auto m = root.submenu("scene").submenu("environment").submenu("actors");
+  m.setting_toggle("interaction ranges", shown)
+      .hint("where link can talk to or act on what's near   cyan talk, lilac check / open...   bright: in range");
+  for (usize p = 0; p < kParts; ++p)
+    m.setting_toggle(kLabels[p], parts[p]).hint(kHints[p]).indent(2);
+  m.back("return")
+      .dynamic_value("", [this](StringSink& out) noexcept { status_text(out); }, false)
+      .footer_rows(1);
 }
 
 void InteractViewFeature::on_settings(app::SettingsVisitor& s) noexcept {
   s.visit("interactview_shown", shown);
+  s.visit("interactview_radius", parts[kRadius]);
+  s.visit("interactview_ztarget", parts[kZTarget]);
+  s.visit("interactview_break", parts[kBreak]);
+  s.visit("interactview_door", parts[kDoor]);
   s.visit("interactview_xray", xray);
 }
 

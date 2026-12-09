@@ -52,7 +52,7 @@ struct OverlayLabel {
 };
 
 inline constexpr usize kMaxOverlayLines = 2048;
-inline constexpr usize kMaxOverlayTris = 512;
+inline constexpr usize kMaxOverlayTris = 3072;
 inline constexpr usize kMaxOverlayBars = 32;
 inline constexpr usize kMaxOverlayLabels = 64;
 
@@ -78,6 +78,7 @@ struct ProjectedLine {
   Vec2 b{};
   f32 za = 0.0f;
   f32 zb = 0.0f;
+  f32 near = 0.0f;  // the nearer end's clip-space w (its depth from the camera, metres)
 };
 
 // Unified 3D world-space overlay builder shared by all visualization features.

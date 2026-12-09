@@ -16,8 +16,11 @@ class EventSkipFeature final : public app::Feature {
   void on_menu(app::MenuBuilder& root) noexcept override;
   bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
 
+  // Skips the running cutscene, or ends an event with none, saying how it went; then keeps asking
+  // a timeline to skip until the event is gone.
   bool skip_now() noexcept;
-  bool end_now() noexcept { return skip_now(); }
+  // Ends the running event at once, quietly.
+  bool end_now() noexcept;
   FixedString<64> flow_name() const noexcept;
 
  private:

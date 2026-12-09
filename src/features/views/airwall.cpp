@@ -8,9 +8,11 @@
 #include "app/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
+#include "game/camera.hpp"
 #include "game/gamedata.hpp"
 #include "game/link.hpp"
 #include "render/overlay3d.hpp"
+#include "render/overlay_palette.hpp"
 
 namespace gz::features {
 
@@ -196,34 +198,220 @@ void set_link_box(render::Overlay3D& ov, bool through_link) noexcept {
 
 }  // namespace
 
+namespace {
+
+constexpr int kKindBlocks = 0;
+constexpr int kKindPushes = 2;
+constexpr int kKindVoids = 3;
+constexpr f32 kRange = 60.0f;        // walls drawn within this of the camera
+constexpr f32 kPhysY = 0.585f;       // Link's physics position over his drawn one
+constexpr f32 kFaceUpright = 0.7f;   // a face normal with more height than this points up or down
+constexpr usize kMaxWalls = 1024;
+
+// A wall's bounding sphere, worked out once per map.
+struct WallSphere {
+  Vec3 centre{};
+  f32 radius = 0.0f;
+};
+
+struct LinkWall {
+  int index = -1;  // the wall Link is deepest in, or -1
+  f32 depth = 0.0f;
+  int up = 0;      // its nearest face points up (+1), down (-1) or sideways (0)
+};
+
+struct MapCache {
+  const airmap_t* map = nullptr;
+  usize n = 0;
+  int n_air_walls = 0;
+  std::array<WallSphere, kMaxWalls> spheres{};
+};
+
+constinit MapCache g_cache{};
+constinit int g_near = 0;  // air walls within kRange this frame
+
+const airwall_t& map_wall(const airmap_t& m, usize i) noexcept { return data_airwalls[m.first + i]; }
+
+WallSphere bounding_sphere(const airwall_t& w) noexcept {
+  const WallFrame f = WallFrame::of(w);
+  std::array<Vec3, 64> pts{};
+  usize n = 0;
+  for (u8 k = 0; k < w.n_shapes; ++k) {
+    const airshape_t& sh = data_airshapes[w.first_shape + k];
+    if (sh.type == SHAPE_BOX) {
+      for (usize i = 0; i < 8 && n < pts.size(); ++i) {
+        const auto side = [&](usize axis) noexcept {
+          return sh.a[axis] + (((i >> axis) & 1u) ? sh.b[axis] : -sh.b[axis]);
+        };
+        pts[n++] = f.to_world({side(0), side(1), side(2)});
+      }
+    } else {
+      for (int end = 0; end < 2; ++end) {
+        const f32* c = end ? sh.b : sh.a;
+        for (int j = 0; j < 4 && n < pts.size(); ++j) {
+          const f32 ang = 1.5707963f * static_cast<f32>(j);
+          pts[n++] = f.to_world({c[0] + sh.radius * std::cos(ang), c[1], c[2] + sh.radius * std::sin(ang)});
+        }
+      }
+    }
+  }
+  WallSphere s{};
+  if (n == 0)
+    return s;
+  for (usize i = 0; i < n; ++i)
+    s.centre = s.centre + pts[i];
+  s.centre = s.centre * (1.0f / static_cast<f32>(n));
+  for (usize i = 0; i < n; ++i) {
+    const Vec3 d = pts[i] - s.centre;
+    s.radius = std::max(s.radius, fast_sqrtf(d.x * d.x + d.y * d.y + d.z * d.z));
+  }
+  return s;
+}
+
+const airmap_t* current_airmap() noexcept {
+  const auto* am = find_airmap(wall_maps(), game::current_map().view());
+  if (am != g_cache.map) {
+    g_cache.map = am;
+    g_cache.n = 0;
+    g_cache.n_air_walls = 0;
+    if (am) {
+      g_cache.n = std::min(static_cast<usize>(am->n), kMaxWalls);
+      for (usize i = 0; i < g_cache.n; ++i) {
+        g_cache.spheres[i] = bounding_sphere(map_wall(*am, i));
+        g_cache.n_air_walls += map_wall(*am, i).kind != kKindVoids;
+      }
+    }
+  }
+  return am;
+}
+
+// How deep `p` is inside wall `w`'s boxes (0 if outside), and which way its nearest face points.
+f32 box_depth_inside(const airwall_t& w, Vec3 p, int& up) noexcept {
+  const WallFrame f = WallFrame::of(w);
+  const Vec3 d = p - f.t;
+  const auto& R = f.R;
+  const std::array<f32, 3> rotated = {R[0] * d.x + R[3] * d.y + R[6] * d.z,
+                                      R[1] * d.x + R[4] * d.y + R[7] * d.z,
+                                      R[2] * d.x + R[5] * d.y + R[8] * d.z};
+  const std::array<f32, 3> scale = {w.s[0], w.s[1], w.s[2]};
+  for (u8 k = 0; k < w.n_shapes; ++k) {
+    const airshape_t& box = data_airshapes[w.first_shape + k];
+    if (box.type != SHAPE_BOX)
+      continue;
+    f32 best = 1e9f;
+    f32 normal_y = 0.0f;
+    bool in = true;
+    for (usize axis = 0; axis < 3 && in; ++axis) {
+      const f32 sc = std::max(abs_f(scale[axis]), 1e-9f);
+      const f32 local = rotated[axis] / sc - box.a[axis];
+      if (local <= -box.b[axis] || local >= box.b[axis]) {
+        in = false;
+        break;
+      }
+      for (int sign = -1; sign <= 1; sign += 2) {
+        const f32 depth = (box.b[axis] - static_cast<f32>(sign) * local) * sc;
+        if (depth < best) {
+          best = depth;
+          normal_y = R[3 + axis] * static_cast<f32>(sign);
+        }
+      }
+    }
+    if (in) {
+      up = normal_y > kFaceUpright ? 1 : normal_y < -kFaceUpright ? -1 : 0;
+      return best;
+    }
+  }
+  return 0.0f;
+}
+
+bool kind_ticked(const AirwallFeature& a, const airwall_t& w) noexcept {
+  switch (w.kind) {
+    case kKindVoids:
+      return false;
+    case kKindBlocks:
+      return a.show_block;
+    case kKindPushes:
+      return a.show_push;
+    default:
+      return a.show_all;
+  }
+}
+
+u32 wall_colour(const airwall_t& w) noexcept {
+  switch (w.kind) {
+    case kKindBlocks:
+      return render::palette::kWallBlocks;
+    case kKindPushes:
+      return render::palette::kWallPushes;
+    default:
+      return render::palette::kWallOther;
+  }
+}
+
+// The ticked wall Link's physics position is deepest in.
+LinkWall find_link_wall(const AirwallFeature& a, const airmap_t& m) noexcept {
+  LinkWall lw{};
+  const auto drawn = game::link_drawn_pos();
+  if (!drawn)
+    return lw;
+  const Vec3 p{drawn->x, drawn->y + kPhysY, drawn->z};
+  for (usize i = 0; i < g_cache.n; ++i) {
+    const airwall_t& w = map_wall(m, i);
+    if (!kind_ticked(a, w))
+      continue;
+    const Vec3 d = p - g_cache.spheres[i].centre;
+    const f32 r = g_cache.spheres[i].radius;
+    if (d.x * d.x + d.y * d.y + d.z * d.z > r * r)
+      continue;
+    int up = 0;
+    const f32 depth = box_depth_inside(w, p, up);
+    if (depth > lw.depth) {
+      lw = LinkWall{static_cast<int>(i), depth, up};
+    }
+  }
+  return lw;
+}
+
+}  // namespace
+
 void AirwallFeature::on_overlay(render::Overlay3D& ov) noexcept {
   set_link_box(ov, xray);
+  g_near = 0;
   if (!shown)
     return;
-  const auto link_pos = game::link_drawn_pos();
-  const auto map = game::current_map();
-
-  const auto* am = find_airmap(wall_maps(), map.view());
-  if (!am)
+  const airmap_t* am = current_airmap();
+  const auto pose = game::CameraSteer::read_pose();
+  if (!am || !pose)
     return;
+  const Vec3 cam{static_cast<f32>(pose->eye[0]), static_cast<f32>(pose->eye[1]),
+                 static_cast<f32>(pose->eye[2])};
+  const LinkWall lw = find_link_wall(*this, *am);
 
-  for (int i = 0; i < am->n; ++i) {
-    const auto& w = data_airwalls[am->first + i];
-    if (w.kind == 3)
-      continue;  // void area (drawn by voidmap)
-    const bool is_push = (w.kind == 2);
-    const bool is_block = (w.kind == 0);
-    if (!show_all) {
-      if (is_push && !show_push)
-        continue;
-      if (is_block && !show_block)
-        continue;
-      if (w.kind == 1)
-        continue;
+  // Nearest first, so the overlay's line budget goes to what's close.
+  std::array<u16, kMaxWalls> order{};
+  std::array<f32, kMaxWalls> dist{};
+  usize n = 0;
+  for (usize i = 0; i < g_cache.n; ++i) {
+    if (!kind_ticked(*this, map_wall(*am, i)))
+      continue;
+    const Vec3 d = g_cache.spheres[i].centre - cam;
+    const f32 dd = fast_sqrtf(d.x * d.x + d.y * d.y + d.z * d.z) - g_cache.spheres[i].radius;
+    if (dd > kRange)
+      continue;
+    usize j = n++;
+    while (j > 0 && dist[j - 1] > dd) {
+      order[j] = order[j - 1];
+      dist[j] = dist[j - 1];
+      --j;
     }
-    const bool inside =
-        link_pos.has_value() && wall_penetration(w, data_airshapes, *link_pos) > 0.0f;
-    const u32 col = inside ? 0xFFFF3030u : (is_push ? 0xCCFF9020u : 0xCC40C0FFu);
+    order[j] = static_cast<u16>(i);
+    dist[j] = dd;
+  }
+  g_near = static_cast<int>(n);
+  for (usize k = 0; k < n && ov.line_count() < render::kMaxOverlayLines; ++k) {
+    const usize i = order[k];
+    const airwall_t& w = map_wall(*am, i);
+    const u32 col = static_cast<int>(i) == lw.index ? render::palette::kInside : wall_colour(w);
     draw_wall(ov, w, data_airshapes, col, false);
   }
 }
@@ -233,17 +421,51 @@ void AirwallFeature::on_menu(app::MenuBuilder& root) noexcept {
     v.heading("collision")
         .submenu("environment", [this](app::MenuBuilder& env) {
           env.submenu("air walls", [this](app::MenuBuilder& m) {
-            m.setting_toggle("show", shown)
-                .hint("draw invisible walls in the current scene")
-                .setting_toggle("that push link back", show_push)
-                .indent(2)
-                .setting_toggle("that stop link", show_block)
-                .indent(2)
-                .setting_toggle("other kinds", show_all)
-                .indent(2)
-                .setting_toggle("through link", xray)
-                .indent(2);
-          });
+               m.setting_toggle("show", shown)
+                   .hint("the kinds ticked under it   red: link is inside it")
+                   .setting_toggle("that push link back", show_push)
+                   .hint("amber: he can't stand on them and is pushed off (forest temple ledge)")
+                   .indent(2)
+                   .setting_toggle("that stop link", show_block)
+                   .hint("cyan: invisible walls he can't go through (rocks in the lost woods)")
+                   .indent(2)
+                   .setting_toggle("other kinds", show_all)
+                   .hint("violet: walls for enemies, NPCs, animals, Epona, the camera, climbing")
+                   .indent(2)
+                   .setting_toggle("through link", xray)
+                   .hint("also where link is in front of them (the game's style)")
+                   .indent(2)
+                   .back("return")
+                   .dynamic_value("", [](StringSink& out) noexcept {
+                     out.append("count  ");
+                     const airmap_t* am = current_airmap();
+                     if (!am) {
+                       out.append("no air walls in this map");
+                       return;
+                     }
+                     out.append_int(g_cache.n_air_walls);
+                     out.append(" walls here, ");
+                     out.append_int(g_near);
+                     out.append(" within 60");
+                   })
+                   .dynamic_value("", [this](StringSink& out) noexcept {
+                     out.append("link   ");
+                     const airmap_t* am = current_airmap();
+                     if (!am) {
+                       out.append("no walls here");
+                       return;
+                     }
+                     const LinkWall lw = find_link_wall(*this, *am);
+                     if (lw.index < 0) {
+                       out.append("outside");
+                       return;
+                     }
+                     out.append("inside ");
+                     out.append_fixed(lw.depth, 2);
+                     out.append(lw.up > 0 ? ", out up" : lw.up < 0 ? ", out down" : ", out sideways");
+                   })
+                   .footer_rows(2);
+             }).hint("the map's invisible walls, drawn as outlines");
         })
         .submenu("void out", [](app::MenuBuilder&) noexcept {})
         .end_group();

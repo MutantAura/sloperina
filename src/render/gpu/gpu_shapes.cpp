@@ -127,7 +127,7 @@ struct ButtonWord {
   u32 glyph2;
 };
 
-constexpr std::array<ButtonWord, 29> kButtonWords = {{
+constexpr std::array<ButtonWord, 31> kButtonWords = {{
     {"L/R", glyph::kBtnL, glyph::kBtnR},
     {"ZL/ZR", glyph::kBtnZL, glyph::kBtnZR},
     {"d-left/right", glyph::kDpadLeftRight, 0},
@@ -139,6 +139,8 @@ constexpr std::array<ButtonWord, 29> kButtonWords = {{
     {"d-up", glyph::kDpadUp, 0},
     {"d-down", glyph::kDpadDown, 0},
     {"d-pad", glyph::kDpad, 0},
+    {"LS", glyph::kLStick, 0},
+    {"RS", glyph::kRStick, 0},
     {"L3", glyph::kLStickPress, 0},
     {"R3", glyph::kRStickPress, 0},
     {"ZL", glyph::kBtnZL, 0},

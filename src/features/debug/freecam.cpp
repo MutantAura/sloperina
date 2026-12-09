@@ -4,6 +4,7 @@
 
 #include "app/binds.hpp"
 #include "app/remote.hpp"
+#include "features/debug/placer.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "core/math.hpp"
@@ -74,7 +75,7 @@ void FreecamFeature::on_frame(bool menu_open) noexcept {
   if (!menu_open && app::binds().triggered(app::Command::Freecam))
     set_enabled(!enabled);
 
-  if (!enabled)
+  if (!enabled || placer_feature().mode != PlacerMode::Off)
     return;
 
   const auto& inp = platform::npad_input();

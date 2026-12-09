@@ -642,14 +642,18 @@ void InteractViewFeature::on_menu(app::MenuBuilder& root) noexcept {
       "dashed: where each breaks as link walks away",
       "orange: a door stays open while anyone's here; leave it and it closes 135 frames later",
   };
-  auto m = root.submenu("scene").submenu("environment").submenu("actors");
-  m.setting_toggle("interaction ranges", shown)
-      .hint("where link can talk to or act on what's near   cyan talk, lilac check / open...   bright: in range");
-  for (usize p = 0; p < kParts; ++p)
-    m.setting_toggle(kLabels[p], parts[p]).hint(kHints[p]).indent(2);
-  m.back("return")
-      .dynamic_value("", [this](StringSink& out) noexcept { status_text(out); }, false)
-      .footer_rows(1);
+  root.submenu("scene").submenu("environment", [this](app::MenuBuilder& env) {
+    env.submenu("actors", [this](app::MenuBuilder& m) {
+         m.setting_toggle("interaction ranges", shown)
+             .hint("where link can talk to or act on what's near   cyan talk, lilac check / "
+                   "open...   bright: in range");
+         for (usize p = 0; p < kParts; ++p)
+           m.setting_toggle(kLabels[p], parts[p]).hint(kHints[p]).indent(2);
+         m.back("return")
+             .dynamic_value("", [this](StringSink& out) noexcept { status_text(out); }, false)
+             .footer_rows(1);
+       }).hint("where link can talk to or act on what's near");
+  });
 }
 
 void InteractViewFeature::on_settings(app::SettingsVisitor& s) noexcept {

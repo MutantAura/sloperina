@@ -25,6 +25,7 @@ class TimeOfDayFeature final : public app::Feature {
  private:
   f32 frozen_seconds_ = 12.0f * 3600.0f;
   bool has_frozen_ = false;
+  u32 frames_ = 0;
 };
 
 TimeOfDayFeature& timeofday_feature() noexcept;

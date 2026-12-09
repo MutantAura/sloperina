@@ -4,6 +4,7 @@
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
 #include "game/events.hpp"
+#include "render/cpu_ui.hpp"
 
 namespace gz::features {
 
@@ -25,13 +26,35 @@ FixedString<64> EventSkipFeature::flow_name() const noexcept {
 }
 
 bool EventSkipFeature::skip_now() noexcept {
-  const game::EventSkip result = game::skip_current_event();
-  if (result == game::EventSkip::None)
+  using game::EventSkip;
+  if (!game::event_running()) {
+    render::post_notice("no cutscene is playing");
     return false;
+  }
+  const EventSkip result = game::skip_current_event();
+  switch (result) {
+    case EventSkip::Timeline:
+      render::post_notice("cutscene skipped");
+      break;
+    case EventSkip::Ended:
+      render::post_notice("cutscene ended");
+      break;
+    case EventSkip::Refused:
+      render::post_notice("the game refused the skip");
+      return false;
+    default:
+      render::post_notice("event not found");
+      return false;
+  }
   waiting_ = true;
-  repeat_ = result == game::EventSkip::Timeline;
+  repeat_ = result == EventSkip::Timeline;
   waited_ = 0;
   return true;
+}
+
+bool EventSkipFeature::end_now() noexcept {
+  return game::event_running() &&
+         (game::end_current_event() || game::skip_event_timelines() == game::EventSkip::Timeline);
 }
 
 void EventSkipFeature::on_frame(bool menu_open) noexcept {
@@ -45,16 +68,17 @@ void EventSkipFeature::on_frame(bool menu_open) noexcept {
   }
   if (++waited_ >= kGiveUpFrames) {
     waiting_ = false;
+    render::post_notice("cutscene still playing, stopped skipping");
     return;
   }
   if (repeat_ && (waited_ % kRepeatFrames) == 0)
-    (void)skip_now();
+    (void)game::skip_event_timelines();
 }
 
 void EventSkipFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("scene", [](app::MenuBuilder& scene) {
     scene.action("end cutscene", act_skip)
-        .hint("skip the cutscene currently playing");
+        .hint("L: end the cutscene or event that's playing");
   });
 }
 

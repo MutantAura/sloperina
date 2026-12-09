@@ -15,6 +15,7 @@ inline constexpr u32 kCompRagdoll = 0x17C;
 
 // Actor fields.
 inline constexpr u32 kActorHomePos = 0x2EC;  // Vec3
+inline constexpr u32 kActorPos = 0x31C;      // Vec3 position (the feet)
 inline constexpr u32 kActorRot = 0x328;      // 3x3 f32 rotation (row-major)
 
 // Base (life / hit) component fields.

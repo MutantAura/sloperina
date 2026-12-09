@@ -4,6 +4,7 @@
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "core/containers.hpp"
+#include "features/link/age.hpp"
 #include "game/actors.hpp"
 #include "game/gamedata.hpp"
 #include "game/link.hpp"
@@ -40,15 +41,19 @@ void EnemyHpFeature::on_overlay(render::Overlay3D& ov) noexcept {
 
   const uptr link = game::link_actor();
   const auto link_pos = game::link_drawn_pos();
+  if (!link_pos)
+    return;
   constexpr f32 kRangeSq = 30.0f * 30.0f;
+  constexpr f32 kBarHeight = 1.8f;
 
   i32 probe_slot = 0;
   game::for_each_actor([&](const game::ActorInfo& a) noexcept {
-    if (a.ptr == link || !a.has_life || a.max_hp <= 0 || a.hp <= 0)
+    if (a.ptr == link || !a.has_life || a.max_hp <= 0 || a.hp <= 0 || a.state < 4 || a.state > 5 ||
+        !a.killable)
       return;
     if (!is_enemy_actor(a.name.view()))
       return;
-    if (link_pos.has_value() && (a.pos - *link_pos).len_sq() > kRangeSq)
+    if ((a.pos - *link_pos).len_sq() > kRangeSq)
       return;
 
     const f32 frac = a.hp >= a.max_hp ? 1.0f : static_cast<f32>(a.hp) / static_cast<f32>(a.max_hp);
@@ -86,7 +91,7 @@ void EnemyHpFeature::on_overlay(render::Overlay3D& ov) noexcept {
     render::OverlayBar bar{};
     bar.id = a.ptr;
     bar.base_pos = a.pos;
-    bar.world_pos = {a.pos.x, a.pos.y + 2.0f, a.pos.z};
+    bar.world_pos = {a.pos.x, a.pos.y + kBarHeight, a.pos.z};
     bar.hp = a.hp;
     bar.max_hp = a.max_hp;
     bar.hp_frac = frac;
@@ -104,10 +109,12 @@ void EnemyHpFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("scene", [this](app::MenuBuilder& v) {
     v.heading("enemies")
         .setting_toggle("display enemy health", shown)
-        .hint("show health bars above nearby enemies")
+        .hint("a bar and life/max over each enemy")
         .setting_toggle("display through walls", xray)
         .indent(2)
-        .hint("draw enemy health bars even when behind walls");
+        .hint("also the bars of enemies behind the scenery (the game's style)")
+        .action("reload map", []() noexcept { age_feature().reload_scene(); })
+        .hint("L: reload this map (at the age set in the link menu)");
   });
 }
 

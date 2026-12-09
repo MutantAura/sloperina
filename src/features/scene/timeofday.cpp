@@ -2,10 +2,13 @@
 
 #include <optional>
 
+#include "app/binds.hpp"
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
 #include "game/world.hpp"
 #include "game/env.hpp"
+#include "platform/input.hpp"
+#include "render/cpu_ui.hpp"
 
 namespace gz::features {
 
@@ -20,16 +23,31 @@ std::optional<i32> clock_minutes() noexcept {
       [](f32 s) { return (static_cast<i32>(s / 60.0f) % 1440 + 1440) % 1440; });
 }
 
+constexpr u32 kFreezeEvery = 10;  // frames between settings of a frozen clock
+
 template <u32 Hour>
 void set_hour() noexcept {
-  (void)g_tod.set_seconds(static_cast<f32>(Hour) * 3600.0f);
+  if (!g_tod.set_seconds(static_cast<f32>(Hour) * 3600.0f))
+    render::post_notice("time of day: no clock now");
 }
 
-// Moves the clock by `delta` units of `Seconds` (menu d-left/right).
-template <u32 Seconds>
-void shift_time(int delta) noexcept {
-  const f32 cur = g_tod.get_seconds().value_or(0.0f);
-  (void)g_tod.set_seconds(cur + static_cast<f32>(delta) * static_cast<f32>(Seconds));
+// Moves the clock's hour (Minute false) or minute by `delta`, by 10 with L held, wrapping within
+// the day or the hour.
+template <bool Minute>
+void shift_part(int delta) noexcept {
+  const auto mins = clock_minutes();
+  if (!mins) {
+    render::post_notice("time of day: no clock now");
+    return;
+  }
+  if (platform::npad_input().held() & app::btn::L)
+    delta *= 10;
+  i32 hour = *mins / 60, minute = *mins % 60;
+  if (Minute)
+    minute = ((minute + delta) % 60 + 60) % 60;
+  else
+    hour = ((hour + delta) % 24 + 24) % 24;
+  (void)g_tod.set_seconds(static_cast<f32>(hour * 3600 + minute * 60));
 }
 
 }  // namespace
@@ -64,65 +82,82 @@ void TimeOfDayFeature::on_frame(bool /*menu_open*/) noexcept {
       frozen_seconds_ = *cur;
       has_frozen_ = true;
     }
+    return;
   }
-  if (has_frozen_)
-    (void)set_seconds(frozen_seconds_);
+  if (++frames_ % kFreezeEvery)
+    return;
+  if (const auto now = get_seconds(); now && *now != frozen_seconds_)
+    (void)game::set_world_time_seconds(static_cast<u32>(frozen_seconds_));
 }
 
 void TimeOfDayFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("scene", [&](app::MenuBuilder& scene) {
     scene.submenu("time of day", [&](app::MenuBuilder& sub) {
       sub.dynamic_value(
-             "now",
+             "",
              [](StringSink& out) noexcept {
                const auto mins = clock_minutes();
                if (!mins) {
-                 out.append("N/A");
+                 out.append("no clock now");
                  return;
                }
                const i32 hh = *mins / 60;
+               out.append("now ");
                out.append_uint_padded(static_cast<u64>(hh), 2);
                out.push_back(':');
                out.append_uint_padded(static_cast<u64>(*mins % 60), 2);
-               out.append((hh >= 6 && hh < 18) ? " (day)" : " (night)");
+               out.append((hh >= 6 && hh < 18) ? "  (day)" : "  (night)");
                if (g_tod.frozen)
-                 out.append(" [frozen]");
-             })
+                 out.append("  frozen");
+             },
+             false)
           .dynamic_value(
               "hour",
               [](StringSink& out) noexcept {
                 if (const auto mins = clock_minutes())
-                  out.append_uint_padded(static_cast<u64>(*mins / 60), 2);
+                  out.append_int(*mins / 60);
                 else
-                  out.append("N/A");
+                  out.append("?");
               },
               true)
-          .on_change(shift_time<3600>)
-          .hint("d-left/right: change the hour")
+          .on_change(shift_part<false>)
+          .hint("d-left/right: the clock's hour (0 to 23); with L held, by 10")
           .dynamic_value(
               "minute",
               [](StringSink& out) noexcept {
                 if (const auto mins = clock_minutes())
-                  out.append_uint_padded(static_cast<u64>(*mins % 60), 2);
+                  out.append_int(*mins % 60);
                 else
-                  out.append("N/A");
+                  out.append("?");
               },
               true)
-          .on_change(shift_time<60>)
-          .hint("d-left/right: change the minute");
-      sub.toggle("freeze time", frozen)
-          .hint("stop the day/night clock from advancing")
+          .on_change(shift_part<true>)
+          .hint("d-left/right: the clock's minute; with L held, by 10");
+      sub.check("freeze time", [this]() noexcept { return frozen; },
+                [this](bool on) noexcept {
+                  const auto now = get_seconds();
+                  if (on && !now) {
+                    render::post_notice("time of day: no clock now");
+                    return;
+                  }
+                  if (on) {
+                    frozen_seconds_ = *now;
+                    has_frozen_ = true;
+                  }
+                  frozen = on;
+                })
+          .hint("hold the clock at the time it shows (setting it moves the held time)")
           .heading("set to")
           .action("dawn  06:00", set_hour<6>)
-          .hint("set time of day to 06:00")
+          .hint("L: set the clock to this time")
           .action("noon  12:00", set_hour<12>)
-          .hint("set time of day to 12:00")
+          .hint("L: set the clock to this time")
           .action("dusk  18:00", set_hour<18>)
-          .hint("set time of day to 18:00")
+          .hint("L: set the clock to this time")
           .action("midnight  00:00", set_hour<0>)
-          .hint("set time of day to 00:00")
+          .hint("L: set the clock to this time")
           .end_group();
-    });
+    }).hint("the game's clock: see it, set it, freeze it");
   });
 }
 

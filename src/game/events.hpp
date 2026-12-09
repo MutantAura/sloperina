@@ -21,11 +21,18 @@ bool event_active_or_busy() noexcept;
 FixedString<64> current_event_flow_name() noexcept;
 
 enum class EventSkip : u8 {
-  None,      // no event / flow to skip
-  Timeline,  // asked a timeline player to skip; it may need asking again
-  Ended,     // stopped the current flow and requested the event end
+  None,        // no event / flow to skip
+  NoTimeline,  // no flow is playing a timeline
+  Refused,     // a timeline player didn't take the skip
+  Timeline,    // a timeline player took the skip; it may need asking again
+  Ended,       // stopped the current flow and requested the event end
 };
-// Skips the running event: timeline players first, else the current flow (FINDINGS "event skip").
+// Asks every flow's timeline player to skip (FINDINGS "event skip"); the best result among them.
+EventSkip skip_event_timelines() noexcept;
+// Ends the running event as the manager's own cancel does: bit 11 on its current flow, and the
+// event's end requested.
+bool end_current_event() noexcept;
+// Skips the running event's timelines, or ends it when none is playing.
 EventSkip skip_current_event() noexcept;
 
 // Submits Dm_SY_BancChangeGo to EventMgr with the exact exit parameters.

@@ -105,6 +105,17 @@ struct BuildOffsets {
 
   ReqOff scene_mgr_ptr;
   ReqOff vt_autosave;
+  ReqOff safety_search;
+  ReqOff event_state_ptr;
+  ReqOff guard_param;
+  ReqOff guard_alert_mode;
+  ReqOff guard_in_dark;
+  ReqOff guard_on_duty;
+  ReqOff guard_los_range;
+  ReqOff guard_los_below;
+  ReqOff guard_los_above;
+  ReqOff guard_los_angle;
+  ReqOff bone_find;
   ReqOff vt_safety_mgr;
   OptOff hs_hit_vt;
   ReqOff abyss_check;

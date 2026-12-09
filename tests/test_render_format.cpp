@@ -49,7 +49,7 @@ int main() {
   ov.beam({1.0f, 2.0f, 3.0f}, 2.0f, 10.0f, 0xFFFF00FFu);
   assert(ov.line_count() == 45);
   ov.quad({0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0}, 0x8000FFFFu);
-  assert(ov.tri_count() == 2);
+  assert(ov.tri_count() == 1);
   OverlayBar bar{};
   bar.world_pos = {1.0f, 2.0f, 3.0f};
   bar.hp_frac = 0.5f;

@@ -36,6 +36,7 @@
 #include "features/views/hitview.hpp"
 #include "features/views/interactview.hpp"
 #include "features/views/markers.hpp"
+#include "features/views/savepos.hpp"
 #include "features/views/trail.hpp"
 #include "features/views/voidmap.hpp"
 #include "features/views/watches.hpp"
@@ -44,7 +45,7 @@ namespace gz::app {
 
 // Single central bolt-on feature registry (zero .init_array, zero heap allocation).
 std::span<Feature* const> feature_registry() noexcept {
-  static constinit std::array<Feature*, 37> list{};
+  static constinit std::array<Feature*, 38> list{};
   static constinit bool init = false;
   if (!init) {
     // Ordered to match master's exact menu item & submenu sequence.
@@ -71,20 +72,21 @@ std::span<Feature* const> feature_registry() noexcept {
     list[20] = &features::interactview_feature();
     list[21] = &features::hitview_feature();
     list[22] = &features::voidmap_feature();
-    list[23] = &features::enemyhp_feature();
-    list[24] = &features::drownview_feature();
-    list[25] = &features::trail_feature();
-    list[26] = &features::freecam_feature();
-    list[27] = &features::actors_menu_feature();
-    list[28] = &features::markers_feature();
-    list[29] = &features::divetest_feature();
-    list[30] = &features::cuccotest_feature();
-    list[31] = &features::memview_feature();
-    list[32] = &features::flaglog_feature();
-    list[33] = &features::quests_feature();
-    list[34] = &features::title_feature();
-    list[35] = &features::frametrace_feature();
-    list[36] = &features::physdump_feature();
+    list[23] = &features::savepos_feature();
+    list[24] = &features::enemyhp_feature();
+    list[25] = &features::drownview_feature();
+    list[26] = &features::trail_feature();
+    list[27] = &features::freecam_feature();
+    list[28] = &features::actors_menu_feature();
+    list[29] = &features::markers_feature();
+    list[30] = &features::divetest_feature();
+    list[31] = &features::cuccotest_feature();
+    list[32] = &features::memview_feature();
+    list[33] = &features::flaglog_feature();
+    list[34] = &features::quests_feature();
+    list[35] = &features::title_feature();
+    list[36] = &features::frametrace_feature();
+    list[37] = &features::physdump_feature();
     init = true;
   }
   return list;

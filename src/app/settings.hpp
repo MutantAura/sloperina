@@ -50,7 +50,7 @@ struct CoreSettings {
   bool system_keyboard = true;
   bool hide_in_game_menus = true;
   bool hide_over_item_wheel = true;
-  bool hide_world_over_item_wheel = false;
+  bool hide_world_over_item_wheel = true;
   bool watches_while_exploring = true;
   bool input_display_while_exploring = true;
   bool watch_box_header = true;

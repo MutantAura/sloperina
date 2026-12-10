@@ -44,13 +44,17 @@ bool drowning(std::string_view s) noexcept {
   return !s.empty() && s != "idle" && s != "-" && s != "respawned" && s != "jumped out";
 }
 
-void move_link(Vec3 p) noexcept {
+}  // namespace
+
+void CuccoTestFeature::move_link(Vec3 p) noexcept {
   auto& pos = position_feature();
+  if (!slot_kept_) {
+    kept_slot_ = pos.copy_slot();
+    slot_kept_ = true;
+  }
   pos.set_saved(p.x, p.y, p.z, kLedgeFacing);
   (void)pos.load_now();
 }
-
-}  // namespace
 
 CuccoTestFeature& cuccotest_feature() noexcept { return g_cuccotest; }
 
@@ -106,6 +110,10 @@ void CuccoTestFeature::go(State s) noexcept {
 void CuccoTestFeature::stop(std::string_view why) noexcept {
   press_left_ = 0;
   state_ = State::Off;
+  if (slot_kept_) {
+    position_feature().restore_slot(kept_slot_);
+    slot_kept_ = false;
+  }
   platform::log_printf("cucco test: %.*s", static_cast<int>(why.size()), why.data());
   render::post_noticef("cucco test: %.*s", static_cast<int>(why.size()), why.data());
 }
@@ -151,11 +159,10 @@ void CuccoTestFeature::on_frame_end() noexcept {
   auto& arb = platform::npad_input().arbitrator();
   if (press_left_ > 0) {
     --press_left_;
-    arb.remote_active = true;
-    arb.remote_buttons = app::btn::A;
+    arb.test_buttons = app::btn::A;
     pressing_ = true;
   } else if (pressing_) {
-    arb.clear_remote();
+    arb.test_buttons = 0;
     pressing_ = false;
   }
 }

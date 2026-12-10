@@ -4,6 +4,7 @@
 #include "core/math.hpp"
 #include "core/string.hpp"
 #include "core/types.hpp"
+#include "features/link/position.hpp"
 
 namespace gz::features {
 
@@ -12,7 +13,8 @@ namespace gz::features {
 // cucco down into the water with A, presses A again as it falls past the grab height, and watches
 // whether it goes on drowning in his hands. Caught but not drowning, it sets it down again, up to
 // three times. The result goes to the log ("cucco test: ...") and on screen. Its A presses go
-// through the remote input; it waits while the menu is open.
+// through the input arbitrator's test layer; it waits while the menu is open. It moves Link through
+// the position save slot and puts the slot back when it stops.
 class CuccoTestFeature final : public app::Feature {
  public:
   constexpr CuccoTestFeature() noexcept = default;
@@ -36,6 +38,7 @@ class CuccoTestFeature final : public app::Feature {
   bool cucco_at(Vec3& out) const noexcept;
   void drown_state(FixedString<48>& out) noexcept;
   void press_a() noexcept;
+  void move_link(Vec3 p) noexcept;
   void go(State s) noexcept;
   void stop(std::string_view why) noexcept;
 
@@ -53,6 +56,8 @@ class CuccoTestFeature final : public app::Feature {
   i32 way_n_ = 0;
   i32 way_i_ = 0;
   i32 lost_ = 0;
+  PositionFeature::SlotCopy kept_slot_{};
+  bool slot_kept_ = false;
 };
 
 CuccoTestFeature& cuccotest_feature() noexcept;

@@ -520,10 +520,14 @@ void publish_overlay3d() noexcept {
   const auto gd = game::active_gamedata();
   const bool paused = gd.has_value() && gd->game_paused(&is_pause, &pause_requests);
   if (paused != g_ov_was_paused) {
-    if (paused)
-      platform::log_printf("overlays: game paused (IsPause %d, GamePauseRequestCount %d): %s",
-                           is_pause ? 1 : 0, pause_requests,
-                           world_overlays_hidden() ? "hidden" : "still shown");
+    if (paused) {
+      constexpr u32 kMenuScreen = 0x578D41E1u;
+      const auto screen = gd->get_enum(kMenuScreen);
+      platform::log_printf(
+          "overlays: game paused (IsPause %d, GamePauseRequestCount %d, menu screen %s%#x): %s",
+          is_pause ? 1 : 0, pause_requests, screen.has_value() ? "" : "unread ",
+          static_cast<unsigned>(screen.value_or(0)), world_overlays_hidden() ? "hidden" : "still shown");
+    }
     else
       platform::log_raw("overlays: game unpaused");
     g_ov_was_paused = paused;

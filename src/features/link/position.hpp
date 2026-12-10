@@ -29,7 +29,6 @@ class PositionFeature final : public app::Feature {
     return {static_cast<f32>(slot_.x), static_cast<f32>(slot_.y), static_cast<f32>(slot_.z)};
   }
 
- private:
   struct Slot {
     f64 x = 0.0;
     f64 y = 0.0;
@@ -38,6 +37,18 @@ class PositionFeature final : public app::Feature {
     f64 fz = 0.0;
     FixedString<64> map{};
   };
+  struct SlotCopy {
+    Slot slot{};
+    bool saved = false;
+  };
+  // The save slot as it is, and puts it back (a load in progress keeps its own target).
+  SlotCopy copy_slot() const noexcept { return {slot_, saved_}; }
+  void restore_slot(const SlotCopy& c) noexcept {
+    slot_ = c.slot;
+    saved_ = c.saved;
+  }
+
+ private:
 
   bool in_saved_map() const noexcept;
   bool write_saved() noexcept;

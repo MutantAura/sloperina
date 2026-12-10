@@ -1,6 +1,7 @@
 #pragma once
 
 #include "app/feature.hpp"
+#include "core/string.hpp"
 #include "core/types.hpp"
 
 namespace gz::features {
@@ -22,5 +23,8 @@ class SavePosFeature final : public app::Feature {
 };
 
 SavePosFeature& savepos_feature() noexcept;
+
+// What AutoSaveMgr says Link is doing ("Move", "EvtTalk", ...); false (and empty) if unreadable.
+bool savepos_link_state(FixedString<32>& out) noexcept;
 
 }  // namespace gz::features

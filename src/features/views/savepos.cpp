@@ -360,6 +360,28 @@ void here_text(StringSink& out) noexcept {
 
 SavePosFeature& savepos_feature() noexcept { return g_savepos; }
 
+bool savepos_link_state(FixedString<32>& out) noexcept {
+  constexpr u32 kLinkState = 0x1DC;
+  out.clear();
+  const auto& env = game::active_env();
+  const uptr mgr = env ? autosave_mgr(env) : 0;
+  if (!mgr)
+    return false;
+  FixedString<32> text{};
+  for (usize i = 0; i < 32; ++i) {
+    const auto c = env.mem->read<char>(mgr + kLinkState + i);
+    if (!c || *c < 0x21 || *c > 0x7E) {
+      if (c && *c == 0 && i > 0) {
+        out = text;
+        return true;
+      }
+      return false;
+    }
+    text.push_back(*c);
+  }
+  return false;
+}
+
 void SavePosFeature::on_frame(bool /*menu_open*/) noexcept {
   const auto& env = game::active_env();
   if (!env) {

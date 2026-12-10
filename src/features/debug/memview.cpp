@@ -27,6 +27,13 @@ constexpr std::array<std::string_view, kMemRows> kRowOffsets = {
 
 MemViewFeature& memview_feature() noexcept { return g_memview; }
 
+void MemViewFeature::open_at(uptr addr, MemViewFormat view) noexcept {
+  goto_addr(addr);
+  format = view;
+  if (page_id_ != 0xFFFFu)
+    app::menu_system().goto_page(page_id_);
+}
+
 void MemViewFeature::rebuild_page() noexcept {
   if (page_id_ == 0xFFFFu)
     return;

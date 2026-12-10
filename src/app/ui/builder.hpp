@@ -178,6 +178,18 @@ class MenuBuilder {
     return *this;
   }
 
+  // Moves the last row to the top of the page.
+  MenuBuilder& to_front() noexcept {
+    MenuPage* p = page();
+    if (!p || p->items.size() < 2)
+      return *this;
+    const MenuItem moved = p->items.back();
+    for (usize i = p->items.size() - 1; i > 0; --i)
+      p->items[i] = p->items[i - 1];
+    p->items[0] = moved;
+    return *this;
+  }
+
   MenuBuilder& indent(u8 level) noexcept {
     if (MenuItem* it = last_item())
       it->indent = level;

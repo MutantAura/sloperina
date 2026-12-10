@@ -22,6 +22,8 @@ class MemViewFeature final : public app::Feature {
   bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
 
   void goto_addr(uptr addr) noexcept { base_addr_ = addr & ~uptr{7u}; }
+  // Shows debug > memory at `addr` in `view`.
+  void open_at(uptr addr, MemViewFormat view) noexcept;
   uptr base_addr() const noexcept { return base_addr_; }
 
   MemViewFormat format = MemViewFormat::Word;

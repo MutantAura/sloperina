@@ -154,6 +154,15 @@ class GameData {
   std::optional<Vec3> get_vec3(u32 hash) const noexcept;
   bool set_vec3(u32 hash, const Vec3& value) const noexcept;
 
+  // A kind's objects: their size, and where the value is in each.
+  struct Layout {
+    u32 stride;
+    u32 value_off;
+  };
+  static Layout layout(GdKind kind) noexcept;
+  // The text of String64 object `index` of `strings` (the String64 type).
+  std::optional<FixedString<64>> get_str_index(const GdTypeEntry& strings, u32 index) const noexcept;
+
   std::optional<GdTypeEntry> read_type(GdKind kind) const noexcept;
   std::optional<GdTypeEntry> read_type_at(u32 mgr_offset) const noexcept;
   std::optional<u32> lookup_index(const GdTypeEntry& t, u32 hash) const noexcept;

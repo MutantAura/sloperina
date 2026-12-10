@@ -177,6 +177,19 @@ std::optional<FixedString<64>> GameData::read_string_at(uptr field) const noexce
   return GameEnv{&mem_, main_, &build_}.read_cstr<64>(*str_ptr);
 }
 
+GameData::Layout GameData::layout(GdKind kind) noexcept {
+  const auto lay = layout_for(kind);
+  return {lay.stride, lay.value_off};
+}
+
+std::optional<FixedString<64>> GameData::get_str_index(const GdTypeEntry& strings,
+                                                       u32 index) const noexcept {
+  if (index >= strings.count)
+    return std::nullopt;
+  const auto lay = layout_for(GdKind::String64);
+  return read_string_at(strings.objects + static_cast<usize>(index) * lay.stride + lay.value_off);
+}
+
 std::optional<FixedString<64>> GameData::get_str(u32 hash) const noexcept {
   return value_addr(GdKind::String64, hash).and_then([this](uptr field) {
     return read_string_at(field);

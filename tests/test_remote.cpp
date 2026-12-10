@@ -37,7 +37,7 @@ int main() {
 
   const auto out = fs.read_text(kRemoteOutPath);
   assert(out.find("ok frames=") != std::string::npos);
-  assert(out.find("menu=open") != std::string::npos);
+  assert(out.find("menu open path=[] cursor=@") != std::string::npos);
   assert(out.find("cheat energy=on") != std::string::npos);
   assert(out.find("cheat rupees=on") != std::string::npos);
   assert(out.find("map=") != std::string::npos);

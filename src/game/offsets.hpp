@@ -43,5 +43,20 @@ inline constexpr u32 kPlayerCameraState = 0x5B8;
 inline constexpr u32 kUiScreenName = 0x178;
 // UI screen -> phase value.
 inline constexpr u32 kUiScreenPhase = 0x1A4;
+// Message window (UI screen "MessageDialog_00") fields (FINDINGS 9.48).
+inline constexpr u32 kMsgDlgState = 0x2F8;    // u32: 12 closed, 2 typing, 3 waiting, 6 turning, 5/4 choice
+inline constexpr u32 kMsgDlgCursor = 0x1AC;   // u32: choice cursor in the low byte
+inline constexpr u32 kMsgDlgMessage = 0x4B8;  // char*: "EventFlowMsg/<file>:<label>"
+
+// Link's state for remote status and trace.
+inline constexpr u32 kLinkVelocity = 0x388;      // Link actor: Vec3, units a second
+inline constexpr u32 kPlayerZrItem = 0x7D0;      // player component: i32 item on ZR (-1 none)
+inline constexpr u32 kPlayerHeldKind = 0x7D8;    // player component: i32 item in hand
+inline constexpr u32 kPlayerLockState = 0x1C74;  // player component: i32, 2 with a target, 3 without
+inline constexpr u32 kPlayerOnGround = 0x13D0;   // player component: bit 0
+inline constexpr u32 kCompActions = 0x188;       // Link's action table component
+inline constexpr u32 kActionMainSlot = 0x1C0;    // action table -> main action
+inline constexpr u32 kActionWeaponSlot = 0x1C8;  // action table -> weapon action
+inline constexpr u32 kActionId = 0x4C;           // action -> i32 id (40 Wait, 1 Walk, 57 Drawn...)
 
 }  // namespace gz::game::off

@@ -1,4 +1,7 @@
 #include "game/link.hpp"
+
+#include <cmath>
+
 #include "game/actors.hpp"
 #include "game/offsets.hpp"
 
@@ -151,6 +154,48 @@ bool link_set_hit_level(u8 level, bool reset_flag) noexcept {
   if (reset_flag)
     (void)env.mem->write<u32>(hit + off::kBaseHitFlag, 0u);
   return env.mem->write<u8>(hit + off::kBaseHitLevel, level).has_value();
+}
+
+LinkState read_link_state() noexcept {
+  LinkState s{};
+  if (auto f = link_facing(); f.has_value()) {
+    s.facing = std::atan2(static_cast<f32>(f->fx), static_cast<f32>(f->fz)) * (180.0f / 3.14159265f);
+    if (s.facing < 0.0f)
+      s.facing += 360.0f;
+  }
+  const auto& env = active_env();
+  const uptr actor_addr = link_actor();
+  if (!actor_addr || !env)
+    return s;
+  if (auto v = env.ptr(actor_addr).read_at<Vec3>(off::kLinkVelocity); v.has_value()) {
+    s.has_velocity = true;
+    s.velocity = *v;
+  }
+  const uptr player = link_player_component();
+  if (!player)
+    return s;
+  auto p = env.ptr(player);
+  auto read_i32 = [](auto ptr, u32 offset) noexcept {
+    return ptr.template read_at<u32>(offset)
+        .transform([](u32 v) { return static_cast<i32>(v); })
+        .value_or(-1);
+  };
+  s.zr = read_i32(p, off::kPlayerZrItem);
+  s.hand = read_i32(p, off::kPlayerHeldKind);
+  s.lock = read_i32(p, off::kPlayerLockState);
+  s.ground = read_i32(p, off::kPlayerOnGround);
+  if (s.ground != -1)
+    s.ground &= 1;
+  auto actions = env.ptr(actor_addr)
+                     .follow(off::kActorComponents)
+                     .and_then([](auto comps) { return comps.follow(off::kCompActions); });
+  if (!actions.has_value())
+    return s;
+  if (auto main = actions->follow(off::kActionMainSlot); main.has_value())
+    s.action = read_i32(*main, off::kActionId);
+  if (auto weapon = actions->follow(off::kActionWeaponSlot); weapon.has_value())
+    s.weapon = read_i32(*weapon, off::kActionId);
+  return s;
 }
 
 u32 frame_counter() noexcept {

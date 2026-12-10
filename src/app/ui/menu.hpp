@@ -206,6 +206,13 @@ class MenuSystem {
 
   u16 root_page() const noexcept { return 0; }
   u16 current_page() const noexcept { return stack_.empty() ? 0 : stack_.back(); }
+  // The pages from the root to the one on screen.
+  std::span<const u16> page_stack() const noexcept { return stack_.span(); }
+  bool editing() const noexcept { return bool(edit_fn_); }
+  // Opens the menu on the last page of `chain` (root first), return going back through the rest.
+  void open_chain(std::span<const u16> chain) noexcept;
+  // As the return button: up a page, closing the menu from the root.
+  void back() noexcept { go_back(); }
 
  private:
   static bool is_selectable(const MenuItem& it) noexcept {

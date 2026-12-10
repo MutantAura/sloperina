@@ -12,7 +12,11 @@ constexpr u32 kUiMgrScreensOff = 0x10;
 constexpr u32 kUiMaxScreens = 256;
 constexpr std::string_view kWheelName = "ShortCut_00";
 
+constexpr std::string_view kDialogName = "MessageDialog_00";
+constexpr std::string_view kMsgPrefix = "EventFlowMsg/";
+
 constinit uptr g_cached_wheel = 0;
+constinit uptr g_cached_dialog = 0;
 
 template <usize N>
 bool read_cstr(uptr addr, FixedString<N>& out) noexcept {
@@ -81,6 +85,57 @@ i32 wheel_phase() noexcept {
       .read_at<u32>(off::kUiScreenPhase)
       .transform([](u32 v) { return static_cast<i32>(v >> 16); })
       .value_or(-1);
+}
+
+bool read_dialog(Dialog& out) noexcept {
+  out = Dialog{};
+  const auto& env = active_env();
+  if (!env)
+    return false;
+  const uptr scr = cached_screen(g_cached_dialog, kDialogName);
+  if (!scr)
+    return false;
+  auto w = env.ptr<void>(scr);
+  auto raw = w.read_at<u32>(off::kMsgDlgState);
+  auto cursor = w.read_at<u32>(off::kMsgDlgCursor);
+  if (!raw.has_value() || !cursor.has_value())
+    return false;
+  out.raw = static_cast<i32>(*raw);
+  switch (*raw) {
+    case 12: out.state = DialogState::Closed; break;
+    case 2: out.state = DialogState::Typing; break;
+    case 3: out.state = DialogState::Waiting; break;
+    case 6: out.state = DialogState::Turning; break;
+    case 5: out.state = DialogState::ChoiceOpening; break;
+    case 4: out.state = DialogState::Choice; break;
+    default: out.state = DialogState::Other; break;
+  }
+  if (out.state == DialogState::Choice)
+    out.cursor = static_cast<i32>(*cursor & 0xFFu);
+  if (out.state == DialogState::Closed)
+    return true;
+  FixedString<112> full;
+  if (auto m = w.read_at<uptr>(off::kMsgDlgMessage); m.has_value() && read_cstr(*m, full)) {
+    std::string_view s = full.view();
+    if (s.starts_with(kMsgPrefix))
+      s.remove_prefix(kMsgPrefix.size());
+    out.msg.assign(s);
+  }
+  return true;
+}
+
+std::string_view dialog_state_name(DialogState state) noexcept {
+  switch (state) {
+    case DialogState::Closed: return "closed";
+    case DialogState::Typing: return "typing";
+    case DialogState::Waiting: return "waiting";
+    case DialogState::Turning: return "turning";
+    case DialogState::ChoiceOpening: return "choices";
+    case DialogState::Choice: return "choice";
+    case DialogState::Other: return "other";
+    case DialogState::Unknown: break;
+  }
+  return "?";
 }
 
 }  // namespace gz::game

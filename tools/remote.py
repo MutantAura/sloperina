@@ -85,7 +85,7 @@ def send(sd, lines, timeout=30.0, wait_free=10.0, show=print):
                 ident, _, text = rest.partition(" ")
                 if ident != tag:
                     continue
-                if text == "end":
+                if text == "end" or text.startswith("end "):  # "end (onerr stop)"
                     ended = True
                     break
                 results.append((int(frame) if frame.isdigit() else -1, text))

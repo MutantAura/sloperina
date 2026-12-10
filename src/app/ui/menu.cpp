@@ -404,6 +404,18 @@ void MenuSystem::open_alone(u16 page_id) noexcept {
   set_open(true);
 }
 
+void MenuSystem::open_chain(std::span<const u16> chain) noexcept {
+  if (chain.empty())
+    return;
+  stack_.clear();
+  for (const u16 id : chain) {
+    if (id < pages_.size() && !stack_.full())
+      stack_.push_back(id);
+  }
+  open_ = false;
+  set_open(true);
+}
+
 void MenuSystem::handle_input(u32 fired, bool select_pressed, bool back_pressed) noexcept {
   if (!open_)
     return;

@@ -288,6 +288,7 @@ bool menu_has_input(MenuSystem& ms) noexcept { return ms.is_open() || ui::osk().
 
 struct FrameAdvanceState {
   bool paused = false;
+  bool by_remote = false;  // held by a script's pause or step, frame advance's setting aside
   bool tool_frozen = false;
   u32 buffered_buttons = 0;
   platform::StickOverride buffered_sticks{};
@@ -343,9 +344,19 @@ bool game_paused() noexcept {
 // camera tool. Returns true if the game thread should be held.
 bool fa_update(const BindManager& bm, bool menu_open) noexcept {
   const auto& cs = core_settings();
-  if (!cs.frame_advance) {
+  auto& remote = remote_controller();
+  // A script's run lets the world go when a camera tool has it stopped.
+  if (g_fa.paused && remote.take_run())
     g_fa.paused = false;
-  } else if (!menu_open) {
+  if (remote.take_pause() && !g_fa.paused) {
+    g_fa.paused = true;
+    g_fa.by_remote = true;
+  }
+  if (!g_fa.paused)
+    g_fa.by_remote = false;
+  if (!cs.frame_advance && !g_fa.by_remote) {
+    g_fa.paused = false;
+  } else if (!menu_open && cs.frame_advance) {
     if (bm.triggered(Command::FrameRun))
       g_fa.paused = false;
     else if (bm.triggered(Command::FrameAdvance) && (g_fa.paused || cs.frame_advance_in_pause ||
@@ -361,6 +372,8 @@ bool fa_update(const BindManager& bm, bool menu_open) noexcept {
     (void)game::pause_freeze(false);
     g_fa.tool_frozen = false;
   }
+  if (g_fa.tool_frozen)
+    remote.paused_by_tool();
   return g_fa.paused && !g_fa.tool_frozen;
 }
 
@@ -370,8 +383,11 @@ void fa_hold_game(platform::NpadInput& inp, BindManager& bm, MenuSystem& ms) noe
   arb.clear_force();
   g_fa.buffered_buttons = 0;
   g_fa.buffered_sticks = {};
+  auto& remote = remote_controller();
+  if (remote.take_step())  // a script's step of several frames: the next goes straight through
+    return;
 
-  while (g_fa.paused && core_settings().frame_advance) {
+  while (g_fa.paused && (core_settings().frame_advance || g_fa.by_remote)) {
     platform::svc::sleep_ns(8'000'000);
     platform::safe_mem().begin_frame();
     inp.update();
@@ -401,7 +417,15 @@ void fa_hold_game(platform::NpadInput& inp, BindManager& bm, MenuSystem& ms) noe
       break;
     }
     for_each_feature([](Feature& f) { f.on_pause_tick(); });
-    remote_controller().tick(platform::sd_fs(), arb);
+    remote.tick(platform::sd_fs(), arb, true);
+    // A script's run, or remote control turned off while a script holds the game, lets it go.
+    if (remote.take_run() ||
+        (g_fa.by_remote && !core_settings().frame_advance && !core_settings().remote_control)) {
+      g_fa.paused = false;
+      break;
+    }
+    if (remote.take_step())
+      break;
     auto& ui_buf = render::cpu_ui_channel().write_buf_carry();
     ui_buf.pause_icon.visible = core_settings().pause_display;
     ui_buf.pause_icon.stepping = false;

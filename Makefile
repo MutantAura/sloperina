@@ -125,7 +125,8 @@ nativepreview: $(OBJDIR)/host/nativepreview
 	$(OBJDIR)/host/nativepreview $(OBJDIR)/host/nativepreview.ppm
 
 HOST_LIB_SRCS         = $(SRCDIR)/platform/sd_ipc.cpp $(SRCDIR)/app/binds.cpp $(SRCDIR)/app/settings.cpp $(SRCDIR)/app/job_queue.cpp \
-                        $(SRCDIR)/app/lang.cpp $(SRCDIR)/app/remote.cpp $(SRCDIR)/app/ui/menu.cpp \
+                        $(SRCDIR)/app/lang.cpp $(SRCDIR)/app/remote.cpp $(SRCDIR)/app/remote_game.cpp \
+                        $(SRCDIR)/app/remote_menu.cpp $(SRCDIR)/app/ui/menu.cpp \
                         $(SRCDIR)/app/ui/osk.cpp $(SRCDIR)/render/cpu_ui.cpp \
                         $(SRCDIR)/render/overlay3d.cpp $(SRCDIR)/render/ui_shader.cpp \
                         $(SRCDIR)/render/game_font.cpp $(HOSTDIR)/native_ui.cpp \

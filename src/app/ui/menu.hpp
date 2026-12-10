@@ -21,6 +21,9 @@ namespace gz::app {
 
 inline constexpr usize kMaxMenuPages = 256;
 inline constexpr usize kMaxItemsPerPage = 64;
+// Page items come in chunks of kMenuChunkItems from one pool of kMenuChunks shared by every page.
+inline constexpr usize kMenuChunkItems = 8;
+inline constexpr usize kMenuChunks = 512;
 inline constexpr usize kMaxMenuDepth = 8;
 
 // Zero-heap, trivially-copyable small-buffer callable for MenuBuilder actions & callbacks.
@@ -163,9 +166,53 @@ struct MenuItem {
   MenuItemPayload data = LabelData{};
 };
 
+// A page's items, held in chunks of the shared item pool.
+class MenuItems {
+ public:
+  template <typename Item>
+  class Iter {
+   public:
+    Item& operator*() const noexcept { return (*items_)[i_]; }
+    Iter& operator++() noexcept {
+      ++i_;
+      return *this;
+    }
+    bool operator==(const Iter& o) const noexcept { return i_ == o.i_; }
+
+   private:
+    friend class MenuItems;
+    using Owner = std::conditional_t<std::is_const_v<Item>, const MenuItems, MenuItems>;
+    Iter(Owner* items, usize i) noexcept : items_(items), i_(i) {}
+    Owner* items_;
+    usize i_;
+  };
+
+  usize size() const noexcept { return count_; }
+  bool empty() const noexcept { return count_ == 0; }
+  // At kMaxItemsPerPage, or the next item needs a chunk and the pool has none left.
+  bool full() const noexcept;
+  MenuItem& operator[](usize i) noexcept;
+  const MenuItem& operator[](usize i) const noexcept;
+  MenuItem& back() noexcept { return (*this)[count_ - 1]; }
+  bool push_back(const MenuItem& it) noexcept;
+  // Empties the page, giving its chunks back to the pool.
+  void clear() noexcept;
+  // Empties the pool, for when every page is dropped.
+  static void reset_pool() noexcept;
+
+  Iter<MenuItem> begin() noexcept { return {this, 0}; }
+  Iter<MenuItem> end() noexcept { return {this, count_}; }
+  Iter<const MenuItem> begin() const noexcept { return {this, 0}; }
+  Iter<const MenuItem> end() const noexcept { return {this, count_}; }
+
+ private:
+  std::array<u16, kMaxItemsPerPage / kMenuChunkItems> chunks_{};  // pool chunk + 1, 0 for none
+  u16 count_ = 0;
+};
+
 struct MenuPage {
   std::string_view title{};
-  FixedVec<MenuItem, kMaxItemsPerPage> items{};
+  MenuItems items{};
   SmallAction<> on_enter{};
   usize cursor = 0;
   usize scroll = 0;

@@ -29,9 +29,7 @@
 #include "render/overlay3d.hpp"
 #include "render/overlay_palette.hpp"
 
-extern "C" {
 #include "game/generated/data.h"
-}
 
 // The spot is kept on the ground with the game's raycast: from a little above it down, so it
 // climbs steps and drops off ledges, and failing that from high above, for a cliff it's been pushed
@@ -111,7 +109,7 @@ constexpr f32 kWakeNear = 1.5f;
 
 struct State {
   Vec3 spot{};
-  Vec3 normal{0.0f, 1.0f, 0.0f};
+  Vec3 normal{};
   bool grounded = false;
   bool raised = false;
   f32 below_y = 0.0f;
@@ -131,14 +129,14 @@ struct State {
   std::array<game::ActorNear, kCycleMax> cycle{};
   std::array<game::ActorNear, kCycleRead> cycle_read{};
   usize n_cycle = 0;
-  int cycle_at = -1;
+  int cycle_at = 0;
   bool cycle_made = false;
 
   int explore_kind = kExploreAll;
-  int place_at = -1;
+  int place_at = 0;
   std::array<u16, kPlacesMax> places{};
   usize n_places = 0;
-  int places_at = -1;
+  int places_at = 0;
   bool places_made = false;
   const airmap_t* places_map = nullptr;
 
@@ -762,7 +760,7 @@ bool PlacerFeature::start(PlacerMode m, std::string_view actor_name) noexcept {
   g.target = g.hover = 0;
   g.raised = false;
   g.cycle_made = false;
-  g.place_at = -1;
+  g.cycle_at = g.place_at = g.places_at = -1;
   g.places_made = false;
   g.n_cycle = 0;
   g.focus = g.spot;

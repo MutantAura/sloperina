@@ -33,7 +33,7 @@ struct Condition {
   Until kind = Until::None;
   FixedString<96> arg{};   // map, actor: the name; value: the menu path
   FixedString<48> want{};  // value: the value wanted
-  f32 metres = 10.0f;      // actor: search radius; moved: distance
+  f32 metres = 0.0f;       // actor: search radius; moved: distance
   Vec3 from{};             // moved: Link's position when the condition was parsed
   i32 still_for = 0;       // still: frames in a row with control and Link at rest
   i32 zr = 0;              // zr: the item wanted on ZR

@@ -7,9 +7,7 @@
 #include "core/math.hpp"
 #include "core/types.hpp"
 
-extern "C" {
 #include "game/generated/data.h"
-}
 
 namespace gz::render {
 class Overlay3D;

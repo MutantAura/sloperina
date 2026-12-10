@@ -102,11 +102,9 @@ struct HeldRestoreState {
 
 constinit HeldRestoreState g_held_state{};
 
-// Scratch buffers in .bss to avoid large stack frames during capture.
-constinit std::array<u8, kHeldBbMax> g_held_bb_scratch{};
-constinit std::array<u8, kMemfileBbPoolMax> g_actor_bb_scratch{};
-constinit std::array<MemfileActor, kMemfileActorsMax> g_actor_scratch{};
-constinit std::array<MemfileCucco, kMemfileCuccosMax> g_cucco_scratch{};
+static_assert(kMemfileBbPoolMax + sizeof(MemfileActor) * kMemfileActorsMax +
+                  sizeof(MemfileCucco) * kMemfileCuccosMax + 3 * 16 <= kGameScratchBytes &&
+              kHeldBbMax <= kGameScratchBytes);
 
 bool world_pos(const std::array<f32, 3>& v) noexcept {
   return Vec3{v[0], v[1], v[2]}.bounded(game::kMaxWorldCoord);
@@ -489,6 +487,10 @@ bool capture_actors_and_cuccos(MemfileSlot& slot, MemfilePool& pool) noexcept {
   u32 cucco_count = 0;
   u32 bb_at = 0;
   bool truncated = false;
+  auto scratch = game_scratch();
+  const auto bb_scratch = scratch.array<u8>(kMemfileBbPoolMax);
+  const auto actor_scratch = scratch.array<MemfileActor>(kMemfileActorsMax);
+  const auto cucco_scratch = scratch.array<MemfileCucco>(kMemfileCuccosMax);
 
   walk_actor_tree(env, [&](uptr actor) {
     if (actor == link)
@@ -525,7 +527,7 @@ bool capture_actors_and_cuccos(MemfileSlot& slot, MemfilePool& pool) noexcept {
 
     if (uptr bb = actor_blackboard(mem, actor); bb && bb_at < kMemfileBbPoolMax) {
       u32 got = 0;
-      if (capture_bb_blob(bb, {g_actor_bb_scratch.data() + bb_at, kMemfileBbPoolMax - bb_at},
+      if (capture_bb_blob(bb, bb_scratch.subspan(bb_at),
                           got) &&
           got > 0) {
         e.bb_off = bb_at;
@@ -535,12 +537,12 @@ bool capture_actors_and_cuccos(MemfileSlot& slot, MemfilePool& pool) noexcept {
       }
     }
 
-    g_actor_scratch[actor_count++] = e;
+    actor_scratch[actor_count++] = e;
 
     if (is_cucco_name(name.view()) && cucco_count < kMemfileCuccosMax) {
       MemfileCucco c{};
       if (capture_cucco_state(mem, actor, e.instance_id, e.name_hash, c))
-        g_cucco_scratch[cucco_count++] = c;
+        cucco_scratch[cucco_count++] = c;
     }
   });
 
@@ -556,20 +558,20 @@ bool capture_actors_and_cuccos(MemfileSlot& slot, MemfilePool& pool) noexcept {
     slot.actors = MemfileBuf::alloc_array<MemfileActor>(pool, actor_count);
     if (!slot.actors)
       return false;
-    std::memcpy(slot.actors.data(), g_actor_scratch.data(), actor_count * sizeof(MemfileActor));
+    std::memcpy(slot.actors.data(), actor_scratch.data(), actor_count * sizeof(MemfileActor));
     slot.actor_count = actor_count;
   }
   if (bb_at > 0) {
     slot.actor_bb = MemfileBuf::alloc(pool, bb_at);
     if (!slot.actor_bb)
       return false;
-    std::memcpy(slot.actor_bb.data(), g_actor_bb_scratch.data(), bb_at);
+    std::memcpy(slot.actor_bb.data(), bb_scratch.data(), bb_at);
   }
   if (cucco_count > 0) {
     slot.cuccos = MemfileBuf::alloc_array<MemfileCucco>(pool, cucco_count);
     if (!slot.cuccos)
       return false;
-    std::memcpy(slot.cuccos.data(), g_cucco_scratch.data(), cucco_count * sizeof(MemfileCucco));
+    std::memcpy(slot.cuccos.data(), cucco_scratch.data(), cucco_count * sizeof(MemfileCucco));
     slot.cucco_count = cucco_count;
   }
   return true;
@@ -714,12 +716,14 @@ bool capture_held_actor(MemfileSlot& slot, MemfilePool& pool) noexcept {
   }
 
   const auto keep_bb = [&](uptr bb, MemfileBuf& dst) noexcept {
+    auto scratch = game_scratch();
+    const auto bb_scratch = scratch.array<u8>(kHeldBbMax);
     u32 len = 0;
-    if (!capture_bb_blob(bb, g_held_bb_scratch, len) || len == 0)
+    if (!capture_bb_blob(bb, bb_scratch, len) || len == 0)
       return true;
     dst = MemfileBuf::alloc(pool, len);
     if (dst)
-      std::memcpy(dst.data(), g_held_bb_scratch.data(), len);
+      std::memcpy(dst.data(), bb_scratch.data(), len);
     return static_cast<bool>(dst);
   };
   if (!keep_bb(actor_own_blackboard(mem, target), h.actor_bb) ||

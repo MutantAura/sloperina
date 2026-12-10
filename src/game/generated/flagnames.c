@@ -3,5705 +3,11129 @@
 
 const int flagnames_count = 5268;
 const flagname_t flagnames[] = {
-  { 0x0012b8c0u, "PouchData.Armor_Adult_Gauntlet_Silver.StockNum" },
-  { 0x003694b5u, "Step_AllSage" },
-  { 0x004f5535u, "HaveTalked_Special.Goto_HyruleCastle_Goto_HyruleCastle_AfterMalonAppear_Event38" },
-  { 0x006614d5u, "HavePlayedGetEvent.Armor_Child_Mask_Goron" },
-  { 0x007d38a2u, "HavePlayedEvent.Dm_LostWood_0010" },
-  { 0x0081fc91u, "HavePlayedEvent.Npc_Hylia_021_Shop_Child_DC0C1_TTT" },
-  { 0x00894c33u, "Appear_SCARECROW_ZORA_FOUNTAIN_01" },
-  { 0x008d7f0cu, "PlayerStatus.EquipArmor" },
-  { 0x00a58feeu, "HavePlayedEvent.Dm_MelodyGet_Fire" },
-  { 0x00b44241u, "IsGet.Item_NayruLove" },
-  { 0x00b7ee18u, "NaviChat_Gerudo_2214_Talked" },
-  { 0x00c0a2f6u, "HavePlayedEvent.Dm_Deku_BossIn" },
-  { 0x00c2ee37u, "IsGet.Item_DekuNut" },
-  { 0x00f5171fu, "HaveReadHrlField_Note15" },
-  { 0x0103a1e7u, "HavePlayedEvent.Npc_Hylia_057_Child_C0_N" },
-  { 0x01048015u, "HavePlayedEvent.MiniGame_BombchuBowling_Hit2ndTarget_2" },
-  { 0x0119e2aeu, "HavePlayedEvent.Entry_LonLonRanch" },
-  { 0x01235452u, "Npc_Hylia_Fishman_TakeOffHat" },
-  { 0x012d40b9u, "HavePlayedEvent.Npc_Hylia_023_Shop_Child_RestrictedDoor" },
-  { 0x0133c855u, "GetSwordBigGoron_CancelHandover_Hylian_049" },
-  { 0x0138d8b4u, "InsideJabuJabuBelly_RutoReaction_Executed_13" },
-  { 0x0141cc76u, "HavePlayedEvent.Npc_Goron_005_Adult_C0_T" },
-  { 0x0151a68fu, "PouchData.Item_Medal_Water.StockNum" },
-  { 0x01658fe5u, "HaveTalked_Special.Npc_Hylia_015_Child_Talk_Event19" },
-  { 0x0165e7cau, "PouchData.Item_PocketCucco.StockNum" },
-  { 0x01830532u, "HaveTalked_Special.SageOfSpirit_GerudoFortress_GotoPrison_Event336" },
-  { 0x0191ea27u, "EscapeFromCrumblingGanonCastle_Bridge_ZeldaHoldON" },
-  { 0x01a3e450u, "NaviHint_DungeonBoss_Dodongo_FirstTime_HasRead" },
-  { 0x01a718c3u, "HavePlayedEvent.Dm_LonLon_0010" },
-  { 0x01c20002u, "IsGet.Item_Melody_ZeldaLullaby" },
-  { 0x01d0a36bu, "HavePlayedEvent.Dm_TimeTemple_0130" },
-  { 0x01fc0137u, "HavePlayedEvent.Npc_Hylia_049_Child_D_N" },
-  { 0x01ffa99au, "GerudoTrainingGround_Dungeon_Room01_DefeatEnemy" },
-  { 0x0202c8c8u, "InsideJabuJabuBelly_RutoReaction_31" },
-  { 0x0212819au, "HavePlayedEvent.Npc_Kokiri_Mido_Child_C0_N" },
-  { 0x02199010u, "WaterTemple_Room01_NaviHelp" },
-  { 0x022fae3du, "ShadowTemple_RoomB1FC_Cleared" },
-  { 0x02385a5au, "HaveTalked_Special.Npc_Goron_005_Child_AlreadyListenSariaSong_Talk_After_Event175" },
-  { 0x02395a22u, "InsideJabuJabuBelly_DieObstacleTentacle_Green" },
-  { 0x023cd09fu, "HavePlayedEvent.Dm_InsideGanonCastle_0150" },
-  { 0x023e190fu, "Npc_Goron_001_ShutterisOpen" },
-  { 0x024389adu, "HavePlayedNaviBalloonMessage.type436" },
-  { 0x026cf794u, "KokiriForest_Npc_Kokiri_011_Child_Talk_LinkPosition_Right" },
-  { 0x0275b7d3u, "Npc_Zora_007_StoneOfWaterClearedTalk" },
-  { 0x02a0e388u, "HavePlayedGetEvent.Item_Bottle_Fairy" },
-  { 0x02c4b734u, "HavePlayedEvent.Npc_Hylia_Talon_Adult_Kakariko_DC0_NN" },
-  { 0x02ed661du, "MiniGame_FrogTenors_InsectRepellent_Explanation" },
-  { 0x02f79644u, "HavePlayedEvent.Npc_Hylia_Soldier_004_Child_D_N" },
-  { 0x03061f09u, "DodongoCavern_StepSwitch_02" },
-  { 0x030f1cdfu, "HavePlayedGetEvent.Armor_Adult_Gauntlet_Silver" },
-  { 0x03299ca3u, "HavePlayedEvent.ShadowTemple_10_EnemyAnnihilation_Clear" },
-  { 0x03384d24u, "InsideGanonCastle_Dungeon_Room13_Cleared" },
-  { 0x033d1e68u, "HaveTalked_Special.Npc_Kokiri_007_Child_GoToMido_Event16" },
-  { 0x03463ab6u, "IsGet.Item_Bottle_BigPoe" },
-  { 0x03527af3u, "HaveTalked_Special.Npc_Kokiri_Saria_Child_SacredForestMeadow_Talk_Event4" },
-  { 0x035733c7u, "HavePlayedEvent.Npc_SkullChild_001_D_T" },
-  { 0x035f129au, "HavePlayedGetEvent.Item_Melody_ForestMinuet" },
-  { 0x0361aae0u, "HavePlayedEvent.ShadowTemple_Room09_SilverToken_Unlock" },
-  { 0x0367810eu, "HavePlayedEvent.Npc_Hylia_021_Shop_Child_RestrictedDoor" },
-  { 0x0374071eu, "WaterTemple_Room08_Cleared" },
-  { 0x03a355e5u, "GerudoTrainingGround_Room02_TokenCounterAppeared_02" },
-  { 0x03a7fbd1u, "HaveTalked_Special.Npc_Goron_005_Adult_Talk_SageofFireCompleted_Event4" },
-  { 0x03b3450eu, "IsGet.Item_Melody_TimeSong" },
-  { 0x03b9689fu, "HavePlayedEvent.Npc_Hylia_005_Adult_C0_N" },
-  { 0x03c232a6u, "HavePlayedEvent.ShadowTemple_Room12_SilverToken_Unlock" },
-  { 0x03f782d2u, "Npc_Zora_010_Mask05" },
-  { 0x03f7c58du, "HavePlayedNaviBalloonMessage.type441" },
-  { 0x0401f599u, "GoronCity_DekuStickBehindGoron" },
-  { 0x04020d45u, "HavePlayedEvent.Dm_FinalBattle_0030" },
-  { 0x040a7d8bu, "HavePlayedEvent.Navi_EnemyHint_DarkLink" },
-  { 0x040b2fffu, "GerudoFortress_CloseShutter_Npc_Hylia_014_Adult" },
-  { 0x040c62a5u, "HavePlayedEvent.Navi_EnemyHint_Poe_Sharp" },
-  { 0x042c604bu, "RoyalFamilyTomb_Room00_Cleared" },
-  { 0x042cf78fu, "HavePlayedEvent.Navi_EnemyHint_KingDodongo" },
-  { 0x045e0ed2u, "HavePlayedEvent.ShowPocketEgg_Npc_Hylia_049_Adult0" },
-  { 0x0465de84u, "HavePlayedEvent.Npc_Hylia_037_Child_D_T" },
-  { 0x046eefe7u, "HavePlayedEvent.Dm_Kokiri_0050_After_Near" },
-  { 0x0470c37eu, "BottomOfTheWell_Level_Room_01_C_Clear" },
-  { 0x0471783au, "HaveTalked_Special.Npc_Goron_Medigoron_Adult_Talk_Event3" },
-  { 0x04735978u, "PouchData.Item_Token_Gold.StockNum" },
-  { 0x047b201fu, "HaveTalked_Special.Npc_Zora_006_Adult_Talk_Event0" },
-  { 0x0499a6b2u, "HavePlayedEvent.DodongoCavern_GetMap" },
-  { 0x04ae69ddu, "HaveTalked_Special.Npc_Hylia_Soldier_006_Child_Talk_Event14" },
-  { 0x04ba28aau, "HavePlayedEvent.FromColossus_ArriveWasteland" },
-  { 0x04bf3d6du, "DefeatedEnemyNum.Enemy_Freezard" },
-  { 0x04c6a3e3u, "HaveTalked_Special.Npc_Hylia_023_Shop_Child_Pay_dokuro_Event16" },
-  { 0x04deb27eu, "GerudoFortress_QuizHard_Question2Clear" },
-  { 0x04df9a16u, "HavePlayedGetEvent.Weapon_Sword_Kokiri" },
-  { 0x04e5dca5u, "InsideGanonCastle_Dungeon_Room03_SilverRupee" },
-  { 0x04e7832du, "HavePlayedEvent.Dm_SageRoom_0005" },
-  { 0x04fe3a61u, "GerudoFortress_IgnoreCarpenter_013" },
-  { 0x050148f8u, "HaveTalked_Special.Npc_Kokiri_Saria_Child_Talk_Event55" },
-  { 0x0511b04fu, "HavePlayedGetEvent.Armor_Adult_Normal" },
-  { 0x052ebf50u, "HavePlayedEvent.Navi_EnemyHint_Scrub_Mad" },
-  { 0x0530d9e0u, "InsideJabuJabuBelly_TentacleBlue_Camera" },
-  { 0x053d1a2eu, "Market_HappyMaskShop_FirstTalk" },
-  { 0x0544bd4eu, "InsideGanonCastle_NaviHint_08_02" },
-  { 0x054e9135u, "HavePlayedEvent.FireTemple_15_OpenShutter" },
-  { 0x05674f27u, "HavePlayedEvent.Npc_Hylia_052_Adult_D_T" },
-  { 0x0579c6acu, "HavePlayedEvent.NaviHint_Rematch" },
-  { 0x05c16e2eu, "HavePlayedEvent.Npc_Hylia_030_Child_DC2_TT" },
-  { 0x05c8434du, "HavePlayedEvent.AppearPierre_WaterTemple_01" },
-  { 0x05e53507u, "HavePlayedEvent.DreamBossStage_Dictionary_Common_08" },
-  { 0x05ee2222u, "SubEvent_GetScarecrow_Pierre_Appear" },
-  { 0x05eef090u, "HavePlayedEvent.HrlField_Note_13_D_T" },
-  { 0x05f23212u, "Npc_Goron_008_Adult_FireTemple_Delete" },
-  { 0x05fc1b60u, "BottomOfTheWell_Level_Room_09_A_Clear" },
-  { 0x05fc38ecu, "SpiritTemple_Room12_FightBegain" },
-  { 0x06042b67u, "DodongoCavern_NaviHelp_21_00" },
-  { 0x0611667eu, "HaveTalked_Special.Npc_Hylia_045_Adult_Talk_Event273" },
-  { 0x062e637bu, "HavePlayedEvent.GoronCity_SecretHole_AppearTreasureBox" },
-  { 0x06829388u, "HavePlayedEvent.Dm_SY_DrinkPoe" },
-  { 0x06908630u, "SpiritTemple_Room29_Unlocked" },
-  { 0x0693a9eau, "HavePlayedEvent.Npc_Hylia_066_Child_C1_GN" },
-  { 0x069775d4u, "HavePlayedEvent.Npc_Hylia_006_Child_D_T" },
-  { 0x069c4cc7u, "HavePlayedEvent.Dm_Kakariko_0030" },
-  { 0x06a239b9u, "HaveTalked_Special.Npc_Hylia_013_Adult_Talk_Event6" },
-  { 0x06b8964du, "HavePlayedEvent.Npc_Hylia_Talon_Child_D_T" },
-  { 0x06c2973au, "HavePlayedEvent.Dm_ForestTemple_BossIn" },
-  { 0x06c3484au, "Npc_Zora_001_Child_Near" },
-  { 0x06c69aedu, "HavePlayedEvent.Npc_Hylia_010_Adult_D_N" },
-  { 0x06ce9ff0u, "GerudoValley_Npc_Gerudo_002_Angry" },
-  { 0x06d7f245u, "GerudoFortress_IsAfterHelpCarpenter_Npc_Hylia_014_Adult" },
-  { 0x06d89928u, "HavePlayedEvent.MiniGame_HorseRace_End" },
-  { 0x06f13bb2u, "IsGet.Armor_Child_Mask_Amiibo0" },
-  { 0x06f34642u, "HavePlayedEvent.Navi_EnemyHint_Keese_Ice" },
-  { 0x071aea02u, "WaterTemple_Room14_Cleared" },
-  { 0x071ccd94u, "HavePlayedEvent.SageOfSpirit_LiftGoesDown_Next" },
-  { 0x073a5e85u, "DreamWorld_ResultMilliSecond" },
-  { 0x074b28d7u, "HavePlayedEvent.Npc_Zora_008_Adult_D_T" },
-  { 0x074eb1a9u, "HavePlayedEvent.RoyalFamilyTomb_BlowOcarina" },
-  { 0x077f2189u, "InsideGanonCastle_NaviHelp_Room05_00" },
-  { 0x078f9004u, "InsideJabuJabuBelly_DieCableTentacle_Blue_01" },
-  { 0x0790101cu, "HavePlayedEvent.Npc_Hylia_Talon_Adult_Kakariko_C1_N" },
-  { 0x0798b417u, "ShadowTemple_Level_Room_11_HasRead_Sign_01" },
-  { 0x079b10a1u, "HavePlayedEvent.Dm_MelodyGet_Sun_01" },
-  { 0x07ad4938u, "HavePlayedEvent.DoorOfTime_DiscoverySword" },
-  { 0x07bac3ceu, "SageOfFire_GenerateDaruniaJr" },
-  { 0x07c55776u, "Minigame_HorseRace_MalonSayStart" },
-  { 0x07de3e6fu, "PouchData.Item_OddMushroom.StockNum" },
-  { 0x07e6df1du, "HavePlayedGetEvent.Item_Quiver_Large" },
-  { 0x07f10aafu, "PouchData.Item_PocketEgg.StockNum" },
-  { 0x07fb3cb1u, "HavePlayedEvent.Market_CanbeStopped_Npc_Hylia_Soldier_005_02" },
-  { 0x0801f5ceu, "DreamWorld_BossRushResultMilliSecond" },
-  { 0x080c4764u, "DefeatedEnemyNum.Enemy_Skulltula_Gold" },
-  { 0x0817c135u, "KokiriForest_Npc_Kokiri_006_Child_Talk_04" },
-  { 0x081de42bu, "HavePlayedEvent.InsideGanonCastle_SilverToken_Unlock_Room14" },
-  { 0x0824dc59u, "InsideJabuJabuBelly_RutoReaction_Executed_25" },
-  { 0x08274826u, "MiniGame_Fishing_TalkedInRainy_TalkedBeforeClearWaterTemple" },
-  { 0x08387eb7u, "HavePlayedEvent.Npc_Goron_005_Adult_D_T" },
-  { 0x08422501u, "InsideGanonCastle_Dungeon_Room17_SolarSwitch_Fake01_Floormaster2" },
-  { 0x084655f8u, "MiniGame_HorseRace_BestTime" },
-  { 0x084da83fu, "IsClear_Minigame_FindOutCucco" },
-  { 0x085081cau, "HavePlayedEvent.MiniGame_ChoiceTreasure_OpenClearTreasureBox" },
-  { 0x085737cau, "HavePlayedEvent.FromGerudoFortress_ArriveWateland" },
-  { 0x085b41e8u, "ShadowTemple_Statue_CorrectIndex" },
-  { 0x08752219u, "HavePlayedEvent.DreamBossStage_WarpFromBattle" },
-  { 0x08795b06u, "KingZora_Child_DeactivateInterestToPlayer" },
-  { 0x0882bcd0u, "ShadowTemple_Level_Room_09_Clear_B" },
-  { 0x0882bfeeu, "DefeatedEnemyNum.Enemy_Bubble_Green" },
-  { 0x0890450fu, "HavePlayedEvent.SpiritTemple_Level_Room_29_Ocarina" },
-  { 0x0895a9ffu, "Market_Adult_GetLightPrelude" },
-  { 0x089d492du, "HaveTalked_Special.Npc_SkullKid_Child_Talk_Event6" },
-  { 0x08a53621u, "ShadowTemple_Level_Room_13_Clear_A" },
-  { 0x08b2538au, "HavePlayedEvent.KakarikoVillage_Hylia_049_CuccoEscape" },
-  { 0x08b45c5cu, "MiniGame_FrogTenors_Navi_Success" },
-  { 0x08bc4cafu, "HavePlayedEvent.KakarikoVillage_Hylia_009_PlaySormSong" },
-  { 0x08befd3au, "PouchData.Weapon_Shield_Hylian.StockNum" },
-  { 0x08c9aff3u, "MiniGame_HorsebackArchery_MapIcon_Flag" },
-  { 0x08ddf067u, "HavePlayedEvent.Get_StoneOfFire_ArriveFromGoronCity" },
-  { 0x08f22138u, "HavePlayedEvent.Npc_Gerudo_014_D_GT" },
-  { 0x08f380c1u, "HavePlayedGetEvent.Item_Bottle_Bug" },
-  { 0x08f8a8fcu, "InsideJabuJabuBelly_HoleOpend" },
-  { 0x0918eaaeu, "HaveTalked_Special.GatheringTokenGold_FinishTalk_SkullDad_Event238" },
-  { 0x09233eb8u, "GossipStoneDisappear.GOSSIP_KOKIRI_FOREST_04" },
-  { 0x092699ebu, "KokiriForest_Npc_Kokiri_Saria_Child_Talk_01" },
-  { 0x092e63ccu, "HavePlayedEvent.MiniGame_FrogTenorsInduction" },
-  { 0x09354bdeu, "HavePlayedEvent.Npc_Gerudo_004_C0_T" },
-  { 0x0942ae9cu, "InsideGanonCastle_Dungeon_BarrierRemove_Water" },
-  { 0x09487ba2u, "NaviHint_Enemy_Barinade_FirstTime_HasRead" },
-  { 0x09548139u, "HavePlayedEvent.DreamBossStage_Rematch_Naboru" },
-  { 0x0957fb8eu, "HavePlayedEvent.FocusOnGimmick_NoSE" },
-  { 0x0958c80fu, "HavePlayedGetEvent.Item_FairyBless_MP" },
-  { 0x095c3470u, "HavePlayedEvent.GetFireArrow_FireArrowAppear" },
-  { 0x0963e8a1u, "HavePlayedEvent.Npc_Hylia_059_Child_D_GN" },
-  { 0x098213c6u, "DefeatedEnemyNum.Enemy_Bubble_Red" },
-  { 0x099bff21u, "KokiriForest_Npc_Kokiri_011_Adult_SuprisedFlag" },
-  { 0x099e9fc1u, "HaveTalked_Special.Npc_Hylia_Talon_Adult_Kakariko_KakarikoVillage_CrowedCucco_Npc_Hylia_Talon_Adult_Talk_Event4" },
-  { 0x09b4c038u, "DreamWorld_BossrushBestTime_01" },
-  { 0x09cb82bbu, "GerudoTrainingGround_Gauntlet_01" },
-  { 0x09d50d72u, "MiniGame_DampeRace_BestTime_MilliSecond" },
-  { 0x09df9d25u, "IsGet.Armor_Child_Mask_Amiibo1" },
-  { 0x09ed9480u, "SpiritTemple_Level_Room_07_AppearEnemy" },
-  { 0x09efdbb8u, "Gimmick_DefeatEnemy_Open_FireTemple_03" },
-  { 0x09f80812u, "HavePlayedEvent.Npc_Hylia_Ingo_002_Adult_D_T" },
-  { 0x09f8c828u, "InsideJabuJabuBelly_HoleOpend_02" },
-  { 0x0a26461au, "Market_MiniGame_HitTarget_FirstTalk" },
-  { 0x0a2a607bu, "HaveTalked_Npc_Zora_009_Child" },
-  { 0x0a3d6571u, "FireTemple_DoorOpen_05" },
-  { 0x0a5407aeu, "HavePlayedEvent.ShadowTemple_Arrive" },
-  { 0x0a550531u, "IsGet.Item_Quiver_Small" },
-  { 0x0a618ac3u, "HavePlayedEvent.Dm_ShadowTemple_0000" },
-  { 0x0a789eadu, "HavePlayedEvent.SageOfSpirit_BossEnd" },
-  { 0x0a8079dbu, "InsideJabuJabuBelly_Room07_StepSwitch_Ruto" },
-  { 0x0aa068b6u, "DungeonInfo.FireTemple.IsGetCompass" },
-  { 0x0ac03d05u, "HaveTalked_Special.Npc_Goron_002_Adult_SageofFireCompleted_Event10" },
-  { 0x0ac4ec15u, "Npc_Hylia_049_Child_Cucco02_IsInTheCage" },
-  { 0x0ac90fe9u, "HavePlayedEvent.Npc_Hylia_Talon_Child_SecondTime_D_N" },
-  { 0x0acd9540u, "HavePlayedEvent.Dm_TimeTemple_0135" },
-  { 0x0ad068f9u, "Gimmick_DefeatEnemy_Open_ForestTemple_02" },
-  { 0x0adfba29u, "InsideJabuJabuBelly_Room14_IsLutoGimmickClear" },
-  { 0x0af805beu, "IceCavern_Room06_SilverRupeeGet" },
-  { 0x0b0eadb6u, "HavePlayedEvent.Npc_Hylia_045_Adult_C0_N" },
-  { 0x0b1d0647u, "KokiriForest_Npc_Kokiri_010_Adult_SuprisedFlag" },
-  { 0x0b1ff60du, "HavePlayedEvent.Npc_Hylia_051_Child_D_GN" },
-  { 0x0b325e64u, "HaveTalked_Special.Npc_Kokiri_008_Child_Get_StoneOfForest_IsCompleted_Talk_Event22" },
-  { 0x0b450ae4u, "HavePlayedEvent.Dm_Goron_0010" },
-  { 0x0b570ab2u, "Sequence_ReservedNextStartPosName" },
-  { 0x0b5b3b0cu, "BottomOfTheWell_CoffinRoomCheck" },
-  { 0x0b6b12d4u, "DesertColossus_IsStormSongPlayed_01" },
-  { 0x0b89dd56u, "HavePlayedEvent.HrlField_Note_00_D_T" },
-  { 0x0b8e56beu, "InsideJabuJabuBelly_RutoReaction_15" },
-  { 0x0b94eab0u, "HavePlayedEvent.Npc_SkullKid_Child_03_D_N" },
-  { 0x0b9516a5u, "HavePlayedEvent.FlatSpiritTalkEvent" },
-  { 0x0ba64d11u, "HavePlayedEvent.InsideJabuJabuBelly_FocusGimmick_OpenDungeonDoor_RedTentacle" },
-  { 0x0bb59c67u, "MountainTrail_ChildFallingRockDemoActivated" },
-  { 0x0bc20d52u, "HavePlayedEvent.Dm_SY_BancChangeArrive_HyruleField_03" },
-  { 0x0bc25f5du, "SageOfFire_Step02_DaruniaJr_FirstTalked" },
-  { 0x0bc2dc95u, "GoronCity_secretHole_AppearTreasureBox_clear" },
-  { 0x0bc9161fu, "HavePlayedEvent.Dm_Kokiri_0080" },
-  { 0x0bcc8d82u, "HaveTalked_Special.MiniGame_DampeRace_Ready_Npc_Hylia_Dampe_002_Talk_Event6" },
-  { 0x0bf7ce9du, "KakarikoVillage_LeaveKakariko_Npc_Hylia_Talon_Adult" },
-  { 0x0c117e14u, "HaveTalked_Special.LinkSleepInBed_CommonBed_Event181" },
-  { 0x0c143657u, "HavePlayedEvent.Dm_TimeTemple_0095" },
-  { 0x0c196954u, "HavePlayedEvent.Npc_Kokiri_004_Adult_C1_T" },
-  { 0x0c2b6ec7u, "GetSwordBigGoron_Oyakata_Adult_UnreactCojiro" },
-  { 0x0c45cfc5u, "HaveTalked_Special.Get_StoneOfWater_Step07_Npc_Zora_KingZora_child_Talk_Event61" },
-  { 0x0c503535u, "EscapeFromCrumblingGanonCastle_AfterStep03" },
-  { 0x0c7a5fd0u, "PouchData.Item_Medal_Spirit.StockNum" },
-  { 0x0c9371f9u, "HavePlayedEvent.MiniGame_HorseRace_Dismount" },
-  { 0x0cac9decu, "NaviHint_DungeonBoss_Ganon_SecondHalfBattle_EvilEye_HasRead" },
-  { 0x0cae95ccu, "HavePlayedEvent.Market_CanbeStopped_Npc_Hylia_Soldier_007_01" },
-  { 0x0cafceaau, "HaveTalked_Special.SageOfWater_KingZoraFrozen_Talk_Event350" },
-  { 0x0cb4727cu, "HavePlayedEvent.ShadowTemple_GetCompass" },
-  { 0x0cbbc286u, "ShadowTemple_Level_Room_00_WindON" },
-  { 0x0ce90901u, "HavePlayedEvent.SpritTemple_Room30_StepSwitch" },
-  { 0x0cee22d7u, "Area_JumpDisplay_01" },
-  { 0x0d2d1898u, "HavePlayedEvent.Npc_Goron_004_Adult_D_T" },
-  { 0x0d333dbau, "Gerudo_phantomdesert_gate" },
-  { 0x0d4ce67cu, "InsideJabuJabuBelly_TentacleRed_Camera" },
-  { 0x0d6c1d3du, "InsideGanonCastle_Dungeon_Room17_SolarSwitch_Fake03_Floormaster" },
-  { 0x0d6d4bc6u, "HavePlayedEvent.Npc_Hylia_016_Child_C2_GT" },
-  { 0x0d7b6abfu, "HavePlayedEvent.Npc_Hylia_007_Adult_C6_GT" },
-  { 0x0d8236c1u, "HavePlayedEvent.Dm_SageRoom_0025" },
-  { 0x0d873c8cu, "HavePlayedEvent.GerudoFortress_Npc_Hylia_013_Adult_PlayersComeBack_Near" },
-  { 0x0d917813u, "SubEvent_RunningRace_NGAreaIn" },
-  { 0x0d93147au, "HavePlayedEvent.SignboardCheck_NaviChat_RonRon" },
-  { 0x0d94327fu, "FireTemple_BossGroundChange" },
-  { 0x0db0556fu, "GerudoFortress_Saved_Npc_Hylia_013_Adult" },
-  { 0x0dc3c61fu, "KokiriForest_Npc_Kokiri_006_Child_ActionTypeD_NotAttetion" },
-  { 0x0dcdd8edu, "HavePlayedEvent.Dm_FireTemple_0017" },
-  { 0x0dd3a360u, "HavePlayedEvent.Common_Dungeon_OpenShutterMoveToPlusZ_JabuJabu" },
-  { 0x0ddb38f0u, "HavePlayedEvent.SacredForest_FirstTimeBLock" },
-  { 0x0dde6c11u, "ForestTemple_Room06_PoisonBogOff" },
-  { 0x0defcde2u, "GossipStoneDisappear.GOSSIP_DEATH_MOUNTAIN_CRATER_02" },
-  { 0x0df85067u, "HaveTalked_Special.Npc_Hylia_039_Child_FirstTalk_Event37" },
-  { 0x0e05cff3u, "HaveTalked_Special.Npc_Kokiri_004_Child_DekuTreeTalk_Event23" },
-  { 0x0e0d71eau, "HavePlayedEvent.ZoraRiver_ArriveFromLostWood_Child" },
-  { 0x0e0f988cu, "HavePlayedGetEvent.Item_Arrow_Light" },
-  { 0x0e16984au, "HavePlayedEvent.Dm_SY_Ocarina_move_Ed" },
-  { 0x0e18ee0du, "GerudoFortress_WarpPoint03_ClearEvent" },
-  { 0x0e370313u, "Npc_Dream_FirstTalk_Rematch" },
-  { 0x0e3dad8au, "HaveTalked_Special.Npc_Goron_Medigoron_Adult_Talk_Event26" },
-  { 0x0e4c2255u, "HavePlayedEvent.Npc_Hylia_051_Adult_C3_GT" },
-  { 0x0e4e61afu, "HavePlayedEvent.Enemy_Wallmaster_ReturnToEntrance_ForestTemple_Room07" },
-  { 0x0e57bc50u, "DodongoCavern_StepSwitch_03" },
-  { 0x0e6264c7u, "IsGet.Item_Token_Gerudo" },
-  { 0x0e7a03bdu, "HavePlayedEvent.Dm_SageRoom_0027" },
-  { 0x0e86f3dbu, "FireTemple_Room13_SwitchWasReset" },
-  { 0x0e94a8dfu, "PouchData.Armor_Child_Mask_Gerudo.StockNum" },
-  { 0x0ea52107u, "HorseRace_IsTalkAboutTalon" },
-  { 0x0eb2beb3u, "HavePlayedEvent.Dm_WaterTemple_0022" },
-  { 0x0ec037d6u, "ForestTemple_SageOfForest_ElevatorSwitch_01" },
-  { 0x0ec22ee1u, "IsGet.Weapon_Range_SlingShot" },
-  { 0x0ec96f6du, "WaterTemple_Room20_GetSmallKey" },
-  { 0x0ecabb27u, "HaveTalked_Special.Npc_Hylia_Soldier_027_Child_Talk_Event11" },
-  { 0x0edf90c2u, "KokiriForest_Npc_Kokiri_011_Child_Talk_LinkPosition_Under" },
-  { 0x0ee17bd7u, "HavePlayedEvent.Navi_EnemyHint_Wallmaster" },
-  { 0x0f223686u, "SpiritTemple_Room20_MovableBox_Fit_02" },
-  { 0x0f2590beu, "HavePlayedEvent.Navi_EnemyHint_Poe" },
-  { 0x0f315a59u, "HavePlayedEvent.SubEvent_GetSwordBigGoron_Step03" },
-  { 0x0f32dd3du, "NPC_Zora_006_TalkArea" },
-  { 0x0f3a5f1fu, "KokiriForest_Npc_Kokiri_006_Child_TutorialDangerArea_Left" },
-  { 0x0f569a05u, "HavePlayedEvent.Npc_Goron_010_Child_C0_N" },
-  { 0x0f7753b6u, "HavePlayedEvent.Npc_Hylia_052_Adult_C1_T" },
-  { 0x0f7e42e7u, "HaveTalked_Special.Npc_Hylia_048_BottleShop_AboutPow_Event49" },
-  { 0x0f7fe0dbu, "GoronCity_secretHole_AppearTreasureBox_OutOfService" },
-  { 0x0f91b475u, "SpiritTemple_Room19_LightSwitch_On_03" },
-  { 0x0fa4811bu, "Npc_Goron_009_Delete" },
-  { 0x0fb9db4du, "HavePlayedEvent.Npc_Hylia_044_Child_D_T" },
-  { 0x0fba19e9u, "HavePlayedEvent.Dm_HrlField_0072" },
-  { 0x0fd4f9c9u, "DodongoCavern_StepSwitch_05" },
-  { 0x0fdbbd43u, "HavePlayedEvent.Navi_EnemyHint_Guay_Boss" },
-  { 0x0ff656cdu, "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_FlatTalk_Event124" },
-  { 0x1001eb8du, "HaveTalked_Special.Npc_Kokiri_006_Child_ActionTutorial_1st_Talk_Event269" },
-  { 0x1002b466u, "Step_Get_StoneOfFire" },
-  { 0x101320a2u, "HaveTalked_Special.Npc_Zora_007_Talk_Event164" },
-  { 0x101eb837u, "HavePlayedEvent.Npc_Hylia_002_Child_D_GN" },
-  { 0x1036e0dfu, "MiniGame_HorseRace_BestTime_Minutes" },
-  { 0x103a0dc7u, "IsGet.Item_Medal_Fire" },
-  { 0x103e9d5cu, "HavePlayedEvent.Enemy_Wallmaster_ReturnToEntrance_SpiritTemple_Room02" },
-  { 0x103eb4f3u, "HaveTalked_Special.Npc_Hylia_026_Talk_Event24" },
-  { 0x106ae3f2u, "InsideGanonCastle_Dungeon_Room17_SolarSwitch_Fake03_Floormaster2" },
-  { 0x1072644du, "Enemy_Scrub_Business_Secret_Success" },
-  { 0x108140d4u, "HavePlayedEvent.ShowItem_ZeldaLetter" },
-  { 0x108591f8u, "HavePlayedEvent.ShadowTemple_WallSign_Check_03" },
-  { 0x10895bb0u, "HaveReadHrlField_Note11_1" },
-  { 0x108dfa5au, "GerudoTrainingGround_Room10_EyeSwitchTBox" },
-  { 0x10bade42u, "HaveTalked_Special.Dm_SY_BancChangeArrive_Get_StoneOfFire_ArriveFromKokiri_Event312" },
-  { 0x10c5b9bfu, "IsGet.Item_FishingRod" },
-  { 0x10d47e08u, "IsNpc_Hylia_Malon_Child_Talk_02_Played" },
-  { 0x10ee3e50u, "WaterTemple_Room14_SwitchPushedHeavyBoots" },
-  { 0x10f16021u, "Get_Epona_AfterWonGambleRaceAndBeforeTalonBacked" },
-  { 0x10fa2c66u, "ForestTemple_Room12_LockOpne" },
-  { 0x1106b082u, "IsGet.Item_Bottle" },
-  { 0x1109c920u, "IsGet.Armor_Adult_HoverBoot" },
-  { 0x110b83ecu, "IsGet.Item_Stone_Forest" },
-  { 0x110f26e4u, "Step_SubEvent_GetFireArrow" },
-  { 0x111201d5u, "IceCavern_Room01Demo_Far" },
-  { 0x1115e278u, "HaveTalked_Special.Npc_Zora_006_Talk_Event94" },
-  { 0x11164ddau, "HavePlayedEvent.Npc_Hylia_Talon_Adult_Kakariko_DC0_TT" },
-  { 0x1124c7c7u, "HavePlayedEvent.Npc_Kokiri_Mido_Child_C1C2_TT" },
-  { 0x11309a46u, "HaveTalked_Special.Npc_Kokiri_Mido_Child_Meet_DekuTree_IsAfter_Step02_Exp_Talk_Event129" },
-  { 0x113a179eu, "HavePlayedEvent.Npc_Hylia_Ingo_001_Adult_D_T" },
-  { 0x113a32efu, "HavePlayedEvent.InsideGanonCastle_DefeatEnemy" },
-  { 0x113dade5u, "MiniGame_Fishing_HaveTalkedHookingFailure_Child" },
-  { 0x1157bd10u, "HavePlayedEvent.Common_Dungeon_OpenDungeonDoorSingleMoveToPlusZ" },
-  { 0x118bc373u, "HavePlayedEvent.GerudoTrainingGround_05_DisappearFire" },
-  { 0x118ff3f1u, "Get_StoneOfWater_TalkedZoraAboutRutoLetter" },
-  { 0x119a544du, "HavePlayedEvent.Npc_Kokiri_010_Child_D_N" },
-  { 0x11be007eu, "HavePlayedGetEvent.Weapon_Shield_Hylian" },
-  { 0x11d056b8u, "HaveTalked_Special.Npc_Hylia_033_Child_GetStones_Talk_Event9" },
-  { 0x11da8e78u, "HavePlayedEvent.DreamBossStage_Dictionary_Common_06" },
-  { 0x11dc3cc8u, "HavePlayedEvent.Npc_Hylia_014_Child_DC0C1C2_TTTT" },
-  { 0x11e69c9du, "HavePlayedEvent.Navi_EnemyHint_DeadHand_Hand" },
-  { 0x1203f6ffu, "IsPlayerLeavesHyruleCastleArea" },
-  { 0x1208fb3eu, "IsGet.Item_Scale_Silver" },
-  { 0x12133503u, "HavePlayedEvent.Npc_Goron_012_Child_C0_N" },
-  { 0x1215a1d0u, "BottomOfTheWell_Level_Room_00_A_Clear" },
-  { 0x1215cb4fu, "HavePlayedEvent.Npc_Hylia_060_Child_D_N" },
-  { 0x121e13e2u, "HavePlayedEvent.Npc_Hylia_010_Adult_D_T" },
-  { 0x122414f6u, "DefeatedEnemyNum.Enemy_Tailpasaran" },
-  { 0x12295a45u, "NumberOfCoughtGoron" },
-  { 0x123c7e61u, "HavePlayedEvent.ForestTemple_Room27_ShutterOpen" },
-  { 0x1240044bu, "PouchData.Item_Scale_Silver.StockNum" },
-  { 0x124c4d3au, "IsGet.Item_Bottle_Fairy" },
-  { 0x124d6c81u, "HavePlayedEvent.SpiritTemple_SageOfSpirit_SageRoom" },
-  { 0x125e6b4eu, "HavePlayedEvent.SubEvent_RunningRace_Clear" },
-  { 0x127c57f8u, "WaterTemple_DarkLink_InBattle" },
-  { 0x128250a4u, "UI_GetWeaponShieldArmorNum" },
-  { 0x12959444u, "HavePlayedEvent.Dm_InsideGanonCastle_0005" },
-  { 0x12b17bfdu, "HavePlayedEvent.CheckRestrictedDoor" },
-  { 0x12c1b1d7u, "InsideJabuJabuBelly_Room02_BiriSwitch" },
-  { 0x12d63a97u, "PlayerStatus.MPMax" },
-  { 0x12d63ac6u, "IsGet.Item_Medal_Shadow" },
-  { 0x12d7f8a6u, "HaveTalked_Special.Get_Epona_AfterWonGambleRace_Npc_Hylia_Malon_Adult_Talk_Event330" },
-  { 0x12e2d142u, "HavePlayedEvent.Npc_Hylia_Malon_Adult_D_N" },
-  { 0x12ed2abau, "HaveTalked_Special.Npc_Goron_003_Child_Choice_Darnia_Event31" },
-  { 0x131029c2u, "HavePlayedGetEvent.Item_Scale_Silver" },
-  { 0x132e2546u, "HaveTalked_Special.Npc_Gerudo_011_Talk_Event17" },
-  { 0x132f347cu, "HavePlayedEvent.Dm_ZoraFountain_0030" },
-  { 0x1330a253u, "HavePlayedEvent.Dm_FairyFountain_Courage" },
-  { 0x13327e34u, "HavePlayedEvent.Dm_InsideGanonCastle_0075" },
-  { 0x133620e3u, "MiniGame_Fishing_TalkedBeforeClearWaterTemple" },
-  { 0x133d7c78u, "HavePlayedEvent.InsideGanonCastle_Dungeon_ShutterOpen_06_01" },
-  { 0x1359bbc9u, "HavePlayedEvent.MiniGame_DiggingHole_MinigameIconOn_WoodSignboard" },
-  { 0x136909afu, "BottomOfTheWell_Level_Room_03_Get_Key" },
-  { 0x136a394bu, "LonLonRanch_HavePlayedGambleRace" },
-  { 0x136b46beu, "KokiriForest_TreasureBox_NaviChatOff" },
-  { 0x137df1acu, "HavePlayedGetEvent.Item_Ocarina_Fairy" },
-  { 0x1381a973u, "DefeatedEnemyNum.Enemy_MiddleBoss_Poe_Meg" },
-  { 0x1395e845u, "ForestTemple_Room27_PivotedFloor_On" },
-  { 0x139e13beu, "WaterTemple_Room02_Spike03_Alive" },
-  { 0x13a2cbc8u, "HavePlayedEvent.Dm_TimeTemple_0120" },
-  { 0x13c41861u, "HavePlayedEvent.Npc_Kaepora_LakeHylia_D_N" },
-  { 0x13d8c890u, "HavePlayedEvent.Dm_InsideGanonCastle_0006" },
-  { 0x13e870d1u, "HavePlayedEvent.GoTo_DeathMountainCrater" },
-  { 0x13f0b53fu, "Diary_Hylia_Dampe_Child_Read" },
-  { 0x13f3c149u, "HavePlayedEvent.Dm_HrlField_0073" },
-  { 0x14024ac2u, "DessertClossus_IsStormSongPlayed" },
-  { 0x143e1a54u, "HavePlayedEvent.Npc_Hylia_Ingo_002_Adult_D_N" },
-  { 0x14424166u, "HavePlayedEvent.Npc_Hylia_010_Child_C2_N" },
-  { 0x144b2f73u, "HavePlayedEvent.Npc_Zora_006_C0_T" },
-  { 0x144d53e8u, "HavePlayedEvent.Npc_Gerudo_014_D_T" },
-  { 0x1450c74fu, "UI_IsFinishChallengeMenuOpenEvent" },
-  { 0x1469f0b5u, "HavePlayedEvent.DreamBossStage_Rematch_Gohma" },
-  { 0x146d6db5u, "ShadowTemple_Level_Room_14_Clear" },
-  { 0x1483932au, "HavePlayedEvent.SignboardCheck_OnlyFront" },
-  { 0x14909166u, "IsGet.Item_AlarmCucco" },
-  { 0x149a9cd8u, "Insidejabujabu_Room7_Switch2_OnlyLinkOrLuto" },
-  { 0x149e4574u, "HavePlayedEvent.Npc_Hylia_031_Child_DC0C1_NNN" },
-  { 0x14affc69u, "HavePlayedEvent.Npc_Dream_D_N" },
-  { 0x14b2d7bcu, "HavePlayedEvent.Dm_MelodyGet_Sun_10" },
-  { 0x14d6db1eu, "HavePlayedEvent.Dm_LostWood_0000" },
-  { 0x14d97873u, "HavePlayedEvent.InsideGanonCastle_Dungeon_ShutterOpen_02_01" },
-  { 0x14e9f7f7u, "Npc_Zora_007_Adult_Positioning_Choice" },
-  { 0x14efbaf2u, "DefeatedEnemyNum.Enemy_Tentacle_Red" },
-  { 0x14fcc563u, "IsGet.Item_Dungeon_Compass" },
-  { 0x1500247bu, "HavePlayedEvent.Npc_Zora_KingZora_adult_C0_T" },
-  { 0x15010faau, "HavePlayedEvent.IceCavern_Room05_SilverToken_Unlock" },
-  { 0x150d5f39u, "Npc_Hylia_Malon_Child_SeeTheCucco" },
-  { 0x151ed981u, "HaveReadHrlField_Note10" },
-  { 0x1526a508u, "KokiriForest_Npc_Kokiri_006_Child_ActionTypeD_AttentionHit" },
-  { 0x152c570cu, "SpiritTemple_Room16_SilverTokenAppeared" },
-  { 0x1531f896u, "HavePlayedEvent.Npc_Hylia_Dampe_001_C1_N" },
-  { 0x153926a8u, "HavePlayedEvent.Npc_Hylia_033_Child_C0_GT" },
-  { 0x154ef247u, "HaveTalked_Special.Diary_Hylia_Dampe_Adult_Talk_Event17" },
-  { 0x154ef588u, "IsGet.Item_Dungeon_SmallKey" },
-  { 0x155006c6u, "NPC_Zora_006_NearEvent00" },
-  { 0x155085f2u, "SpiritTemple_Room20_MovableBox_Fit_01" },
-  { 0x155f7111u, "HavePlayedEvent.Obj_Kokiri_MessageBoard_A_02" },
-  { 0x1581d060u, "HavePlayedGetEvent.Item_Medal_Shadow" },
-  { 0x15840e89u, "GraveYard_Hylia_030_PosCheck" },
-  { 0x158553f0u, "KakarikoVillage_Soldier_002_HaveTalked_SkullFamily" },
-  { 0x15a46c61u, "HaveTalked_Special.Npc_Goron_011_Shop_Child_Talk_Event13" },
-  { 0x15b67d0eu, "HavePlayedEvent.Opening_Introduction" },
-  { 0x15be81cdu, "GossipStoneDisappear.GOSSIP_GERUDO_VALLEY_01" },
-  { 0x15c45ec4u, "BottomOfTheWell_Level_Room_01_InTheWaterSource" },
-  { 0x15d94b2bu, "FireTemple_DropMovableBox_01" },
-  { 0x1603db4du, "HaveTalked_Special.Npc_Goron_005_Child_StoneOfFire_IsCompleted_Talk_Event144" },
-  { 0x1622c90cu, "ForestTemple_NaviHelp02_RideElevator" },
-  { 0x16282cdbu, "Second_Daughter_Generate" },
-  { 0x1632014bu, "SpiritTemple_LevelRoom_02_PlayerPosChange2_2" },
-  { 0x16451868u, "MiniGame_FrogTenors_Playing" },
-  { 0x1647edb4u, "HaveTalked_Special.MiniGame_Diving_Ready_Npc_Zora_001_Talk_Event331" },
-  { 0x1657d7d8u, "Minigame_SkullKidSession_IsGetHeartPiece" },
-  { 0x1659b7c4u, "HaveTalked_Special.SageOfWater_Ready_Npc_Zora_KingZora_adult_Talk_Event77" },
-  { 0x165dd1adu, "IsGet.Item_Melody_SunSong" },
-  { 0x168522b6u, "SpiritTemple_Room10_Candle_On" },
-  { 0x168c801eu, "HavePlayedEvent.InsideGanonCastle_Dungeon_Ocarina" },
-  { 0x16b094c2u, "SageOfFire_NaviCraterTalk" },
-  { 0x16be69ddu, "HavePlayedEvent.Npc_Kokiri_Fado_Adult_C0_T" },
-  { 0x16c98114u, "HavePlayedEvent.Npc_Hylia_003_Child_D_GT" },
-  { 0x16ca2911u, "FireTemple_Room04_GimmickClear" },
-  { 0x16db5187u, "HavePlayedEvent.SharpSpiritTalkEvent" },
-  { 0x16e53bfcu, "HavePlayedEvent.FireTemple_LargePillarFallCamera" },
-  { 0x16ea5608u, "HaveTalked_Special.Npc_Hylia_Soldier_002_Talk_Event5" },
-  { 0x16ef1e71u, "HavePlayedEvent.Npc_Kokiri_005_Adult_DC0C1_TTT" },
-  { 0x16f23af6u, "Npc_Kokiri_Mido_IgnoreAttentionArea" },
-  { 0x16f7f759u, "HavePlayedEvent.Dm_Kakariko_0050" },
-  { 0x16fa66f9u, "DefeatedEnemyNum.Enemy_Scrub_Business" },
-  { 0x17072dbcu, "HavePlayedEvent.Dm_DeathMtTrail_0035" },
-  { 0x170b5df2u, "IsGet.Item_Bottle_Letter" },
-  { 0x170d5f03u, "ForestTemple_Elevator_BeforeDm0010" },
-  { 0x171ac7deu, "HavePlayedEvent.Get_StoneOfWater_ArriveJabuJabuBelly" },
-  { 0x171de71fu, "HavePreparedToPlayOcarina" },
-  { 0x172adc22u, "IceCavern_Room06_SliderBox_Move" },
-  { 0x173e38bfu, "HavePlayedEvent.Npc_Hylia_Soldier_007_Child_DC0_NN" },
-  { 0x173fe02au, "KokiriForest_Kokiri_011_NaviAttentionNow" },
-  { 0x175c05cau, "HavePlayedEvent.GoronCity_InitDemo_Arrive" },
-  { 0x175d504cu, "HaveTalked_Special.Npc_Kokiri_009_Child_Talk_Event17" },
-  { 0x1768174au, "WaterTemple_Room04_01" },
-  { 0x176f57d5u, "HavePlayedEvent.Npc_Hylia_065_Child_C0_CT" },
-  { 0x17750982u, "WallCrack_Broke_DesertColossus_FairyFountain" },
-  { 0x1776df84u, "HavePlayedEvent.Dm_Deku_0010" },
-  { 0x177adc78u, "WaterTemple_Room21_GetSmallKey" },
-  { 0x177e99d4u, "HavePlayedEvent.Npc_Kokiri_005_Child_C6_N" },
-  { 0x1781300au, "GossipStoneDisappear.GOSSIP_DESERT_COLOSSUS_01" },
-  { 0x17898320u, "Npc_Hylia_049_Child_IsCompleted" },
-  { 0x17a3e1b1u, "HavePlayedEvent.HrlField_Note_16_D_T" },
-  { 0x17b38a50u, "DreamWorld_BossrushResultSecond_02" },
-  { 0x17ecc09bu, "Npc_Zora_KingZora_child_EnableClothCollidable" },
-  { 0x17ecec75u, "HavePlayedEvent.Dm_Zora_0020" },
-  { 0x180d4fadu, "HavePlayedNaviBalloonMessage.type121" },
-  { 0x181f7ed6u, "HavePlayedEvent.Obj_SpiritTemple_StoneTablet_A_01" },
-  { 0x182d4fb4u, "GerudoFortress_IsAfterClearEvent_Npc_Hylia_012_Adult" },
-  { 0x1844352bu, "HavePlayedEvent.ForestTemple_Room02_ShutterOpen" },
-  { 0x1856082bu, "GraveYard_DiggingHoleTour_EndAnnounce_Complete" },
-  { 0x18591365u, "HavePlayedEvent.GerudoFortress_GotoPrison_suprise" },
-  { 0x18658b3au, "HavePlayedEvent.Obj_TriForcePoint_A_04" },
-  { 0x186db6a6u, "HavePlayedEvent.BottomOfTheWell_08_Enemy_WipedOut" },
-  { 0x1876fff5u, "HavePlayedEvent.Navi_EnemyHint_Dekubaba_Withered" },
-  { 0x1878f44eu, "HavePlayedEvent.Dm_TimeTemple_0087" },
-  { 0x18964061u, "MountainTrail_HasReachedPeak_Adult" },
-  { 0x18a36abfu, "HavePlayedEvent.Npc_Hylia_056_Child_D_N" },
-  { 0x18a581f0u, "HavePlayedEvent.Npc_Zora_004_Adult_D_T" },
-  { 0x18ba2894u, "DreamWorld_BossRushResultFrame" },
-  { 0x18c05d3cu, "HavePlayedEvent.Npc_Hylia_040_Child_DC0_TT" },
-  { 0x18d08485u, "HavePlayedEvent.Dm_DeathMtTrail_0006" },
-  { 0x18ddd695u, "NaviChat_Market_1701_Talked" },
-  { 0x18f2fd41u, "NaviLakeFrozen_LakeTalkFinished" },
-  { 0x18fd0712u, "ForestTemple_Room02_TimeBlock" },
-  { 0x18fddef4u, "HavePlayedEvent.Navi_EnemyHint_Barinade" },
-  { 0x1904b45du, "HavePlayedEvent.SpiritTemple_Level_Room_05_SilverToken_Unlock" },
-  { 0x191033f2u, "InsideJabuJabuBelly_RutoReaction_Executed_31" },
-  { 0x1916894du, "HavePlayedEvent.HrlField_Note_09_D_T" },
-  { 0x19189e9du, "Step_SageOfSpirit" },
-  { 0x194685eau, "HavePlayedEvent.MiniGame_ChoiceTreasure_OpenLastHitTreasureBox" },
-  { 0x195de3ffu, "HavePlayedGetEvent.Item_NutBag_Large" },
-  { 0x1960bfafu, "HavePlayedEvent.Dm_ShadowTemple_0020" },
-  { 0x196a1821u, "MiniGame_Fishing_OnceCatchFish" },
-  { 0x197bfb2fu, "HavePlayedEvent.Sub_Get_Epona_HorseRiding_End" },
-  { 0x197f3f55u, "HaveTalked_Special.Npc_Hylia_066_Child_Talk_Event35" },
-  { 0x19898d14u, "Npc_Hylia_Soldier_003_GateOpen" },
-  { 0x19984997u, "HavePlayedEvent.Dm_FireTemple_0019" },
-  { 0x19ad56a4u, "HavePlayedNaviBalloonMessage.type239" },
-  { 0x19b065efu, "HavePlayedEvent.SpritTemple_Room25_OpenShutter" },
-  { 0x19b1cd6au, "FireTemple_Room14_AirWallEnemyMove02" },
-  { 0x19b25999u, "ShadowTemple_Gimmick_Open_MainGate_Child" },
-  { 0x19b706f1u, "HavePlayedEvent.SageOfFire_DefeatBoss" },
-  { 0x19b709edu, "HavePlayedGetEvent.Weapon_SinkingLure" },
-  { 0x19b80dbcu, "PouchData.Item_NutBag_Small.StockNum" },
-  { 0x19d2473au, "HavePlayedEvent.Npc_Hylia_036_Child_C3_T" },
-  { 0x19dadb95u, "HaveTalked_Special.Npc_Kokiri_005_Child_Talk_Event35" },
-  { 0x19e418fbu, "HavePlayedEvent.Minigame_FindOutCucco_CheckDoor" },
-  { 0x19e5a36bu, "MiniGame_BombchuBowling_ClearFirstTime" },
-  { 0x19fb711eu, "HavePlayedEvent.Npc_Hylia_049_Adult_D_N" },
-  { 0x1a07794eu, "Npc_Kokiri_002_Adult_Before" },
-  { 0x1a133034u, "HavePlayedEvent.Navi_GuideSheik_UnderWell" },
-  { 0x1a2d9b49u, "HavePlayedEvent.Navi_EnemyHint_Bubble_Red" },
-  { 0x1a508defu, "HavePlayedEvent.Obj_Kokiri_GuidePost_GuideAction_A_01" },
-  { 0x1a599e81u, "WaterTemple_Room03_00" },
-  { 0x1a59a854u, "HavePlayedEvent.HountedWasteland_Field_RestartToCheckpoint" },
-  { 0x1a5a6e02u, "HavePlayedEvent.Npc_EachFrame_Base" },
-  { 0x1a691b32u, "HavePlayedEvent.SpritTemple_Room22_OpenShutter" },
-  { 0x1a8a19d9u, "HavePlayedEvent.Navi_EnemyHint_Moblin_Club" },
-  { 0x1a8bfbefu, "GerudoFortress_PlayedYabusame" },
-  { 0x1a9e9201u, "ShadowTemple_Gimmick_Open_MainGate_Adult" },
-  { 0x1a9fd158u, "HaveTalked_Special.Npc_Zora_003_Talk_Event11" },
-  { 0x1aafdb66u, "PouchData.Item_Hammer.StockNum" },
-  { 0x1abdf177u, "HaveTalked_Special.Npc_Hylia_030_Child_MaskReaction_Event46" },
-  { 0x1ad07457u, "HavePlayedEvent.Npc_Kokiri_012_Child_C3_T" },
-  { 0x1ad62a66u, "HavePlayedEvent.Npc_Hylia_009_Child_D_T" },
-  { 0x1ae47b96u, "HaveTalked_Special.Npc_Zora_009_Talk_Event32" },
-  { 0x1ae9099au, "SpiritTemple_Room25_PillarBroken_06" },
-  { 0x1aeb3fd0u, "HavePlayedEvent.KokiriForest_TreasureBox_NaviChatOff" },
-  { 0x1af5aa9eu, "InsideGanonCastle_Dungeon_Room14_SilverRupee" },
-  { 0x1afd0ad0u, "KokiriForest_LinkHouseGoDown" },
-  { 0x1afd41a5u, "HavePlayedEvent.Npc_Hylia_004_Child_D_T" },
-  { 0x1b0ba32bu, "HaveTalked_Special.Npc_Goron_003_Child_AlreadyListenSariaSong_Talk_After_Event162" },
-  { 0x1b1fbf28u, "HaveTalked_Special.MiniGame_DampeRace_HookShot_Event63" },
-  { 0x1b3b110cu, "HaveTalked_Special.Npc_Kokiri_010_Child_Talk_Event23" },
-  { 0x1b4e07c8u, "KakarikoVillage_Npc_Hylia_010_Child_IsAfterFirstTalk_Action7" },
-  { 0x1b5133cdu, "HavePlayedEvent.Npc_Hylia_Ingo_001_Child_C0_T" },
-  { 0x1b7a6a8cu, "Appear_SCARECROW_LAKE_HYLIA_03" },
-  { 0x1ba448b9u, "HavePlayedEvent.Npc_Zora_011_Shop_Child_D_T" },
-  { 0x1ba5c74du, "HavePlayedEvent.Title_Background" },
-  { 0x1bb6b408u, "HavePlayedEvent.AppearPierre_ShadowTemple_01" },
-  { 0x1bbdbfd2u, "SpiritTemple_Room28_EnemyDefeat" },
-  { 0x1bc1f22cu, "HavePlayedEvent.Npc_Hylia_010_Child_C2C3_TT" },
-  { 0x1bcb198fu, "HavePlayedEvent.GerudoFortress_MiddleBossLose_03" },
-  { 0x1bd817c8u, "HavePlayedEvent.ShadowTemple_FloortSign_Check_06" },
-  { 0x1be6e14au, "HavePlayedEvent.ShadowTemple_Warp_Graveyard" },
-  { 0x1c0b4becu, "HavePlayedGetEvent.Item_BulletBag_Large" },
-  { 0x1c13069fu, "HaveTalked_Special.Npc_Kokiri_005_Child_GameStarted_Talk_Event42" },
-  { 0x1c25364au, "HavePlayedEvent.Enemy_Wallmaster_ReturnToEntrance_ShadowTemple_Room12" },
-  { 0x1c338ca9u, "HavePlayedEvent.Npc_Zora_003_D_N" },
-  { 0x1c3ca514u, "HavePlayedEvent.Dm_LakeHrl_0010" },
-  { 0x1c484a58u, "HavePlayedEvent.DodongoCavern_Gimmick_SwitchShutter_Room01" },
-  { 0x1c594551u, "InsideTheDekuTree_Dungeon_EnemyScrubDekuDestroy_001" },
-  { 0x1c75a859u, "NPC_LakeHrl_0010_JustBeforeTalk" },
-  { 0x1c7725f8u, "GerudoTrainingGround_Dungeon_Room07_DefeatEnemy" },
-  { 0x1c797129u, "FireTemple_Room03_FlareDancerisDead" },
-  { 0x1c8634e4u, "SubEvent_GetScarecrow_ScarecrowMarker_Appear" },
-  { 0x1c9972dbu, "InsideJabuJabuBelly_RutoReaction_Executed_01" },
-  { 0x1ca1b8c9u, "HavePlayedEvent.ShadowTemple_WallStoneSign_Check_02" },
-  { 0x1cb23307u, "HavePlayedEvent.Npc_Kokiri_Saria_Child_C1C2_NN" },
-  { 0x1cc6f021u, "HavePlayedEvent.MiniGame_HitTarget_GameOver" },
-  { 0x1cc76ae2u, "HavePlayedEvent.Dm_InsideGanonCastle_0070" },
-  { 0x1cdf1892u, "WaterTemple_Room04_00" },
-  { 0x1cfe0321u, "UnderTheGrave_DampeRace_TreasureBox_Close" },
-  { 0x1d0175cbu, "FireTemple_Room14_AirWallEnemyMove03" },
-  { 0x1d06392fu, "GossipStoneDisappear.GOSSIP_SACRED_FOREST_MEADOW_03" },
-  { 0x1d10cbbcu, "HavePlayedGetEvent.Weapon_Shield_DarkLinkShield" },
-  { 0x1d12d8d1u, "HaveTalked_Npc_Zora_009_Adult" },
-  { 0x1d1793e9u, "GoronLargePot_IsGetHeartPiece" },
-  { 0x1d1aed87u, "HavePlayedEvent.GerudoFortress_GotoPrison_Pair_017" },
-  { 0x1d245a40u, "InsideJabuJabuBelly_RutoReaction_Executed_14" },
-  { 0x1d25bc6fu, "HavePlayedEvent.PlayStormSong_fromBancLogic" },
-  { 0x1d283687u, "BgmLocalProperty_BGM_EscapeFromGanonTower" },
-  { 0x1d3e2278u, "HavePlayedEvent.Npc_Hylia_002_Adult_C0_GN" },
-  { 0x1d493033u, "InsideTheDekuTree_Dungeon_EnemyScrubDekuDestroy_002" },
-  { 0x1d5d75c3u, "Npc_Goron_009_ShutterisOpen" },
-  { 0x1d6189dau, "Sequence_CurrentBanc" },
-  { 0x1d6693c7u, "HavePlayedEvent.Navi_EnemyHint_Gohma" },
-  { 0x1d74617eu, "PouchData.Item_Wallet_Small.StockNum" },
-  { 0x1d81c413u, "HavePlayedEvent.Npc_Hylia_051_Adult_C3_GN" },
-  { 0x1d91e111u, "HavePlayedEvent.SpritTemple_Room23_StepSwitch" },
-  { 0x1da2c511u, "IsGet.Item_Ocarina_Time" },
-  { 0x1da458d0u, "DefeatedEnemyNum.Enemy_DungeonBoss_Dodongo" },
-  { 0x1db3a87eu, "HavePlayedEvent.Dm_DeathMtTrail_0040" },
-  { 0x1db84159u, "HavePlayedEvent.Npc_Hylia_Zelda_Adult_D_T" },
-  { 0x1dbc66d8u, "HavePlayedEvent.Npc_Hylia_Soldier_002_C1_T" },
-  { 0x1dcab553u, "HaveTalked_Special.Npc_Goron_004_Child_Talk_Event3" },
-  { 0x1dd7e0b7u, "HavePlayedEvent.Npc_Zora_006_Adult_D_N" },
-  { 0x1ddb9201u, "DreamWorld_BossrushResultMinute_01" },
-  { 0x1dde40eau, "ForestTemple_Room16_Picture_Shot" },
-  { 0x1de8afdau, "HavePlayedEvent.DreamBossStage_TimeCountStop_Meg" },
-  { 0x1dfa3bd1u, "MiniGame_HorseRace_IsRoundOne" },
-  { 0x1e017847u, "HavePlayedEvent.InsideJabuJabuBellyRoom14StepSwitch_Under" },
-  { 0x1e0ce831u, "ForestTemple_Room02_GoldEyeSwitch_On" },
-  { 0x1e304367u, "HavePlayedEvent.ForestTemple_OpenShutterPlusZ_FocusOnEnemy" },
-  { 0x1e507a76u, "ShadowTemple_Level_PaddelShip_Elevator_AbyssTriggered" },
-  { 0x1e7dffc4u, "HaveTalked_Special.Npc_Goron_003_Child_Talk_Event124" },
-  { 0x1e824efau, "IsGet.Weapon_Sword_Giant" },
-  { 0x1e863180u, "GoronCity_SwitchShutter_OnRight" },
-  { 0x1e8990f0u, "HavePlayedEvent.WaterTempleRoom22Close" },
-  { 0x1e9a7a8du, "HavePlayedEvent.BancChangeGo_Base" },
-  { 0x1e9e1b91u, "MiniGame_HitTarget_BestScore" },
-  { 0x1eab83d1u, "GerudoTrainingGround_OutThroughEntrance" },
-  { 0x1eac1899u, "HaveTalked_Special.Npc_Zora_005_Talk_Event44" },
-  { 0x1ec2cf04u, "KokiriForest_Meet_DekuTree_BoughtDekuShield" },
-  { 0x1ed6aa60u, "HaveTalked_Special.Get_Epona_AfterWonGambleRace_Npc_Hylia_Ingo_002_Adult_Talk_Event313" },
-  { 0x1edd164au, "PlayerStatus.AssignableItem.BottleInfo.BottleB.BottleItem" },
-  { 0x1ee8e249u, "IsGet_SmallKey_GerudoFortress.SmallKey02" },
-  { 0x1ef2f533u, "HavePlayedEvent.Enemy_Scrub_Business_DekuStick_01" },
-  { 0x1efa02f9u, "HavePlayedEvent.Npc_Hylia_003_Adult_C0_T" },
-  { 0x1f0bb385u, "HavePlayedGetEvent.Weapon_Sword_Giant" },
-  { 0x1f1c15a2u, "Npc_Goron_010_Child_FirstTalk" },
-  { 0x1f1ea94du, "HavePlayedEvent.Dm_FireTemple_0014" },
-  { 0x1f4810d0u, "BottomOfTheWell_Level_Room_09_RockDestoryed_03" },
-  { 0x1f633f23u, "HavePlayedEvent.Dm_SY_BancChangeArrive_Market" },
-  { 0x1f6cc8ecu, "DefeatedEnemyNum.Enemy_Anubis" },
-  { 0x1f7fd85bu, "HavePlayedEvent.InsideGanonCastle_Dungeon_BossAppear_2" },
-  { 0x1f881ea5u, "HaveTalked_Special.Npc_Hylia_045_Adult_Talk_Event52" },
-  { 0x1f8f98bbu, "HavePlayedEvent.Npc_Hylia_040_Child_C0_N" },
-  { 0x1fa7c72cu, "HavePlayedEvent.TreasureBoxAppear_Room04" },
-  { 0x1fabab9du, "HavePlayedEvent.FairySpirit_AppearPoint_SunSong_FairyMemo" },
-  { 0x1fb5294du, "GoronCity_GetBombBag_fromGoron006" },
-  { 0x1fc83280u, "Area_InterestDisplay_01" },
-  { 0x20113cb0u, "MiniGame_Fishing_PlayCount" },
-  { 0x201694b5u, "HavePlayedEvent.Npc_Gerudo_009_DC1_TT" },
-  { 0x20181c8bu, "HavePlayedEvent.Npc_Hylia_044_Child_D_N" },
-  { 0x20304482u, "HavePlayedEvent.SageOfSpirit_MiddleBossStart" },
-  { 0x2048e781u, "Market_Npc_Hylia_052_Child_AND_Richard_ArrivedHome" },
-  { 0x204d2063u, "PouchData.Item_Medal_Shadow.StockNum" },
-  { 0x204fab01u, "HavePlayedEvent.GerudoTrainingGround_09_SilverToken_Unlock" },
-  { 0x206b27d0u, "HavePlayedEvent.HrlCastle_CanbeStopped_Npc_Hylia_Soldier_009_02" },
-  { 0x2079723bu, "MiniGame_Fishing_GetGoldScale" },
-  { 0x20a557b1u, "HavePlayedEvent.Npc_Goron_Medigoron_Adult_D_T" },
-  { 0x20b8878fu, "HavePlayedEvent.Npc_Kokiri_003_Adult_D_T" },
-  { 0x20d19893u, "KokiriForest_Success_RollAttack_Tree" },
-  { 0x20dc1f8au, "Npc_Goron_010_Delete" },
-  { 0x20e97e83u, "HavePlayedEvent.Npc_Hylia_012_Child_C0_GT" },
-  { 0x20f682b7u, "GossipStoneDisappear.GOSSIP_SACRED_FOREST_MEADOW_01" },
-  { 0x20fdd9e1u, "Dm_Kokiri_0050_After_Near_End" },
-  { 0x21058d8au, "HavePlayedEvent.WaterTempleRoom08HitSwitch" },
-  { 0x2109653fu, "ZeldaNotes_IsSelected" },
-  { 0x2121078bu, "HavePlayedEvent.FromWasteland_ArriveColossus" },
-  { 0x213cdef4u, "HavePlayedEvent.Dm_Awake_Shadow_Get" },
-  { 0x216f0b09u, "HavePlayedEvent.Dm_ForestTemple_0032" },
-  { 0x2184ffdcu, "HavePlayedEvent.DreamBossStage_Rematch_DeadHand" },
-  { 0x2190ae8eu, "ShadowTemple_RoomB3FB4FL_DefeatFloormaster_Truth" },
-  { 0x21985b09u, "IsGet.Item_Quiver_Large" },
-  { 0x219c762du, "HavePlayedEvent.Navi_EnemyHint_Leever_Big" },
-  { 0x219ef643u, "FireTemple_Room16_DoorOpen" },
-  { 0x21b0bd71u, "ForestTemple_Room12_GetSmallKey" },
-  { 0x21b8ff0eu, "HavePlayedEvent.HyruleCastle_FoundBySecurity_Courtyard" },
-  { 0x21c6aaffu, "HavePlayedEvent.SacredForestMeadow_ArriveFromLostWood" },
-  { 0x21cb4c92u, "HavePlayedEvent.InsideGanonCastle_Dungeon_BarrierRemove_Light" },
-  { 0x21d22409u, "HavePlayedEvent.Npc_SkullKid_Child_PlayOcarinaSequence" },
-  { 0x21d51fa6u, "WaterTemple_Room20_01" },
-  { 0x21d9112du, "MiniGame_DiggingHole_MinigameIconOn" },
-  { 0x21e9f14eu, "HavePlayedEvent.Npc_Hylia_Talon_Adult_Kakariko_C1_T" },
-  { 0x21ecbd19u, "PouchData.Armor_Adult_Goron.StockNum" },
-  { 0x21f90ccdu, "MiniGame_Diving_Playing" },
-  { 0x21fe9ffau, "IsGet.Item_Bottle_HalfMilk" },
-  { 0x2206046fu, "HavePlayedEvent.Dm_FinalBattle_0020" },
-  { 0x22076f57u, "HavePlayedEvent.Minigame_Fishing_FarFromPond_NearFishman_Child" },
-  { 0x2239acb8u, "Unlocked_ZoraDomain_00" },
-  { 0x223a2987u, "HrlCastle_GateOpen" },
-  { 0x225e98beu, "HavePlayedEvent.MiniGame_Diving_Failure" },
-  { 0x22626a06u, "HavePlayedEvent.Npc_Hylia_Soldier_029_Child_D_T" },
-  { 0x228fa232u, "HavePlayedEvent.Npc_Kaepora_DeathMountainTrail_DC0_NN" },
-  { 0x22a41b70u, "HavePlayedEvent.Dm_SY_TreasureboxSmall" },
-  { 0x22c113afu, "HavePlayedEvent.StoneBirdStatue_TimeSignal" },
-  { 0x22d0b3a3u, "HavePlayedEvent.Npc_Hylia_016_Child_C2_GN" },
-  { 0x22d6ff6fu, "HaveTalked.Npc_Kokiri_001_Shop_Child" },
-  { 0x22e4ab2eu, "MiniGame_ChoiceTreasure_GimickRegeneration" },
-  { 0x22ea3ebfu, "HaveTalked_Special.Npc_Kokiri_011_Child_Get_StoneOfForest_IsCompleted_Exp_Talk_Event21" },
-  { 0x22f710a6u, "DodongoCavern_MovableBox_01Num" },
-  { 0x2307603eu, "KokiriForest_Npc_Kokiri_006_Child_ActionTypeZero_NotAttention" },
-  { 0x2307d315u, "HavePlayedEvent.GerudoFortress_StopInFrontOfHountedWasteland" },
-  { 0x230cf826u, "HavePlayedEvent.Dm_FinalBattle_0002_outside" },
-  { 0x230e11f0u, "HavePlayedGetEvent.Weapon_Lure" },
-  { 0x230e55c8u, "BottomOfTheWell_Level_Room_09_RockDestoryed_01" },
-  { 0x2310970bu, "InsideJabuJabuBelly_RutoReaction_29" },
-  { 0x2312e749u, "Foresttemple_SongOfTimeBlock_A_01_Disappearance" },
-  { 0x23172233u, "HavePlayedEvent.Npc_Hylia_005_Child_C0_T" },
-  { 0x231f25c9u, "HavePlayedEvent.Npc_Gerudo_004_C1_T" },
-  { 0x231f663au, "GerudoFortress_WarpPoint02_ClearEvent" },
-  { 0x2321be56u, "HavePlayedEvent.InsideTheDekuTree_GetSlingShot" },
-  { 0x23263366u, "HaveTalked_Special.Npc_Hylia_014_Adult_Talk_Event5" },
-  { 0x232aefedu, "HavePlayedEvent.Dm_WaterTemple_0040" },
-  { 0x2342b619u, "PlayerStatus.AnotherEraEquipShield" },
-  { 0x2342fcacu, "HavePlayedEvent.Step01_FishingFailure_Adult" },
-  { 0x23477d9fu, "HavePlayedEvent.Npc_Gerudo_016_D_T" },
-  { 0x234d84c4u, "HavePlayedEvent.Get_StoneOfWater_BossAppear" },
-  { 0x2359815du, "ShadowTemple_Level_Room_09_SilverToken_Appear" },
-  { 0x235aaa7au, "GerudoFortress_IsAfterFirstTalk_Npc_Gerudo_012" },
-  { 0x235c7d9au, "PouchData.Item_Medal_Light.StockNum" },
-  { 0x236cee78u, "WaterTemple_Room02_00" },
-  { 0x2372b93cu, "HaveTalked_Special.Npc_Hylia_023_Shop_Child_Pay_dokuro_Event9" },
-  { 0x238a2857u, "HavePlayedNaviBalloonMessage.type352" },
-  { 0x2391e5b0u, "ForestTemple_Room02_In" },
-  { 0x2396f837u, "HavePlayedEvent.TreasureBoxAppear_Magic" },
-  { 0x23a76e50u, "HaveTalked_Special.Npc_Hylia_Soldier_009_Child_Talk_Event2" },
-  { 0x23bc5749u, "HavePlayedEvent.BottomOfTheWell_Level_Room01_FloorSign" },
-  { 0x23be1d6bu, "Npc_Gerudo_Nabooru_FlavorTalk_Int" },
-  { 0x23cf0532u, "HavePlayedEvent.MiniGame_Diving_Clear" },
-  { 0x23db3241u, "HavePlayedEvent.InsideTheDekuTree_GetMap" },
-  { 0x23ded4d5u, "InsideJabuJabuBelly_RutoReaction_IgnoreTogetherReaction" },
-  { 0x23e7e426u, "HavePlayedGetEvent.Item_Melody_ScarecrowSong" },
-  { 0x24029542u, "GossipStoneDisappear.GOSSIP_ZORA_RIVER_01" },
-  { 0x2409dfc4u, "HavePlayedEvent.Obj_TriForcePoint_A_06" },
-  { 0x241a50d8u, "HavePlayedEvent.Npc_Hylia_013_Child_C3_GT" },
-  { 0x2430543eu, "EscapeFromCrumblingGanonCastle_EndTrap_Relief00_Play" },
-  { 0x2437d17fu, "DreamWorld_BossrushResultFrame_02" },
-  { 0x2439521cu, "InsidejaubjabuBelly_gimic_PlayerOnUpstairsOfLift" },
-  { 0x24465762u, "HaveReadHrlField_Note12_Enemy" },
-  { 0x244cf50cu, "HavePlayedEvent.Npc_Kokiri_Fado_Adult_D_N" },
-  { 0x24570b07u, "IsGet.Weapon_Shield_DarkLinkShield" },
-  { 0x24596e8eu, "PouchData.Item_WeirdEgg.StockNum" },
-  { 0x247bbec2u, "HavePlayedEvent.Npc_Hylia_Dampe_001_C0_N" },
-  { 0x247f38d2u, "HavePlayedEvent.Npc_Goron_002_Child_C0_T" },
-  { 0x249e026eu, "HavePlayedEvent.Dm_GerudoValley_0000" },
-  { 0x24af0e99u, "HavePlayedEvent.Dm_InsideJabu_Jabu_0010" },
-  { 0x24b9ab4cu, "HaveTalked_Special.Npc_Goron_012_Child_Talk_Event1" },
-  { 0x24c35501u, "HavePlayedEvent.ShadowTemple_BossArea_Warp" },
-  { 0x24c7f959u, "HavePlayedEvent.Npc_Hylia_066_Child_C1_T" },
-  { 0x24d15ea2u, "WaterTemple_Room17_GetSmallKey" },
-  { 0x24e06e44u, "ForestTemple_Level_Room_06_PressedEyeball" },
-  { 0x24ef10ffu, "FireTemple_GetSmallKey_04" },
-  { 0x24fe3570u, "HavePlayedEvent.Market_CanbeStopped_Npc_Hylia_Soldier_007_02" },
-  { 0x24ff530bu, "HaveTalked_Special.Npc_Hylia_Dampe_001_Move_Talk_Event14" },
-  { 0x250b20d7u, "HavePlayedEvent.DeathMountainTrail_Arrive" },
-  { 0x25359a9eu, "HavePlayedEvent.Enemy_Scrub_Business_RedPotion_01" },
-  { 0x254c0940u, "HavePlayedEvent.Obj_Kokiri_Signboard_GuideAction_A_04" },
-  { 0x255acfbeu, "MiniGame_Fishing_TutorialInterrupted" },
-  { 0x256ed0bau, "HaveTalked_Special.Npc_Hylia_028_Talk_Event1" },
-  { 0x25928722u, "ForestTemple_NaviHelp08_InFront" },
-  { 0x25976291u, "HavePlayedEvent.NaviHint_Trial" },
-  { 0x25980e44u, "IsSwell.Animal_Frog_Red" },
-  { 0x259900c1u, "HavePlayedEvent.TreasureBoxAppear_Magic_Big" },
-  { 0x25a89768u, "Npc_Hylia_Soldier_008_Child_TalkChoice_Any" },
-  { 0x25c66b2bu, "HavePlayedEvent.Market_Child_DoorOfTime_OpenDoor" },
-  { 0x25c87853u, "HavePlayedEvent.InsideGanonCastle_SilverToken_Appear_Room03" },
-  { 0x25c8922bu, "HavePlayedEvent.InsideGanonCastle_Dungeon_AppaerTreasureBox" },
-  { 0x25d342b9u, "BottomOfTheWell_Level_Room_09_RockDestoryed_02" },
-  { 0x25d995f1u, "HavePlayedEvent.Npc_Hylia_005_Adult_C3_GN" },
-  { 0x25ebeb1fu, "HavePlayedEvent.Enemy_Scrub_Business_DekuNutsPouch_01" },
-  { 0x25eddcaau, "HaveTalked_Special.Npc_Kokiri_004_Child_Get_StoneOfForest_IsCompleted_Exp_Talk_Event45" },
-  { 0x2602c10fu, "MiniGame_HorseRace_FirstTalkToMalon" },
-  { 0x260417eau, "HavePlayedEvent.Npc_Hylia_Talon_Child_D_N" },
-  { 0x2624324bu, "HavePlayedEvent.DreamBossStage_Dictionary_Common_00" },
-  { 0x26454f8du, "WaterTemple_Room22_CreateDome" },
-  { 0x2662855du, "ForestTemple_Room08_EyeSwitch_Clear" },
-  { 0x266d1d78u, "HavePlayedEvent.Npc_Hylia_013_Child_C3_N" },
-  { 0x267d62b9u, "HavePlayedEvent.Npc_Zora_003_Adult_D_N" },
-  { 0x26844c2eu, "HavePlayedEvent.Enemy_Scrub_Business_GreenPotion_01" },
-  { 0x2689e2ebu, "HaveTalked_Special.Npc_Hylia_Zelda_Child_Talk_Event54" },
-  { 0x269a4b46u, "HavePlayedGetEvent.Item_StickBag_Small" },
-  { 0x26a2e01cu, "Step_SubEvent_GetSwordBigGoron" },
-  { 0x26b46dd1u, "HavePlayedEvent.Npc_Hylia_RunningMan_Child_C0_T" },
-  { 0x26c6448du, "Get_StoneOfWater_BigOctoDefeat" },
-  { 0x26d2802cu, "HavePlayedEvent.Dm_HrlCastle_0035" },
-  { 0x26df01f8u, "HavePlayedEvent.Npc_Zora_010_C0_GT" },
-  { 0x26ed67a1u, "HavePlayedEvent.WaterTemple_FocusGimmick_Room18" },
-  { 0x27033b45u, "HaveTalked_Special.Npc_Hylia_Soldier_005_Child_GoHome_Event106" },
-  { 0x2705bc68u, "FireTemple_Room14_AirWallEnemyMove04" },
-  { 0x272b4173u, "GossipStoneDisappear.GOSSIP_HYRULE_MARKET_01" },
-  { 0x2732072cu, "HavePlayedEvent.DeathMountainCrater_SecretHole_AppearTreasureBox" },
-  { 0x2735d5fau, "HavePlayedEvent.Minigame_Fishing_Tutorial_Interest_Adult" },
-  { 0x2739a26fu, "Appear_SCARECROW_SHADOW_TEMPLE_01" },
-  { 0x273a73e9u, "HavePlayedEvent.Dm_DeathMtTrail_0010" },
-  { 0x2748932fu, "HavePlayedEvent.Enemy_Scrub_Business_Heart_02" },
-  { 0x2751ac85u, "LostWood_ScrubForestStage_NaviChat_SameMask" },
-  { 0x275d6329u, "HavePlayedEvent.Npc_Hylia_052_Child_C0_N" },
-  { 0x275df401u, "HavePlayedEvent.Npc_Hylia_013_Child_C3_T" },
-  { 0x27711a8fu, "HaveTalked_Special.MiniGame_DampeRace_Result_Event398" },
-  { 0x27a6d5ceu, "NaviHint_DungeonBoss_Ganon_FirstTime_HasRead" },
-  { 0x27bcb659u, "GerudoFortress_DestroyGerudoThief_Npc_Hylia_015_Adult" },
-  { 0x27c09a4bu, "HaveTalked_Special.Npc_Hylia_016_Adult_Talk_Event4" },
-  { 0x27c32f2bu, "HavePlayedEvent.MiniGame_BombchuBowling_Hit3rdTarget" },
-  { 0x27c52681u, "Npc_Kokiri_Saria_Child_WarpStandby" },
-  { 0x27cb54c7u, "HavePlayedEvent.Npc_Kokiri_010_Child_C0_N" },
-  { 0x27cc986du, "GerudoTrainingGround_StoneGimmick_TurnFloorOn" },
-  { 0x27dcb700u, "ZoraDomain_fallingWater" },
-  { 0x27dfe587u, "InsideTheDekuTree_RoomG_Cleared" },
-  { 0x27ef9770u, "HavePlayedEvent.SageOfSpirit_WalkBackTimeTemple" },
-  { 0x2802c038u, "InsideJabuJabuBelly_HoleOpend_01" },
-  { 0x280c4c1au, "HavePlayedEvent.Dm_TimeTemple_0110" },
-  { 0x280eb00eu, "IsGet.Armor_Child_Mask_Zora" },
-  { 0x280f5e7bu, "HavePlayedEvent.Npc_Hylia_033_Child_D_GN" },
-  { 0x2814399eu, "HavePlayedEvent.Dm_FinalBattle_BossIn" },
-  { 0x2815a352u, "IsGet_SmallKey_GerudoFortress.SmallKey03" },
-  { 0x2815c82au, "PouchData.Item_BrokenSword.StockNum" },
-  { 0x28650473u, "HaveTalked_Special.Npc_Zora_002_Adult_Talk_Event41" },
-  { 0x288291b3u, "GerudoFortress_Saved_Npc_Hylia_015_Adult" },
-  { 0x2882ea2au, "HavePlayedEvent.NaviTips_Gauntlet_02" },
-  { 0x28923020u, "KokiriForest_Npc_Kokiri_006_Adult_SuprisedFlag" },
-  { 0x28aa6045u, "FireTemple_BreakSlipPillar_02" },
-  { 0x28ab34b4u, "Enemy_Scrub_Business_Secret_IrregularTalk_00" },
-  { 0x28b30cfdu, "HavePlayedEvent.Dm_DodongoCave_0030" },
-  { 0x28b6b22cu, "HavePlayedEvent.Npc_Kokiri_013_Adult_C2_N" },
-  { 0x28b7cefeu, "HavePlayedEvent.FromGerudoFortress_ArriveTrainingGround" },
-  { 0x28ccbb02u, "HaveTalked_Special.Diary_Hylia_Dampe_Adult_Talk_Event18" },
-  { 0x28d923cdu, "CanEquippedWithMask.Npc_Hylia_RunningMan_Child" },
-  { 0x28de52deu, "HavePlayedEvent.Npc_Kokiri_007_Child_C1_N" },
-  { 0x28e0a732u, "Npc_Kokiri_Fado_Child_CameraAtDekuTree" },
-  { 0x28edf069u, "HaveTalked_Special.Npc_Hylia_020_Shop_Child_Item_Bottle_TutorialEvent_Talk_Event28" },
-  { 0x28f64834u, "ShadowTemple_Level_Room_17_SpiderNetBroken" },
-  { 0x29031090u, "HavePlayedEvent.DodongoCavern_GetCompass" },
-  { 0x29076b06u, "HavePlayedEvent.Dm_GerudoValley_0010" },
-  { 0x290a6222u, "GerudoFortress_Meet_FourCarpenter_NumOfCarpenterHelped" },
-  { 0x2916884au, "HavePlayedNaviBalloonMessage.type212" },
-  { 0x291f87b2u, "IsMalonAppear_Market" },
-  { 0x2922a767u, "GetSwordBigGoron_IsAfterFirstShowSaw_Npc_Hylia_012_Adult" },
-  { 0x29366ce6u, "HavePlayedEvent.HrlField_Note_03_D_T" },
-  { 0x295ad2cau, "SpiritTemple_Room33_PillarBroken_04" },
-  { 0x295c09b9u, "HavePlayedEvent.Npc_SkullKid_Child_C0C1_TT" },
-  { 0x295d3490u, "HaveTalked_Special.Npc_Kokiri_Saria_Child_Talk_Event37" },
-  { 0x29888e1eu, "IsGet.Item_DekuSeed" },
-  { 0x2994db19u, "HaveTalked_Special.Npc_Hylia_RunningMan_Adult_RunningRace_Clear_Event32" },
-  { 0x29a8b765u, "WaterTemple_Room23_DeleteBackRoom" },
-  { 0x29a9d53au, "HavePlayedGetEvent.Item_Bottle_GreenPotion" },
-  { 0x29cab581u, "HavePlayedEvent.Dm_TimeTemple_0030" },
-  { 0x29cb7e12u, "HavePlayedEvent.AppearPierre_DeathMountainCrater_02" },
-  { 0x29ea9a79u, "NaviHint_Enemy_NoAttention" },
-  { 0x2a00682au, "BottomOfTheWell_Level_Room_11_A_Clear" },
-  { 0x2a020a15u, "InsideJabuJabuBelly_WarpPortal" },
-  { 0x2a029cafu, "HavePlayedEvent.Animal_Dog_Follow_Incorrect" },
-  { 0x2a0a95aeu, "Npc_Hylia_Zelda_Child_Positioning_01" },
-  { 0x2a193398u, "HavePlayedEvent.Npc_Hylia_021_Shop_Child_NoFirearmsAllowed_BlueFire_Talk" },
-  { 0x2a2b534eu, "HavePlayedEvent.SubEvent_GetSwordBigGoron_Step11" },
-  { 0x2a5ffc78u, "HavePlayedEvent.GerudoTrainingGround_02_SilverToken_Appear" },
-  { 0x2a6934feu, "HavePlayedEvent.Goto_ShadowTemple" },
-  { 0x2a79c52cu, "InsideJabuJabuBelly_RutoReaction_10" },
-  { 0x2a8640b7u, "WaterTemple_WaterLevelChange02" },
-  { 0x2a86b369u, "GossipStoneDisappear.GOSSIP_DEATH_MOUNTAIN_TRAIL_02" },
-  { 0x2a908cd4u, "HavePlayedEvent.GerudoFortress_MiddleBossReAppear_03" },
-  { 0x2aaa0d03u, "MountainTrail_isInsideFallingRockArea" },
-  { 0x2ab1ffaeu, "GetSwordBigGoron_IsAfterFirstShowMushroom_Npc_Hylia_053_Adult" },
-  { 0x2ab51076u, "DreamWorld_BossRushTimeLimit" },
-  { 0x2ab9875au, "HavePlayedEvent.ForestTemple_Room04_OpenDoor_AppearTBox" },
-  { 0x2ac489ccu, "HavePlayedEvent.Dm_SY_BancChangeArrive_IceCaven_02" },
-  { 0x2ac69e28u, "HavePlayedEvent.Dm_SY_BancChangeGo_InsideJabujabu" },
-  { 0x2ad60a3fu, "ShadowTemple_RoomB2FB_Cleared" },
-  { 0x2adb8615u, "HavePlayedEvent.Npc_Zora_002_D_N" },
-  { 0x2adcc032u, "HavePlayedEvent.Dm_Kokiri_0160" },
-  { 0x2b12bf2fu, "HyruleField_Defeat_BigPoe_06" },
-  { 0x2b14eeccu, "HavePlayedEvent.ShadowTemple_WallStoneSign_Check_01" },
-  { 0x2b233863u, "HavePlayedEvent.MiniGame_HorseRace_WrongWay" },
-  { 0x2b24842au, "GerudoFortress_DestroyGerudoThief_Npc_Hylia_013_Adult" },
-  { 0x2b2ea471u, "HavePlayedEvent.DreamBossStage_TimeCountStop_IronKnuckleWhite" },
-  { 0x2b39dd4fu, "IsGet.Item_Melody_StormSong" },
-  { 0x2b425e89u, "HaveTalked_Special.Npc_Zora_004_Adult_Talk_Event12" },
-  { 0x2b476343u, "KakarikoVillage_NpcSkullDad_IsAfterTimeLeap" },
-  { 0x2b50c14au, "HavePlayedEvent.Npc_Hylia_Malon_Child_C0_N" },
-  { 0x2b722e36u, "Appear_SCARECROW_LAKE_HYLIA_01" },
-  { 0x2b7f1efdu, "InsideJabuJabuBelly_Room07_StepSwitch_ClearSound" },
-  { 0x2b824235u, "HavePlayedEvent.HrlField_Note_07_D_T" },
-  { 0x2bad189au, "PouchData.Armor_Adult_HeavyBoot.StockNum" },
-  { 0x2bb00768u, "IsGet.Item_Bomb" },
-  { 0x2bb74cc4u, "HyruleField_Defeat_BigPoe_07" },
-  { 0x2bc0a2deu, "HaveTalked_Special.Npc_Hylia_041_Child_AfterMeet_GreatFairy_Event27" },
-  { 0x2bc2f7e6u, "HavePlayedEvent.BottomOfTheWell_SilverToken_Appear" },
-  { 0x2bd3636fu, "InsideGanonCastle_Dungeon_Room08_HummerSwitch" },
-  { 0x2be7fcf9u, "HavePlayedEvent.Dm_DesertColossus_0030" },
-  { 0x2bedd82eu, "IsGet.Item_NutBag_Small" },
-  { 0x2bf40c25u, "DefeatedEnemyNum.Enemy_BabyDodongo" },
-  { 0x2bf5d731u, "HavePlayedEvent.ShowPrescription_Biggoron_Adult" },
-  { 0x2bfe5e03u, "HavePlayedEvent.Npc_Hylia_057_Child_C0_GT" },
-  { 0x2c0072f2u, "SpiritTemple_Room08_TBox_On_03" },
-  { 0x2c13505du, "HavePlayedEvent.Navi_EnemyHint_Octorok" },
-  { 0x2c13577fu, "Npc_Kokiri_Mido_Adult_OcarinaReactionStop" },
-  { 0x2c209dbfu, "ShadowTemple_RoomB3FB4FI_DefeatRedead" },
-  { 0x2c3249c1u, "HavePlayedEvent.MiniGame_DiggingHole_EndAnnounce" },
-  { 0x2c351ba1u, "GerudoFortress_IsAfterStopEvent_Npc_Hylia_016_Adult" },
-  { 0x2c39078eu, "HavePlayedEvent.WaterTempleRoom14StepSwitch" },
-  { 0x2c43649fu, "HavePlayedEvent.FireTemple_SageOfFire_SageRoom" },
-  { 0x2c74698au, "WaterTemple_Room20_EnterByLongshot" },
-  { 0x2c7987f0u, "HavePlayedEvent.Npc_Hylia_Talon_Adult_ShowPocketCucco" },
-  { 0x2c7d67b7u, "HavePlayedEvent.Npc_SkullDad_D_T" },
-  { 0x2c87da4eu, "HavePlayedEvent.NaviHint_Shield_Hylian_BuyShop" },
-  { 0x2c886dc8u, "HavePlayedEvent.Npc_Zora_004_DC0_NN" },
-  { 0x2c8b1725u, "HavePlayedEvent.Npc_Kokiri_Saria_Child_C0_N" },
-  { 0x2c9a6d0du, "HaveTalked_Special.Npc_Hylia_053_Adult_Talk_Event26" },
-  { 0x2ca554fau, "HavePlayedEvent.Dm_SpiritTemple_0020" },
-  { 0x2cb3f551u, "HavePlayedEvent.Npc_Gerudo_Nabooru_Child_D_N" },
-  { 0x2cc21916u, "Lostwood_Npc_SkullKid_Child_03" },
-  { 0x2cc25091u, "HavePlayedEvent.FireTemple_Room24_FocusOnGimmick" },
-  { 0x2cc3b4e2u, "HavePlayedEvent.Npc_Hylia_001_Adult_D_T" },
-  { 0x2cd4ff5bu, "KakarikoVillage_Npc_Hylia_010_Adult_IsAfterFirstTalk_FrontHouse" },
-  { 0x2cd669e8u, "HavePlayedEvent.Dm_MelodyGet_Zelda" },
-  { 0x2cdb4d10u, "HavePlayedEvent.Npc_Kokiri_013_Child_DC0C1C2C3_NNNNN" },
-  { 0x2cdda15eu, "HavePlayedNaviBalloonMessage.type499" },
-  { 0x2ce0fe8bu, "HaveTalked_Special.Npc_Kokiri_Saria_Child_Talk_Event40" },
-  { 0x2ce5beeeu, "InsideJabuJabuBelly_HoleDelete" },
-  { 0x2d0cdae9u, "HavePlayedGetEvent.Item_Dungeon_Compass" },
-  { 0x2d0e0145u, "HaveTalked_Special.Npc_Kokiri_Saria_Child_Talk_Event67" },
-  { 0x2d11dc8bu, "HavePlayedGetEvent.Weapon_Sword_Master" },
-  { 0x2d15f47au, "InsideJabuJabuBelly_TentacleGreen_Obj00" },
-  { 0x2d1c157cu, "SpiritTemple_Room25_PillarBroken_04" },
-  { 0x2d28deebu, "HaveTalked_Special.Npc_Kokiri_Fado_Adult_SubEvent_GetSwordBigGoron_Step05_Event8" },
-  { 0x2d2c874bu, "PouchData.Item_Wallet_Medium.StockNum" },
-  { 0x2d34d295u, "HaveTalked_Special.Npc_Gerudo_016_Talk_Event40" },
-  { 0x2d5347e7u, "Get_StoneOfWater_TalkWithImpa_AiScheduleControl" },
-  { 0x2d66b94du, "DefeatedEnemyNum.Enemy_Guay" },
-  { 0x2d748eb5u, "Insidejabujabu_Room0_Cleared" },
-  { 0x2d768366u, "HaveTalked.Npc_Hylia_Talon_Child" },
-  { 0x2da08c13u, "HavePlayedEvent.Npc_Gerudo_003_Adult_DC1_TT" },
-  { 0x2db46763u, "Appear_SCARECROW_GERUDO_TRAINING_GROUND_01" },
-  { 0x2db98239u, "KakarikoVillage_NpcSkullDad_IsAfterFirstTalk_Child" },
-  { 0x2dccf3a7u, "InsideJabuJabuBelly_DeleteObstacleTentacle_Red" },
-  { 0x2dd3c895u, "SpiritTemple_Room25_ChairBroken" },
-  { 0x2dd4220cu, "Npc_zora_010_Mask10" },
-  { 0x2ddba7e5u, "HavePlayedEvent.Navi_EnemyHint_Keese" },
-  { 0x2df424b1u, "IceCavern_Room05_RedIce_Melted_01" },
-  { 0x2e290948u, "Npc_Hylia_Zelda_Adult_CanTalk" },
-  { 0x2e43010du, "NaviHint_Enemy_Gohma_FirstTime_HasRead" },
-  { 0x2e43345cu, "GerudoFortress_CloseShutter_Npc_Hylia_015_Adult" },
-  { 0x2e44e3e3u, "HavePlayedEvent.Npc_Hylia_031_Child_C0_T" },
-  { 0x2e4d3264u, "HavePlayedEvent.Npc_SkullKid_Child_02_D_T" },
-  { 0x2e6921c4u, "Get_MagicBeans" },
-  { 0x2e7c6270u, "MountainTrail_ArriveFromDodongoCavern" },
-  { 0x2e7db943u, "HavePlayedEvent.Dm_ZoraRiver_0010" },
-  { 0x2e7e1465u, "HavePlayedEvent.BottomOfTheWell_SilverToken_Unlock" },
-  { 0x2e82c8feu, "DungeonInfo.WaterTemple.IsGetCompass" },
-  { 0x2e91309bu, "HavePlayedEvent.Dm_FireTemple_0022" },
-  { 0x2e9d02cau, "HaveReadHrlField_Note26" },
-  { 0x2ea0d05du, "Insidejabujabu_Room1_Cleared" },
-  { 0x2ea866dcu, "SpiritTemple_Level_Room_02_PlayerPosChange1" },
-  { 0x2eb80116u, "MiniGame_Unlock_FindOutCucco" },
-  { 0x2edc90efu, "HavePlayedEvent.Sub_Get_Epona_GambleRace_End" },
-  { 0x2f0bb5f3u, "HaveTalked_Special.Npc_Hylia_Soldier_029_Child_nightTalk_Event3" },
-  { 0x2f1a27e3u, "NaviHint_DungeonBoss_Ganon_SecondHalfBattle_Invincible_HasRead" },
-  { 0x2f373f31u, "HavePlayedEvent.InsideJabuJabuBelly_Room12_TreasureBoxAppear" },
-  { 0x2f3bb3deu, "WaterTemple_Room00_Switch_NearTheShutter" },
-  { 0x2f3fd2e8u, "HaveTalkedCount_ScrubBusiness" },
-  { 0x2f46882eu, "KokiriForest_Npc_Kokiri_006_Child_ActionTypeA_Clear" },
-  { 0x2f5a72ebu, "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_SharpTalk_Event30" },
-  { 0x2f762c5eu, "HavePlayedEvent.Npc_Gerudo_015_D_T" },
-  { 0x2f78f392u, "DefeatedEnemyNum.Enemy_Bubble_White" },
-  { 0x2f7b8a92u, "FireTemple_Room10_KeeseDead_01" },
-  { 0x2f817d54u, "IsGet.Weapon_Shield_Hylian" },
-  { 0x2f8636c8u, "FireTemple_Room12_FurtherFireOn" },
-  { 0x2f8ecce9u, "HaveTalked_Special.Npc_Kokiri_Fado_Adult_Talk_Event28" },
-  { 0x2f8ff7b9u, "GetSwordBigGoron_Step04_GiveUp" },
-  { 0x2fb759bfu, "WaterTemple_Room15_00" },
-  { 0x2fc3c354u, "Appear_SCARECROW_GERUDO_FORTRESS_01" },
-  { 0x2fc43bc8u, "HaveTalked_Special.Npc_Kokiri_009_Child_Talk_Event3" },
-  { 0x2fd028ceu, "HavePlayedEvent.DreamBossStage_BossRush_03" },
-  { 0x2fd0a1e9u, "GossipStoneDisappear.GOSSIP_GORON_CITY_02" },
-  { 0x2fdb1562u, "HavePlayedGetEvent.Item_BombBag_Large" },
-  { 0x2fe03182u, "Meet_GreatFairy_CompleteMessage" },
-  { 0x2fe4153bu, "HaveTalked_Special.Npc_Hylia_Talon_Adult_Talk_Event5" },
-  { 0x2fe6ab1au, "PouchData.Item_StickBag_Small.StockNum" },
-  { 0x2ffad4eeu, "Npc_Hylia_Soldier_008_Child_TalkChoice_Castle" },
-  { 0x30071ce0u, "MiniGame_DampeRace_TreasureBoxOpened" },
-  { 0x3015c0b0u, "HavePlayedEvent.MiniGame_BombchuBowling_GiveupTalk_TryOpenDoor" },
-  { 0x301bf8e8u, "GerudoFortress_QuizEasy_Clear" },
-  { 0x302544e3u, "HaveTalked_Special.Npc_Hylia_030_Child_Mask_Reaction_NormalTalk_Event39" },
-  { 0x30281353u, "ShadowTemple_Level_Room_03_Clear" },
-  { 0x30319a76u, "HavePlayedEvent.ShowItem_AlarmCucco" },
-  { 0x3031a3ccu, "InsideGanonCastle_Dungeon_Room17_SolarSwitch_Fake02_Wallmaster" },
-  { 0x304c49c8u, "HaveReadHrlField_Note21" },
-  { 0x3052d226u, "HavePlayedEvent.Navi_EnemyHint_PhantomGanon" },
-  { 0x3064fee2u, "HavePlayedEvent.Enemy_Wallmaster_ReturnToEntrance_InsideGanonCastle_Room17_02" },
-  { 0x3092549du, "SpiritTemple_Room23_StepSwitchOnAmos" },
-  { 0x309f0882u, "GossipStoneDisappear.GOSSIP_HYRULE_FIELD_02" },
-  { 0x30a17f3au, "CanEquippedWithMask.Npc_Hylia_030_Child" },
-  { 0x30a5eb7cu, "HavePlayedGetEvent.Item_PoacherSaw" },
-  { 0x30bec29fu, "HavePlayedEvent.Minigame_Fishing_Tutorial_Interest" },
-  { 0x30e01d97u, "HaveTalked_Special.Npc_Hylia_Talon_Adult_Talk_Event26" },
-  { 0x30e9001eu, "IceCavern_Room07_RedIce_Melted_02" },
-  { 0x30f17671u, "DodongoCavern_NaviHelp_01_00C" },
-  { 0x31054f63u, "HavePlayedEvent.Navi_EnemyHint_Guay" },
-  { 0x31060ce0u, "Talon_AfterWakeUp" },
-  { 0x310a8b85u, "HavePlayedEvent.Npc_Gerudo_003_D_N" },
-  { 0x310edbf8u, "HaveTalked_Special.Npc_Goron_Medigoron_Child_Talk_Event6" },
-  { 0x31261063u, "InsideGanonCastle_Dungeon_Room17_SolarSwitch_Fake03_Wallmaster" },
-  { 0x31274652u, "HavePlayedGetEvent.Item_PocketEgg" },
-  { 0x31435312u, "HavePlayedEvent.Navi_EnemyHint_Amos" },
-  { 0x314dbfe5u, "HavePlayedEvent.PlayOcarinaForSkullKid_SessionInduction" },
-  { 0x315da972u, "HavePlayedGetEvent.Item_NutBag_Medium" },
-  { 0x316c53a3u, "HyruleField_ChangeENV" },
-  { 0x3179b9fbu, "HavePlayedEvent.ForestTemple_Room17_BigTBoxAppear" },
-  { 0x317b581eu, "HaveTalked_Special.SubEvent_MaskSalesman_Step01_Npc_Hylia_Soldier_003_Talk_Event413" },
-  { 0x317d56a8u, "DodongoCavern_Lizalfos_D_Dead" },
-  { 0x317d9744u, "HavePlayedEvent.Npc_DekuTreeChild_D_T" },
-  { 0x319735eau, "HaveTalked_Special.Npc_Kokiri_010_Adult_BossBattle_PhantomGanon_IsCompleted_Exp_Talk_Event2" },
-  { 0x31a83410u, "HaveEncountered_Token" },
-  { 0x31ab5580u, "PlayerStatus.Life" },
-  { 0x31bd3106u, "HavePlayedEvent.Dm_SY_BancChangeArrive_LostWood_01" },
-  { 0x31dbc544u, "HavePlayedEvent.Npc_Hylia_005_Child_C0_N" },
-  { 0x31dcaac2u, "LostWood_HitTargetOfDekuScrub_InvalidHit" },
-  { 0x31e63a07u, "HavePlayedEvent.Navi_EnemyHint_Stinger_WaterTemple" },
-  { 0x320efc3eu, "HaveTalked_Special.Npc_Zora_010_Meet_KingZora_BeforeTalk_Event27" },
-  { 0x3215216du, "HavePlayedEvent.Dm_TimeTemple_0020" },
-  { 0x3216a3fdu, "HaveTalked_Special.Get_Epona_HorseRidingPlaying_Npc_Hylia_Ingo_002_Adult_Talk_Event122" },
-  { 0x3236ac10u, "UI_FieldMapPlayerAreaNo" },
-  { 0x32384106u, "GerudoTrainingGround_Room03_AllTBoxOpen" },
-  { 0x3238c43eu, "HavePlayedEvent.Dm_Kakariko_0060" },
-  { 0x32414b27u, "ForestTemple_Room08_Back_Enter" },
-  { 0x32444c62u, "ShadowTemple_RoomB3FB4FN_Cleared" },
-  { 0x324f8187u, "Npc_Goron_008_HaveAskedGreatFairy" },
-  { 0x3253ac59u, "HaveTalked_Special.Npc_Kokiri_010_Child_Shield_Hylian_ReactionTalk_Event65" },
-  { 0x32571eceu, "HavePlayedEvent.InsideGanonCastle_Dungeon_BarrierRemove_Shadow" },
-  { 0x3258d00eu, "NPC_Goron_001_TalkAboutBrakeRock" },
-  { 0x32797f0cu, "InsideTheDekuTree_RoomE_Cleared" },
-  { 0x327dd434u, "HaveTalked_Special.Npc_Kokiri_005_Child_Goto_HyruleCastle_IsCompleted_Talk_Event3" },
-  { 0x32bf2116u, "HavePlayedNaviBalloonMessage.type466" },
-  { 0x32c50f9cu, "LostWood_SkullkidArea_NaviChat_Check" },
-  { 0x32c88321u, "HavePlayedEvent.Market_CanbeStopped_Npc_Hylia_Soldier_006_01" },
-  { 0x32d41de0u, "HavePlayedEvent.InsideGanonCastle_LookBarrierFromDoor_Forest" },
-  { 0x32da60e0u, "GerudoTrainingGround_Dungeon_Room07_EnterFromRoom00" },
-  { 0x32de6152u, "HavePlayedGetEvent.Weapon_Base" },
-  { 0x32ed8067u, "HavePlayedEvent.Npc_Hylia_065_Child_C1_CT" },
-  { 0x32eecceau, "ForestTemple_Room17_Switch_On_02" },
-  { 0x32ef6ec9u, "HavePlayedEvent.SpritTemple_Room05_AppearTreasure" },
-  { 0x32f319f0u, "MiniGame_CatchCucco_HasCuccoBeenMovedFromBrick" },
-  { 0x32f857c4u, "HavePlayedEvent.GerudoFortress_GotoPrison_004" },
-  { 0x32fc986du, "HavePlayedEvent.Dm_SY_BancChangeArrive_GerudoFortress_02" },
-  { 0x332a79ecu, "Insidejaubjabu_Room06_OffRigLight" },
-  { 0x333968a0u, "ShadowTemple_Level_Room_17_StatueBroken" },
-  { 0x334431c2u, "HavePlayedEvent.Navi_EnemyHint_Poe_Beth" },
-  { 0x33466812u, "IsGet.Weapon_Sword_Biggoron" },
-  { 0x3372689bu, "Step_Meet_DekuTree" },
-  { 0x33847c84u, "MiniGame_BombchuBowling_Hard" },
-  { 0x3384ef00u, "SpiritTemple_Room04_EnemyDestroy" },
-  { 0x33950af3u, "Enemy_Scrub_Business_Secret_FirstTalkChild" },
-  { 0x3397dfbdu, "HavePlayedEvent.SageOfWater_SageRoom" },
-  { 0x339f3933u, "KokiriForest_Npc_Kokiri_013_Adult_SuprisedFlag" },
-  { 0x33bc6bcbu, "ShadowTemple_Level_Room_01_Clear_C" },
-  { 0x33e20eb0u, "HavePlayedEvent.Npc_Hylia_049_Adult_C0_N" },
-  { 0x33ea811au, "IsAppear_GanondorfDeadBody" },
-  { 0x340e1417u, "HavePlayedEvent.Npc_Goron_006_Child_C0_T" },
-  { 0x3417126du, "FireTemple_FlameWallGimmick_Clear" },
-  { 0x3419afe3u, "HavePlayedEvent.Npc_Gerudo_006_D_T" },
-  { 0x3419ccb3u, "HavePlayedEvent.InsideTheDekuTree_BossDie" },
-  { 0x3428fe40u, "FireTemple_NaviHelp_Room24_00" },
-  { 0x342c1141u, "Npc_Dream_BossRush_Cleared_01" },
-  { 0x3446319bu, "HavePlayedEvent.MiniGame_HorseRace_Timeup" },
-  { 0x34525d96u, "GerudoTrainingGround_Dungeon_Room00_EyeSwitch" },
-  { 0x3452914au, "HavePlayedEvent.Dm_DesertColossus_0020" },
-  { 0x345532bfu, "InsideTheDekuTree_Room_KokiriCover" },
-  { 0x3456cff4u, "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_SharpTalk_Event203" },
-  { 0x346ced53u, "HavePlayedEvent.Dm_StaffCredit_0003" },
-  { 0x3473990eu, "HaveTalked_Special.Npc_Kokiri_006_Child_Get_StoneOfForest_IsCompleted_Exp_Talk_Event106" },
-  { 0x348ec6f4u, "HavePlayedEvent.Dm_MelodyGet_Sun_06" },
-  { 0x34a2ca26u, "HavePlayedEvent.FocusGimmick_GreenTentacleGimmick" },
-  { 0x34b30714u, "GerudoTrainingGround_Room00_AllTBoxOpen" },
-  { 0x34b3abc9u, "SpiritTemple_Room23_StepSwitchOnLink" },
-  { 0x34b5b16eu, "HavePlayedEvent.Dm_SY_BancChangeArrive_DeathMountainTrail_02" },
-  { 0x34b67525u, "HavePlayedEvent.Animal_Dog_Follow_Correct" },
-  { 0x34c5c9dcu, "HavePlayedEvent.Obj_Graveyard_Tombstone_A_01_C0_T" },
-  { 0x34dbee90u, "GerudoFortress_IsAfterFirstTalk_Npc_Gerudo_010" },
-  { 0x34f107efu, "Npc_Goron_DaruniaJr_SageOfFireClearTalked" },
-  { 0x34f53922u, "IsSettingMapPlayerIconAnchor" },
-  { 0x35004419u, "HavePlayedEvent.Enemy_Scrub_Business_Shield_Deku_01" },
-  { 0x3506a557u, "IsGet.Pouch_Amiibo" },
-  { 0x35307febu, "HavePlayedEvent.Dm_MelodyGet_Saria" },
-  { 0x3536bf2au, "HavePlayedEvent.ShadowTemple_Room06_SilverToken_Unlock" },
-  { 0x353a1c95u, "HavePlayedEvent.Npc_Hylia_065_Child_D_T" },
-  { 0x3540ff83u, "HavePlayedEvent.HrlField_Note_25_D_T" },
-  { 0x354e208fu, "HavePlayedEvent.Npc_Hylia_003_Adult_C1_GN" },
-  { 0x3556f780u, "GerudoFortress_Npc_Hylia_016_Adult_Treaten" },
-  { 0x355a7ab0u, "HaveTalked_Special.Npc_Kokiri_008_Child_GameStarted_ChoiceTalk_Event87" },
-  { 0x355cae6eu, "HavePlayedEvent.Obj_Graveyard_Tombstone_A_02_C0_T" },
-  { 0x356bd37bu, "Get_StoneOfForest_Complete_Mido_TalkEnd" },
-  { 0x35700106u, "HavePlayedEvent.ShadowTemple_WallSign_Check" },
-  { 0x35925fb8u, "HavePlayedEvent.Dm_MelodyGet_Sun" },
-  { 0x359e8ab4u, "HavePlayedEvent.Npc_Hylia_015_Child_C3_GN" },
-  { 0x35bbf6e7u, "EscapeFromCrumblingGanonCastle_FailSafe_05" },
-  { 0x35c3de4cu, "HavePlayedEvent.DreamBossStage_TimeCountStop_DeadHand" },
-  { 0x35c60e1du, "IsGet.Armor_Child_Mask_Keaton" },
-  { 0x35d4378fu, "MiniGame_Fishing_IsPlayInSouthWest" },
-  { 0x35e5c635u, "IceCavern_Room06_Unlocked" },
-  { 0x360cbdfcu, "HavePlayedNaviBalloonMessage.type202" },
-  { 0x361b83adu, "DefeatedEnemyNum.Enemy_Stalchild" },
-  { 0x3629fe33u, "HaveTalked_Special.Npc_Zora_003_Talk_Event7" },
-  { 0x363c093eu, "HavePlayedEvent.Npc_Hylia_007_Adult_C5_N" },
-  { 0x364ca911u, "Npc_Goron_001_Adult_FireTemple_Delete" },
-  { 0x36541ceau, "WaterTemple_Room17_PondOut" },
-  { 0x3656ef86u, "HavePlayedEvent.Npc_Kokiri_005_Adult_C2_T" },
-  { 0x365e1953u, "PlayerStatus.AssignableItem.BottleInfo.BottleE.BottleItem" },
-  { 0x36651e14u, "GetEpona_IsRideEpona" },
-  { 0x3665a2fau, "HavePlayedGetEvent.Item_Bottle_BlueFire" },
-  { 0x3669a382u, "HavePlayedEvent.ShowCojiro_Npc_Hylia_049_Adult" },
-  { 0x366e9dddu, "Npc_Goron_007_HaveTalkedAboutGoro" },
-  { 0x36778630u, "IsVisitLocation.LakeHylia" },
-  { 0x3690868du, "HavePlayedEvent.Dm_HrlField_0071" },
-  { 0x36926085u, "Market_Npc_Hylia_052_Child_RichardGoHome" },
-  { 0x3697a4e2u, "HavePlayedEvent.MiniGame_ChoiceTreasure_GiveupTalk_TryOpenDoor" },
-  { 0x36a60d7du, "HavePlayedEvent.FireTemple_PutOutFireWallTrap" },
-  { 0x36aadc2du, "InsideGanonCastle_IsAllBarrierClear" },
-  { 0x36be5700u, "SpiritTemple_Room25_PillarBroken_05" },
-  { 0x36c641beu, "GerudoTrainingGround_Room09_AllTBoxOpen" },
-  { 0x36d18504u, "SubEvent_RunningRace_IsEponaBancChangeArea" },
-  { 0x36d488d0u, "HaveTalked_Special.Npc_Kokiri_002_Child_Talk_Event26" },
-  { 0x36ff4d30u, "ForestTemple_Room15_Cleard" },
-  { 0x3725522fu, "HavePlayedEvent.Dm_LakeHrl_0000" },
-  { 0x3729476fu, "UI_IsNeedOpenPlusMenuEquipActionGuide" },
-  { 0x3735940eu, "HavePlayedEvent.NaviGuide_GatheringTokenGold" },
-  { 0x37390549u, "HavePlayedEvent.GerudoFortress_Help_01" },
-  { 0x373bee4cu, "WaterTemple_Room21_01" },
-  { 0x375f49abu, "GossipStoneDisappear.GOSSIP_KOKIRI_FOREST_02" },
-  { 0x375fd80eu, "InsideTheRoom_Npc_Hylia_015_Adult" },
-  { 0x376d3f00u, "HaveTalked_Special.MiniGame_DampeRace_Ready_Npc_Hylia_Dampe_002_Talk_Event52" },
-  { 0x37778bacu, "HavePlayedEvent.Dm_InsideGanonCastle_0032" },
-  { 0x3783d4a4u, "GossipStoneDisappear.GOSSIP_HYRULE_CASTLE_03" },
-  { 0x37883dd4u, "HaveTalked_Special.Npc_Hylia_030_Child_Mask_Reaction_NormalTalk_Event182" },
-  { 0x378913cau, "Step_DoorOfTime" },
-  { 0x378b8b02u, "HavePlayedEvent.Dm_InsideGanonCastle_BossOut" },
-  { 0x378ef9bbu, "HavePlayedEvent.Navi_EnemyHint_ParentEvent" },
-  { 0x3792c1adu, "Get_StoneOfWater_Animal_Fish_Blue" },
-  { 0x379b5955u, "HaveTalked.Npc_Zora_KingZora_child" },
-  { 0x37a68896u, "HavePlayedEvent.KakarikoVillage_Hylia_009_PlaySormSong_Back_Child" },
-  { 0x37d08f3fu, "ForestTemple_Room21_In" },
-  { 0x37d8c29eu, "HaveTalked_Special.Npc_Kokiri_003_Child_Talk_Event21" },
-  { 0x37dc38e0u, "HavePlayedEvent.FairySpirit_AppearPoint_StormSong" },
-  { 0x37e2e1c9u, "HavePlayedEvent.Dm_StaffCredit_0000" },
-  { 0x37f19369u, "HaveTalked_Special.Npc_Hylia_061_Child_Talk_Event49" },
-  { 0x37fee36bu, "HyruleField_GetOcarinaOfTime_Area" },
-  { 0x380c82a3u, "HavePlayedEvent.Npc_Hylia_061_Child_C0_GN" },
-  { 0x380d4337u, "MiniGame_HitTarget_Kakariko_BestScore" },
-  { 0x3822d87au, "InsideGanonCastle_IsEnterBossRoom" },
-  { 0x38289e10u, "HaveTalked_Special.Npc_Kokiri_013_Adult_Talk_Event2" },
-  { 0x3831979du, "Npc_Kokiri_008_Child_AttentionFlag" },
-  { 0x38657010u, "InsideJabuJabuBelly_RutoReaction_Executed_10" },
-  { 0x386ab930u, "HavePlayedEvent.HyruleCastle_Zelda_CanbeStopped_Impa_01" },
-  { 0x3874fcc4u, "DefeatedEnemyNum.Enemy_Biri" },
-  { 0x38788fadu, "HavePlayedEvent.Enemy_Scrub_Deku_D_T_003" },
-  { 0x388503e5u, "HavePlayedEvent.AppearPierre_ZoraFountain_01" },
-  { 0x389f3a2cu, "Market_MiniGame_ChoiceTreasure_MissGame" },
-  { 0x38acbf30u, "HavePlayedEvent.Dm_Awake_Fire" },
-  { 0x38aea3bbu, "IsGet.Item_Longshot" },
-  { 0x38b6203fu, "DefeatedEnemyNum.Enemy_Wolfos_White" },
-  { 0x38bdf63du, "HavePlayedEvent.Npc_Kokiri_Saria_Child_C1C2_TT" },
-  { 0x38f16559u, "HavePlayedEvent.Dm_Kokiri_0110" },
-  { 0x39196d32u, "HaveTalked_Special.Npc_Kokiri_003_Child_Get_StoneOfForest_IsCompleted_Talk_Event68" },
-  { 0x391eccceu, "DodongoCavern_NaviHelp_08_00" },
-  { 0x392a228au, "InsideTheDekuTree_RoomG_WaterLevel_timing" },
-  { 0x392b86fbu, "HavePlayedEvent.Dm_WaterTemple_0000" },
-  { 0x392e5cd9u, "SpiritTemple_Room07_TBox_On" },
-  { 0x393592a8u, "HavePlayedEvent.ShadowTemple_Room09_SilverToken_Appear" },
-  { 0x393e177bu, "HavePlayedEvent.WaterTemple_FocusonGimmick_02" },
-  { 0x394b5d80u, "HaveTalked_Special.Npc_Hylia_064_Child_GetStoneofWater_Event67" },
-  { 0x39538a88u, "HavePlayedEvent.Npc_Hylia_029_D_T" },
-  { 0x396a5c02u, "PouchData.Weapon_Sword_Giant.StockNum" },
-  { 0x396e7275u, "HaveTalked_Special.Npc_Hylia_045_Child_NormalTalkHylia_045_Event1" },
-  { 0x397957cau, "IsGet_SmallKey_GerudoFortress.SmallKey04" },
-  { 0x39885d67u, "HaveReadHrlField_Note14" },
-  { 0x398a8d72u, "HavePlayedGetEvent.Item_Melody_StormSong" },
-  { 0x398e5400u, "HavePlayedEvent.KakarikoVillage_TreasureBoxAppear" },
-  { 0x39a6a3bbu, "HavePlayedEvent.Npc_Hylia_018_Shop_Adult_DC0_TT" },
-  { 0x39c2f6dau, "HavePlayedEvent.GerudoFortress_GotoPrison_Pair_018" },
-  { 0x39d7877du, "Market_Item_Bottle_TutorialEvent_Started" },
-  { 0x39dad76du, "KakarikoVillage_GatheringTokenGold_GetReward20" },
-  { 0x39de8f5fu, "InsideJabuJabuBelly_RutoReaction_17" },
-  { 0x39e689c2u, "HavePlayedEvent.FaroreWindArrive" },
-  { 0x39e71c85u, "ShadowTemple_RoomB2FC_Cleared" },
-  { 0x39e7fd18u, "LonLonRanch_IsVisited_Child" },
-  { 0x3a0de982u, "HavePlayedEvent.Npc_Hylia_013_Child_C3_GN" },
-  { 0x3a196cefu, "HavePlayedEvent.Npc_Hylia_053_Adult_D_T" },
-  { 0x3a22a902u, "HavePlayedEvent.Npc_Hylia_051_Child_C1_T" },
-  { 0x3a28ff15u, "HaveTalked_Special.MelodyGet_Sun_SubEvent_Sporn_MusicianBros_Sharp_Event215" },
-  { 0x3a301ad4u, "HavePlayedEvent.KakarikoVillage_CanbeStopped_Npc_Hylia_Soldier_001_02" },
-  { 0x3a33f18du, "HavePlayedEvent.SacredForestMeadow_Field_MelodyGet_Saria" },
-  { 0x3a405277u, "HavePlayedEvent.Animal_Cow_LinkHouse_D_T" },
-  { 0x3a4126ecu, "BlowingOcarinaForBonooru" },
-  { 0x3a460ae7u, "HaveTalked_Special.Npc_Hylia_013_Child_Talk_Event93" },
-  { 0x3a50888du, "HavePlayedEvent.SpiritTemple_Level_Room_07_SunSwitchOn" },
-  { 0x3a55a53au, "MinigGame_HorseRace_Permission" },
-  { 0x3a69c3a4u, "ShadowTemple_Level_Room_20_HasRead_Sign_01" },
-  { 0x3a6a6d60u, "HavePlayedEvent.GossipStone_D_T" },
-  { 0x3a75b898u, "HavePlayedEvent.InsideGanonCastle_SilverToken_Appear_Room14" },
-  { 0x3a921f82u, "HavePlayedEvent.Npc_Hylia_051_Adult_C0_T" },
-  { 0x3a936bc0u, "HaveTalked_Special.GossipStone_Talk_Event26" },
-  { 0x3ab873e1u, "HavePlayedEvent.Navi_EnemyHint_Skullwalltula" },
-  { 0x3ad1fd51u, "Sequence_ReservedEventStarterName" },
-  { 0x3ad4d4d3u, "HaveTalked_Special.SageOfSpirit_GerudoFortress_GotoPrison_Event356" },
-  { 0x3adbd558u, "MiniGame_FrogTenors_InsectRepellent_ClearAfter" },
-  { 0x3b01c70cu, "HaveTalked_Special.Npc_Goron_Medigoron_Adult_Talk_Event8" },
-  { 0x3b071d8cu, "HavePlayedGetEvent.Item_CojiroCucco" },
-  { 0x3b1c719bu, "ForestTemple_AmyPuzzleBoxCleard" },
-  { 0x3b320c55u, "KokiriForest_Npc_Kokiri_Mido_Adult_Blocker" },
-  { 0x3b37943bu, "HaveReadHrlField_Note13" },
-  { 0x3b539a95u, "HavePlayedEvent.Obj_Kokiri_Signboard_GuideAction_A_01" },
-  { 0x3b5ca6c2u, "HavePlayedEvent.Dm_Kokiri_0000" },
-  { 0x3b6d20c9u, "GerudoFortress_Npc_Hylia_014_Adult_IsCallingHelp" },
-  { 0x3b9398e7u, "WaterTemple_IsPlayerInDarkLinkRoom" },
-  { 0x3bb370e1u, "PouchData.Item_Quiver_Medium.StockNum" },
-  { 0x3bbbecd1u, "Appear_SCARECROW_SACRED_FOREST_MEADOW_01" },
-  { 0x3bc72d9eu, "HavePlayedEvent.Npc_Hylia_Ingo_002_Adult_C1_T" },
-  { 0x3bdd8054u, "HavePlayedEvent.BancChangeArrive_Base" },
-  { 0x3be817e9u, "HavePlayedEvent.Goto_WaterTemple" },
-  { 0x3beb5d70u, "MiniGame_Fishing_HaveTalkedChild" },
-  { 0x3bfbfd42u, "HavePlayedEvent.SageOfSpirit_Navi_CrawlTunnel" },
-  { 0x3c0459a9u, "HavePlayedEvent.InsideTheDekuTree_Gimmick_RoomH_CandleStick" },
-  { 0x3c06f5a0u, "HavePlayedEvent.BancChangeGo_DungeonWarp_Base" },
-  { 0x3c125eb1u, "HavePlayedEvent.Dm_FinalBattle_0000" },
-  { 0x3c381950u, "HavePlayedEvent.SubEvent_GetSwordBigGoron_Step10" },
-  { 0x3c3eba24u, "HavePlayedEvent.HrlField_Note_08_D_T" },
-  { 0x3c48183eu, "HavePlayedGetEvent.Item_NormalBoot" },
-  { 0x3c6f5255u, "HavePlayedEvent.Npc_Goron_011_Shop_Child_C3C4_NN" },
-  { 0x3c74989bu, "HavePlayedEvent.NaviTips_Gauntlet_03" },
-  { 0x3c7b9388u, "Lostwood_BancChangeArrive_Kokiri" },
-  { 0x3c82a64du, "HavePlayedEvent.ForestTemple_Room11_ElevatorStart" },
-  { 0x3c858942u, "MiniGame_Diving_PlayerWatch" },
-  { 0x3c8fd487u, "HavePlayedEvent.Npc_Hylia_026_D_T" },
-  { 0x3ca920a6u, "KokiriForest_Npc_Kokiri_006_Child_ActionTypeB_OperatedBackStep" },
-  { 0x3cc08f3cu, "FireTemple_Room18_HammerSlipPillarIsDead" },
-  { 0x3cc970ffu, "HavePlayedEvent.Npc_Hylia_041_Child_D_N" },
-  { 0x3ccbcd59u, "Get_StoneOfWater_DiscoveryStone" },
-  { 0x3cd8135bu, "HountedWasteland_isFirstRespawn_01" },
-  { 0x3cd8eff5u, "HavePlayedEvent.Dm_Goron_0040" },
-  { 0x3cf55b36u, "HavePlayedEvent.Dm_SY_BancChangeArrive_ZoraFountain_01" },
-  { 0x3d1102e5u, "InsideJabuJabuBelly_Room18_IsInHiddenArea" },
-  { 0x3d28fd44u, "MiniGame_CatchCucco_IsCuccoIntheFence" },
-  { 0x3d2b38d5u, "HavePlayedEvent.HyruleCastle_ImperialSoldier_Retaliation" },
-  { 0x3d392072u, "MountainTrail_Child_DropFirstFallingRock" },
-  { 0x3d5289eau, "NaviHint_Enemy_BongoBongo_FirstTime_HasRead" },
-  { 0x3d5c0badu, "Gohma_IsLightingForBattle" },
-  { 0x3d6caa5cu, "IsGet.Item_BombchuBundle_Large" },
-  { 0x3d8050d1u, "HavePlayedEvent.Navi_EnemyHint_Scrub_Business" },
-  { 0x3d871239u, "HavePlayedEvent.Npc_Goron_005_Child_D_N" },
-  { 0x3d8f5064u, "GraveYard_Hylia_Dampe_002_Tombstone_Save_SE" },
-  { 0x3d950516u, "Gerudo004_AllTBoxOpen" },
-  { 0x3d95e055u, "HavePlayedEvent.DreamWorld_GameOver" },
-  { 0x3db00e1cu, "GerudoFortress_GoToPrison" },
-  { 0x3dc2f9bfu, "HavePlayedEvent.Dm_SY_BancChangeGo_HyruleCastle" },
-  { 0x3dc9dc5eu, "HavePlayedEvent.ForestTemple_Room17_TBoxAppear_CandleLight" },
-  { 0x3dcc4837u, "HavePlayedGetEvent.Armor_Adult_Zora" },
-  { 0x3dfbf016u, "HavePlayedEvent.Dm_ShadowTemple_BossOut" },
-  { 0x3e09e34cu, "HavePlayedEvent.MiniGame_DiggingHole_PlayAreaCheck" },
-  { 0x3e251e60u, "HavePlayedEvent.Npc_Hylia_061_Child_D_T" },
-  { 0x3e2a059bu, "HaveTalked_Special.Npc_Hylia_Dampe_001_MiniGame_Talk_Event60" },
-  { 0x3e408344u, "FireTemple_Room24_SteppedonBlock" },
-  { 0x3e6b3b2fu, "HaveTalked_Special.Npc_Hylia_017_Adult_SubEvent_GetSwordBigGoron_Step04Retry_Event43" },
-  { 0x3e78edd3u, "HavePlayedEvent.Dm_TimeTemple_0040" },
-  { 0x3e7d10c0u, "Step_Minigame_FindOutCucco" },
-  { 0x3e966ef9u, "HavePlayedEvent.Npc_Hylia_058_Child_D_N" },
-  { 0x3e9fae66u, "IceCavern_Room04_Unlocked" },
-  { 0x3eac8adau, "GraveYard_RoyalFamilyTomb_Breaked" },
-  { 0x3eb06b2bu, "HavePlayedEvent.Npc_Hylia_062_Child_C0_T" },
-  { 0x3eb4a8aeu, "HavePlayedEvent.Dm_Kokiri_0113" },
-  { 0x3eb54fadu, "HavePlayedEvent.GerudoFortress_MiddleBossDefeat_04" },
-  { 0x3eb7374eu, "HavePlayedEvent.Dm_SY_BancChangeArrive_ZoraDomain_01" },
-  { 0x3ebcaeb2u, "DesertColossus_IsSecretHole_TreasureBoxAppear" },
-  { 0x3ed21ed6u, "HavePlayedEvent.Npc_Hylia_051_Child_C1_N" },
-  { 0x3ef15ec4u, "IsGet.Armor_Adult_Gauntlet_Gold" },
-  { 0x3ef77000u, "Npc_Hylia_Zelda_Child_Positioning_02" },
-  { 0x3efe21f5u, "InsideGanonCastle_Dungeon_Room17_SolarSwitch_Fake01" },
-  { 0x3f0ed1feu, "HavePlayedEvent.Dm_StaffCredit_0010" },
-  { 0x3f37f3e8u, "HavePlayedEvent.Npc_Hylia_RunningMan_Adult_DC0_TT" },
-  { 0x3f3fb8bbu, "HavePlayedEvent.Navi_EnemyHint_Tentacle_Blue" },
-  { 0x3f43245bu, "MiniGame_HorsebackArchery_GotaHeart" },
-  { 0x3f4c851bu, "HavePlayedEvent.Npc_Hylia_Dampe_001_D_T" },
-  { 0x3f6b7636u, "HavePlayedNaviBalloonMessage.type124" },
-  { 0x3f7b3440u, "HavePlayedEvent.PoeBigSpiritEvent" },
-  { 0x3f7d41d3u, "IceCavern_Room02_PassedThrough" },
-  { 0x3f7ecd36u, "WaterTemple_Room07_00" },
-  { 0x3f8745b0u, "HavePlayedEvent.Dm_SY_BancChangeArrive_KakarikoVillage_02" },
-  { 0x3fa18925u, "Npc_Goron_009_HaveTalked_DodongoCaveOpen" },
-  { 0x3fa4fb51u, "Market_Npc_Hylia_052_Child_DisableInterestDog" },
-  { 0x3fa63986u, "IsGet.Item_Melody_WaterSerenade" },
-  { 0x3fc1ce29u, "DefeatedEnemyNum.Enemy_LikeLike" },
-  { 0x3fc5feacu, "HavePlayedEvent.ForestTemple_OpenDoor_Room01To02" },
-  { 0x3fde3897u, "ForestTemple_Room06_Cleard" },
-  { 0x3ff29ed3u, "Meet_GreatFairy_03" },
-  { 0x3ff7a89au, "WaterTemple_DarkLinkRoom_RightSide" },
-  { 0x40079b26u, "HavePlayedEvent.Minigame_FindOutCucco_GameOver" },
-  { 0x400e7348u, "BottomOfTheWell_Level_Room_02_BurnedGimmick" },
-  { 0x400ee935u, "MiniGame_Fishing_PlayCountUntileRainy" },
-  { 0x40160b26u, "SpiritTemple_Room22_FireSet" },
-  { 0x4030c370u, "Found_Npc_Hylia_016_Adult" },
-  { 0x4031c443u, "SpiritTemple_Room08_Unlocked_04" },
-  { 0x403407e5u, "FireTemple_Room13_FireOn" },
-  { 0x4037fff8u, "ForestTemple_SageOfForest_PivotedFloor_A_01" },
-  { 0x403fee39u, "HavePlayedEvent.Npc_Kokiri_009_Adult_C0_GT" },
-  { 0x4046633cu, "ShadowTemple_RoomB3FB4FC_Cleared" },
-  { 0x4046d2ecu, "HavePlayedEvent.Npc_Hylia_042_Child_C1C2_TT" },
-  { 0x405d8a0fu, "IsGet.Weapon_Sword_Kokiri" },
-  { 0x40714f5eu, "HavePlayedEvent.Npc_Hylia_014_Adult_D_T" },
-  { 0x40729e40u, "HavePlayedEvent.SageOfSpirit_FaceIsBroken" },
-  { 0x40735a8du, "PouchData.Item_Arrow_Ice.StockNum" },
-  { 0x408244ecu, "HavePlayedEvent.Npc_Hylia_010_Child_D_T" },
-  { 0x4088069au, "DodongoCavern_BlastedRightEye" },
-  { 0x4097ed9cu, "KokiriForest_Npc_Kokiri_008_Child_AlreadyPaid" },
-  { 0x409e515cu, "HavePlayedEvent.GerudoFortress_MiddleBossDefeat_Dream" },
-  { 0x40ae1183u, "PouchData.Armor_Adult_Gauntlet_Gold.StockNum" },
-  { 0x40c45083u, "HavePlayedEvent.Npc_Zora_010_C0_T" },
-  { 0x40c7c1feu, "SpiritTemple_Room22_Unlocked_02" },
-  { 0x40cc8f08u, "HavePlayedEvent.Dm_ForestTemple_0014" },
-  { 0x40d8f32fu, "HaveTalked_Special.Npc_Zora_008_Child_Talk_Event15" },
-  { 0x40e20d5fu, "DefeatedEnemyNum.Enemy_Tektite_Blue" },
-  { 0x40eb6809u, "HavePlayedEvent.Npc_Goron_007_Child_C2_N" },
-  { 0x41006963u, "HavePlayedEvent.InsideJabuJabuBellyRoom14StepSwitch" },
-  { 0x410cea72u, "HaveTalked_Special.Npc_Kokiri_Fado_Child_Talk_Event20" },
-  { 0x4113dad1u, "HavePlayedEvent.Dm_ZoraFountain_0010" },
-  { 0x411c8572u, "KokiriForest_Tutorial_BasicGuide" },
-  { 0x4121e858u, "HavePlayedEvent.Npc_Hylia_002_Adult_DC1_TT" },
-  { 0x412fae9du, "GetSwordBigGoron_IsAfterFirstShowBrokenSword_Npc_BigGoron" },
-  { 0x413cf9aau, "HavePlayedEvent.Market_CanbeStopped_Npc_Hylia_Soldier_006_02" },
-  { 0x413dcc88u, "HavePlayedGetEvent.Item_Medal_Forest" },
-  { 0x4147bf54u, "MiniGame_Diving_ShilverScale_First" },
-  { 0x4158328du, "HavePlayedEvent.MiniGame_Fishing_GameOver" },
-  { 0x4161c78fu, "AllSage_AwakeSage_Fire_Or_Forest" },
-  { 0x41670c47u, "DefeatedEnemyNum.Enemy_IronKnuckle_Black" },
-  { 0x41794f6bu, "HavePlayedEvent.Npc_Hylia_Dampe_001_C1_T" },
-  { 0x41930590u, "SubEvent_FindRichard_RichardRivival" },
-  { 0x4193244du, "HavePlayedEvent.MiniGame_Fishing_CheckAquarium" },
-  { 0x41a05fb1u, "HavePlayedEvent.ForesetTemple_GetCompass" },
-  { 0x41bbb29eu, "HavePlayedEvent.ShadowTemple_21_EnemyAnnihilation_Clear" },
-  { 0x41c0bd32u, "SageOfWater_KingZora_RedIce_02" },
-  { 0x41c3e765u, "GerudoFortress_Npc_Hylia_015_Adult_Treaten" },
-  { 0x41c9b07bu, "IsVisitLocation.TimeTemple" },
-  { 0x41d4bdadu, "KokiriForest_Npc_Kokiri_006_Child_OperatedBackStep_IsTalked" },
-  { 0x41db7ab5u, "PouchData.Item_StickBag_Medium.StockNum" },
-  { 0x41df85bfu, "HavePlayedEvent.InsideGanonCastle_Dungeon_AppaerTreasureBox_08" },
-  { 0x42030623u, "HavePlayedEvent.DodongoCavern_Gimmick_StatueSwitch" },
-  { 0x42101e19u, "HavePlayedEvent.Navi_EnemyHint_Brothers" },
-  { 0x421f6b19u, "HavePlayedEvent.DreamBossStage_Rematch_IronKnuckleBlack" },
-  { 0x42290e2bu, "Insidejabujabu_Room7_NearTheSwitch_Gate" },
-  { 0x422b91d3u, "HavePlayedEvent.Obj_Graveyard_Monument_A_02" },
-  { 0x423544fbu, "HavePlayedEvent.Npc_Hylia_Soldier_029_Child_D_N" },
-  { 0x4252558bu, "HavePlayedEvent.Npc_Hylia_Soldier_005_Child_D_T" },
-  { 0x425a85b1u, "NaviHint_Disp_FieldHint_01" },
-  { 0x4266231eu, "HavePlayedEvent.Npc_Hylia_049_Adult_D_T" },
-  { 0x426980a6u, "LostWood_ForestStage_LowestRating" },
-  { 0x4269b3f2u, "MiniGame_TimerMilliSecond" },
-  { 0x4274ab3du, "MiniGame_HorsebackArchery_ExplainRentalItem" },
-  { 0x42759eceu, "InsideJabuJabuBelly_Room00_SafetyCounter_Player" },
-  { 0x42773288u, "SpiritTemple_Room25_Unlocked" },
-  { 0x427a079fu, "HavePlayedEvent.Npc_Hylia_007_Adult_C4_GN" },
-  { 0x427dc620u, "HavePlayedEvent.HrlField_Note_24_D_T" },
-  { 0x428b8251u, "HavePlayedEvent.Npc_Gerudo_010_D_T" },
-  { 0x429126efu, "HavePlayedEvent.InsideTheDekuTree_Gimmick_CandleAndSpiderWeb" },
-  { 0x42bafbb7u, "GerudoTrainingGround_Dungeon_Room05_EnterFromRoom06" },
-  { 0x42bd296fu, "IsGet.Item_Ocarina_Fairy" },
-  { 0x42bfcd10u, "InsideJabuJabuBelly_RutoReaction_03" },
-  { 0x42d7e5f3u, "UI_DungeonMapPlayerAreaNo" },
-  { 0x42f2a2b5u, "HavePlayedEvent.Dm_FireTemple_0015" },
-  { 0x42f9f847u, "HavePlayedGetEvent.Item_StickBag_Large" },
-  { 0x42fa40c0u, "SpiritTemple_Room08_Unlocked_05" },
-  { 0x43006350u, "HaveReadHrlField_Note22" },
-  { 0x431db556u, "HavePlayedEvent.Npc_Goron_006_Child_D_T" },
-  { 0x432325deu, "HavePlayedGetEvent.Weapon_Shield_Deku" },
-  { 0x43233bcbu, "HavePlayedEvent.GerudoTrainingGround_02_SilverToken_Unlock" },
-  { 0x4333ebd5u, "HaveTalked_Special.Npc_Gerudo_002_Adult_Talk_Event16" },
-  { 0x43351858u, "HaveTalked_Special.Npc_Goron_011_Shop_Adult_Talk_Event3" },
-  { 0x435380e7u, "HavePlayedGetEvent.Item_StickBag_Medium" },
-  { 0x4358c335u, "Gimmick_Insidejabujabu_down_MoveWater" },
-  { 0x43625befu, "HavePlayedEvent.Npc_Hylia_010_Adult_C1_N" },
-  { 0x437624edu, "HavePlayedEvent.Get_StoneOfFire_GetBombBag" },
-  { 0x438a5e34u, "HavePlayedEvent.TriggerSongOfTimeBlock" },
-  { 0x43921d41u, "GerudoTrainingGround_Dungeon_Room08_TBox" },
-  { 0x4394bb06u, "GetSwordBigGoron_RejectDeliveryAfterSpoiled_KingZora" },
-  { 0x439b6efdu, "HavePlayedEvent.Navi_EnemyHint_Gohma_Egg" },
-  { 0x439d9d91u, "GatheringTokenGold_FirstTalk" },
-  { 0x439e119bu, "HavePlayedEvent.DeathMountainTrail_ToGoronCity" },
-  { 0x43abe297u, "HavePlayedEvent.MiniGame_Diving_GameOver" },
-  { 0x43b1c877u, "GraveYard_Field_Sharp_Dead" },
-  { 0x43cedc39u, "HavePlayedEvent.LinkSleepInBed_CommonBed" },
-  { 0x43eb4899u, "HavePlayedGetEvent.Item_Medal_Water" },
-  { 0x43f51bd4u, "HavePlayedEvent.Common_Dungeon_OpenShutterMoveToPlusZ_Boss" },
-  { 0x43f76bcdu, "HavePlayedEvent.Npc_Kokiri_013_Adult_C2_T" },
-  { 0x4401697cu, "HavePlayedEvent.Demo_SageOfFire_Arrive_FireBolero" },
-  { 0x44043942u, "HavePlayedEvent.Npc_Hylia_005_Child_D_T" },
-  { 0x44057024u, "HavePlayedEvent.BottomOfTheWell_Well_Monument_A_04" },
-  { 0x4412760du, "HavePlayedEvent.Npc_Goron_001_Child_C0_N" },
-  { 0x4424d481u, "HaveTalked_Special.Npc_Hylia_048_BottleShop_AboutPow_Event281" },
-  { 0x4431df32u, "HavePlayedEvent.Npc_Zora_002_D_T" },
-  { 0x444057dau, "HaveReadHrlField_Note16" },
-  { 0x44463d83u, "HavePlayedEvent.Npc_Hylia_002_Child_D_GT" },
-  { 0x444d4c74u, "InsideGanonCastle_Dungeon_BarrierRemove_Light" },
-  { 0x4453dfe2u, "HavePlayedEvent.Npc_Hylia_066_Child_C1_N" },
-  { 0x44662d7fu, "ForestTemple_Room08_MovableBox_MoveLast" },
-  { 0x44673a35u, "ForestTemple_NaviHelp_17_03" },
-  { 0x44687068u, "HavePlayedEvent.Npc_Hylia_Talon_Adult_DC0_NN" },
-  { 0x446acb38u, "HaveTalked_Special.Npc_Hylia_Zelda_Child_Talk_Event50" },
-  { 0x44a2330au, "HavePlayedEvent.FromColossus_ArriveSpiritTemple" },
-  { 0x44ab1487u, "IsGet.Item_WeirdEgg" },
-  { 0x44bd0cd7u, "SpiritTemple_Room08_Unlocked_02" },
-  { 0x44c14aa9u, "FireTemple_DropMovableBox_03Num" },
-  { 0x44ca113du, "HavePlayedEvent.Dm_FireTemple_0020" },
-  { 0x44cd1741u, "DodongoCavern_NaviHelp_14_00" },
-  { 0x44db9a38u, "HavePlayedEvent.Dm_FinalBattle_BossOut" },
-  { 0x44e03b0du, "FireTemple_FireStair_Second_WasOn" },
-  { 0x44e23051u, "HaveTalked_Special.Npc_Hylia_Malon_Adult_Talk_Event1" },
-  { 0x44e804bfu, "HavePlayedEvent.Npc_Kokiri_Saria_Child_C0_T" },
-  { 0x4504586au, "HavePlayedEvent.Obj_Graveyard_Tombstone_A_01_D_T" },
-  { 0x453a0d7eu, "Npc_Goron_003_Delete" },
-  { 0x453e571bu, "IsZeldaLullabyPlayed_DaruniaEntrance" },
-  { 0x455113adu, "HavePlayedEvent.InsideTheDekuTree_GetCompass" },
-  { 0x455ad970u, "HavePlayedEvent.Dm_InsideGanonCastle_0003" },
-  { 0x457fdd51u, "MiniGame_TimerMinute" },
-  { 0x458618d5u, "SpiritTemple_Room12_ChairBroken" },
-  { 0x459411ecu, "Npc_Zora_007_Adult_Positioning_01_Talked" },
-  { 0x45a02e11u, "GetSwordBigGoron_CancelHandoverOddPowder_Hylian_012" },
-  { 0x45a18f7eu, "DreamWorld_UnopendEnemyNum" },
-  { 0x45a3549fu, "HavePlayedEvent.Npc_Hylia_Soldier_027_Child_D_T" },
-  { 0x45a48103u, "MiniGame_FrogTenors_Navi_Failed" },
-  { 0x45ca12c9u, "InsideJabuJabuBelly_DieCableTentacle_Red_01" },
-  { 0x45cfe370u, "Area_JumpDisplay_02" },
-  { 0x45ed38bbu, "InsideJabuJabuBelly_DeleteObstacleTentacle_Green" },
-  { 0x461327a8u, "ShadowTemple_Room_01_GimmickClear" },
-  { 0x462881a9u, "HavePlayedEvent.Dm_StaffCredit_0022" },
-  { 0x4631d402u, "Npc_Goron_004_Delete" },
-  { 0x4641175cu, "HavePlayedGetEvent.Armor_Child_Mask_Bunny" },
-  { 0x46510d31u, "HavePlayedEvent.InsideGanonCastle_Dungeon_AppearExtendingPlatform_03" },
-  { 0x4661f050u, "Step_EscapeFromCrumblingGanonCastle" },
-  { 0x4671796eu, "HavePlayedEvent.GiveMilk_GerudoValley" },
-  { 0x4675978du, "DefeatedEnemyNum.Enemy_Poe_Flat" },
-  { 0x46771d44u, "WaterTemple_Room20_02" },
-  { 0x46840379u, "HavePlayedEvent.DoorOfTime_GetOcarinaOfTime_AreaOut" },
-  { 0x46892e3cu, "HavePlayedEvent.Enemy_Wallmaster_ReturnToEntrance_ForestTemple_Room19" },
-  { 0x468dc25bu, "HavePlayedEvent.ShadowTemple_FloortSign_Check_03" },
-  { 0x469334cau, "HavePlayedEvent.InsideGanonCastle_Dungeon_StaffRoll_HyruleCastle" },
-  { 0x4698fbe9u, "HavePlayedEvent.Npc_Zora_006_C0_GT" },
-  { 0x469d27f2u, "WaterTemple_SwitchDarkLinkDome" },
-  { 0x46a2cd10u, "HavePlayedEvent.PlayStormSong_InWindmill" },
-  { 0x46a31a40u, "HavePlayedEvent.Npc_Hylia_014_Child_C1_GT" },
-  { 0x46c97e5du, "SpiritTemple_Room15_TBox_On_01" },
-  { 0x46e8fcf9u, "InsideTheDekuTree_RoomE_KillSpiderWave" },
-  { 0x4729d371u, "Dm_ForestTemple_0007_ENV_Change" },
-  { 0x4735ef69u, "DefeatedEnemyNum.Enemy_Poe_Hyrule" },
-  { 0x474f4ca5u, "Step_Minigame_SkullKidSession" },
-  { 0x474f9eb9u, "IsGet.Weapon_SinkingLure" },
-  { 0x475cb1c9u, "Market_OneOfMemberAssembled" },
-  { 0x47603088u, "HavePlayedEvent.Dm_Kokiri_0090" },
-  { 0x47607f90u, "HavePlayedEvent.Get_StoneOfWater_TalkKaepora_ZoraRiver" },
-  { 0x476131f8u, "HaveTalked_Special.Npc_Zora_004_Talk_Event33" },
-  { 0x476916a5u, "HavePlayedEvent.Npc_StepStart_Base" },
-  { 0x47693791u, "LonLonRanch_GambleRace_NearChair" },
-  { 0x4777f331u, "BottomOfTheWell_Level_Room_01_InTheCenterArea" },
-  { 0x477f9555u, "Npc_Hylia_052_DogRun_Now" },
-  { 0x47823545u, "KokiriForest_Npc_Kokiri_004_Child_IsAfterFirstTalk" },
-  { 0x4787baf4u, "HavePlayedEvent.DeathMountainCrater_ToGoronCity" },
-  { 0x47b2d775u, "PouchData.Armor_Child_Mask_Skull.StockNum" },
-  { 0x47cb99a4u, "HavePlayedEvent.Npc_Hylia_MN_0XX_Default_GoBackHome_CheckRestrictedDoor" },
-  { 0x47cc7758u, "ForestTemple_Room08_MovableBox_MoveFront" },
-  { 0x47d46265u, "UI_IsOpenedOcarinaSongEstimateByUserInput" },
-  { 0x47d9968fu, "HavePlayedEvent.GerudoTrainingGround_00_FallTreasureBox" },
-  { 0x47f0a38bu, "HavePlayedEvent.Npc_Gerudo_002_Adult_D_T" },
-  { 0x47f2ca87u, "PouchData.Item_FaroreWind.StockNum" },
-  { 0x47f76ba4u, "SpiritTemple_Room08_StepSwitchOnLink" },
-  { 0x480051feu, "HavePlayedEvent.Npc_Zora_KingZora_child_DC1_TT" },
-  { 0x481b041cu, "ForestTemple_SageOfForest_Mido_PlayOcarina_IsReacted" },
-  { 0x481d3ee2u, "HavePlayedEvent.SpritTemple_Room03_OpenShutter" },
-  { 0x48297eaeu, "HavePlayedEvent.FromZoraDomain_arriveZoraFountain" },
-  { 0x482f8dd4u, "Insidejabujabu_Gimmick_Room12_Treasure" },
-  { 0x483bf3c7u, "KakarikoVillage_NandemoShop_FirstTalk" },
-  { 0x483f6db0u, "Npc_Goron_003_Adult_FireTemple_Delete" },
-  { 0x4856df54u, "ZoraRiver_ArriveFromZoraDomain" },
-  { 0x486c59a4u, "PouchData.Armor_Child_Mask_Amiibo1.StockNum" },
-  { 0x48747c73u, "HavePlayedEvent.Navi_EnemyHint_BigOcto" },
-  { 0x48877951u, "HavePlayedEvent.HidingHole_Exit_02" },
-  { 0x4888407bu, "HavePlayedEvent.Npc_Zora_Ruto_Child_001_C0_N" },
-  { 0x488ca1beu, "IsGet.Item_BulletBag_Small" },
-  { 0x489e9e56u, "HavePlayedEvent.DmF_SY_FallDown" },
-  { 0x48b9b934u, "SpiritTemple_Room31_LightHit_After" },
-  { 0x48bc6334u, "HavePlayedEvent.DesertColossus_LeftHand_AppearTreasureBox" },
-  { 0x48bc9a17u, "DreamWorld_ResultSecond" },
-  { 0x48d0a2b4u, "HavePlayedEvent.DessertColossus_IsStormSongPlayed" },
-  { 0x48d854efu, "IsRead_FairyNote_FirstTime" },
-  { 0x48e04db3u, "HavePlayedEvent.InsideJabuJabuBelly_FocusOnGimmick" },
-  { 0x48e3cec0u, "DarniaDoor_Opened" },
-  { 0x48e53698u, "PouchData.Item_StickBag_Large.StockNum" },
-  { 0x48e938a1u, "HavePlayedEvent.Animal_Dog_Richard_03_C0_GT" },
-  { 0x49041ab9u, "IsGet.Item_Melody_FireBolero" },
-  { 0x490def9eu, "HavePlayedEvent.Dm_TimeTemple_0050" },
-  { 0x491243a3u, "HyruleField_Defeat_BigPoe_04" },
-  { 0x49197326u, "GerudoTrainingGround_Room06_TokenCounterAppeared" },
-  { 0x49223dabu, "HavePlayedEvent.SacredForestMeadow_Gimmick_TreasureChestAppears" },
-  { 0x49278189u, "GerudoTrainingGround_Dungeon_Room02_SilverRupee" },
-  { 0x493701cdu, "HavePlayedNaviBalloonMessage.type036" },
-  { 0x493997f2u, "IsArrived_LonLonRanch_AfterMalonAppear" },
-  { 0x493c450fu, "HavePlayedEvent.GerudoTrainingGround_Room07_TreasureAppear" },
-  { 0x494c4c05u, "HavePlayedEvent.GerudoFortress_MiddleBossAppear_02_01" },
-  { 0x494cf2acu, "HaveReadHrlField_Note01" },
-  { 0x494fb35au, "UI_IsNeedOptionZeldaNotesButton" },
-  { 0x4951fbd0u, "HavePlayedGetEvent.Item_EyeballFrog" },
-  { 0x49626549u, "HavePlayedEvent.Npc_Hylia_013_Adult_D_T" },
-  { 0x49639f1au, "HavePlayedEvent.FireTemple_MovingFireWallCamera_Room16" },
-  { 0x49867d4au, "HaveTalked_Special.Npc_Kokiri_011_Child_Talk_Event44" },
-  { 0x4987d5efu, "HavePlayedEvent.GerudoFortress_Adult_CheckRestrictedDoor" },
-  { 0x498844b8u, "HavePlayedEvent.Npc_Hylia_022_Shop_Child_RestrictedDoor" },
-  { 0x498a4cd5u, "Npc_Goron_007_HaveTalkedBefore" },
-  { 0x499e448bu, "SpiritTemple_Room19_Climbed" },
-  { 0x49ab049bu, "HavePlayedEvent.Npc_Kokiri_008_Adult_D_N" },
-  { 0x49adba53u, "ShadowTemple_Level_Room_02_HasRead_Sign_01" },
-  { 0x49b2b9dbu, "DefeatedEnemyNum.Enemy_Floormaster" },
-  { 0x49d1c374u, "PouchData.Armor_GlassTruth.StockNum" },
-  { 0x49e6eeadu, "HavePlayedEvent.AppearPierre_SacredForestMeadow_01" },
-  { 0x49eb1639u, "IceCavern_Room00_RedIce_Melted" },
-  { 0x49ee141au, "FireTemple_GetSmallKey_07" },
-  { 0x4a022de3u, "HavePlayedEvent.Dm_WaterTemple_0015" },
-  { 0x4a0941eeu, "MiniGame_Fishing_RecordWithSinkingLure_Adult" },
-  { 0x4a155c46u, "Left_NoAttentionArea_ReDead" },
-  { 0x4a330ebeu, "HavePlayedEvent.ForestTemple_Room22_RoomSpin" },
-  { 0x4a37fb5du, "DefeatedEnemyNum.Enemy_Dekubaba" },
-  { 0x4a3ee571u, "HavePlayedEvent.KokiriForest_Kokiri_006_Backflip_00" },
-  { 0x4a44dfecu, "HavePlayedEvent.Get_StoneOfFire_EmitLight" },
-  { 0x4a5d7a41u, "HavePlayedEvent.DreamBossStage_Rematch_BigOcta_Start" },
-  { 0x4a677777u, "HaveTalked.Npc_Hylia_Fishman_001_Child" },
-  { 0x4a700a2bu, "HavePlayedEvent.FireTemple_OpenShutterPlusZ_FocusOnEnemy" },
-  { 0x4a7376bbu, "HavePlayedEvent.Dm_Kokiri_0158" },
-  { 0x4a81b768u, "HavePlayedEvent.Demo_SageOfWater_ClearEvent" },
-  { 0x4a9f3392u, "HavePlayedEvent.Demo_SageOfWater_BossDefeat" },
-  { 0x4ab5937au, "ForestTemple_SageOfForest_HaveSearchedTimeBlock" },
-  { 0x4ab63b3du, "HavePlayedEvent.DreamBossStage_Rematch_Ganon_Start" },
-  { 0x4ac77991u, "HaveReadHrlField_Note09" },
-  { 0x4accf534u, "HavePlayedEvent.Npc_Hylia_024_C0_N" },
-  { 0x4ad13177u, "GerudoFortress_HasCheckedWindow_01" },
-  { 0x4aeaef4fu, "HavePlayedEvent.Enemy_Scrub_Business_Arrow_01" },
-  { 0x4aeb140au, "PouchData.Item_Scale_Gold.StockNum" },
-  { 0x4af39f4du, "HavePlayedEvent.InsideGanonCastle_SilverToken_Unlock_Room16" },
-  { 0x4af441a5u, "GerudoFortress_CloseShutter_Npc_Hylia_016_Adult" },
-  { 0x4afeb128u, "HavePlayedEvent.RunnningRace_EnterLakeHylia2" },
-  { 0x4b0b3c6cu, "SpiritTemple_Room12_PillarBroken_06" },
-  { 0x4b11b9c4u, "MiniGame_HorsebackArchery_Played" },
-  { 0x4b1d3174u, "HaveTalked_Special.Get_Epona_HorseRidingPlaying_Npc_Hylia_Ingo_002_Adult_Talk_Event79" },
-  { 0x4b2cbdbeu, "ShadowTemple_Level_Room_26_Clear" },
-  { 0x4b415fbbu, "RoyalFamilyTomb_MelodyGet_Clear" },
-  { 0x4b53a4dbu, "HavePlayedEvent.DodongoCavern_Gimmick_SwitchShutter_Room19" },
-  { 0x4b640f7eu, "DodongoCavern_Room02_EventFinish" },
-  { 0x4b67dbc3u, "InsideJabuJabuBelly_RutoReaction_Executed_07" },
-  { 0x4b7c3d29u, "HavePlayedEvent.ForestTemple_SageOfForest_StartingElevator" },
-  { 0x4b85c8c1u, "InsideJabuJabuBelly_MiddleBoss_BigOcto_NormalRotation" },
-  { 0x4b8898e3u, "HavePlayedEvent.Npc_Hylia_059_Child_C0_T" },
-  { 0x4b8eb98au, "HavePlayedEvent.Npc_Kokiri_011_Adult_C2_T" },
-  { 0x4b9c4e36u, "WaterTemple_Room17_Cleared" },
-  { 0x4ba23f0fu, "HavePlayedEvent.Npc_Goron_003_Adult_C0_N" },
-  { 0x4ba333a3u, "HavePlayedEvent.EscapeFromCrumblingGanonCastle_EscapeComplete" },
-  { 0x4bafdf70u, "LostWood_HitTargetOfDekuScrub_FirstClear" },
-  { 0x4bc2a8a1u, "KakarikoVillage_Soldier_002_HaveTalked_Impa" },
-  { 0x4bc37654u, "ShadowTemple_Level_Room_17_BrockMove_Save" },
-  { 0x4bc97f65u, "HavePlayedGetEvent.Item_Hat_FishingPondOwner" },
-  { 0x4bd524f4u, "HaveTalked.Npc_Zora_011_Shop_Child" },
-  { 0x4be489eeu, "HavePlayedEvent.GossipStone_ReceiveSwordDamageByPlayer" },
-  { 0x4be5e959u, "HavePlayedEvent.DreamBossStage_Rematch_Gohma_Start" },
-  { 0x4bf0b092u, "HavePlayedEvent.Npc_Dream_D_T" },
-  { 0x4bf0cb23u, "HavePlayedEvent.Navi_EnemyHint_IronKnuckle_Nabooru" },
-  { 0x4bf8ba8au, "DodongoCavern_Room13_MovableBox" },
-  { 0x4c02da15u, "Npc_Zora_KingZora_SageOfWaterClearedTalk" },
-  { 0x4c27cd43u, "KakarikoVillage_NpcSkullDad_IsAfterFirstTalk_Adult" },
-  { 0x4c487969u, "HavePlayedEvent.SubEvent_GetSwordBigGoron_Step06" },
-  { 0x4c657880u, "KokiriForest_IsAfterGoronCityDarniaroomOpen_Npc_Kokiri_003_Child" },
-  { 0x4c69a9f9u, "HavePlayedEvent.Npc_Hylia_017_Adult_C1_T" },
-  { 0x4c6d1bafu, "Third_Daughter_Appears" },
-  { 0x4c6fb383u, "HavePlayedEvent.Npc_Hylia_010_Adult_C3_N" },
-  { 0x4c71b9d9u, "HyruleCastle_MalonArea" },
-  { 0x4c766e3cu, "HavePlayedEvent.Npc_Goron_Biggoron_Adult_DC0C1C2_TTTT" },
-  { 0x4c7f23c4u, "HaveTalked_Special.Npc_Hylia_004_Child_GetStones_Event24" },
-  { 0x4c85aed3u, "HavePlayedEvent.Dm_MelodyGet_Shadow" },
-  { 0x4ca22b21u, "HavePlayedEvent.Npc_Kokiri_011_Child_C3_T" },
-  { 0x4cb1661au, "HavePlayedEvent.Npc_Hylia_055_Child_D_T" },
-  { 0x4cb4f6ceu, "HavePlayedEvent.InsideGanonCastle_Dungeon_BarrierRemove_Forest" },
-  { 0x4cba7c8du, "HavePlayedEvent.Dm_SY_BancChangeArrive_Graveyard_01" },
-  { 0x4cd73236u, "Gimmick_MagicBeanSoil_ZoraRiver" },
-  { 0x4ce38750u, "Scrub_Business_TempItemName_01" },
-  { 0x4cfd03deu, "HavePlayedEvent.Npc_Zora_010_D_T" },
-  { 0x4d0152cfu, "HavePlayedEvent.FireTemple_OpenShutterPlusZ_FocusOnEnemy_02_B" },
-  { 0x4d212b70u, "HavePlayedEvent.Npc_Near_Base" },
-  { 0x4d302fccu, "HavePlayedEvent.Dm_Title_0075" },
-  { 0x4d345bbeu, "HavePlayedGetEvent.Item_BombBag_Small" },
-  { 0x4d3e686fu, "InsideGanonCastle_NaviHelp_Room12_00" },
-  { 0x4d62de75u, "Market_Item_Bottle_TutorialEvent_Cleared" },
-  { 0x4d80c496u, "HavePlayedEvent.InsideGanonCastle_Dungeon_BarrierRemove_Fire" },
-  { 0x4d83d208u, "WaterTemple_Room08_ClearSound" },
-  { 0x4da1e16au, "HavePlayedEvent.Dm_DeathMtTrail_0025" },
-  { 0x4db7eae0u, "IsGet.Item_Arrow_Fire" },
-  { 0x4dbbede5u, "GerudoFortress_AppearGerudoThief_Npc_Hylia_014_Adult" },
-  { 0x4dbf71e1u, "HavePlayedEvent.Npc_Hylia_008_Child_D_T" },
-  { 0x4dcbababu, "HaveTalked_Special.Get_Epona_AfterWonGambleRace_Npc_Hylia_Ingo_002_Adult_Talk_Event320" },
-  { 0x4df1d671u, "HavePlayedEvent.Npc_Hylia_049_Adult_C1_GN" },
-  { 0x4e26d0d9u, "InsideJabuJabuBelly_RutoReaction_Executed_21" },
-  { 0x4e294123u, "WaterTemple_Room14_SwitchPushedByBlock" },
-  { 0x4e2c4df8u, "Bonooru_ThatsIt" },
-  { 0x4e4c04bbu, "Npc_Goron_002_RedStone" },
-  { 0x4e51f9c3u, "HavePlayedEvent.Npc_Hylia_007_Adult_C1_GT" },
-  { 0x4e5c7acau, "HavePlayedEvent.HrlField_Note_26_D_T" },
-  { 0x4ea6dee6u, "HavePlayedEvent.Npc_Hylia_042_Child_D_N" },
-  { 0x4eb66786u, "HavePlayedEvent.HountedWasteland_Ruins_AppearTreasureBox" },
-  { 0x4eba0225u, "InsideGanonCastle_NaviHint_17_End" },
-  { 0x4ec7d1a3u, "HaveTalked_Special.Npc_Hylia_Soldier_008_Child_Talk_GetAllStones_Event88" },
-  { 0x4ec8234cu, "HavePlayedEvent.GerudoFortress_MiddleBossReAppear_04" },
-  { 0x4ede1258u, "HavePlayedEvent.InsideGanonCastle_SilverToken_Appear_Room10" },
-  { 0x4f0dadb0u, "GerudoFortress_AppearGerudoThief_Npc_Hylia_015_Adult" },
-  { 0x4f2a4c20u, "HavePlayedEvent.Animal_Cow_GiveMilk" },
-  { 0x4f344ba7u, "DefeatedEnemyNum.Enemy_MiddleBoss_BigOcto" },
-  { 0x4f437b74u, "HavePlayedEvent.Dm_InsideGanonCastle_0030" },
-  { 0x4f4c1315u, "HavePlayedEvent.Dm_StaffCredit_0027" },
-  { 0x4f4eb2f1u, "HavePlayedGetEvent.Item_Wallet_Small" },
-  { 0x4f5a929cu, "IsGet.Armor_Adult_Zora" },
-  { 0x4f5d4f63u, "HavePlayedNaviBalloonMessage.type210" },
-  { 0x4f6ad04eu, "HavePlayedEvent.Npc_Hylia_019_Shop_Adult_D_T" },
-  { 0x4f70c5fdu, "HavePlayedEvent.GotoHyruleCastle_Egghatch_Areaboot" },
-  { 0x4f8e502eu, "InsideJabuJabuBelly_RutoReaction_26" },
-  { 0x4f8f02ebu, "HavePlayedEvent.Navi_EnemyHint_Twinrova" },
-  { 0x4f965b72u, "SpiritTemple_Room12_PillarBroken_05" },
-  { 0x4fb5bc83u, "HavePlayedEvent.Dm_Kokiri_0145" },
-  { 0x4fb6822du, "HavePlayedEvent.Dm_SY_BancChangeArrive_HyruleField_03_Land" },
-  { 0x4fc62c51u, "HavePlayedEvent.Dm_Title_0060" },
-  { 0x4fd7baedu, "HavePlayedEvent.Npc_Goron_Darunia_Child_DC1_NN" },
-  { 0x4fdf144du, "HavePlayedEvent.SpiritTemple_Level_Room_05_SilverToken_Appear" },
-  { 0x4fe05c3au, "HavePlayedEvent.Npc_Gerudo_013_D_T" },
-  { 0x4ff00a5eu, "HavePlayedGetEvent.Item_Arrow_Fire" },
-  { 0x4ff0794bu, "HavePlayedGetEvent.Item_BrokenSword" },
-  { 0x4ff6a6e2u, "HavePlayedGetEvent.Item_Bottle_RedPotion" },
-  { 0x4fff16c7u, "HavePlayedEvent.SpiritTemple_Level_Room_34_Escape" },
-  { 0x4fff1a40u, "HavePlayedEvent.Npc_Goron_001_Child_D_T" },
-  { 0x50044004u, "HavePlayedEvent.Dm_Graveyard_0000" },
-  { 0x502f6ceau, "KokiriForest_Npc_Kokiri_Mido_Child_Blocker" },
-  { 0x503603e6u, "HavePlayedEvent.Npc_Zora_010_Adult_DC0_TT" },
-  { 0x503a54cfu, "SageOfWater_Icedelete" },
-  { 0x503e9482u, "HavePlayedNaviBalloonMessage.type248" },
-  { 0x505bbf4cu, "HavePlayedEvent.Dm_MelodyGet_Sun_04" },
-  { 0x505e7c43u, "HaveTalked_Special.Npc_Hylia_062_Child_Talk_Event15" },
-  { 0x506badceu, "HavePlayedEvent.DodongoCavern_Gimmick_DefeatLizalfos02" },
-  { 0x506c1e14u, "HavePlayedEvent.Npc_Hylia_039_Child_D_N" },
-  { 0x5076ba5du, "NaviHint_Enemy_Kotake_FirstTime_HasRead" },
-  { 0x507ccf17u, "HavePlayedEvent.Dm_LakeHrl_0035" },
-  { 0x507d99c9u, "HavePlayedEvent.Get_StoneOfFire_MeetDarnia" },
-  { 0x508b472du, "GreatFairy_MeetFirst" },
-  { 0x508f6c28u, "HavePlayedEvent.FocusOnGimmick_FireTemple_FlareDancer02" },
-  { 0x5093622fu, "HavePlayedEvent.Npc_Hylia_051_Adult_C2_N" },
-  { 0x5097976fu, "KakarikoVillage_Npc_Hylia_009_Child_OcarinaPlayedFirsttime" },
-  { 0x50cbaf1bu, "HavePlayedEvent.InsideTheDekuTree_Gimmick_RoomD_PlatformUp" },
-  { 0x50d27a0cu, "HavePlayedEvent.InsideGanonCastle_OpenShutterPlusZ_FocusOnEnemy_02" },
-  { 0x50d8f356u, "HavePlayedEvent.Npc_Gerudo_018_D_T" },
-  { 0x50f18601u, "Npc_SkullKid_Child_02_Talked" },
-  { 0x5100f0c4u, "GerudoTrainingGround_Room07__BeamosDead" },
-  { 0x510ef34cu, "DreamWorld_BossRushResultMinute" },
-  { 0x51192d25u, "HaveTalked_Special.Npc_Hylia_015_Adult_Talk_Event6" },
-  { 0x512a6f59u, "KakarikoVillage_Burning_Start" },
-  { 0x5144e088u, "Fourth_daughter_Generate" },
-  { 0x5146b8ebu, "HavePlayedEvent.Navi_EnemyHint_SpawnBabyDodongo" },
-  { 0x51472e27u, "HavePlayedEvent.AppearPierre_GerudoTrainingGround_01" },
-  { 0x516c9174u, "EscapeFromCrumblingGanonCastle_AfterStep10" },
-  { 0x516ed011u, "HavePlayedEvent.Get_StoneOfFire_DodongoCavernOpne" },
-  { 0x516ed4f9u, "GerudoTrainingGround_Dungeon_Room09_SilverRupee" },
-  { 0x518ec74bu, "PouchData.Item_Arrow_Normal.StockNum" },
-  { 0x519212b3u, "HavePlayedEvent.Npc_Hylia_Soldier_003_D_T" },
-  { 0x519c9008u, "HavePlayedEvent.Npc_Hylia_062_Child_C0_GN" },
-  { 0x51a29b94u, "HavePlayedEvent.Npc_Hylia_016_Adult_D_T" },
-  { 0x51b4ac2cu, "HavePlayedEvent.Dm_SY_OutBottleFairy" },
-  { 0x51d2c7abu, "HavePlayedEvent.GerudoFortress_MiddleBossAppear_01_01" },
-  { 0x51d89ef0u, "PouchData.Item_CojiroCucco.StockNum" },
-  { 0x51e47782u, "GerudoFortress_GetOnTable_Room06" },
-  { 0x51ec916au, "WaterTemple_Room14_DemoClearSound" },
-  { 0x520223e6u, "HavePlayedEvent.ForestTemple_SageOfForest_MelodyGet" },
-  { 0x520f5421u, "HavePlayedEvent.Dm_Deku_0000" },
-  { 0x5216114cu, "HaveTalked_Special.Npc_Gerudo_009_Talk_Event47" },
-  { 0x5217da1eu, "IsGet.Weapon_Shield_Deku" },
-  { 0x521e2ab9u, "HavePlayedEvent.Market_Adult_Field_GetArrowLight" },
-  { 0x523dbb8au, "HavePlayedNaviBalloonMessage.type458" },
-  { 0x524d2725u, "HavePlayedEvent.Npc_Hylia_031_Child_DC1_TT" },
-  { 0x524e5ee6u, "HavePlayedEvent.Dm_SageRoom_0020" },
-  { 0x524ed8e2u, "HavePlayedEvent.FireTemple_OpenShutterPlusZ_FocusOnEnemy_02" },
-  { 0x52611e15u, "HavePlayedEvent.HrlField_Note_02_D_T" },
-  { 0x526707d5u, "GossipStoneDisappear.GOSSIP_DEATH_MOUNTAIN_TRAIL_01" },
-  { 0x527656c4u, "HavePlayedEvent.Dm_Kokiri_0175" },
-  { 0x52ad260au, "HavePlayedGetEvent.Armor_Child_Mask_Skull" },
-  { 0x52c31c3cu, "HavePlayedEvent.Npc_Pierre_D_T" },
-  { 0x52c99edcu, "FireTemple_Room14_HammmerStair_Complete" },
-  { 0x52e41686u, "GossipStoneDisappear.GOSSIP_KAKARIKO_VILLAGE_01" },
-  { 0x52e73097u, "HavePlayedEvent.DreamBossStage_TimeCountStop_Stalfos" },
-  { 0x52f2baa9u, "HaveTalked_Special.Npc_Hylia_030_Child_Mask_Reaction_NormalTalk_Event183" },
-  { 0x52fad03cu, "GetSwordBigGoron_IsAfterFirstShowPrescription_KingZora" },
-  { 0x53006090u, "HavePlayedEvent.CheckSoil_01" },
-  { 0x530501cfu, "Market_StreetShop_IgnoreAttentionArea" },
-  { 0x531d3358u, "HavePlayedEvent.Npc_Kokiri_013_Adult_DC0C1_TTT" },
-  { 0x5343b3edu, "HavePlayedEvent.Npc_Hylia_003_Adult_C1_GT" },
-  { 0x53474f34u, "DeathMountainCrater_BubbleRedSwitching" },
-  { 0x5360a20au, "InsideJabuJabuBelly_RutoReaction_Executed_08" },
-  { 0x538c3f43u, "HavePlayedEvent.Npc_Goron_005_Child_D_T" },
-  { 0x53a6cb87u, "ForestTemple_DefeatMeg" },
-  { 0x53a77875u, "HavePlayedEvent.Navi_GuideSheik_SpiritTemple" },
-  { 0x53b60e0fu, "KokiriForest_Npc_Kokiri_006_Child_TutorialDangerArea_Right" },
-  { 0x53b8e7d4u, "HavePlayedEvent.Npc_Hylia_054_Child_D_T" },
-  { 0x53c5f0eau, "Meet_GreatFairy_RemainNumber" },
-  { 0x53c8f3d4u, "HavePlayedEvent.SubEvent_GetSwordBigGoron_Step09" },
-  { 0x53ce6b39u, "HavePlayedEvent.SageOfShdawo_GetHoverBoots" },
-  { 0x53d6140fu, "MountainTrail_HasReachedPeak_Child" },
-  { 0x53db16a6u, "IsGet.Item_Bottle_BlueFire" },
-  { 0x53efe6f6u, "HavePlayedEvent.Dm_HrlField_0020" },
-  { 0x53f00df6u, "Minigame_FindOutCucco_WalkLoopCount" },
-  { 0x53f8734bu, "HaveTalked_Special.MiniGame_DampeRace_Result_Event393" },
-  { 0x540686fau, "HavePlayedEvent.SageOfSpirit_NaboorIsTakenAway" },
-  { 0x5407c41du, "SpiritTemple_Room12_PillarBroken_04" },
-  { 0x54092118u, "HavePlayedEvent.HrlField_Note_06_D_T" },
-  { 0x54184cc6u, "Gimmick_DefeatEnemy_Open_ForestTemple_05" },
-  { 0x5429fb14u, "HaveTalked_Special.Npc_Hylia_030_Child_Talk_PlayGround_Arrival_Event58" },
-  { 0x543721f7u, "HavePlayedEvent.Dm_InsideJabu_Jabu_0000" },
-  { 0x544da52bu, "HavePlayedEvent.IceCavern_Room01_DefeatEnemy" },
-  { 0x548128ddu, "IsTalk_MalonInLonLonRanch" },
-  { 0x548ee734u, "InsideJabuJabuBelly_RutoReaction_Executed_03" },
-  { 0x549d9ad1u, "HavePlayedEvent.Npc_GuidePoe_Adult_Appearance" },
-  { 0x54a7f833u, "HavePlayedEvent.GerudoFortress_MiddleBossAppear" },
-  { 0x54b3425cu, "HavePlayedEvent.Dm_ForestTemple_0016" },
-  { 0x54b550c6u, "HavePlayedEvent.GerudoTrainingGround_05_AppaerTreasureBox" },
-  { 0x54b613cfu, "LakeHylia_OverlapSharkAppearArea" },
-  { 0x54be89c6u, "HavePlayedEvent.SpritTemple_Room08_OpenShutter" },
-  { 0x54c3fcecu, "GoronCity_SwitchShutter_OnCenter" },
-  { 0x54c6320cu, "WaterTemple_Room20_AnswerPos" },
-  { 0x54df8b3fu, "HavePlayedEvent.NaviHint_AreaBase" },
-  { 0x54e2a3d1u, "PouchData.Item_Ocarina_Time.StockNum" },
-  { 0x5511b783u, "Get_StoneOfWater_InRoom06_TogetherwithRuto" },
-  { 0x551ea708u, "HavePlayedEvent.HidingHole_Exit_01" },
-  { 0x552f90bau, "HavePlayedEvent.Enemy_Wallmaster_ReturnToEntrance_InsideGanonCastle_Room17_01" },
-  { 0x55386840u, "HavePlayedGetEvent.Armor_Mask_Base" },
-  { 0x5542c509u, "HaveTalked_Special.Npc_Kokiri_Saria_Child_SacredForestMeadow_Talk_Event66" },
-  { 0x55462ec5u, "FinalBattleField_Create_Ganon_SecondHalfBattle" },
-  { 0x554cf9d0u, "HaveTalked_Special.SageOfForest_ForestTemple_SageOfForest_StopInFrontOfForestTemple_Event24" },
-  { 0x5564f932u, "InsideJabuJabuBelly_RutoReaction_01" },
-  { 0x55728c51u, "SpiritTemple_Room33_PillarBroken_05" },
-  { 0x5578306fu, "HavePlayedEvent.Npc_Gerudo_014_D_GN" },
-  { 0x5578b279u, "HavePlayedEvent.Npc_Goron_001_Child_C0_T" },
-  { 0x557bc655u, "HavePlayedEvent.BottomOfTheWell_Level_Room01_WaterLevel_Down" },
-  { 0x5580869cu, "InsideJabuJabuBelly_Room14_SwitchControlInEvent" },
-  { 0x5585abeau, "HavePlayedEvent.WaterTemple_GetMap" },
-  { 0x559da429u, "ShadowTemple_RoomB3FB4FP_Cleared" },
-  { 0x55c2b7cau, "HavePlayedEvent.DoorOfTime_AreaOutBack" },
-  { 0x55c35e21u, "HavePlayedEvent.GanonCastle_Adult_Field_Rainbow" },
-  { 0x55d0a7a2u, "DefeatedEnemyNum.Enemy_Poe_Big" },
-  { 0x55d92739u, "HavePlayedEvent.Npc_Zora_006_Adult_D_T" },
-  { 0x55e67ebau, "FireTemple_Room08_SwitchWasReset" },
-  { 0x55e804deu, "PouchData.Item_NormalBoot.StockNum" },
-  { 0x55e84841u, "ForestTemple_DefeatBeth" },
-  { 0x55ea12d0u, "HavePlayedEvent.TreasureBoxAppear_Any_Magic_02_Big" },
-  { 0x5601772du, "BottomOfTheWell_Level_Room_09_NearRock" },
-  { 0x560a64afu, "Step_SageOfWater" },
-  { 0x56134f9fu, "HavePlayedNaviBalloonMessage.type141" },
-  { 0x56135e34u, "HavePlayedEvent.GerudoFortress_GotoPrison_Pair_" },
-  { 0x56241bd7u, "HaveTalked_Special.Npc_Kokiri_Saria_Child_SacredForestMeadow_PlayOcarina_InFront_Event45" },
-  { 0x56248846u, "InsideJabuJabuBelly_RutoReaction_Executed_20" },
-  { 0x5628079au, "HavePlayedEvent.Dm_StaffCredit_0004" },
-  { 0x56383ea6u, "HavePlayedGetEvent.Item_Melody_SunSong" },
-  { 0x564175d1u, "HavePlayedEvent.InsideGanonCastle_LookBarrierFromDoor_Spirit" },
-  { 0x56417b6bu, "HavePlayedEvent.Navi_EnemyHint_Beamos" },
-  { 0x56432857u, "HavePlayedEvent.KokiriForest_WarpFromInsideTheDekuTree" },
-  { 0x56504cb1u, "Npc_Hylia_045_DivingChallenge_IsOncedTouchtheBottom_Adult" },
-  { 0x5650d99fu, "GossipStoneDisappear.GOSSIP_HYRULE_FIELD_03" },
-  { 0x569ef72au, "HavePlayedEvent.Minigame_Fishing_Tutorial_Chance_Adult" },
-  { 0x56aa5977u, "DefeatedEnemyNum.Enemy_SkullKid" },
-  { 0x56bb0a9du, "WaterTemple_Room06_00" },
-  { 0x56d16068u, "ShadowTemple_Level_Room_16_TreasureBox_Fall" },
-  { 0x56ecb931u, "HaveTalked_Special.Npc_Hylia_046_BottleShop_Child_FirstTalk_Event60" },
-  { 0x56f22bebu, "HavePlayedEvent.Npc_Hylia_055_Child_D_GN" },
-  { 0x56f40096u, "SageOfFire_Step02_DoorOpen" },
-  { 0x56f81a51u, "HaveTalked_Special.Npc_Hylia_Dampe_001_Move_Talk_Event30" },
-  { 0x570522b0u, "HavePlayedGetEvent.Item_Melody_FireBolero" },
-  { 0x5707a8e6u, "ForestTemple_Room06_GetBow" },
-  { 0x572701eau, "IsGet.Item_Arrow_Normal" },
-  { 0x573344c1u, "HaveTalked_Special.Npc_Kokiri_010_Child_FocusOnAttentionRock_ShieldDeku_Event94" },
-  { 0x573ff74au, "KokiriForest_Npc_Kokiri_011_Child_LockOnAttentionFlag" },
-  { 0x574cadb3u, "ShadowTemple_Level_Room_02_HasRead_Sign_02" },
-  { 0x5753059fu, "Insidejabujabu_Room7_NearTheSwitch_Tentacle_Gate" },
-  { 0x576f4e35u, "InsideJabuJabuBelly_RutoReaction_07" },
-  { 0x57771bbdu, "FireTemple_GetSmallKey_01" },
-  { 0x5780294bu, "HaveTalked.Npc_Zora_004" },
-  { 0x57815346u, "HavePlayedGetEvent.Item_Bottle_BluePotion" },
-  { 0x5795bed8u, "HavePlayedEvent.Npc_Hylia_016_Child_C1_GN" },
-  { 0x579abcd9u, "HavePlayedEvent.Npc_Hylia_028_D_T" },
-  { 0x57b15cd6u, "HavePlayedEvent.SpritTemple_Room14_OpenShutter" },
-  { 0x57bc0b29u, "HavePlayedEvent.BottomOfTheWell_GetCompass" },
-  { 0x57c02e46u, "HavePlayedEvent.Npc_Hylia_051_Child_D_N" },
-  { 0x5803d74du, "HavePlayedEvent.Field_PlantMagicBeanStormMelody_common" },
-  { 0x581681dcu, "DodongoCavern_NaviHelp_01_00" },
-  { 0x5820cdc8u, "GerudoValley_IsNearTreasureBox" },
-  { 0x5842028du, "HaveTalked_Special.Npc_Goron_003_Child_TalkWallCrack_Event92" },
-  { 0x584e23f5u, "HavePlayedEvent.MiniGame_Fishing_CatchFish_Child" },
-  { 0x585a20f3u, "HavePlayedEvent.MiniGame_Fishing_Tutorial_Parent" },
-  { 0x58664318u, "HavePlayedEvent.DmF_SY_CuccoAngry" },
-  { 0x587591deu, "MiniGame_Fishing_Tutorial_IsFirstInterestTalk" },
-  { 0x587e4130u, "Insidejabujabu_Room11_Cleared" },
-  { 0x587f8ff8u, "HavePlayedEvent.Npc_Hylia_052_Child_C1_T" },
-  { 0x587fc7c4u, "HavePlayedEvent.RoyalFamilyTomb_00_EnemyAnnihilation_Clear" },
-  { 0x5882768cu, "HavePlayedEvent.Dm_Deku_BossOut" },
-  { 0x5882c2e3u, "Npc_Kaepora_LakeHrl_Appeared_FromValley" },
-  { 0x5886444cu, "FireTemple_ClearFlameWllGimmick_02" },
-  { 0x588ab25fu, "WaterTemple_Room18_GetSmallKey" },
-  { 0x588e48d7u, "WaterTemple_Room03_FocusOnGimmick" },
-  { 0x589e8291u, "HavePlayedEvent.Npc_Kokiri_007_Child_C1_T" },
-  { 0x58a46b15u, "HavePlayedEvent.Npc_Kokiri_002_Adult_D_GT" },
-  { 0x58ab40bbu, "HavePlayedEvent.Npc_Hylia_049_Adult_ShowPocketCucco" },
-  { 0x58b5a698u, "FireTemple_Room24_ActivateFire" },
-  { 0x58b66e09u, "SpiritTemple_LevelRoom_02_PlayerPosChange2" },
-  { 0x58bc20c6u, "HaveTalked_Special.Npc_Kokiri_006_Child_Talk_Event68" },
-  { 0x58c9bc78u, "PouchData.Item_OddPowder.StockNum" },
-  { 0x58d78592u, "HavePlayedEvent.Dm_SY_BancChangeArrive_HyruleField_02" },
-  { 0x58e02405u, "UI_MessageTargetActorName" },
-  { 0x58e3a044u, "HaveTalked_Npc_Zora_010_Adult" },
-  { 0x58e48d94u, "HaveTalked_Special.Npc_Hylia_043_Child_GetStones_Talk_Event5" },
-  { 0x58e843ebu, "HavePlayedEvent.Npc_Goron_004_Child_C2_T" },
-  { 0x58fd8291u, "HavePlayedGetEvent.Armor_Adult_HoverBoot" },
-  { 0x590d8741u, "HorseRace_MoveTalk_TalonBackedFirst" },
-  { 0x591e0843u, "HavePlayedEvent.Npc_Hylia_049_Adult_C2_N" },
-  { 0x593b49f2u, "HavePlayedEvent.Navi_EnemyHint_Kotake" },
-  { 0x593f0cecu, "HavePlayedEvent.Dm_FinalBattle_0002" },
-  { 0x593f2155u, "HavePlayedEvent.Dm_TimeTemple_0088" },
-  { 0x59437954u, "HavePlayedEvent.Dm_InsideGanonCastle_0025" },
-  { 0x5950fffcu, "HaveTalked_Special.Npc_Hylia_Soldier_005_Child_NormalTalk_Event31" },
-  { 0x595fe737u, "HavePlayedEvent.Npc_Hylia_005_Adult_D_N" },
-  { 0x596dfd25u, "HavePlayedEvent.Npc_Hylia_056_Child_D_GT" },
-  { 0x5971bd91u, "NaviChat_Kakariko_2106_Talked" },
-  { 0x5984f34cu, "Npc_Goron_005_Delete" },
-  { 0x59906535u, "WaterTemple_Room08_OpenShutterBySwitch" },
-  { 0x59b90c86u, "HavePlayedEvent.Dm_StaffCredit_0007" },
-  { 0x59d7bb6eu, "HavePlayedEvent.Npc_Hylia_048_BottleShop_D_T" },
-  { 0x59d9c598u, "IceCavern_Room03_RedIce_Melted_02" },
-  { 0x59e0b2cfu, "ShadowTemple_Level_Room_13_HasRead_Sign_01" },
-  { 0x5a136452u, "MiniGame_DampeRace_Failed_Navi" },
-  { 0x5a2087f1u, "HavePlayedEvent.DreamBossStage_Dictionary_Common_05" },
-  { 0x5a25d660u, "HavePlayedGetEvent.Weapon_Range_Bow" },
-  { 0x5a2e66eau, "HavePlayedEvent.Dm_ForestTemple_0015" },
-  { 0x5a330847u, "HavePlayedEvent.Dm_SY_BancChangeArrive_DeathMountainTrail_01" },
-  { 0x5a339e31u, "Npc_Kokiri_006_Child_FirstTalk" },
-  { 0x5a371d47u, "HavePlayedEvent.InsideGanonCastle_Dungeon_BossAppear_1" },
-  { 0x5a3741d5u, "HavePlayedEvent.Dm_TimeTemple_0070" },
-  { 0x5a4adf3fu, "HavePlayedEvent.Dm_MelodyGet_Forest" },
-  { 0x5a52cb64u, "ForestTemple_MegBattleStart" },
-  { 0x5a66513cu, "UnderTheGrave_DampeRace_HeartGeted" },
-  { 0x5a684cc8u, "MagicBean_Talked" },
-  { 0x5a6c8704u, "IsVisitLocation.GerudoValley" },
-  { 0x5a9f90e7u, "ForestTemple_HidingHole23_TimeBlockOFF" },
-  { 0x5ab49c8eu, "IsGet.Item_Bombchu" },
-  { 0x5ab867ffu, "HavePlayedEvent.Dm_Kokiri_0075" },
-  { 0x5acf6a1bu, "Market_DrugStore_FirstTalk" },
-  { 0x5ad11022u, "GoronCity_Candle02_ON" },
-  { 0x5b0e1194u, "HaveTalked_Special.Npc_Hylia_030_Child_MaskReaction_Event25" },
-  { 0x5b0e9a6bu, "HaveTalked_Special.Npc_Hylia_048_BottleShop_AboutPow_Event283" },
-  { 0x5b1d3310u, "HavePlayedEvent.ForestTemple_Room17_TwoStalfosAppear" },
-  { 0x5b20e894u, "HavePlayedNaviBalloonMessage.type498" },
-  { 0x5b2614b1u, "HaveTalked_Special.Npc_Hylia_014_Child_Talk_Event24" },
-  { 0x5b3ac0bau, "DungeonInfo.FireTemple.IsGetMap" },
-  { 0x5b44537fu, "HavePlayedEvent.Npc_Hylia_003_Adult_DC1_TT" },
-  { 0x5b45a3a1u, "ForestTemple_Room11_LockOpne" },
-  { 0x5b4cb5e7u, "HavePlayedEvent.Field_CheckMagicBeanSoil" },
-  { 0x5b5a6e91u, "UI_IsAmiiboOnOnce" },
-  { 0x5b60a30au, "NaviHint_Enemy_Volvagia_FirstTime_HasRead" },
-  { 0x5b6f85f1u, "HavePlayedEvent.LostWood_ScrubForestStageElder_SkullMaskFirst" },
-  { 0x5b729c7eu, "HavePlayedEvent.NpcSecurityGuard_D_T" },
-  { 0x5b8c1974u, "HavePlayedEvent.Npc_Hylia_042_Child_C0_T" },
-  { 0x5b8d63b9u, "HavePlayedEvent.Dm_SY_BancChangeGo_RunningRace" },
-  { 0x5ba9783eu, "HavePlayedEvent.Dm_DeathMtTrail_0020" },
-  { 0x5bbda299u, "HavePlayedGetEvent.Item_DinFire" },
-  { 0x5bc2247cu, "HavePlayedEvent.Npc_GuidePoe_Adult_C2_N" },
-  { 0x5bca02a6u, "Step_Get_StoneOfWater" },
-  { 0x5be141f0u, "HavePlayedEvent.Npc_Hylia_030_Child_C1_CN" },
-  { 0x5be5ac4du, "InsideGanonCastle_Dungeon_BarrierRemove_Fire" },
-  { 0x5becbb55u, "GerudoFortress_MeetingTalkNo" },
-  { 0x5bffe95eu, "HavePlayedEvent.Npc_Kokiri_Mido_Child_C4_N" },
-  { 0x5c073dd0u, "HavePlayedEvent.Npc_GuidePoe_Adult_C0_N" },
-  { 0x5c347858u, "Npc_Kokiri_011_FocusEvent_NearLeftWall" },
-  { 0x5c38d9fcu, "HavePlayedEvent.Npc_Goron_DaruniaJr_Adult_D_N" },
-  { 0x5c3b0ed7u, "HavePlayedEvent.Npc_Gerudo_007_C2_N" },
-  { 0x5c3c71cdu, "HavePlayedNaviBalloonMessage.type358" },
-  { 0x5c3d744eu, "HavePlayedEvent.Dm_InsideJabu_Jabu_BossIn" },
-  { 0x5c3de79fu, "DodongoCavern_NaviHelp_19_00_SwichWasReset" },
-  { 0x5c3e8df8u, "HavePlayedEvent.Npc_Hylia_Soldier_001_C0_T" },
-  { 0x5c3f3ae9u, "HavePlayedEvent.Npc_Hylia_017_Child_DC0_TT" },
-  { 0x5c41a6b1u, "PouchData.Item_EyeDrop.StockNum" },
-  { 0x5c591b57u, "HaveTalked_Special.MelodyGet_Sun_SubEvent_Sporn_MusicianBros_Sharp_Event84" },
-  { 0x5c803937u, "SpiritTemple_Room12_PillarBroken_01" },
-  { 0x5c8f3099u, "IsGet.Item_Arrow_Ice" },
-  { 0x5c927174u, "HavePlayedEvent.OnNearPlayerBase" },
-  { 0x5cb887dcu, "ForestTemple_Room09_GetSmallKey" },
-  { 0x5cc22944u, "HavePlayedEvent.Npc_Hylia_005_Child_C0_GT" },
-  { 0x5cc4c6d8u, "InsideGanonCastle_NaviHint_17_01" },
-  { 0x5cd0fa18u, "HavePlayedEvent.Npc_Zora_KingZora_adult_D_N" },
-  { 0x5ce254a6u, "PouchData.Item_Medal_Fire.StockNum" },
-  { 0x5cea2a6fu, "HavePlayedEvent.KakarikoVillage_CanbeStopped_Npc_Hylia_Soldier_003_02" },
-  { 0x5cf76a5du, "ForestTemple_Room20_LockOpen" },
-  { 0x5cfbd775u, "HavePlayedEvent.Npc_Kaepora_DeathMountainTrail_DC0_TT" },
-  { 0x5d13755cu, "HaveTalked_Special.MiniGame_HitTarget_Ready_Npc_Hylia_019_Shop_Child_Talk_Event195" },
-  { 0x5d2c06a3u, "HavePlayedEvent.Npc_Hylia_Ingo_002_Adult_C0_T" },
-  { 0x5d2edf93u, "HavePlayedEvent.GoronCity_PlayZeldasLullaby_OpenDaruniaRoom" },
-  { 0x5d3da6d6u, "IsSwell.Animal_Frog_LightBlue" },
-  { 0x5d3e64cau, "DodongoCavern_MovableBox_02Num" },
-  { 0x5d3edb04u, "BottomOfTheWell_Room_01_WaterLevel_Down" },
-  { 0x5d612752u, "HavePlayedEvent.GoronCity_LargePotRoulette_HeartPieceDrop" },
-  { 0x5d6b1c5eu, "HavePlayedEvent.Npc_Goron_005_Adult_C0_N" },
-  { 0x5d6c15dfu, "Npc_Gerudo_002_Child_First" },
-  { 0x5d8401beu, "GerudoTrainingGround_Dungeon_Room10_TBox" },
-  { 0x5d840f9eu, "InsideGanonCastle_Dungeon_Room20_Cleared" },
-  { 0x5d8bd9e6u, "HavePlayedEvent.Common_Dungeon_OpenDoorChainLockMoveToPlusZ_ThenLocked" },
-  { 0x5d92cca1u, "HavePlayedEvent.ShadowTemple_Gimmick_Focus_LargeJar_Key" },
-  { 0x5d9d05e9u, "Enemy_Scrub_Business_Secret_IrregularTalk" },
-  { 0x5da9b3b5u, "Sequence_IsDisablePouchSyncEquipment" },
-  { 0x5db0e8edu, "LostWood_ScrubForestStage_SkullMaskEventLaunched" },
-  { 0x5db588a6u, "HavePlayedEvent.Dm_InsideGanonCastle_BossIn" },
-  { 0x5dbb7776u, "GossipStoneDisappear.GOSSIP_ZORA_DOMAIN_01" },
-  { 0x5dbd6387u, "HavePlayedEvent.Navi_EnemyHint_Bubble_Blue" },
-  { 0x5dc57ebdu, "HaveTalked_Special.Npc_Hylia_020_Shop_Child_FlavorTalkFlow_Default_Event44" },
-  { 0x5dc5fcdeu, "HavePlayedGetEvent.Item_NayruLove" },
-  { 0x5dc62b78u, "DefeatedEnemyNum.Enemy_Gibdo" },
-  { 0x5dd16bbeu, "NaviChat_IsArrived_LakeHylia_Adult" },
-  { 0x5decd590u, "HavePlayedEvent.Common_Dungeon_OpenShutterWithLockMoveToPlusZ_ForestRoom18" },
-  { 0x5df59277u, "HavePlayedEvent.Npc_Hylia_Soldier_006_Child_D_T" },
-  { 0x5dffca48u, "HavePlayedEvent.Npc_Hylia_051_Adult_D_GT" },
-  { 0x5e1801c3u, "DefeatedEnemyNum.Enemy_DeadHand" },
-  { 0x5e2ba9e9u, "HavePlayedEvent.Npc_Goron_002_Child_D_T" },
-  { 0x5e40b3fbu, "DefeatedEnemyNum.Enemy_ReDead" },
-  { 0x5e529ab9u, "PouchData.Item_Arrow_Fire.StockNum" },
-  { 0x5e671d92u, "PouchData.Item_FairyBless_MP.StockNum" },
-  { 0x5e72e767u, "HavePlayedEvent.Dm_Kokiri_0115" },
-  { 0x5e784b3bu, "BottomOfTheWell_Level_Room_09_Arrival" },
-  { 0x5e838e7du, "DefeatedEnemyNum.Enemy_Dodongo" },
-  { 0x5e86fb4du, "IsGet.Item_Melody_ScarecrowSong" },
-  { 0x5e96ec14u, "IsSwell.Animal_Frog_Blue" },
-  { 0x5eb654bdu, "WaterTemple_DarkLinkRoom_Locked" },
-  { 0x5ecb991cu, "SpiritTemple_Room15_TBox_On" },
-  { 0x5ed43c81u, "HavePlayedEvent.Dm_TimeTemple_0125" },
-  { 0x5ed9d3a0u, "DefeatedEnemyNum.Enemy_Leever" },
-  { 0x5ede745du, "HavePlayedEvent.Npc_Hylia_005_Adult_C2_GN" },
-  { 0x5edf015au, "HavePlayedEvent.UnderTheGrave_DampeReset" },
-  { 0x5ee76c10u, "HaveTalked_Special.Npc_Goron_004_Child_StoneOfFire_IsCompleted_Talk_Event24" },
-  { 0x5ef24799u, "Lostwood_Enemy_Scrub_Business_DekuNutsPouch_01" },
-  { 0x5ef2693au, "HavePlayedEvent.Goto_SpritTemple" },
-  { 0x5efb5851u, "HavePlayedEvent.ShowBrokenSword_Oyakata_Adult" },
-  { 0x5f003461u, "HavePlayedEvent.Dm_Title_0000" },
-  { 0x5f043856u, "PouchData.Item_FairyBless_MPDouble.StockNum" },
-  { 0x5f30cdcau, "ShadowTemple_Level_Room_06_TBox_Open_01" },
-  { 0x5f3ee76au, "DoorOfTime_AfterAwakeInpa" },
-  { 0x5f45ca91u, "HavePlayedEvent.Dm_Title_0055" },
-  { 0x5f53b0b0u, "HavePlayedEvent.Navi_EnemyHint_DeadHand" },
-  { 0x5f586cb3u, "HavePlayedEvent.Npc_Kokiri_Mido_Adult_DC2C3_TTT" },
-  { 0x5f670179u, "PlayerWeaponBeforeForceEquipMasterSword" },
-  { 0x5f6cc5c9u, "SpiritTemple_Room17_TBox_Open" },
-  { 0x5f71843du, "GossipStone_CloseBy" },
-  { 0x5f743facu, "HavePlayedEvent.Npc_Gerudo_002_C0_T" },
-  { 0x5f810ebbu, "HavePlayedEvent.Npc_Hylia_064_Child_C1_T" },
-  { 0x5f830fa9u, "HaveTalked_Special.Npc_Hylia_023_Shop_Child_Pay_dokuro_Event15" },
-  { 0x5f83b924u, "HavePlayedEvent.ShadowTemple_Room12_SilverToken_Appear" },
-  { 0x5f959a6du, "HavePlayedEvent.PlayStormSong_InWindmill_Adult" },
-  { 0x5f997417u, "GerudoTrainingGround_Room02_TokenCounterAppeared" },
-  { 0x5fa190e6u, "IsGet.Armor_Adult_HeavyBoot" },
-  { 0x5fa86491u, "ShadowTemple_RoomB3FB4FI_Cleared" },
-  { 0x5fadf7fcu, "PouchData.Item_DekuSeed.StockNum" },
-  { 0x5fb11d29u, "HavePlayedEvent.Npc_Hylia_RunningMan_Adult_C0_N" },
-  { 0x5fd660aau, "HavePlayedEvent.Npc_Kokiri_009_Child_C1_T" },
-  { 0x5fd8490eu, "Npc_Kokiri_001_Shop_Child_Talk_Arrival" },
-  { 0x5ff7aa30u, "Npc_SkullKid_Child_IsGetHeartPiece" },
-  { 0x600e29ebu, "PouchData.Item_ScrubBusinessSeed.StockNum" },
-  { 0x6014396au, "HavePlayedEvent.Market_Child_Field_ChildToAdult" },
-  { 0x602c5709u, "HavePlayedEvent.MiniGame_BombchuBowling_BulletsNoneFinish" },
-  { 0x60342ad7u, "Npc_SkullKidSession_IgnoreOcarinaReaction" },
-  { 0x603cc0d0u, "HavePlayedEvent.Dm_DeathMtCrater_0000" },
-  { 0x6067ac7du, "Npc_Hylia_020_Shop_Item_Bottle_Present" },
-  { 0x607500aau, "FireTemple_Room12_GimmickClear" },
-  { 0x6084fa6au, "NaviHint_DungeonBoss_Ganon_SecondHalfBattle_Finish_HasRead" },
-  { 0x608908f6u, "Market_Item_Bottle_TutorialEvent_Shop_Bottle_Insect_Appeared" },
-  { 0x6090cf95u, "KokiriForest_Npc_Kokiri_008_Child_LiftRock_AllBroken" },
-  { 0x6093656fu, "HavePlayedGetEvent.Item_Wallet_Medium" },
-  { 0x60992704u, "HavePlayedEvent.Dm_HrlField_0060" },
-  { 0x60a880b7u, "HaveTalked_Special.Npc_Zora_008_Child_FishDefault_Event42" },
-  { 0x60ad7b07u, "HavePlayedEvent.InsideGanonCastle_Dungeon_ShutterOpen_08_01" },
-  { 0x60c22ed7u, "InsideTheDekuTree_Dungeon_EnemyScrubDekuDestroy_003" },
-  { 0x60e9c6e3u, "KokiriForest_Npc_Kokiri_008_Child_TalkedInFront" },
-  { 0x60f0c31au, "HavePlayedEvent.FireTemple_SageOfFire_Kakariko" },
-  { 0x6127c9cfu, "GerudoFortress_Saved_Npc_Hylia_016_Adult" },
-  { 0x61305ed4u, "MiniGame_FrogTenors_SunSong" },
-  { 0x613a8003u, "KokiriForest_Npc_Kokiri_006_Child_Talk_02" },
-  { 0x61441833u, "HavePlayedEvent.Dm_ForestTemple_0007" },
-  { 0x614d77ebu, "HavePlayedEvent.FocusOnGimmick_Twice" },
-  { 0x6156aa79u, "HavePlayedEvent.TreasureBoxAppear_Any_Magic" },
-  { 0x615eeb72u, "HavePlayedEvent.Npc_Hylia_061_Child_C0_GT" },
-  { 0x616b6ebcu, "MiniGame_Fishing_IsAfterTalkNearLureNoHat" },
-  { 0x617bc338u, "InsideJabuJabuBelly_RutoReaction_22" },
-  { 0x61816515u, "HavePlayedEvent.Common_Dungeon_OpenDoorChainLockMoveToPlusZ_Boss" },
-  { 0x618664d5u, "HavePlayedEvent.Animal_Dog_Richard_03_C0_GN" },
-  { 0x61960b30u, "KakarikoVillage_Npc_Hylia_009_Child_DeleteWaterPlane" },
-  { 0x61b0fc48u, "HavePlayedEvent.SignboardCheck_GoronCity_SecretHole_00" },
-  { 0x61b1a755u, "Npc_Goron_004_ShutterisOpen" },
-  { 0x61b1d5c1u, "HaveReadHrlField_Note12_3" },
-  { 0x61b94293u, "KakarikoVillage_Npc_Hylia_010_Child_IsAfterFirstTalk" },
-  { 0x61cafbaau, "HaveTalked_Special.Npc_Hylia_Soldier_001_Talk_Event4" },
-  { 0x61cc560au, "HaveTalked_Special.Npc_Goron_010_Child_Talk_Event104" },
-  { 0x61ce13a3u, "HavePlayedGetEvent.Item_Bombchu" },
-  { 0x61cf7ba1u, "MiniGame_BombchuBowling_ClearThirdTime" },
-  { 0x61e7a1dbu, "GerudoFortress_IsAfterStopEvent_PlayerCenter" },
-  { 0x61efdb26u, "HavePlayedEvent.Npc_Kokiri_Saria_Child_C3_T" },
-  { 0x61f46481u, "HavePlayedEvent.Get_StoneOfWater_DiscoveryStone" },
-  { 0x6203007au, "UI_IsOpenChallengeMenuOnce" },
-  { 0x62281511u, "HavePlayedEvent.Dm_SY_BancChangeArrive_Market_03" },
-  { 0x62321760u, "Npc_Zora_010_Mask03" },
-  { 0x6240e02cu, "HavePlayedEvent.Dm_HrlCastle_0040" },
-  { 0x62430081u, "HavePlayedEvent.HountedWasteland_Field_Restart" },
-  { 0x624772deu, "HavePlayedEvent.Dm_SY_BancChangeArrive_SpiritTemple_02" },
-  { 0x6254f741u, "HavePlayedEvent.Npc_Hylia_010_Child_D_N" },
-  { 0x626ba2f4u, "Npc_Goron_007_HaveTalked_DodongoCaveOpen" },
-  { 0x626f6db7u, "HavePlayedGetEvent.Armor_Adult_HeavyBoot" },
-  { 0x628be485u, "DefeatedEnemyNum.Enemy_Dekubaba_Withered" },
-  { 0x628e6ba1u, "HavePlayedEvent.InsideJabuJabuBellyRoom01StepSwitch" },
-  { 0x629b373bu, "HaveTalked_Special.Npc_Kokiri_011_Adult_Talk_Event3" },
-  { 0x62b873a9u, "HavePlayedGetEvent.Armor_Child_Mask_Amiibo1" },
-  { 0x62d15d7bu, "HavePlayedEvent.SpiritTemple_Level_Room_10_SwitchOn_01" },
-  { 0x62e6144cu, "HavePlayedEvent.GoTo_DeathMountainCrater_FromGoronCity" },
-  { 0x62f753bcu, "HavePlayedEvent.DreamBossStage_Rematch_BongoBongo" },
-  { 0x632b5c29u, "HavePlayedEvent.Npc_Hylia_045_Child_D_N" },
-  { 0x6334de5eu, "HavePlayedEvent.Npc_DekuTreeChild_D_N" },
-  { 0x633cfe60u, "HaveTalked_Special.Npc_Hylia_030_Child_Talk_Move_Event145" },
-  { 0x6352c527u, "HavePlayedEvent.Check_Gerudo_StoneTablet" },
-  { 0x6359aec6u, "HavePlayedEvent.Dm_ZoraRiver_0000" },
-  { 0x636495b3u, "HavePlayedEvent.ForestTemple_Room12_WaterLevelDrop" },
-  { 0x636f7416u, "HavePlayedEvent.KakarikoVillage_CanbeStopped_Npc_Hylia_Soldier_001_01" },
-  { 0x63782af6u, "ForestTemple_SageOfForest_TwistedCorridor_A_03" },
-  { 0x63b24c04u, "KokiriForest_Npc_Kokiri_006_Child_ActionTypeZero_AttentionMove" },
-  { 0x63bb68b9u, "Scrub_Business_TempItemName_00" },
-  { 0x63cb5e8cu, "HavePlayedEvent.Dm_SY_Get_WithoutPlayer" },
-  { 0x63ccae30u, "Forbid_MelodyGet_Epona" },
-  { 0x63cf2999u, "MiniGame_Fishing_IsDawnOrDusk" },
-  { 0x63e2897cu, "MiniGame_Fishing_Tutorial_LureOnGround" },
-  { 0x63fd85fbu, "HavePlayedEvent.Npc_Hylia_046_BottleShop_Child_C0_GT" },
-  { 0x641599bau, "EscapeFromCrumblingGanonCastle_AfterStep08" },
-  { 0x64370f66u, "InsideJabuJabuBelly_DeleteObstacleTentacle_Blue" },
-  { 0x64513208u, "Insidejabujabu_Room10_Cleared" },
-  { 0x645219cau, "SpiritTemple_Room33_PillarBroken_01" },
-  { 0x6457d60bu, "DodongoCavern_Room01_ReadStoneTablet" },
-  { 0x645a8175u, "IsGet.Item_BrokenSword" },
-  { 0x645bf023u, "ShadowTemple_Level_Room_09_Away" },
-  { 0x6497bf8eu, "Npc_Goron_011_Shop_IgnoreBalloonRequest" },
-  { 0x649e2e6du, "HaveTalked_Special.Animal_Cow_PushToBottleMilk_Event5" },
-  { 0x64a8681cu, "HavePlayedEvent.Goto_LakeHylia" },
-  { 0x64baa96eu, "HavePlayedEvent.Talk_ZoraRiver_Obj_TriForcePoint_A_13" },
-  { 0x64c6aee7u, "HavePlayedEvent.Dm_InsideGanonCastle_0010" },
-  { 0x64cdfd43u, "Npc_Goron_DaruniaJr_IsCrying" },
-  { 0x64d0868au, "Npc_Hylia_065_Child_ArrivedAction2" },
-  { 0x64d3877fu, "HavePlayedEvent.Get_StoneOfWater_MeetRuto" },
-  { 0x64dc5440u, "Subevent_RunningRace_HaveFinished" },
-  { 0x64eabea6u, "HavePlayedEvent.ShadowTemple_BossAppear" },
-  { 0x64edd2f3u, "InsideTheDekuTree_RoomB_Cleared" },
-  { 0x64ee3ce8u, "HavePlayedEvent.DreamBossStage_Rematch_Stalfos" },
-  { 0x64f2c9beu, "HavePlayedEvent.Npc_Goron_002_Adult_C0_T" },
-  { 0x64f63a27u, "ForestTemple_Room24_In" },
-  { 0x6506b01eu, "HaveTalked_Special.Npc_Kokiri_002_Child_DekuTreeTalk_Event27" },
-  { 0x65135953u, "HountedWasteland_TreasureBoxAppear" },
-  { 0x651afaa2u, "KokiriForest_Npc_Kokiri_006_Child_TutorialDangerArea_Self" },
-  { 0x652d2af1u, "MiniGame_Fishing_IsLureDropNearFishman" },
-  { 0x6536c5f5u, "Animal_Cow_HaveTalked" },
-  { 0x655142f5u, "HavePlayedEvent.Dm_InsideGanonCastle_0050" },
-  { 0x65528db4u, "HavePlayedEvent.Npc_Goron_004_Child_DekuStick_Near" },
-  { 0x655d0f9cu, "DreamWorld_Open" },
-  { 0x65796826u, "HavePlayedGetEvent.Item_Wallet_Large" },
-  { 0x657d4948u, "HavePlayedEvent.BlewOcarinaByPlayer_Adult" },
-  { 0x657e222au, "HavePlayedEvent.Npc_Hylia_003_Child_D_T" },
-  { 0x657eafb8u, "HavePlayedEvent.Dm_Title_0095" },
-  { 0x658117cbu, "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_FlatTalk_Event134" },
-  { 0x658877c8u, "IceCavern_Room02_DungeonIn" },
-  { 0x6591c2cau, "EnemyInfo_TimerMilliSecond" },
-  { 0x659ddb01u, "HavePlayedEvent.SacredForestMeadow_Field_PlayOcarina_InFront" },
-  { 0x65aebe17u, "IsGet.Armor_Child_Mask_Bunny" },
-  { 0x65b2f8b7u, "HavePlayedEvent.Dm_StaffCredit_0005" },
-  { 0x65b693dau, "WaterTemple_Room06_NaviHelp" },
-  { 0x65b799f8u, "HavePlayedEvent.Dm_SY_MessageBottle" },
-  { 0x65c93e0du, "HavePlayedEvent.WaterTempleRoom22Clear" },
-  { 0x65d206dbu, "GoronCity_DekuStickPot_BrokeOutOfArea" },
-  { 0x65edac22u, "HavePlayedEvent.NaviLockOnHintObject" },
-  { 0x65f31aeeu, "HavePlayedEvent.MiniGame_DiggingHole_Do_Trigger" },
-  { 0x65f35b7eu, "HavePlayedEvent.Npc_Zora_011_Shop_Adult_DC0_TT" },
-  { 0x65f3ba2eu, "HavePlayedEvent.Dm_WaterTemple_BossOut" },
-  { 0x65f404d8u, "ForestTemple_SageOfForest_Appearance_Enemy_MiddleBoss_Poe_Meg" },
-  { 0x65f41de5u, "HavePlayedEvent.DreamBossStage_Rematch_Arrive" },
-  { 0x66180d0cu, "ShadowTemple_RoomB3FB4FH_Cleared" },
-  { 0x66197039u, "HavePlayedEvent.ForestTemple_Room27_CandleLight" },
-  { 0x6626a423u, "InsideGanonCastle_Dungeon_Room17_SolarSwitch_Fake02_Floormaster2" },
-  { 0x662a2905u, "HavePlayedEvent.Npc_Goron_001_Child_D_N" },
-  { 0x662fa62fu, "FireTemple_NaviHelp_Room13_03" },
-  { 0x6631263du, "HavePlayedEvent.Dm_Awake_Fire_Get" },
-  { 0x6635adbeu, "ZoraDomain_Adult_Shop_Bottle_Fish_AlreadyPurchased" },
-  { 0x6644bd9du, "HavePlayedEvent.SpiritTemple_FaceIsBroken_Effect" },
-  { 0x6669c4ebu, "FireTemple_GetSmallKey_03" },
-  { 0x666bccbfu, "InsideJabuJabuBelly_RutoReaction_28" },
-  { 0x668c0f45u, "SageOfWater_EscapeFromWaterTemple" },
-  { 0x668de3c8u, "HaveReadHrlField_Note11" },
-  { 0x66902337u, "HavePlayedEvent.Navi_EnemyHint_GerudoThief" },
-  { 0x6692145eu, "HavePlayedEvent.Npc_Hylia_012_Child_D_N" },
-  { 0x66a3132au, "HavePlayedEvent.NaviTips_Gauntlet_01" },
-  { 0x66b75176u, "HavePlayedEvent.Npc_Kokiri_007_Child_DC0_TT" },
-  { 0x66b97a4au, "HavePlayedEvent.InsideTheDekuTree_BossArea_Warp" },
-  { 0x66d9571fu, "HavePlayedEvent.Get_Epona_EscapeRanch_EscapeFromC" },
-  { 0x66e6fe0eu, "HaveTalked_Special.Npc_Hylia_025_Talk_Event14" },
-  { 0x66f8c7f6u, "FireTemple_GetDungeonMap" },
-  { 0x66fbc0e3u, "HavePlayedEvent.ForestTemple_Room22_ShutterOpen_TBoxAppear" },
-  { 0x67088a82u, "HavePlayedEvent.Obj_SpiritTemple_StoneTablet_A_02" },
-  { 0x670a179cu, "WaterTemple_DarkLinkRoom_DoorSide" },
-  { 0x670f845eu, "HavePlayedEvent.Npc_Hylia_Talon_Child_SecondTime_D_T" },
-  { 0x673fc08au, "IsHyruleFieldBridgeClose" },
-  { 0x674765c1u, "HaveTalked_Special.Npc_Hylia_052_Adult_FindRichard_IsCompleted_Talk_Event11" },
-  { 0x675b13b6u, "HavePlayedEvent.Npc_Hylia_050_Adult_D_T" },
-  { 0x675c4aa6u, "DodongoCavern_NaviHelp_01_00B" },
-  { 0x6761fd94u, "Npc_Kokiri_004_Adult_After" },
-  { 0x6768c297u, "GatheringTokenGold_Father_BacktoHuman" },
-  { 0x676f22bdu, "HaveTalked_Special.Npc_Kokiri_006_Adult_Talk_Event66" },
-  { 0x677ce19cu, "HaveTalked_Special.Npc_Hylia_Soldier_007_Child_Talk_Event1" },
-  { 0x678f7db9u, "HavePlayedEvent.Navi_EnemyHint_Moblin" },
-  { 0x67900472u, "HavePlayedEvent.Minigame_Fishing_FarFromPond" },
-  { 0x67a9036cu, "HavePlayedGetEvent.Item_Medal_Spirit" },
-  { 0x67b834a5u, "DodongoCavern_CandleStick" },
-  { 0x67ed0f46u, "HavePlayedEvent.Get_StoneOfWater_RutoGetStone" },
-  { 0x67f2941fu, "HavePlayedEvent.Dm_Kakariko_0010" },
-  { 0x6815384fu, "DreamWorld_NextEnemyBattleTeam" },
-  { 0x682d1169u, "Step_Meet_GreatFairy" },
-  { 0x6840e510u, "FireTemple_Room24_FlareDancerisDead" },
-  { 0x6853fe40u, "NaviHint_Enemy_Morpha_FirstTime_HasRead" },
-  { 0x687768cbu, "HavePlayedEvent.Navi_EnemyHint_Bubble_Green" },
-  { 0x68898fa0u, "WaterTemple_Room17_Landed" },
-  { 0x6895d2cfu, "HavePlayedEvent.Npc_Hylia_035_Child_C0_N" },
-  { 0x68ace199u, "HavePlayedEvent.DreamBossStage_Rematch_Dodongo" },
-  { 0x68afe3f1u, "HavePlayedEvent.Npc_Hylia_041_Child_D_T" },
-  { 0x68b4ecbau, "HavePlayedEvent.Common_Dungeon_OpenShutterMoveToPlusZ" },
-  { 0x68c09e95u, "HavePlayedEvent.Npc_Talk_Base" },
-  { 0x68d68547u, "HavePlayedEvent.DreamBossStage_TimeCountStop_IronKnuckleBlack" },
-  { 0x68e613d6u, "HavePlayedEvent.Dm_SY_Treasurebox" },
-  { 0x68f75cd2u, "HavePlayedEvent.FromHyruleField_ArriveGerudoValley" },
-  { 0x68fb23b1u, "MiniGame_BombchuBowling_Normal" },
-  { 0x6913b72au, "GerudoTrainingGround_Room05_AllTBoxOpen" },
-  { 0x69156e2cu, "HyruleCastle_IsMalonAppear" },
-  { 0x692d57cbu, "PouchData.Item_Medal_Forest.StockNum" },
-  { 0x693daff0u, "KokiriForest_PlayerAtLinkHouse" },
-  { 0x6944849au, "HavePlayedEvent.Npc_Goron_Medigoron_Child_D_T" },
-  { 0x6948b592u, "Npc_Goron_010_ShutterisOpen" },
-  { 0x6953c765u, "HavePlayedEvent.Npc_Hylia_Soldier_005_Child_D_N" },
-  { 0x695a1137u, "Insidejabujabu_Room5_Cleared" },
-  { 0x697507aau, "MiniGame_Diving_Cleared" },
-  { 0x699df6b8u, "MiniGame_Unlock_GambleRace" },
-  { 0x69a2fd96u, "HavePlayedEvent.Dm_SY_BancChangeArrive_GoronCity_02" },
-  { 0x69aeba66u, "Npc_Goron_007_ShutterisOpen" },
-  { 0x69c84696u, "HavePlayedEvent.DreamBossStage_BossRush_02" },
-  { 0x69cc65aeu, "GerudoTrainingGround_Room02_Passed_SideB" },
-  { 0x69d1b044u, "HavePlayedEvent.GoronCity_LargePot" },
-  { 0x69ec28beu, "IsGet.Weapon_Range_Bow" },
-  { 0x6a0d7fb2u, "HavePlayedEvent.Playing_Npc_Hylia_Malon_Adult_Near" },
-  { 0x6a0df9b3u, "FireTemple_Room14_AirWallEnemyMove01" },
-  { 0x6a38e2acu, "HavePlayedEvent.Dm_DeathMtTrail_0005" },
-  { 0x6a466d6bu, "GerudoFortress_Meet_FourCarpenter_NumOfCarpenterHelped_02" },
-  { 0x6a5ca156u, "HaveTalked_Special.Npc_SkullKid_Child_Talk_Event14" },
-  { 0x6a6486ebu, "MiniGame_FrogTenors_GetCount" },
-  { 0x6a65141du, "Market_MiniGame_ChoiceTreasure_GameOver" },
-  { 0x6a6a2d8au, "HavePlayedEvent.Npc_Zora_007_Adult_DC0_TT" },
-  { 0x6a7c6c29u, "DefeatedEnemyNum.Enemy_Peahat_Larva" },
-  { 0x6a80a62du, "GetSwordBigGoron_CancelHandoverOddPowder_Hylian_017" },
-  { 0x6a848145u, "HaveTalked_Special.Npc_Hylia_RunningMan_Adult_Talk_Event4" },
-  { 0x6a9224a0u, "HavePlayedEvent.EscapeFromCrumblingGanonCastle_3F_Fookshot" },
-  { 0x6a9b5cafu, "HavePlayedEvent.Obj_Graveyard_Tombstone_A_02" },
-  { 0x6aa2f9cfu, "HavePlayedEvent.Navi_EnemyHint_BongoBongo" },
-  { 0x6aa99461u, "KakarikoVillage_Npc_Soldier_002_OutOfTopic" },
-  { 0x6aaa2fa2u, "FinalBattleField_ZeldaPos_SecondHalf_Tired" },
-  { 0x6aaaf7d2u, "FireTemple_Room04_IsAtCorrectArea" },
-  { 0x6ab6fbb5u, "HaveTalked_Special.Npc_Hylia_Soldier_005_Child_GetStones_Talk_Event10" },
-  { 0x6ac27606u, "IsGet.Item_Dungeon_BossKey" },
-  { 0x6adecc9du, "HavePlayedEvent.Dm_SY_BancChangeArrive_GerudoFortress_01" },
-  { 0x6afb11d3u, "InsideJabuJabuBelly_RutoReaction_12" },
-  { 0x6b06f92bu, "HavePlayedEvent.Navi_EnemyHint_Tektite_Red" },
-  { 0x6b0720aau, "ShadowTemple_Level_Room_13_Clear_B" },
-  { 0x6b093b51u, "Gohma_DefeatBoss" },
-  { 0x6b1c5326u, "HaveTalked_Special.Get_StoneOfWater_Step07_Npc_Zora_KingZora_child_Talk_Event93" },
-  { 0x6b650090u, "HavePlayedEvent.Npc_Hylia_016_Child_C2_N" },
-  { 0x6b6e7182u, "InsideGanonCastle_Dungeon_Room17_HitSwitch_SpinSlash" },
-  { 0x6b71524bu, "HavePlayedEvent.Npc_Gerudo_005_C2_T" },
-  { 0x6b7b1515u, "DesertColossus_PlayerPosCheck" },
-  { 0x6b8acce1u, "MiniGame_Fishing_KeepLoach" },
-  { 0x6b8cabadu, "KokiriForest_Npc_Kokiri_006_Child_TutorialDangerArea_HiddenPos" },
-  { 0x6b8fc751u, "DeathMountain_Enemy_Scrub_Business_HeartPiece_01" },
-  { 0x6b97ef49u, "HavePlayedEvent.InsideGanonCastle_OpenShutterPlusZ_FocusOnEnemy_03" },
-  { 0x6b99e27cu, "HavePlayedGetEvent.Armor_Adult_Default_Head" },
-  { 0x6b9deebdu, "HavePlayedEvent.GoronCity_SecretHole_AppearTreasureBox2" },
-  { 0x6ba394feu, "IsGet.Item_Token_Gold" },
-  { 0x6bc5c56du, "HaveTalked_Special.Npc_Kokiri_013_Child_Meet_DekuTree_Step01_Talk_Event2" },
-  { 0x6be5c3b0u, "PouchData.Item_ZeldaLetter.StockNum" },
-  { 0x6be780c9u, "MiniGame_Fishing_IsCatchLoach" },
-  { 0x6bf3bd02u, "HavePlayedEvent.DreamBossStage_Warp" },
-  { 0x6bffe05fu, "HavePlayedEvent.Step01_Npc_Hylia_Soldier_003_Talk" },
-  { 0x6c0072a6u, "MiniGame_Fishing_Tutorial_IsCleared" },
-  { 0x6c031103u, "HavePlayedGetEvent.Item_Token_Gerudo" },
-  { 0x6c054b8eu, "HavePlayedEvent.Dm_Kakariko_0025" },
-  { 0x6c25dcd9u, "MiniGame_HorseRace_Navi_Failed" },
-  { 0x6c2634e1u, "MiniGame_SkullKidSession_PlaySkullKid" },
-  { 0x6c3100bfu, "InsideJabuJabuBelly_Room01_LiftMoveDown_GimmickClear" },
-  { 0x6c35d247u, "ForestTemple_Room11_1F_Cleard" },
-  { 0x6c4510e1u, "GerudoFortress_NPCGerudo018_LookPrison" },
-  { 0x6c4c8438u, "HavePlayedEvent.Dm_Gerudo_0000" },
-  { 0x6c52e546u, "HavePlayedEvent.ForestTemple_Room22_FallingCeiling" },
-  { 0x6c54ca68u, "HavePlayedEvent.Npc_Hylia_057_Child_C0_T" },
-  { 0x6c650fdeu, "HaveTalked_Special.Npc_Kokiri_009_Child_BeforeDekuClear_Event89" },
-  { 0x6c679d7fu, "HavePlayedEvent.Dm_LostWood_0020" },
-  { 0x6c7286eeu, "InsideGanonCastle_Dungeon_BarrierRemove_Forest" },
-  { 0x6c763708u, "HavePlayedEvent.Dm_FireTemple_0018" },
-  { 0x6c9ef1acu, "HavePlayedEvent.Npc_Hylia_Zelda_Adult_C0_T" },
-  { 0x6ca1685eu, "HavePlayedEvent.Npc_Hylia_Soldier_002_D_T" },
-  { 0x6ca1922du, "Meet_Ruto_First" },
-  { 0x6cb0cc5cu, "GerudoTrainingGround_Dungeon_Room01_EnterFromRoom02" },
-  { 0x6cb5c790u, "HaveTalked.Npc_Hylia_Malon_Child" },
-  { 0x6cf10477u, "HavePlayedEvent.InsideJabuJabuBellyRoom05Swich" },
-  { 0x6cf200d1u, "HavePlayedEvent.Npc_Kokiri_004_Child_C2_N" },
-  { 0x6cf26b75u, "HavePlayedEvent.Navi_EnemyHint_Poe_Joelle" },
-  { 0x6cfebc1du, "HavePlayedEvent.Npc_Goron_002_Adult_C0_N" },
-  { 0x6d033b74u, "HavePlayedEvent.Dm_DeathMtTrail_0000" },
-  { 0x6d0523e3u, "HavePlayedEvent.Dm_FairyFountain_Din" },
-  { 0x6d1c0287u, "HavePlayedEvent.InsideGanonCastle_Dungeon_BarrierRemove_Water" },
-  { 0x6d39c600u, "IsGet.Item_MagicBean" },
-  { 0x6d55c0aeu, "HavePlayedEvent.Dm_SY_BancChangeGo_RunningRace_03" },
-  { 0x6d6ac34cu, "KakarikoVillage_Npc_MenTalk_GuideHookshot" },
-  { 0x6d6f6b98u, "ForestTemple_Room11_2F_Cleard" },
-  { 0x6d834709u, "DefeatedEnemyNum.Enemy_DungeonBoss_Ganon" },
-  { 0x6d93841du, "HavePlayedEvent.Npc_Gerudo_007_C2_T" },
-  { 0x6da58703u, "ShadowTemple_RoomB3FB4FF_DefeatKeith" },
-  { 0x6db9dafeu, "HavePlayedEvent.GerudoTrainingGround_06_SilverToken_Appear" },
-  { 0x6dc517d4u, "ForestTemple_InRoom11_AfterGetBow" },
-  { 0x6dde323fu, "HavePlayedEvent.Dm_ForestTemple_0000" },
-  { 0x6de675ebu, "HavePlayedEvent.ShowCojiro_Oyakata_Adult" },
-  { 0x6e021914u, "HavePlayedEvent.Dm_DodongoCave_0010" },
-  { 0x6e0c6821u, "HavePlayedEvent.Dm_FireTemple_0000" },
-  { 0x6e2b841au, "HavePlayedEvent.DreamBossStage_Dictionary_Common_07" },
-  { 0x6e38275au, "Found_Npc_Hylia_015_Adult" },
-  { 0x6e3948e7u, "MiniGame_FrogTenors_ZeldaLullaby" },
-  { 0x6e3a2d03u, "HavePlayedEvent.Npc_Hylia_Soldier_008_Child_DC0_NN" },
-  { 0x6e506199u, "DodongoCavern_AmosStatue_02" },
-  { 0x6e5e1436u, "HavePlayedEvent.ForestTemple_Room17_TBoxAppear_CandleLight_ShutterOpen" },
-  { 0x6e5f3718u, "DodongoCavern_Room19_EventFinish" },
-  { 0x6e783e13u, "HavePlayedEvent.AppearPierre_LakeHylia_02" },
-  { 0x6e870528u, "HavePlayedEvent.Dm_InsideGanonCastle_0200" },
-  { 0x6e9b2539u, "Step_SubEvent_GhostShop" },
-  { 0x6e9dcb0fu, "Insidejabujabu_Room7_NearTheSwitch_Tentacle" },
-  { 0x6ea3eb26u, "HavePlayedEvent.Enemy_Scrub_Business_Seed_01" },
-  { 0x6ebe9c06u, "GerudoTrainingGround_Dungeon_Room05_HammerSlipPillar_2" },
-  { 0x6ecc6b6bu, "HavePlayedEvent.Obj_Kokiri_MessageBoard_A_01" },
-  { 0x6eccf4adu, "HavePlayedEvent.DreamBossStage_Rematch_Dodongo_Start" },
-  { 0x6ed2dc56u, "MagicBean_Explanation" },
-  { 0x6eded0aau, "GerudoFortress_QuizHard_Question1Clear" },
-  { 0x6ee00820u, "Market_Child_BombchuShop_PromisedBuying" },
-  { 0x6eef10c6u, "HavePlayedEvent.InsideTheDekuTree_BossAppear" },
-  { 0x6efc282au, "HaveTalked_Special.MiniGame_HorseRace_Ready_Npc_Hylia_Malon_Adult_Talk_Event293" },
-  { 0x6f0799ddu, "HavePlayedEvent.Npc_Hylia_024_D_T" },
-  { 0x6f0e7935u, "HavePlayedEvent.Dm_SY_Ocarina" },
-  { 0x6f2aac8fu, "DreamBossStage_HaveRecordedTime_BossRush" },
-  { 0x6f631388u, "PouchData.Armor_Adult_Normal.StockNum" },
-  { 0x6f6ba9d5u, "HavePlayedEvent.Dm_SY_BancChangeArrive_InsideGanonCastle_01" },
-  { 0x6f7ed3c4u, "HaveTalked_Special.Npc_Gerudo_003_Talk_Event19" },
-  { 0x6f8c3f4du, "HavePlayedEvent.ShadowTemple_BossWin" },
-  { 0x6f951499u, "SpiritTemple_Room02_Unlocked" },
-  { 0x6fa01003u, "HaveTalked_Special.Diary_Hylia_Dampe_Child_Talk_Event1" },
-  { 0x6fa10819u, "HavePlayedEvent.Npc_Hylia_033_Child_D_GT" },
-  { 0x6fa58c76u, "DreamWorld_BossrushResultFrame_01" },
-  { 0x6fb4f455u, "InsideTheDekuTree_RoomD_StepSwitch_On_01" },
-  { 0x6fbf19c0u, "HavePlayedEvent.Animal_Cow_LinkHouse_GiveMilk" },
-  { 0x6fcc26a4u, "HaveTalked_Special.Npc_Goron_011_Shop_Adult_SageOfFire_IsCompleted_Event11" },
-  { 0x6fd2e588u, "InsidejaubjabuBelly_gimic_switchOn_Stone" },
-  { 0x6fd3dd83u, "HavePlayedGetEvent.Armor_Child_Gauntlet_Goron" },
-  { 0x6fda3c3du, "KokiriForest_Npc_Kokiri_Saria_Child_Talk_02" },
-  { 0x6fdf77b4u, "SpiritTemple_Room31_Lift_On" },
-  { 0x6fe1dbc1u, "MiniGame_Fishing_Tutorial_IsFirstRetrieveTalk" },
-  { 0x6fe25425u, "MiniGame_Diving_Normal" },
-  { 0x7007b925u, "HavePlayedGetEvent.Item_ScrubBusinessSeed" },
-  { 0x7049076au, "HavePlayedEvent.Navi_EnemyHint_Stalfos" },
-  { 0x706c7e8eu, "HavePlayedEvent.FocusOnGimmick_JabujabuLift" },
-  { 0x70715a25u, "HavePlayedEvent.InsideGanonCastle_LookBarrierFromDoor_Water" },
-  { 0x708f4946u, "Market_NandemoShop_FirstTalk" },
-  { 0x70a54b68u, "HavePlayedEvent.SageOfSpirit_OcarinaBackTimeTemple" },
-  { 0x70af8a61u, "HavePlayedEvent.Npc_Kokiri_010_FocusOnAttentionRock_ShieldDeku" },
-  { 0x70c75dc4u, "HavePlayedEvent.SharpFlatSpiritTalk2_EraseObject" },
-  { 0x70c89450u, "HaveTalked_Special.Npc_Kokiri_Mido_Child_Get_StoneOfForest_Complete_Mido_TalkEnd_Event73" },
-  { 0x710e8a8bu, "MiniGame_Fishing_TalkedTutorial_Hooking" },
-  { 0x7116768au, "HavePlayedEvent.DreamBossStage_Dictionary_Common_04" },
-  { 0x711d0555u, "SpiritTemple_Room27_TBox_Open" },
-  { 0x7126a506u, "InsideGanonCastle_Dungeon_Room08_StepSwitch" },
-  { 0x712c9a4du, "HaveTalked_Special.Npc_Hylia_028_Talk_Event21" },
-  { 0x712fffd5u, "HavePlayedEvent.Goto_SacredForest" },
-  { 0x713abc8fu, "HavePlayedEvent.Demo_SageOfWater_BossAppears" },
-  { 0x71530469u, "HavePlayedEvent.Npc_Hylia_010_Child_D_GN" },
-  { 0x71551c24u, "Get_Epona_RidingEpona" },
-  { 0x71583e8au, "HavePlayedEvent.GerudoFortress_MiddleBossLose_02" },
-  { 0x71836989u, "DodongoCavern_NaviHelp_13_03" },
-  { 0x719de7edu, "MiniGame_Fishing_OncePlayed_Child" },
-  { 0x71a5455du, "MiniGame_Fishing_HintSinkLure_AtEnd" },
-  { 0x71ac9d84u, "Third_Daughter_Generate" },
-  { 0x71b5bd1bu, "HavePlayedEvent.Dm_Title_0040" },
-  { 0x71b8ef80u, "WaterTemple_Room10_SwitchTektite" },
-  { 0x71cb0e8eu, "GraveYard_Field_Sharp_Talked" },
-  { 0x71cc43f0u, "HavePlayedEvent.Npc_Kokiri_Mido_Adult_C1_N" },
-  { 0x71d915a5u, "HavePlayedEvent.SageOfWater_KingZoraFrozen_Talk" },
-  { 0x71e13575u, "BottomOfTheWell_Level_Room_06_Boss_Appear" },
-  { 0x71e7f89au, "HavePlayedEvent.Npc_SkullKid_Child_PlayOcarinaSequence_Induction" },
-  { 0x71fb94e3u, "HavePlayedEvent.Goto_ZoraDomain" },
-  { 0x7207ede9u, "KakarikoVillage_CrowedCucco_Npc_Hylia_Talon_Adult" },
-  { 0x720d1628u, "GetSwordBigGoron_IsAfterFirstShowFrog_Npc_Hylia_045_Adult" },
-  { 0x720df203u, "IsGet.Weapon_Sword_BrokenGiant" },
-  { 0x7215060cu, "IsGet.Item_NormalBoot" },
-  { 0x7217d317u, "HavePlayedGetEvent.Item_OddMushroom" },
-  { 0x7227efd8u, "IsGet.Item_Hammer" },
-  { 0x7233d268u, "DreamWorld_BossrushResultMilliSecond_02" },
-  { 0x7238c299u, "HaveTalked_Special.MelodyGet_Sun_SubEvent_Sporn_MusicianBros_Flat_Event323" },
-  { 0x723c2fafu, "HyruleCastle_IsBoxMoveCorrectPos" },
-  { 0x724542deu, "UI_SimpleInfoActorName" },
-  { 0x7252b434u, "FireTemple_ClearFlameWllGimmick_01" },
-  { 0x725379e3u, "DefeatedEnemyNum.Enemy_DungeonBoss_Barinade" },
-  { 0x725568e7u, "InsideJabuJabuBelly_RutoReaction_Executed_22" },
-  { 0x72665056u, "HavePlayedGetEvent.Weapon_Sword_DarkLinkSword" },
-  { 0x7268e2a3u, "HaveTalked_Special.Npc_Zora_KingZora_adult_IrregularTalk_Event98" },
-  { 0x726d5ebfu, "FairySpiritAppear_HrlField_Note" },
-  { 0x7275f781u, "HavePlayedEvent.Dm_DeathMtTrail_0027" },
-  { 0x727a8d1fu, "MiniGame_DampeRace_TalkAfterRaceWithD" },
-  { 0x727c2cbdu, "Market_Child_TimeTempleDoor_Opened" },
-  { 0x729215beu, "HaveTalked_Special.Npc_Goron_005_Child_Talk_Event30" },
-  { 0x72925bafu, "HavePlayedEvent.Dm_InsideGanonCastle_0080" },
-  { 0x729538d3u, "HavePlayedEvent.Npc_Hylia_007_Adult_C0_T" },
-  { 0x72984c4fu, "HavePlayedEvent.Dm_Kokiri_0050" },
-  { 0x72a9af3eu, "GossipStoneDisappear.GOSSIP_HYRULE_FIELD_04" },
-  { 0x72aad38au, "HavePlayedEvent.IceCavern_Room06_SilverToken_Appear" },
-  { 0x72b12383u, "HavePlayedNaviBalloonMessage.type244" },
-  { 0x72b5d629u, "HorseRace_MalonSinging" },
-  { 0x72bb19f5u, "HavePlayedEvent.Dm_TimeTemple_0055" },
-  { 0x72bcbfe0u, "GuidePoe_HaveSeen" },
-  { 0x72be3d53u, "HavePlayedEvent.Market_CanbeStopped_Npc_Hylia_Soldier_029_01" },
-  { 0x72e4d463u, "HavePlayedEvent.SacredForestMeadow_Field_PlayOcarina_InBack" },
-  { 0x72e4dcccu, "HavePlayedEvent.Npc_Hylia_035_Child_DC0_TT" },
-  { 0x72f5524au, "GoronCity_SwitchShutter_OnLeft" },
-  { 0x72f85869u, "HavePlayedEvent.Npc_Goron_DaruniaJr_Adult_DC0_TT" },
-  { 0x72ff8447u, "Npc_Goron_005_ShutterisOpen" },
-  { 0x73134db2u, "HaveTalked_Special.Get_StoneOfWater_Step07_Npc_Zora_KingZora_child_Talk_Event143" },
-  { 0x732acbf1u, "Meet_GreatFairy_04" },
-  { 0x732f416cu, "HavePlayedEvent.WaterTemple_DarkLink_DoorMovement" },
-  { 0x73362301u, "HavePlayedEvent.HyruleCastle_Taron_WakeUp" },
-  { 0x7339a694u, "HavePlayedEvent.Npc_Kokiri_002_Adult_C0_T" },
-  { 0x733e1955u, "HavePlayedEvent.Npc_Hylia_010_Child_D_GT" },
-  { 0x73441a0cu, "HavePlayedEvent.EscapeFromCrumblingGanonCastle_1F_BreakRoom" },
-  { 0x7358886eu, "HavePlayedEvent.Npc_Kokiri_010_Adult_C0_N" },
-  { 0x735d732fu, "HavePlayedEvent.HrlField_Note_04_D_T" },
-  { 0x73725463u, "HavePlayedEvent.Animal_Cow_GerudoValley_D_T" },
-  { 0x73794a2cu, "HavePlayedEvent.Npc_Hylia_049_Child_D_GT" },
-  { 0x7390e3bau, "Market_Item_Bottle_TutorialEvent_LotOfInsect" },
-  { 0x739468f1u, "HavePlayedEvent.Market_Adult_Field_AdultToChild" },
-  { 0x73976638u, "HavePlayedEvent.Npc_Hylia_009_Adult_D_N" },
-  { 0x73a1a516u, "MiniGame_BombchBowling_Dead" },
-  { 0x73a3875au, "InsideJabuJabuBelly_TentacleRed_Obj00" },
-  { 0x73a79a96u, "HavePlayedEvent.Npc_Hylia_065_Child_C0_CN" },
-  { 0x73b398dbu, "InsideJabuJabuBelly_Gimmick_Onswitch_first" },
-  { 0x73b41ee9u, "MiniGame_HorseRace_CrrentTime" },
-  { 0x73beff33u, "SubEvent_RunningRace_BestTime_Second" },
-  { 0x73ce3feau, "KakarikoVillage_Soldier_002_HaveTalked_DampeDiary" },
-  { 0x73dce2fau, "GerudoFortress_IsAfterHelpCarpenter_Npc_Hylia_016_Adult" },
-  { 0x73e09d83u, "BottomOfTheWell_Level_Room_09_SilverToken_Appear" },
-  { 0x73f50530u, "HaveTalked_Special.Npc_Kokiri_013_Child_Get_StoneOfForest_IsCompleted_Exp_Talk_Event70" },
-  { 0x740c06b8u, "HavePlayedEvent.Npc_Hylia_036_Child_C2C3_NN" },
-  { 0x7416e5c6u, "GoronCity_secretHole_AppearTreasureBox_faild" },
-  { 0x74223e63u, "HavePlayedGetEvent.Armor_Adult_Gauntlet_Gold" },
-  { 0x742cd454u, "HavePlayedEvent.Dm_ForestTemple_0020" },
-  { 0x743c8a74u, "HavePlayedEvent.HrlField_Note_21_D_T" },
-  { 0x743cc9b0u, "HaveTalked_Special.MiniGame_DampeRace_Result_Event427" },
-  { 0x7449eed0u, "HavePlayedEvent.Npc_Hylia_057_Child_C0_GN" },
-  { 0x74514162u, "HavePlayedEvent.DodongoCavern_Gimmick_SwitchShortcut" },
-  { 0x745ca712u, "HavePlayedEvent.MiniGame_ChoiceTreasure_OpenHitTreasureBox" },
-  { 0x7464d603u, "IceCavern_Room01_RedIce_Melted_02" },
-  { 0x746712deu, "HavePlayedEvent.Dm_SY_BancChangeGo_RunningRace_01" },
-  { 0x746f47c0u, "Step_Defeat_Ganon" },
-  { 0x7470806bu, "GerudoFortress_Npc_Hylia_014_Adult_Treaten" },
-  { 0x74791bdau, "KakarikoVillage_MiniGame_HitTarget_FirstTalk" },
-  { 0x747c0c0cu, "HavePlayedEvent.Dm_SY_BancChangeGo_ToInsideJabujabu" },
-  { 0x748837a7u, "EscapeFromCrumblingGanonCastle_IsZeldaArrivedWaitPoint" },
-  { 0x7497679du, "IceCavern_Room06_SongOfTimeBlock_ON" },
-  { 0x74a60568u, "HavePlayedEvent.SpritTemple_Room08_AppearTreasureBox" },
-  { 0x74a6ed27u, "HavePlayedEvent.Npc_Bonooru_DC0_TT" },
-  { 0x74b2b996u, "BottomOfTheWell_Level_Room_09_A_SilverRupee_GetAll" },
-  { 0x74b56824u, "HavePlayedEvent.Npc_Hylia_043_Child_D_N" },
-  { 0x74c142c9u, "HavePlayedEvent.Dm_SY_BancChangeArrive_LostWood" },
-  { 0x74f0b017u, "HaveReadHrlField_Note12" },
-  { 0x74f1c4eau, "HavePlayedEvent.Npc_Hylia_062_Child_C0_GT" },
-  { 0x74f4bd7cu, "HavePlayedEvent.Navi_EnemyHint_Tailpasaran" },
-  { 0x7518bf8bu, "HaveTalked_Special.Get_Epona_AfterWonGambleRace_Npc_Hylia_Malon_Adult_Talk_Event327" },
-  { 0x75214f38u, "HavePlayedEvent.Npc_Hylia_051_Adult_C1_N" },
-  { 0x75220235u, "HavePlayedEvent.GanonCastle_Adult_Field_EntryGanonCastle" },
-  { 0x752828c0u, "HavePlayedEvent.Npc_Kokiri_004_Child_DC0_TT" },
-  { 0x752b8125u, "InsideGanonCastle_Dungeon_Room17_SolarSwitch_Fake01_Floormaster" },
-  { 0x752f8b38u, "HavePlayedGetEvent.Item_DekuNut" },
-  { 0x7535d9c9u, "Sequence_IsResetTemporarySaveStatePostLoad" },
-  { 0x754623edu, "SpiritTemple_Level_Room_07_DefeatEnemy" },
-  { 0x754e0e56u, "InsideJabuJabuBelly_RutoReaction_Executed_32" },
-  { 0x754f6228u, "HavePlayedEvent.Meet_FourCarpenter_ClearEvent" },
-  { 0x755f63e8u, "HaveTalked_Special.Npc_Hylia_045_Adult_Talk_Event268" },
-  { 0x7567d9ddu, "InsideJabuJabuBelly_Ruto_IsChangeMassScale" },
-  { 0x75689655u, "SageOfWater_KingZora_RedIce" },
-  { 0x75809fecu, "HavePlayedEvent.Dm_TimeTemple_0080" },
-  { 0x758ac715u, "HavePlayedEvent.ShieldHylianNaviHintBootEvent" },
-  { 0x7594791bu, "zsbm" },
-  { 0x75a40d84u, "HavePlayedEvent.DreamBossStage_Dictionary_Common_09" },
-  { 0x75a6e0ecu, "HavePlayedEvent.Dm_SY_BancChangeArrive_SpiritTemple_01" },
-  { 0x75abc14bu, "IsGet.Item_Bottle_GreenPotion" },
-  { 0x75b566d8u, "HavePlayedEvent.Navi_EnemyHint_Morpha" },
-  { 0x75b6f007u, "HavePlayedEvent.Dm_FairyFountain_Nayru" },
-  { 0x75d64853u, "Npc_Kokiri_Saria_Child_ScheduleChange" },
-  { 0x75e94e42u, "IsGet.Weapon_Shield_Mirror" },
-  { 0x75ead86fu, "HavePlayedEvent.Npc_Gerudo_014_D_N" },
-  { 0x75f18c8fu, "DefeatedEnemyNum.Enemy_Tentacle_Green" },
-  { 0x75f20364u, "HavePlayedEvent.Npc_Hylia_045_AdultDivingChallenge" },
-  { 0x7607c748u, "HavePlayedEvent.Dm_DesertColossus_0000" },
-  { 0x760d7d87u, "DreamBossStage_HaveRecordedTime_BossRush_01" },
-  { 0x76198bc6u, "MiniGame_Fishing_IsLureDropInNoFishWater" },
-  { 0x7620b478u, "NPC_zora_010_Mask07" },
-  { 0x7620eaf1u, "Shop_SelectItemName" },
-  { 0x7627aabbu, "HyruleField_Defeat_BigPoe_10" },
-  { 0x762c665au, "HaveTalked_Special.Npc_Kokiri_006_Adult_Talk_Event1" },
-  { 0x763a4ec8u, "WaterTemple_Room14_Demo_StepSwitch" },
-  { 0x76405ebeu, "HavePlayedEvent.Npc_Hylia_005_Adult_C3_GT" },
-  { 0x764458d5u, "HavePlayedEvent.Npc_Zora_009_Adult_D_T" },
-  { 0x764860d9u, "HavePlayedEvent.Animal_Dog_Richard_01_C1_GT" },
-  { 0x764b65d6u, "HavePlayedEvent.Dm_DodongoCave_BossOut" },
-  { 0x7653b7e0u, "HavePlayedEvent.Get_StoneOfFire_AppearBoss" },
-  { 0x7658711bu, "Npc_Zora_002_Adult_GoldScale" },
-  { 0x765f0676u, "HavePlayedEvent.InsideTheDekuTree_BossDie_DreamWorld" },
-  { 0x7662e6d4u, "HaveTalked_Special.Npc_Hylia_025_Talk_Event7" },
-  { 0x7662ed69u, "HavePlayedEvent.MiniGame_Fishing_Tutorial_Retrieve_Adult" },
-  { 0x7675bcdeu, "SpiritTemple_Room07_climbed" },
-  { 0x7685ad73u, "HaveAsked_GoronRuby" },
-  { 0x769972b6u, "HaveTalked_Special.Npc_Hylia_048_BottleShop_Talk_Event181" },
-  { 0x76b18200u, "PlayerStatus.MP" },
-  { 0x76ce6552u, "HaveTalked_Special.Npc_Hylia_027_Talk_Event17" },
-  { 0x76d22e45u, "HavePlayedEvent.Npc_Gerudo_001_D_T" },
-  { 0x76d5f566u, "HavePlayedEvent.Npc_Hylia_003_Adult_C0_GT" },
-  { 0x76db97abu, "HavePlayedGetEvent.Item_DekuSeed" },
-  { 0x76e6a00eu, "HavePlayedEvent.Enemy_Scrub_Business_Potion" },
-  { 0x76eb9d9eu, "DefeatedEnemyNum.Enemy_DungeonBoss_Twinrova" },
-  { 0x76f0fbbfu, "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_FlatTalk_Event144" },
-  { 0x76f26ef4u, "Insidejabujabu_Room12_Cleared" },
-  { 0x77279a83u, "InsideTheDekuTree_RoomC_Cleared" },
-  { 0x77386a4cu, "GerudoFortress_IgnoreCarpenter_016" },
-  { 0x7742091fu, "HaveTalked_Special.Minigame_FindOutCucco_Ready_Npc_Hylia_Talon_Child_Talk_Event48" },
-  { 0x774bd9fdu, "Npc_Kokiri_Saria_Child_InHome_ChangeSchedule" },
-  { 0x77742eb5u, "HavePlayedEvent.Navi_EnemyHint_ReDead" },
-  { 0x778a19e4u, "HavePlayedEvent.Dm_Kokiri_0100" },
-  { 0x77964795u, "InsideGanonCastle_Dungeon_Room24_Unlocked" },
-  { 0x77a28a9eu, "HavePlayedEvent.Dm_Kokiri_0060" },
-  { 0x77a2b4c5u, "GerudoTrainingGround_Dungeon_Room06_Fire" },
-  { 0x77a4d6aeu, "HavePlayedNaviBalloonMessage.type437" },
-  { 0x77cfc977u, "HaveTalked_Special.Npc_Kokiri_011_Child_Talk_Event1" },
-  { 0x77dc0488u, "Get_StoneOfWater_GetRutoLetter" },
-  { 0x77e573a4u, "Gimmick_DeleteFire_FireTemple" },
-  { 0x77ec14edu, "SpiritTemple_Room08_TBox_On_02" },
-  { 0x77f23401u, "ForestTemple_Clear_MovableBox_Shortcut" },
-  { 0x780f08e8u, "Npc_Hylia_018_Shop_Child_CursorOnShield" },
-  { 0x7814dd3du, "HavePlayedEvent.Enemy_Scrub_Business_Dream_Onetime" },
-  { 0x782ca4e7u, "GerudoFortress_QuizHard_Clear" },
-  { 0x783f6009u, "EnemyInfo_TimerMinute" },
-  { 0x784f4010u, "HavePlayedEvent.SpritTemple_Room07_AppearTreasure" },
-  { 0x78525c68u, "HavePlayedEvent.Dm_Kokiri_0063" },
-  { 0x78665409u, "InsideTheRoom_Npc_Hylia_014_Adult" },
-  { 0x78681cddu, "HavePlayedGetEvent.Item_BulletBag_Medium" },
-  { 0x786abe44u, "HavePlayedEvent.Npc_Hylia_061_Child_C0_N" },
-  { 0x786b7095u, "MiniGame_HorseRace_BestTime_Second" },
-  { 0x787b729fu, "SubEvent_TimerCheck_Canceled" },
-  { 0x788194a4u, "HavePlayedEvent.Npc_Zora_010_Adult_DC0_NN" },
-  { 0x788b4c93u, "HavePlayedEvent.FocusOnGimmick_Basic_MultipleAnchor_FireTemple" },
-  { 0x7897d233u, "SpiritTemple_Level_Room_31_AreaCheck1" },
-  { 0x78a420f6u, "HavePlayedEvent.HyruleField_DoorOfTime_GetOcarinaOfTime" },
-  { 0x78a55e24u, "HavePlayedGetEvent.Item_Dungeon_Map" },
-  { 0x78b2834du, "HavePlayedEvent.DreamBossStage_TimeCountStop_StalfosWeak" },
-  { 0x78c64043u, "HavePlayedEvent.ShadowTemple_13_EnemyAnnihilation_UP_Clear" },
-  { 0x78d5ed00u, "HavePlayedEvent.Npc_Hylia_051_Adult_C0_GN" },
-  { 0x78daa8fdu, "HavePlayedEvent.Npc_Dream_ReturnFromBossRush" },
-  { 0x78dfa44au, "HavePlayedEvent.DreamBossStage_Rematch_TimeAppear" },
-  { 0x78ec02a4u, "HavePlayedEvent.Npc_Hylia_011_Child_C0_T" },
-  { 0x78ed2277u, "HavePlayedEvent.Npc_Goron_004_Adult_C0_T" },
-  { 0x7901e3b1u, "HavePlayedEvent.DreamBossStage_Rematch_Barinade" },
-  { 0x790b233bu, "Npc_Zora_010_Mask06" },
-  { 0x79155dc5u, "SpiritTemple_Room23_Unlocked_01" },
-  { 0x79204fdau, "Gimmick_RedIce_Melted" },
-  { 0x79289bdbu, "HavePlayedEvent.NaviHint_Shield_Hylian" },
-  { 0x7939a660u, "HavePlayedEvent.Npc_Kokiri_010_Adult_C1_T" },
-  { 0x794ddbfbu, "HavePlayedEvent.ForestTemple_Room22_IceMelts" },
-  { 0x794fc7a9u, "KakarikoVillage_Soldier_002_HaveTalked_Well" },
-  { 0x795dcd13u, "GetSwordBigGoron_Hylia_017_ChangeScheduleArea" },
-  { 0x79662263u, "HavePlayedEvent.Npc_Hylia_Malon_Child_C2_T" },
-  { 0x79695004u, "HavePlayedEvent.Npc_SkullKid_Child_03_D_T" },
-  { 0x7972ca99u, "GossipStoneDisappear.GOSSIP_ZORA_RIVER_02" },
-  { 0x7978ff3cu, "HavePlayedEvent.Npc_Gerudo_006_D_N" },
-  { 0x797c5b4du, "NaviChat_Cancel_HorseRaceClear" },
-  { 0x79843ac9u, "NaviHint_Shield_Hylian_PlayedEventFlow" },
-  { 0x798d8374u, "HavePlayedEvent.DreamBossStage_Rematch_Barinade_Start" },
-  { 0x79a9caa6u, "HavePlayedEvent.AppearPierre_DeathMountainCrater_01" },
-  { 0x79acd153u, "DefeatedEnemyNum.Enemy_Tentacle_Blue" },
-  { 0x79c94a4fu, "InsideGanonCastle_Dungeon_Room06_HmmerSwitch" },
-  { 0x79d251c2u, "SpiritTemple_Room32_TBox_On" },
-  { 0x7a02a81eu, "InsideJabuJabuBelly_RutoReaction_23" },
-  { 0x7a0c1b03u, "HavePlayedEvent.Navi_EnemyHint_Bubble_Green_Big" },
-  { 0x7a0dfb05u, "Gimmick_DefeatEnemy_Open_ForestTemple_01" },
-  { 0x7a1c3e8cu, "HaveTalked_Special.Npc_Hylia_052_Adult_Talk_Event30" },
-  { 0x7a2bd9c5u, "HavePlayedEvent.Dm_SY_BancChangeArrive_ShadowTemple_01" },
-  { 0x7a390c67u, "HaveTalked_Special.Npc_Hylia_052_Adult_Talk_Event2" },
-  { 0x7a3c747fu, "ZoraDomain_Adult_Shop_Bottle_Fish_IsFirstTalked" },
-  { 0x7a447d5eu, "InsideGanonCastle_Dungeon_Room10_SilverRupee" },
-  { 0x7a44af84u, "HaveTalked_Special.Npc_GuidePoe_Adult_GuidePoe_GuideStart_First_Event7" },
-  { 0x7a47ba31u, "SpiritTemple_Room08_StepSwitch_Reverse" },
-  { 0x7a50372au, "HavePlayedEvent.ForestTemple_SageOfForest_PhantomGanonDefeat" },
-  { 0x7a5b9537u, "Step_SubEvent_GetStormSong" },
-  { 0x7a61a9feu, "DreamWorld_BossrushBestTime_02" },
-  { 0x7a6a311bu, "HavePlayedEvent.DreamBossStage_Rematch_Volvagia" },
-  { 0x7a6d0096u, "Step_MiniGame_BombchuBowling" },
-  { 0x7a71e919u, "WaterTemple_Room15_Cleared" },
-  { 0x7a754164u, "KokiriForest_Npc_Kokiri_Mido_Child_Talk_02" },
-  { 0x7a7961c3u, "MiniGame_CatchCucco_IsCompleted" },
-  { 0x7a88c876u, "HaveTalked_Special.Get_Epona_AfterEscapeFromLonLonRanch_Npc_Hylia_Ingo_002_Adult_Talk_Event298" },
-  { 0x7a8ac442u, "BottomOfTheWell_Room_01_Blow_Ocarina" },
-  { 0x7a91dbd5u, "Step_SageOfShadow" },
-  { 0x7a946f4bu, "HavePlayedEvent.PlantMagicBean_ZoraRiver_01" },
-  { 0x7a96dca6u, "HavePlayedEvent.Dm_InsideJabu_Jabu_0060" },
-  { 0x7aa5d6b6u, "WaterTemple_Room23_DeleteFrontRoom" },
-  { 0x7ae38e5bu, "IsGet.Weapon_Sword_Master" },
-  { 0x7ae9c652u, "Introduction_FallingCeiling" },
-  { 0x7aeb091fu, "HaveTalked_Special.Npc_Kokiri_Mido_Child_Get_StoneOfForest_Complete_Mido_TalkEnd_Event81" },
-  { 0x7af49f29u, "GerudoTrainingGround_MapIcon_Flag" },
-  { 0x7aff713bu, "GraveYard_BrothersSoul_Appears" },
-  { 0x7b118b57u, "Npc_Goron_002_ShutterisOpen" },
-  { 0x7b28d78au, "WaterTemple_Room02_Spike01_Alive" },
-  { 0x7b320777u, "HavePlayedGetEvent.Armor_Child_Mask_Truth" },
-  { 0x7b4b6a58u, "HavePlayedNaviBalloonMessage.type497" },
-  { 0x7b874f02u, "HavePlayedEvent.Dm_ForestTemple_0005" },
-  { 0x7b9673f5u, "PouchData.Item_BulletBag_Large.StockNum" },
-  { 0x7ba3c368u, "FireTemple_GetSmallKey_08" },
-  { 0x7ba5a2e6u, "KakarikoVillage_Npc_Hylia_051_Child_IsAfterTalk_WindMillAndWell" },
-  { 0x7bab452fu, "HavePlayedEvent.Demo_FireTemple_MeetAgainDarniaEvent" },
-  { 0x7bc90838u, "HavePlayedEvent.Npc_Kokiri_001_Shop_Child_DC0_TT" },
-  { 0x7be282fbu, "HavePlayedEvent.Dm_Goron_0025" },
-  { 0x7c07379bu, "HavePlayedGetEvent.Item_ClaimCheck" },
-  { 0x7c087199u, "DefeatedEnemyNum.Enemy_CrazyFloorTile" },
-  { 0x7c1788a7u, "HavePlayedEvent.Npc_Hylia_052_Child_C0_T" },
-  { 0x7c18d73eu, "HavePlayedEvent.KakarikoVillage_MelodyGet_Shadow" },
-  { 0x7c26bd82u, "HavePlayedEvent.ShowEyeDrop_Hakase_Adult" },
-  { 0x7c294beeu, "SpiritTemple_Room19_LightSwitch_On_02" },
-  { 0x7c415fc9u, "InsidejaubjabuBelly_gimic_GetoffLift" },
-  { 0x7c4af08fu, "HavePlayedEvent.Navi_EnemyHint_FlareDancer" },
-  { 0x7c5d6ee1u, "ForestTemple_Room08_ClimbIvy_Near" },
-  { 0x7c5e20f6u, "HavePlayedEvent.Animal_Dog_Richard_01_C1_GN" },
-  { 0x7c6a945fu, "Npc_Goron_008_Delete" },
-  { 0x7c6e3b6bu, "MiniGame_HorseBackArchery_Get_Quiver" },
-  { 0x7ca411a8u, "HavePlayedNaviBalloonMessage.type135" },
-  { 0x7ca64f23u, "PouchData.Weapon_Shield_Deku.StockNum" },
-  { 0x7cbf9b45u, "HavePlayedEvent.Npc_Kokiri_007_Adult_DC0_TT" },
-  { 0x7cc847cfu, "HavePlayedEvent.Dm_SY_BancChangeGo_UnderWater" },
-  { 0x7cd1ed37u, "GetSwordBigGoron_Step09_GiveUp" },
-  { 0x7cf4d281u, "HaveTalked_Special.Npc_Zora_007_Talk_Event146" },
-  { 0x7d010dc8u, "HavePlayedEvent.Dm_DeathMtTrail_0007" },
-  { 0x7d0ec8deu, "HavePlayedEvent.Market_CanbeStopped_Npc_Hylia_Soldier_008_01" },
-  { 0x7d19aa98u, "HavePlayedEvent.KakarikoVillage_CanbeStopped_Npc_Hylia_Soldier_002_01" },
-  { 0x7d1f6539u, "DodongoCavern_Room10_PlayerOutOfRoom" },
-  { 0x7d31770du, "HavePlayedEvent.InsideGanonCaslte_Dungeon_Escape" },
-  { 0x7d394199u, "HavePlayedEvent.OpenActionGuideForAssignAmiibo" },
-  { 0x7d3acd77u, "IsAfterSell_Mask_Bunny" },
-  { 0x7d3ba2d8u, "HaveTalked_Special.Npc_Gerudo_012_Talk_Event6" },
-  { 0x7d48df76u, "PlayerStatus.AssignableItem.BottleInfo.BottleA.BottleItem" },
-  { 0x7d4c11c8u, "HavePlayedEvent.Navi_EnemyHint_SkullKid" },
-  { 0x7d51f8ebu, "HavePlayedEvent.Dm_DesertColossus_0040" },
-  { 0x7d69ad47u, "PouchData.Item_Stone_Fire.StockNum" },
-  { 0x7d776b61u, "Step_Get_StoneOfForest" },
-  { 0x7d8685ceu, "HaveTalked_Special.Npc_Zora_005_Talk_Event46" },
-  { 0x7da2c34bu, "MiniGame_Fishing_IsActiveTutorial" },
-  { 0x7dae60eeu, "HavePlayedEvent.Npc_Hylia_045_ChildDivingChallenge" },
-  { 0x7dd06da7u, "HavePlayedEvent.HitTarget_MasterAngryEvent" },
-  { 0x7dd185eau, "Npc_Goron_005_Adult_FireTemple_Delete" },
-  { 0x7deca5b5u, "HavePlayedEvent.Npc_Kokiri_009_Adult_D_T" },
-  { 0x7defc137u, "Npc_Goron_002_Delete" },
-  { 0x7e05d77eu, "InsideGanonCastle_Dungeon_Room17_SolarSwitch" },
-  { 0x7e07f076u, "DefeatedEnemyNum.Enemy_IronKnuckle_White" },
-  { 0x7e14d569u, "GetSwordBigGoron_Hylia_012_ChangeScheduleArea" },
-  { 0x7e2f7c5eu, "HaveTalked_Special.Npc_Kokiri_008_Child_Goto_HyruleCastle_IsCompleted_Talk_Event5" },
-  { 0x7e33fedfu, "HavePlayedEvent.SageRoom_MeetGanondorf" },
-  { 0x7e387f72u, "HavePlayedEvent.Dm_InsideGanonCastle_0020" },
-  { 0x7e51b9efu, "HavePlayedEvent.Dm_SY_BancChangeGo_GanonCastle" },
-  { 0x7e607033u, "PouchData.Armor_Child_Mask_Bunny.StockNum" },
-  { 0x7e630d00u, "MiniGame_BombchuBowling_Choise_Hardmode" },
-  { 0x7e729c22u, "HavePlayedEvent.Npc_Hylia_042_Child_C1C2_NN" },
-  { 0x7e8931c6u, "HavePlayedEvent.Npc_Hylia_014_Child_C2_GN" },
-  { 0x7e9bc6c5u, "Found_Npc_Hylia_013_Adult" },
-  { 0x7ea7424du, "SpiritTemple_Room06_Unlocked" },
-  { 0x7ef9c2afu, "HavePlayedEvent.GerudoFortress_GotoPrison_Pair_014" },
-  { 0x7efdb0d4u, "GerudoFortress_Npc_Hylia_016_Adult_HaveTalkedOutSide" },
-  { 0x7f08acdbu, "HavePlayedEvent.Dm_Deku_0003" },
-  { 0x7f20cbb7u, "HavePlayedEvent.Npc_Hylia_049_Adult_C4_T" },
-  { 0x7f4c20c5u, "HaveTalked_Special.Npc_Hylia_030_Child_Mask_Reaction_NormalTalk_Event43" },
-  { 0x7f4ce38du, "IsGet.Item_Boomerang" },
-  { 0x7f4e8002u, "Npc_Zora_010_Mask01" },
-  { 0x7f5105afu, "HavePlayedEvent.Npc_Hylia_002_Adult_C1_GT" },
-  { 0x7f63e6cdu, "HavePlayedEvent.Npc_Zora_004_DC0_TT" },
-  { 0x7f65cfe4u, "MiniGame_Fishing_IsAfterTalkNearLure" },
-  { 0x7f66b73au, "HavePlayedEvent.MiniGame_HorsebackArchery_Start" },
-  { 0x7f995ce8u, "HavePlayedEvent.ShowOddPowder_Npc_Hylia_053_Adult" },
-  { 0x7fa0d226u, "DefeatedEnemyNum.Enemy_Moblin_Club" },
-  { 0x7fa71be2u, "HavePlayedEvent.Dm_LostWood_0021" },
-  { 0x7fa8ce6eu, "HavePlayedGetEvent.Item_Stone_Water" },
-  { 0x7fd396d2u, "UnderTheGrave_MinigameIconON" },
-  { 0x7fe0addfu, "Npc_Dream_BossRush_Cleared" },
-  { 0x7fe2a5b2u, "IsGet.Armor_GlassTruth" },
-  { 0x7fe995d1u, "GerudoFortress_IgnoreCarpenter_015" },
-  { 0x7ff6d358u, "HavePlayedEvent.Dm_SY_BancChangeGo_KakarikoVillage" },
-  { 0x800a05adu, "HavePlayedEvent.Npc_Kokiri_008_Child_C1_T" },
-  { 0x8028323fu, "BottomOfTheWell_Level_Room_03_Get_SmallKey" },
-  { 0x802a36a8u, "IsGet.Item_Melody_SpiritRequiem" },
-  { 0x80443371u, "HavePlayedEvent.SignboardWood_D_T" },
-  { 0x8046b089u, "DodongoCavern_BossGroundChange" },
-  { 0x804893a5u, "KokiriForest_Npc_Kokiri_011_Child_Talk_LinkPosition_Left" },
-  { 0x804aec99u, "HyruleField_ArriveEntrance" },
-  { 0x804e1103u, "HavePlayedEvent.Field_PlantMagicBeanStormMelody" },
-  { 0x8058d89du, "LostWood_ScrubForestStage_SurfaceFairPlayed" },
-  { 0x805f7e36u, "ShadowTemple_Level_Room_15_HasRead_Sign_01" },
-  { 0x8061d79au, "HavePlayedEvent.Kingzora_CanbeStopped" },
-  { 0x806c694eu, "HavePlayedEvent.ShowOddMushroom_Npc_Hylia_017_Adult" },
-  { 0x806d2c09u, "InsideJabuJabuBelly_RutoReaction_04" },
-  { 0x807390fbu, "Npc_Hylia_046_BottleShop_HaveTalkedFirestTalk" },
-  { 0x80760646u, "HavePlayedEvent.Npc_Gerudo_004_C0_N" },
-  { 0x808384ebu, "HavePlayedEvent.Dm_SY_BancChangeArrive_Market_02" },
-  { 0x809787e7u, "IsGet.Armor_Child_Default_Head" },
-  { 0x80a557d9u, "HaveTalked_Special.Npc_Gerudo_002_Talk_Event42" },
-  { 0x80a8f75au, "HavePlayedEvent.InsideTheDekuTree_Arrive" },
-  { 0x80badae4u, "HavePlayedEvent.Npc_Gerudo_015_D_GN" },
-  { 0x80d34ce9u, "PouchData.Weapon_Range_SlingShot.StockNum" },
-  { 0x80d55d7fu, "MiniGame_BombchuBowling_ExplainRentalItem" },
-  { 0x80dffa7du, "HaveReadHrlField_Note00" },
-  { 0x80e73f6du, "HavePlayedEvent.Npc_Hylia_045_Child_C0_N" },
-  { 0x80f73122u, "FireTemple_DropPillar_01" },
-  { 0x810b2de5u, "HavePlayedEvent.Dm_SY_BancChangeArrive_UnderTheGrave_02" },
-  { 0x81140abau, "HavePlayedEvent.Field_PlantMagicBean" },
-  { 0x8115f614u, "FinalBattleField_ZeldaPos_SecondHalf_MagicCharge" },
-  { 0x81351b39u, "MiniGame_Fishing_TalkedInRainy" },
-  { 0x814d942du, "SubEvent_RunningRace_BestTime_Second_RunningMan" },
-  { 0x816983e3u, "HavePlayedEvent.Goto_ZoraRiver" },
-  { 0x816f3616u, "HavePlayedEvent.PlantMagicBean_ZoraRiver" },
-  { 0x816faf9fu, "HavePlayedEvent.ShadowTemple_15_EnemyAnnihilation_Clear" },
-  { 0x8175dcbau, "HavePlayedEvent.DreamBossStage_Rematch_Wolfos" },
-  { 0x818d79ccu, "HavePlayedEvent.ForestTemple_Room25_FirstTimeBLock" },
-  { 0x8191398du, "HavePlayedEvent.Dm_SpiritTemple_0030" },
-  { 0x81924fa3u, "HavePlayedEvent.Dm_LakeHrl_0003" },
-  { 0x8197534fu, "HavePlayedEvent.FocusOnAttentionRock_ShieldDeku_Short" },
-  { 0x8199eea2u, "HaveReadHrlField_Note12_1" },
-  { 0x81ba332cu, "HavePlayedEvent.DreamBossStage_TimeCountStop_Lizalfos" },
-  { 0x81cd17eau, "HavePlayedEvent.Npc_Hylia_034_Child_C0_T" },
-  { 0x81d8432au, "HavePlayedEvent.AppearPierre_LakeHylia_03" },
-  { 0x81e202c5u, "HavePlayedEvent.IceCavern_Gimmick_BlueFireShowup" },
-  { 0x81f4c6b5u, "HavePlayedEvent.Dm_LakeHrl_0020" },
-  { 0x8203ac5au, "HavePlayedEvent.MiniGame_Fishing_GoOutside" },
-  { 0x82175b29u, "SpiritTemple_Room28_EnemyAppear" },
-  { 0x823a0921u, "GoronCity_DekuStickStolenEvent_Done" },
-  { 0x824c1f3au, "HavePlayedEvent.GerudoTrainingGround_03_AppaerTreasureBox" },
-  { 0x82654268u, "EscapeFromCrumblingGanonCastle_4F_BreakRoom" },
-  { 0x826db2f9u, "lddC" },
-  { 0x82727a1du, "HavePlayedEvent.Npc_Goron_Darunia_Child_DC1_TT" },
-  { 0x827f6891u, "HavePlayedEvent.Npc_Kokiri_004_Child_C1_T" },
-  { 0x8286c23fu, "IsGet.Item_BombBundle_Small" },
-  { 0x82935a4bu, "MountainTrail_FairyRockBreak" },
-  { 0x8294379eu, "HaveTalked_Special.SageOfFire_Step02_Npc_Goron_DaruniaJr_Adult_Talk_Event311" },
-  { 0x82993d8cu, "HavePlayedEvent.Animal_Cow_PushToBottleMilk_LinkHouse" },
-  { 0x829e757bu, "HaveTalked_Special.Npc_Kokiri_011_Adult_BossBattle_PhantomGanon_IsCompleted_Exp_Talk_Event7" },
-  { 0x82a3b6e7u, "NaviChat_MaxRupee_Displayed" },
-  { 0x82a47cc1u, "HavePlayedEvent.ShadowTemple_07_EnemyAnnihilation_Clear" },
-  { 0x82ae3628u, "BottomOfTheWell_Room_01_StopWater" },
-  { 0x82bf2ca1u, "HavePlayedEvent.Navi_EnemyHint_Tentacle_Red" },
-  { 0x82c7c17fu, "Npc_Zora_007_Adult_Positioning_01" },
-  { 0x82cce1c8u, "Sequence_IsAnotherLoadArea" },
-  { 0x82d9b472u, "HavePlayedNaviBalloonMessage.type353" },
-  { 0x82daaab7u, "zSA" },
-  { 0x82f96c80u, "Npc_Goron_002_Adult_FireTemple_Delete" },
-  { 0x833295b6u, "SpiritTemple_Room16_PlayerPosCheck" },
-  { 0x833e9356u, "f3xXn" },
-  { 0x8341428au, "WaterTemple_DarkLink_Death" },
-  { 0x834c77fau, "SpiritTemple_Room10_Unlocked" },
-  { 0x835109e9u, "HaveTalked_Special.Npc_Hylia_Zelda_Adult_FinalBattleField_BeforeGanonAppear_Talk_Event16" },
-  { 0x838fb4e1u, "HavePlayedEvent.Npc_Hylia_052_Adult_D_N" },
-  { 0x83aeb8e1u, "HavePlayedEvent.KokiriForest_Kokiri_007_Child_Near_FirstReaction" },
-  { 0x83c2b8e0u, "HavePlayedEvent.Dm_MelodyGet_Manegement" },
-  { 0x83cf2548u, "HavePlayedEvent.Npc_Hylia_042_Child_D_T" },
-  { 0x83d14598u, "HyruleCastle_Zelda_CanbeStopped_Impa_Reset" },
-  { 0x83da2e73u, "MiniGame_HorseRace_TimeLimit" },
-  { 0x83eb1477u, "HaveTalked_Special.Npc_Goron_007_Child_Talk_Event4" },
-  { 0x83fadd2bu, "GetSwordBigGoron_CancelHandoverOddPowder_toFado" },
-  { 0x83fd30dcu, "Npc_Kokiri_007_Child_OcarinaFirst" },
-  { 0x8403e645u, "HavePlayedEvent.InsideGanonCastle_Dungeon_ShutterOpen_17_01" },
-  { 0x8407216eu, "Minigame_Fishing_IsUseSinkingLureTalk" },
-  { 0x841c3d99u, "HaveTalked_Special.Npc_Kokiri_008_Child_GameStarted_Talk_Event44" },
-  { 0x84264871u, "InsideJabuJabuBelly_RutoReaction_16" },
-  { 0x8427a5a1u, "GossipStoneDisappear.GOSSIP_HYRULE_MARKET_02" },
-  { 0x842b422du, "IceCavern_Room07_RedRupeePot_IsCrushed" },
-  { 0x843302adu, "HavePlayedEvent.Npc_Hylia_RunningMan_Child_D_T" },
-  { 0x843a7bc0u, "SpiritTemple_Room23_Unlocked_02" },
-  { 0x843cd1adu, "HavePlayedEvent.Navi_EnemyHint_Ganon_SecondHalfBattle" },
-  { 0x843da2aau, "HavePlayedEvent.Dm_Kokiri_0170" },
-  { 0x843ee5d3u, "ForestTemple_Room05_LockOpne" },
-  { 0x84409a80u, "HavePlayedEvent.GraveYard_PoeAppear_Flat" },
-  { 0x8455b777u, "SpiritTemple_Room04_FireSet" },
-  { 0x8474fe3du, "HaveTalked_Special.Npc_Kokiri_011_Child_Talk_Event57" },
-  { 0x847f10a8u, "Appear_SCARECROW_DODONGO_CAVERN_01" },
-  { 0x848a7839u, "HavePlayedEvent.Npc_Hylia_010_Adult_C3_GN" },
-  { 0x8499ea34u, "PouchData.Item_Longshot.StockNum" },
-  { 0x849f96bdu, "SpiritTemple_Room16_TimeBoxRight_Appeared" },
-  { 0x84e72479u, "HavePlayedEvent.Npc_Kokiri_010_Adult_C2_GT" },
-  { 0x84ea4493u, "HavePlayedEvent.MiniGame_BombchuBowling_Hit2ndTarget" },
-  { 0x84eadd17u, "HavePlayedEvent.Npc_Zora_008_Child_D_T" },
-  { 0x84fb89f9u, "FireTemple_Room01_BubbleRedSwitching02" },
-  { 0x84fca61fu, "ForestTemple_NaviHelp16_01" },
-  { 0x850380fau, "HaveTalked_MaskTruth_GossipStone" },
-  { 0x85114ae5u, "SageOfWater_GetWaterSerenade" },
-  { 0x851a3c2cu, "WaterTemple_Room10_00" },
-  { 0x85219486u, "HaveTalked_Special.Npc_Hylia_Ingo_001_Adult_Talk_Event3" },
-  { 0x855bff7fu, "HavePlayedEvent.Npc_Goron_005_Child_C1_T" },
-  { 0x8573d2cdu, "PouchData.Item_Hookshot.StockNum" },
-  { 0x857602f4u, "HavePlayedEvent.DreamBossStage_Rematch_DarkLink" },
-  { 0x8592aa82u, "HrlField_HasEnteredFirstTime_Adult" },
-  { 0x85ba289bu, "HavePlayedEvent.Npc_Hylia_057_Child_D_T" },
-  { 0x85c73ca9u, "HavePlayedEvent.Npc_Hylia_Dampe_002_Adult_Callback_02" },
-  { 0x85d8113au, "KakarikoVillage_IsAfterSave_Npc_Hylia_025" },
-  { 0x85e1e9bcu, "Npc_Zora_010_Mask00" },
-  { 0x85ec522fu, "GerudoTrainingGround_Dungeon_Room03_DefeatEnemy" },
-  { 0x85f48d04u, "HaveTalked_Special.Npc_Goron_001_Child_StoneOfFire_Clear_Talk_Event11" },
-  { 0x85fcdab4u, "HavePlayedEvent.GerudoTrainingGround_Room04_StoneGimmick" },
-  { 0x8637bab4u, "IsGet.Item_Arrow_Light" },
-  { 0x864da3e3u, "HavePlayedEvent.Dm_FireTemple_0010" },
-  { 0x86502ca8u, "ShadowTemple_Level_Room_09_Clear_A" },
-  { 0x8665d8cau, "KakarikoVillage_GatheringTokenGold_ActionGuide_AgonyStone_True" },
-  { 0x867cc329u, "HavePlayedEvent.SacredForestMeadow_Field_Moblin_Club" },
-  { 0x868427ebu, "HaveTalked_Special.Npc_Hylia_Soldier_005_Child_NormalTalk_Event58" },
-  { 0x8689ff41u, "Gimmick_DefeatEnemy_Open_FireTemple_02_CounterOff" },
-  { 0x868cad60u, "HavePlayedEvent.Npc_Hylia_008_Adult_D_T" },
-  { 0x8697751cu, "HavePlayedEvent.Dm_SY_BancChangeArrive_Kokiri" },
-  { 0x86a82742u, "FireTemple_Room01_BubbleRedSwitching01" },
-  { 0x86aed3cau, "InsideJabuJabuBelly_RutoReaction_Executed_19" },
-  { 0x86b1599cu, "ForestTemple_Room11_MovableBox_Cleard1" },
-  { 0x86e8fe77u, "HavePlayedEvent.Npc_Kokiri_010_Adult_C2_T" },
-  { 0x86f8511au, "DeathMountainCrater_OpenTresureBox" },
-  { 0x86ff3ac6u, "HavePlayedEvent.Navi_EnemyHint_Lizalfos" },
-  { 0x87043b50u, "HavePlayedNaviBalloonMessage.type122" },
-  { 0x871d568eu, "HavePlayedEvent.FireTemple_SwitchFireCamera_Room04" },
-  { 0x8722bb02u, "HavePlayedEvent.Npc_Goron_001_Adult_C0_T" },
-  { 0x8729c180u, "HavePlayedEvent.Npc_Hylia_055_Child_D_N" },
-  { 0x872eb46du, "MiniGame_DampeRace_BestTime_Minutes" },
-  { 0x87363586u, "HaveTalked_Special.Npc_Hylia_030_Child_Talk_Move_Event23" },
-  { 0x87382157u, "HavePlayedEvent.Npc_Hylia_025_D_T" },
-  { 0x874360e7u, "GossipStoneDisappear.GOSSIP_ZORA_FOUNTAIN_01" },
-  { 0x874c0e3eu, "SpiritTemple_Level_Room_15_AppearEnemy" },
-  { 0x8763293cu, "MiniGame_Fishing_CancelTutorialByTakeHat" },
-  { 0x87638ceau, "HavePlayedEvent.Npc_Hylia_023_Shop_Child_D_T" },
-  { 0x8778b948u, "HavePlayedEvent.ShadowTemple_Gimmick_Ocarina" },
-  { 0x87851533u, "GerudoFortress_IsAfterFirstTalk_Npc_Gerudo_015" },
-  { 0x87917159u, "HaveReadHrlField_Note02" },
-  { 0x87960b0fu, "HavePlayedEvent.Npc_Hylia_059_Child_C0_GT" },
-  { 0x87af57b7u, "InsideGanonCastle_Dungeon_Room03_StepSwitch" },
-  { 0x87ca4826u, "IsGet.Item_FairyBless_MPDouble" },
-  { 0x87ccf73fu, "HavePlayedEvent.Navi_EnemyHint_Poe_Flat" },
-  { 0x87e4f819u, "SageOfFire_Step02_TalkedSchedule" },
-  { 0x87e58de3u, "IsGet.Armor_Adult_Gauntlet_Silver" },
-  { 0x87e91260u, "ShadowTemple_Level_Room_B3FB4F_EnemyClear" },
-  { 0x87e9149du, "SacredForestMeadow_Field_WolfosDefeat_01" },
-  { 0x87f5240bu, "HavePlayedEvent.Npc_SkullChild_002_D_T" },
-  { 0x87fb0ec1u, "HaveTalked_Special.Npc_Hylia_048_BottleShop_Talk_Event5" },
-  { 0x880a2efau, "HavePlayedEvent.Dm_MelodyGet_Sun_09" },
-  { 0x880b83a3u, "HavePlayedEvent.Npc_Hylia_010_Adult_C0_N" },
-  { 0x8811e37du, "Get_Epona_Ingo_IsTalkAboutLonLonRanch" },
-  { 0x88163dffu, "HavePlayedEvent.Dm_LonLon_0040" },
-  { 0x8829b312u, "DefeatedEnemyNum.Enemy_MiddleBoss_FlareDancer" },
-  { 0x882ec9b8u, "GerudoFortress_GetOnTable_Room02" },
-  { 0x883165d1u, "MiniGame_Diving_Mapicon" },
-  { 0x88461890u, "DefeatedEnemyNum.Enemy_DungeonBoss_Morpha" },
-  { 0x8848b5ffu, "KakarikoVillage_GatheringTokenGold_AfterHintTalk01" },
-  { 0x884983fbu, "HavePlayedEvent.Npc_Goron_DaruniaJr_Adult_C0_N" },
-  { 0x88650597u, "ZoraDomain_ActivateRutoReaction" },
-  { 0x88684a16u, "HavePlayedEvent.Npc_Hylia_010_Child_C1_GN" },
-  { 0x888a8e54u, "DreamWorld_ResetPositionDekuSeed" },
-  { 0x888d5059u, "IsGet.Item_PoacherSaw" },
-  { 0x889295dcu, "HaveTalked_Special.Npc_Hylia_RunningMan_Adult_Talk_Event3" },
-  { 0x88a82d65u, "HavePlayedEvent.Dm_InsideGanonCastle_0015" },
-  { 0x88ab55edu, "GerudoFortress_CloseShutter_Npc_Hylia_013_Adult" },
-  { 0x88aca6cau, "HavePlayedEvent.ForestTemple_SageOfForest_SageRoom" },
-  { 0x88b1b922u, "InsideTheDekuTree_BossArea_ChangeENVForBoss" },
-  { 0x88b7b45bu, "MiniGame_FrogTenors_Navi_NewSong" },
-  { 0x88bb5813u, "GerudoFortress_DestroyGerudoThief_Npc_Hylia_014_Adult" },
-  { 0x88c51151u, "MiniGame_Fishing_RecordFishSize_Child" },
-  { 0x88cc699cu, "GerudoTrainingGround_Dungeon_Room05_DefeatEnemy" },
-  { 0x88cf23b9u, "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_FlatTalk_Event159" },
-  { 0x88dd77f7u, "HavePlayedEvent.Npc_Zora_005_Adult_D_N" },
-  { 0x88e31198u, "HavePlayedEvent.Navi_EnemyHint_FlyingPot" },
-  { 0x88e7338cu, "LonLonRanch_GambleRaceLoseOtherThanEpona" },
-  { 0x8908d6adu, "IsGet.Item_Stone_Fire" },
-  { 0x890ce3e0u, "HavePlayedEvent.Npc_Kokiri_Fado_Child_D_T" },
-  { 0x891b65e7u, "DreamWorld_BossrushResultMinute_02" },
-  { 0x8921e736u, "GerudoTrainingGround_Room01_AllTBoxOpen" },
-  { 0x892a4a5bu, "FireTemple_Room10_KeeseDead_02" },
-  { 0x892d68deu, "DefeatedEnemyNum.Enemy_MiddleBoss_DarkLink" },
-  { 0x8931291fu, "WaterTemple_Room04_Stinger01" },
-  { 0x8936bccau, "HavePlayedEvent.Npc_Hylia_Soldier_002_C0_T" },
-  { 0x893fa7cbu, "MiniGame_HitTarget_HrlCity_Get_BulletBag" },
-  { 0x896f8183u, "MiniGame_Fishing_TalkedTutorial_Chance" },
-  { 0x89758470u, "ShadowTemple_Level_Room_13_PlayerPosCheck" },
-  { 0x897cf7ebu, "PouchData.Item_Prescription.StockNum" },
-  { 0x89876d92u, "HavePlayedEvent.InsideGanonCastle_Dungeon_EnemyAppear03" },
-  { 0x898ca51au, "HavePlayedEvent.Npc_Hylia_Dampe_001_D_N" },
-  { 0x898e5186u, "HavePlayedEvent.GossipStone_BlewOcarinaByPlayer" },
-  { 0x899664d5u, "HavePlayedEvent.Npc_Hylia_063_Child_DC0C1_NNN" },
-  { 0x89c70062u, "GerudoFortress_WarpPoint01_ClearEvent" },
-  { 0x89c7a38bu, "HavePlayedEvent.Dm_DodongoCave_0000" },
-  { 0x89ea895fu, "Npc_Zora_007_HasWorried" },
-  { 0x89f4bbd4u, "ShadowTemple_Gimmick_LooK_DepartureDemo" },
-  { 0x89fc39f9u, "HavePlayedEvent.Dm_MelodyGet_Sun_07" },
-  { 0x8a042314u, "HavePlayedEvent.Npc_Hylia_052_Adult_C2_N" },
-  { 0x8a06dc6bu, "InsideTheDekuTree_Room_KokiriCover_Irregular" },
-  { 0x8a2db58du, "HavePlayedEvent.Common_Dungeon_OpenShutterWithLockMoveToPlusZ_JabuJabu" },
-  { 0x8a3e5a4cu, "InsideJabuJabuBelly_Room09_TBoxDemo" },
-  { 0x8a430074u, "Found_Npc_Hylia_014_Adult" },
-  { 0x8a46f40eu, "HyruleField_Defeat_BigPoe_03" },
-  { 0x8a495a22u, "HavePlayedGetEvent.Item_Bottle_Poe" },
-  { 0x8a4a7c80u, "HaveTalked_Special.Npc_Kokiri_008_Child_GameStarted_ChoiceTalk_First_Event79" },
-  { 0x8a54d707u, "HavePlayedEvent.Npc_Gerudo_012_DC1_TT" },
-  { 0x8a5eeacfu, "UI_GetAssignableItemNum" },
-  { 0x8a69733fu, "Market_BombchuShop_FirstTalk" },
-  { 0x8a6d4e23u, "HavePlayedEvent.MiniGame_Fishing_GameOver_Child" },
-  { 0x8a8ccffau, "HavePlayedEvent.HrlField_Note_11_Treaurebox_D_T" },
-  { 0x8a987fe3u, "KokiriForest_Npc_Kokiri_Fado_Child_AttentionFlag" },
-  { 0x8a9bccc0u, "InsideGanonCastle_Dungeon_Room01_LiftRock" },
-  { 0x8aa07bd3u, "HavePlayedNaviBalloonMessage.type246" },
-  { 0x8aa0ccd0u, "InsideGanonCastle_Room08_Candle_ON" },
-  { 0x8aa5250du, "ForestTemple_Room06_CameraInArea" },
-  { 0x8ab78984u, "HavePlayedEvent.Dm_Goron_0000" },
-  { 0x8acf34aeu, "GossipStoneDisappear.GOSSIP_HYRULE_MARKET_04" },
-  { 0x8ad33d7fu, "HavePlayedEvent.Dm_InsideJabu_Jabu_BossOut" },
-  { 0x8ad4b333u, "HaveTalked_Special.Npc_Kokiri_005_Child_Get_StoneOfForest_IsCompleted_Talk_Event12" },
-  { 0x8ad4dbc3u, "HavePlayedEvent.Npc_Zora_010_D_N" },
-  { 0x8aefe6e9u, "InsideJabuJabuBelly_RutoReaction_Executed_26" },
-  { 0x8af106ceu, "HavePlayedEvent.SignboardCheck_MaskSalesman_HrlCity_001" },
-  { 0x8af89faau, "IceCavern_Room06_RedIce_Melted" },
-  { 0x8b063687u, "FireTemple_DoorOpen_02" },
-  { 0x8b0a9913u, "HavePlayedEvent.Dm_SpiritTemple_0040" },
-  { 0x8b2c6553u, "HavePlayedEvent.DreamBossStage_Rematch_TimeCountStop" },
-  { 0x8b2e3074u, "GerudoFortress_Npc_Hylia_016_Adult_HaveHearCallingHelp" },
-  { 0x8b3d9f3cu, "WaterTemple_Room18_Tresure" },
-  { 0x8b54e680u, "IsGet.Item_ClaimCheck" },
-  { 0x8b591e04u, "HavePlayedEvent.Goto_KakarikoWells" },
-  { 0x8b5b9983u, "DefeatedEnemyNum.Enemy_Stalfos_Weak" },
-  { 0x8b637637u, "GerudoValley_Npc_Hylia_012_Adult_GarudoIntroduce" },
-  { 0x8b6e9252u, "HaveTalked_Special.Npc_Goron_009_Child_Talk_Event3" },
-  { 0x8b71029au, "InsideJabuJabuBelly_RutoReaction_Executed_02" },
-  { 0x8b842556u, "DefeatedEnemyNum.Enemy_MiddleBoss_Lizalfos" },
-  { 0x8b864fb4u, "HavePlayedEvent.Dm_InsideGanonCastle_0110" },
-  { 0x8b8f3a34u, "HaveReadHrlField_Note06" },
-  { 0x8b90e814u, "WaterTemple_Room20_00" },
-  { 0x8b90f757u, "HavePlayedEvent.Npc_Hylia_033_Child_D_T" },
-  { 0x8b93edf9u, "DungeonInfo.DodongoCavern.IsGetCompass" },
-  { 0x8ba87bacu, "Appear_SCARECROW_SPIRIT_TEMPLE_01" },
-  { 0x8bb76427u, "HavePlayedEvent.Dm_Kokiri_0045" },
-  { 0x8bb7f3ceu, "LakeHylia_secretHole_appearTreasureBox" },
-  { 0x8bc4b8c0u, "HavePlayedEvent.ForestTemple_SageOfForest_EscapeFromTemple" },
-  { 0x8be51e52u, "ZoraDomain_Shop_Bottle_Fish_IsFirstTalked" },
-  { 0x8bf6f843u, "HavePlayedEvent.DesertColossus_SecretHole_AppearTreasureBox" },
-  { 0x8c072678u, "KokiriForest_Tutorial_AttackGuide" },
-  { 0x8c0fb0a8u, "HavePlayedEvent.SageOfSpirit_Clear" },
-  { 0x8c12f7b8u, "HaveTalked_Special.Npc_Hylia_010_Adult_AtImpaHouse_Event7" },
-  { 0x8c1da521u, "Askpierre_listentothesong" },
-  { 0x8c3b531fu, "InsideJabuJabuBelly_Enemy_Tentacle_Red_Defeat" },
-  { 0x8c5e9f84u, "Step_GatheringTokenGold" },
-  { 0x8c7194d6u, "HavePlayedEvent.DodongoCavern_OpenShutterPlusZ_FocusOnEnemy_02" },
-  { 0x8c93d8ecu, "HavePlayedEvent.Dm_SY_BancChangeGo" },
-  { 0x8c94db0bu, "InsideJabuJabuBelly_DieObstacleTentacle_Blue" },
-  { 0x8c98cf5au, "LostWood_Enemy_Scrub_Business_DekuStickPouch_01" },
-  { 0x8c9a392fu, "HavePlayedEvent.Dm_HrlField_0080" },
-  { 0x8cad46ffu, "KakarikoVillage_Child_NaviGuide_TokenGold_Over10" },
-  { 0x8cb3fdb7u, "Npc_Goron_007_Adult_FireTemple_Delete" },
-  { 0x8cbb6633u, "ShadowTemple_RoomB2FB_ShutterOpen" },
-  { 0x8ccda050u, "HavePlayedEvent.Navi_EnemyHint_TorchSlug" },
-  { 0x8cd0e403u, "InsideJabuJabuBelly_Ruto_LookClearRoom11" },
-  { 0x8cdbc1bau, "HavePlayedEvent.DreamBossStage_Rematch_IronKnuckleWhite" },
-  { 0x8ce71bc2u, "HavePlayedEvent.InsideJabuJabuBelly_TreasureBoxWithRuto12" },
-  { 0x8cee97a2u, "HavePlayedEvent.GoronCity_LargePotRoulette" },
-  { 0x8cfd6efcu, "HavePlayedEvent.Npc_Goron_004_Child_DC0_TT" },
-  { 0x8d02f5eau, "PouchData.Weapon_Sword_BrokenGiant.StockNum" },
-  { 0x8d068302u, "MiniGame_FrogTenors_EponaSong" },
-  { 0x8d2797c7u, "HavePlayedEvent.GerudoFortress_GotoPrison" },
-  { 0x8d2b85efu, "InsideTheDekuTree_RoomG_WaterLevel" },
-  { 0x8d3d7ceau, "HavePlayedEvent.Dm_ForestTemple_0017" },
-  { 0x8d4dff66u, "LonLonRanch_GambleRace_RideSideFence" },
-  { 0x8d516eb9u, "HavePlayedEvent.Npc_Hylia_Ingo_001_Child_D_N" },
-  { 0x8d588db3u, "InsideGanonCastle_NaviHint_06_End" },
-  { 0x8d604980u, "HavePlayedEvent.Dm_ForestTemple_0010" },
-  { 0x8d6783cdu, "DodongoCavern_Lizalfos_C_Dead" },
-  { 0x8d8764b0u, "IceCavern_Room10GetCompass" },
-  { 0x8d8bec40u, "HaveTalked_Special.Npc_Hylia_030_Child_MaskReaction_Event37" },
-  { 0x8d91a82eu, "HavePlayedEvent.Navi_EnemyHint_Bubble_White" },
-  { 0x8da05c44u, "IceCavern_Room05_RedIce_Melted_02" },
-  { 0x8da37163u, "HavePlayedEvent.MiniGame_DampeRace_OpenGoalTBox" },
-  { 0x8dae8241u, "HavePlayedEvent.Npc_Zora_006_C0_GN" },
-  { 0x8db0a167u, "WaterTemple_Room17_ReactionFlag" },
-  { 0x8dbcd83bu, "FireTemple_Room16_HavePlayedDemoRigh" },
-  { 0x8dc37ac6u, "KakarikoVillage_GatheringTokenGold_GetReward40" },
-  { 0x8dcdac3bu, "HavePlayedEvent.Npc_Hylia_Soldier_002_C1_N" },
-  { 0x8dcf1c99u, "HavePlayedEvent.Npc_Hylia_045_Child_DC0_TT" },
-  { 0x8de12de6u, "HaveTalked_Special.MelodyGet_Sun_SubEvent_Sporn_MusicianBros_Sharp_Event77" },
-  { 0x8df488c8u, "HavePlayedEvent.Npc_Hylia_030_Child_C0_N" },
-  { 0x8df9cc1cu, "MiniGame_Fishing_NotYetHearSinkLureHintAtStart" },
-  { 0x8dffcfddu, "HavePlayedEvent.Navi_EnemyHint_Peahat_Larva" },
-  { 0x8e02d1cau, "IsGet.Item_EyeballFrog" },
-  { 0x8e0bc964u, "EscapeFromCrumblingGanonCastle_FailSafe_01" },
-  { 0x8e15ffd6u, "HavePlayedEvent.Dm_HrlCastle_0060" },
-  { 0x8e34aee2u, "HavePlayedEvent.RepairCuttableSignboard" },
-  { 0x8e4a9bd9u, "HavePlayedEvent.Dm_Title_0065" },
-  { 0x8e56ead4u, "HavePlayedEvent.Npc_Hylia_020_Shop_Child_D_T" },
-  { 0x8e57d527u, "KokiriForest_Adult_Arrived" },
-  { 0x8e617d4du, "HavePlayedEvent.Minigame_Fishing_Tutorial_Battle" },
-  { 0x8e62e29cu, "HavePlayedEvent.InsideGanonCastle_Dungeon_BossDie_1" },
-  { 0x8e66ebc2u, "HavePlayedEvent.Npc_Hylia_066_Child_DC0_TT" },
-  { 0x8e7fa890u, "DefeatedEnemyNum.Enemy_Wolfos" },
-  { 0x8e883681u, "HavePlayedEvent.ShadowTemple_SageOfShadow_SageRoom" },
-  { 0x8e8f3ae5u, "HaveReadHrlField_Note07" },
-  { 0x8e9816feu, "HavePlayedEvent.GerudoFortress_Npc_Hylia_013_Adult_PlayersMoveAway_Near" },
-  { 0x8e996150u, "HavePlayedEvent.Npc_Hylia_018_Shop_Child_DC0_TT" },
-  { 0x8ea46145u, "HavePlayedEvent.Npc_Kokiri_006_Adult_DC0C1_TTT" },
-  { 0x8eabe2a4u, "KakarikoVillage_Child_NaviGuideSkulltulaHouse" },
-  { 0x8ee18c8au, "ForestTemple_Room07_MovableBox_MoveFront" },
-  { 0x8eea0cd9u, "FireTemple_Room06_ShutterOpen" },
-  { 0x8f02a43bu, "HavePlayedEvent.Dm_Kokiri_0162" },
-  { 0x8f057b4du, "NPC_Zora_006_NearEvent01" },
-  { 0x8f062998u, "HavePlayedEvent.DekuStick_Stolen" },
-  { 0x8f1208d9u, "InsideJabuJabuBelly_Room12_TBoxDemo" },
-  { 0x8f2deef4u, "HavePlayedEvent.Npc_Goron_005_Child_C0_N" },
-  { 0x8f360c8cu, "GerudoFortress_Saved_Npc_Hylia_014_Adult" },
-  { 0x8f62d9dcu, "FireTemple_HitEyeSwitch_01" },
-  { 0x8f7048d1u, "HavePlayedGetEvent.Item_EyeDrop" },
-  { 0x8f83a5b8u, "ForestTemple_SageOfForest_TwistedCorridor_A_02" },
-  { 0x8f895a5cu, "GanonCastle_IsOpenMainGate" },
-  { 0x8f8af32eu, "ForestTemple_Room08_ClimbIvy" },
-  { 0x8fa2608eu, "HavePlayedEvent.Dm_FairyFountain_Power" },
-  { 0x8fb9dce1u, "HavePlayedEvent.Npc_Hylia_013_Child_C2_GT" },
-  { 0x8fcab8e5u, "HavePlayedEvent.BedBootEvent_Alive" },
-  { 0x8ffec767u, "MiniGame_FrogTenors_InsectRepellent" },
-  { 0x9008f1ffu, "EscapeFromCrumblingGanonCastle_IsCaughtByFireTrap_3F" },
-  { 0x900ea997u, "ShadowTemple_RoomB1FD_Cleared" },
-  { 0x901a63b4u, "HyruleField_Cave_IsEntered_01" },
-  { 0x9020433du, "HavePlayedEvent.Npc_Hylia_Soldier_003_D_N" },
-  { 0x9026c187u, "IsGet.Item_Medal_Light" },
-  { 0x902d823du, "HaveTalked_Special.Npc_Hylia_045_Adult_MedicineFailed_Event34" },
-  { 0x902e7bd9u, "HavePlayedEvent.HrlField_Note_22_D_T" },
-  { 0x90428ea7u, "FireTemple_Room04_SwitchMovableBoxRecreatePosition" },
-  { 0x90505106u, "HavePlayedEvent.Npc_Hylia_Malon_Adult_C0_N" },
-  { 0x90613487u, "HaveTalked_Special.MiniGame_Diving_Ready_Npc_Zora_001_Talk_Event324" },
-  { 0x90629ec0u, "Insidejabujabu_Gimmick_Room7Event" },
-  { 0x9063f385u, "HavePlayedEvent.DreamBossStage_Rematch_WolfosWhite" },
-  { 0x9067d036u, "WaterTemple_Room05_InRoom" },
-  { 0x9080f0aau, "HavePlayedEvent.Dm_FireTemple_0025" },
-  { 0x90842d14u, "DreamBossStage_HaveRecordedTime_BossRush_02" },
-  { 0x9086a22eu, "KakarikoVillage_GatheringTokenGold_GetReward10" },
-  { 0x9099231du, "HavePlayedEvent.MiniGame_ChoiceTreasure_GameOver" },
-  { 0x909e9e58u, "InsideJabuJabuBelly_TentacleBlue_Obj00" },
-  { 0x90b73017u, "HaveTalked_Special.MiniGame_DampeRace_Result_Event452" },
-  { 0x90bd66ebu, "HavePlayedEvent.Talk_Deku_03_Attacked" },
-  { 0x90c41a9cu, "HavePlayedGetEvent.Armor_Adult_Goron" },
-  { 0x90e47d13u, "HavePlayedEvent.Npc_Hylia_049_Adult_C1_GT" },
-  { 0x90f6022du, "HaveTalked_Special.Npc_Hylia_048_BottleShop_AboutPow_Event282" },
-  { 0x90f8892du, "HavePlayedEvent.ForestTemple_Room11_RoomSpin" },
-  { 0x90fc9481u, "Market_Item_Bottle_TutorialEvent_Insect_Delete" },
-  { 0x90fea9a0u, "UI_IsNeedOpenPlusMenuItemActionGuide" },
-  { 0x910bdf78u, "HavePlayedEvent.NaviHint_Field" },
-  { 0x9121e5bau, "SpiritTemple_LevelRoom_02_PlayerPosChange1_2" },
-  { 0x912902abu, "InsideJabuJabuBelly_RutoReaction_11" },
-  { 0x912955f1u, "HavePlayedEvent.Npc_SkullDad_D_N" },
-  { 0x91340399u, "HavePlayedEvent.MiniGame_FrogTenors" },
-  { 0x9136751cu, "MiniGame_SequentialChoiceTreasure_Navi_IsAbort" },
-  { 0x914826f3u, "HavePlayedEvent.Npc_GuidePoe_Adult_C3_N" },
-  { 0x918ed889u, "SpiritTemple_Room14_Unlocked_01" },
-  { 0x919b57d7u, "HavePlayedEvent.DreamBossStage_Rematch_FlareDancer" },
-  { 0x919ea324u, "PouchData.Item_EyeballFrog.StockNum" },
-  { 0x91a85f1cu, "HavePlayedEvent.Npc_Hylia_044_Adult_D_N" },
-  { 0x91aed874u, "HavePlayedEvent.Check_DaruniaDoor" },
-  { 0x91aee58du, "Npc_Zora_003_Adult_Talked" },
-  { 0x91d75f8bu, "WaterTemple_Room04_Stinger03" },
-  { 0x91d9c5bcu, "Signboard_HasRead_BottomOfTheWell_03" },
-  { 0x91f15060u, "HavePlayedEvent.Npc_Dream_SurvivalTalk" },
-  { 0x91ff8bdcu, "HavePlayedEvent.Npc_Hylia_007_Adult_C1_T" },
-  { 0x920429acu, "SpiritTemple_Room12_Unlocked" },
-  { 0x920aa449u, "MiniGame_BombchuBowling_GimickRegeneration" },
-  { 0x920e6097u, "HavePlayedEvent.Npc_Kokiri_004_Adult_C2_N" },
-  { 0x921bbf4cu, "WaterTemple_Room06_Cleared" },
-  { 0x9222392cu, "WaterTemple_Room17_01" },
-  { 0x92260dfbu, "HavePlayedEvent.Npc_Kokiri_Mido_Child_C1C2_NN" },
-  { 0x92279b91u, "HavePlayedEvent.Dm_SY_BancChangeArrive_GerudoValley_01" },
-  { 0x92296e34u, "HavePlayedEvent.Npc_Gerudo_016_D_N" },
-  { 0x923dd3b9u, "HavePlayedEvent.MiniGame_BombchuBowling_GameOver" },
-  { 0x9241b1dau, "HavePlayedEvent.Dm_Awake_Forest" },
-  { 0x92431c55u, "Step_Get_Epona" },
-  { 0x92451bc2u, "HaveTalked_Special.SubEvent_GetSwordBigGoron_Step03_Npc_Hylia_017_Adult_WakeUp_Event11" },
-  { 0x924bc345u, "WaterTemple_Room07_ReactionFlag" },
-  { 0x924be7f0u, "HavePlayedEvent.Dm_SY_BancChangeGo_MarketToCastle" },
-  { 0x924e9a46u, "PouchData.Armor_Child_Mask_Zora.StockNum" },
-  { 0x925eb306u, "EscapeFromCrumblingGanonCastle_StartFireTrap_3F" },
-  { 0x926789dau, "HavePlayedEvent.Npc_Goron_012_Child_C0_T" },
-  { 0x927794a5u, "HavePlayedEvent.DodongoCavern_OpenShutterPlusZ_FocusOnEnemy" },
-  { 0x9287de06u, "GossipStone_FairySpiritAppearOk" },
-  { 0x929de19bu, "HavePlayedEvent.Npc_Hylia_064_Child_C1_N" },
-  { 0x92a91880u, "SageOfWater_KingZora_adult_Talk_Event198" },
-  { 0x92ac81e8u, "FireTemple_Room10_SwitchWasReset" },
-  { 0x92b110e6u, "DodongoCavern_BlastedLeftEye" },
-  { 0x92cb9a2fu, "Npc_Goron_003_ShutterisOpen" },
-  { 0x92f0d15bu, "InsideGanonCastele_Dungeon_Room13_Ocarina" },
-  { 0x92fa4e64u, "FireTemple_Room04_SwitchHit" },
-  { 0x930b0fdcu, "WaterTemple_Room12_ShellBladeDeath" },
-  { 0x9312137cu, "HavePlayedEvent.Dm_Gerudo_0030" },
-  { 0x932a974eu, "HavePlayedEvent.Npc_Hylia_051_Adult_C0_N" },
-  { 0x9350b37eu, "HavePlayedEvent.Npc_Kokiri_Fado_Child_C2C3_NN" },
-  { 0x935ef102u, "HavePlayedEvent.FireTemple_06_EyeSwitch" },
-  { 0x936ece65u, "GetSwordBigGoron_RejectDeliveryAfterSpoiled_Npc_Hylia_017_Adult" },
-  { 0x936fce7bu, "Gimmick_DefeatEnemy_Open_ForestTemple_03" },
-  { 0x93765e85u, "HavePlayedEvent.Get_StoneOfFire_ArriveFromKokiri" },
-  { 0x93824279u, "HavePlayedEvent.Npc_Hylia_037_Child_C0_T" },
-  { 0x938d56bfu, "PouchData.Weapon_Range_Bow.StockNum" },
-  { 0x9393e906u, "HavePlayedGetEvent.Item_FairyBless_MPDouble" },
-  { 0x939d38e9u, "HavePlayedEvent.Dm_InsideGanonCastle_0204" },
-  { 0x93ac8a38u, "ForestTemple_DefeatAmy" },
-  { 0x93c819afu, "HavePlayedEvent.Market_Npc_Hylia_052_Child_IsPlayerInHouse" },
-  { 0x93e3da07u, "Npc_Kokiri_Noticed_PulledOut" },
-  { 0x93e84ee3u, "Step_SubEvent_FindRichard" },
-  { 0x93fe99e0u, "NaviHint_Enemy_NotAppear" },
-  { 0x940421fau, "ForestTemple_Room13_LockOpne" },
-  { 0x940530abu, "DodongoCavern_Room19_MovableBox" },
-  { 0x9406c3b4u, "HavePlayedEvent.Navi_EnemyHint_Leever" },
-  { 0x941d6ef9u, "InsideGanonCastle_Dungeon_Room17_SolarSwitch_Fake01_Wallmaster" },
-  { 0x941d9453u, "HavePlayedEvent.DreamBossStage_Dictionary_Common_03" },
-  { 0x941ff1f3u, "MiniGame_HitTarget_HrlCity_NewScore" },
-  { 0x9432a5efu, "CanEquippedWithMask.Npc_SkullKid_Child" },
-  { 0x943e055du, "HavePlayedEvent.ShadowTemple_FloortSign_Check_02" },
-  { 0x944b78beu, "IsGet.Item_FairyBless_DefenseDouble" },
-  { 0x9452179cu, "FireTemple_Room16_MainBubblesActive" },
-  { 0x9468bf7au, "MiniGame_Fishing_HaveTalkedFishingFailure_Child" },
-  { 0x9472302bu, "Step_SubEvent_GetScarecrow" },
-  { 0x948b0322u, "HavePlayedEvent.MiniGame_HitTarget_GiveupTalk_TryOpenDoor" },
-  { 0x948d6a84u, "HavePlayedEvent.Dm_SY_BancChangeArrive_DeathMountainCrater_02" },
-  { 0x94997550u, "Gimmick_Ignition_Open_WaterTemple_01" },
-  { 0x94a743fbu, "SageOfForest_IsBefore_Step08" },
-  { 0x94c34d97u, "GerudoValley_Npc_Gerudo_002_PlayerComeBridge" },
-  { 0x94d17e40u, "HavePlayedEvent.BossStageExitFailure" },
-  { 0x94e7ae3au, "HavePlayedEvent.SpiritTemple_Level_Room_30_BoardNetFall" },
-  { 0x94ec5a67u, "ShadowTemple_Level_Room_05_Clear" },
-  { 0x94fcf42fu, "DodongoCavern_Room01_ReadStoneTablet2" },
-  { 0x9501cf99u, "Npc_Kokiri_001_Shop_Child_Navi_HasTalked" },
-  { 0x95058bc6u, "HavePlayedEvent.Diary_Hylia_Dampe_Child_D_T" },
-  { 0x950b6334u, "HavePlayedEvent.Obj_TriForcePoint_A_02" },
-  { 0x950d163cu, "Gimmick_DefeatEnemy_Open_FireTemple_02" },
-  { 0x950e3349u, "HavePlayedEvent.Dm_InsideGanonCastle_0201" },
-  { 0x950e9f59u, "NPC_Goton_008_Child_HaveReported_GreatFairy" },
-  { 0x95139f89u, "HavePlayedEvent.GerudoFortress_Npc_Hylia_015_Adult_PlayersComeBack_Near" },
-  { 0x95228e5au, "HavePlayedEvent.Dm_WaterTemple_0010" },
-  { 0x9525f993u, "HavePlayedEvent.GetStones_AssembleTalk" },
-  { 0x9526b46bu, "HavePlayedEvent.GerudoTrainingGround_LeaveGerudoFortress_Confirm" },
-  { 0x95276133u, "DefeatedEnemyNum.Enemy_Peahat" },
-  { 0x9552382eu, "Npc_Hylia_Soldier_008_Child_TalkChoice_Town" },
-  { 0x95565551u, "HavePlayedEvent.Npc_Kokiri_003_Adult_D_GT" },
-  { 0x9573135du, "DodongoCavern_StepSwitch_04" },
-  { 0x9579573cu, "InsideJabuJabuBelly_Enemy_Tentacle_Blue_Defeat" },
-  { 0x957d29a5u, "InsideJabuJabuBelly_RutoReaction_13" },
-  { 0x958b1abbu, "HavePlayedEvent.Enemy_Scrub_Business_DekuNuts_01" },
-  { 0x958feb41u, "HavePlayedEvent.Npc_Gerudo_005_C2_N" },
-  { 0x95b24e80u, "HaveTalked_Special.Npc_Zora_006_Talk_Event60" },
-  { 0x95c8dea4u, "HavePlayedEvent.Npc_Kokiri_002_Child_D_T" },
-  { 0x95cc7668u, "HaveTalked_Special.SageOfWater_Ready_Npc_Zora_KingZora_adult_Talk_Event203" },
-  { 0x95d04a67u, "SpiritTemple_Room23_IsStepOn" },
-  { 0x95f0e520u, "HavePlayedEvent.GerudoFortress_MiddleBossLose" },
-  { 0x960820dbu, "IsGet.Item_NutBag_Medium" },
-  { 0x961f8f59u, "WaterTemple_Room04_Stinger02" },
-  { 0x962e0f39u, "HavePlayedEvent.Npc_Zora_002_Adult_D_T" },
-  { 0x96383687u, "HavePlayedEvent.InsideJabuJabuBelly_TreasureBoxAppear" },
-  { 0x963cce38u, "Npc_Goron_001_Delete" },
-  { 0x96459cd3u, "PouchData.Armor_Child_Mask_Truth.StockNum" },
-  { 0x9647f0c7u, "GossipStoneDisappear.GOSSIP_HYRULE_FIELD_01" },
-  { 0x96493d6bu, "HavePlayedEvent.Dm_SY_OutBottle" },
-  { 0x966363e7u, "HaveTalked_Special.Npc_Kokiri_010_Child_Talk_Event18" },
-  { 0x966b5e4du, "WaterTemple_Room14_SwitchPushed" },
-  { 0x966c3306u, "HavePlayedNaviBalloonMessage.type465" },
-  { 0x966c4f49u, "IceCavern_Room04_WhiteWolfos_Appear" },
-  { 0x96751a0du, "DefeatedEnemyNum.Enemy_Lizalfos" },
-  { 0x968a5a79u, "IsGet.Item_BombBag_Large" },
-  { 0x9692275bu, "Npc_Zora_KingZora_StoneOfWaterClearedTalk" },
-  { 0x96a6bfd7u, "HavePlayedEvent.GerudoFortress_MiddleBossDefeat_02" },
-  { 0x96a910e9u, "HavePlayedEvent.Dm_SY_BancChangeGo_RunningRace_02" },
-  { 0x96d9dcf7u, "InsideJabuJabuBelly_RutoReaction_02" },
-  { 0x96df27f9u, "ForestTemple_Room07_FootArrow_In" },
-  { 0x96ead4b6u, "HavePlayedEvent.Npc_Hylia_004_Child_D_N" },
-  { 0x96f0dbb3u, "HaveTalked_Special.Npc_Hylia_043_Child_GetStones_Talk_Event10" },
-  { 0x97137664u, "HavePlayedEvent.Dm_Kokiri_0070" },
-  { 0x9715c224u, "HavePlayedGetEvent.Item_BombchuBundle_Medium" },
-  { 0x9735be53u, "HavePlayedEvent.DreamBossStage_TimeCountStop_GerudoThief" },
-  { 0x97544956u, "FireTemple_ArrivePlayer_01" },
-  { 0x9770d95du, "HavePlayedEvent.MiniGame_DampeRace_TreasureBoxAppear" },
-  { 0x9789a176u, "HavePlayedEvent.Dm_ShadowTemple_BossIn" },
-  { 0x9792d3d1u, "KokiriForest_Npc_Kokiri_005_Adult_SuprisedFlag" },
-  { 0x979c5175u, "HaveTalked_Special.Npc_Hylia_004_Child_NormalTalk_Event8" },
-  { 0x97b87382u, "MiniGame_HorseRace_Navi_NewRecord" },
-  { 0x97ba02a9u, "InsideJabuJabuBelly_RutoReaction_14" },
-  { 0x97cda54bu, "HavePlayedEvent.SageOfSpirit_BossChange" },
-  { 0x97d2da7eu, "ShadowTemple_Level_Room_01_HasRead_Sign_02" },
-  { 0x97d55535u, "InsideGanonCastle_Dungeon_Room17_SolarSwitch_Fake02" },
-  { 0x97e40991u, "HavePlayedEvent.Market_CanbeStopped_Npc_Hylia_Soldier_029_02" },
-  { 0x97f05a57u, "HavePlayedEvent.Npc_Hylia_056_Child_D_T" },
-  { 0x97f7fda2u, "HavePlayedEvent.InsideGanonCastle_DefeatEnemy_03" },
-  { 0x97fa6d5fu, "HaveTalked_Special.Npc_Gerudo_002_Talk_Event1" },
-  { 0x97ffb733u, "HavePlayedEvent.Navi_EnemyHint_Peahat_AircraftCarrier" },
-  { 0x9805c9d1u, "Npc_Hylia_049_Adult_RailPoint3_Arrived" },
-  { 0x983bd784u, "HavePlayedEvent.Npc_Hylia_065_Child_C0_T" },
-  { 0x9850165eu, "SubEvent_RunningRace_BestTime_Minute" },
-  { 0x985d21fdu, "ForestTemple_Room17_Switch_On_01" },
-  { 0x987521b4u, "Npc_Zora_011_Shop_Adult_CanGetZoraArmor" },
-  { 0x9880707eu, "IsGet.Armor_Child_Gauntlet_Goron" },
-  { 0x98934ca7u, "SpiritTemple_Room14_Unlocked_02" },
-  { 0x989d3940u, "HavePlayedGetEvent.Item_Hammer" },
-  { 0x98a32ef7u, "SubEvent_RunnningRace_BancChangeGoAreaIn" },
-  { 0x98ae94b6u, "InsideJabuJabuBelly_Room07_StepSwitch_ClearSoundL" },
-  { 0x98bdf026u, "HavePlayedEvent.MiniGame_BombchuBowling_Hit2ndTarget_1" },
-  { 0x98bf10c1u, "HavePlayedEvent.HyruleField_Goto_HyruleCastle_Kaepora" },
-  { 0x98c5e49du, "ForestTemple_SageOfForest_TwistedCorridor_A_01" },
-  { 0x98c8a47bu, "HaveTalked_Special.Npc_Hylia_Zelda_Child_Sub_InterestTalk_Zelda_Child_Event102" },
-  { 0x98ca7aabu, "InsideTheDekuTree_Heart_Container_Obtained" },
-  { 0x98cff426u, "HavePlayedEvent.Minigame_FindOutCucco_Hit" },
-  { 0x991cbcdeu, "HavePlayedEvent.Npc_Hylia_017_Child_DC0_NN" },
-  { 0x992c9bc4u, "HavePlayedEvent.SageOfWater_MelodyGet_Water" },
-  { 0x992fb436u, "HaveTalked_Special.Npc_Kaepora_DeathMountainTrail_Talk_Event2" },
-  { 0x99357d5du, "SpiritTemple_Room22_MarkBlock_Appear" },
-  { 0x99394e23u, "HavePlayedGetEvent.Item_Scale_Gold" },
-  { 0x994197b0u, "HavePlayedEvent.Npc_Hylia_052_Child_C1_N" },
-  { 0x9941be6eu, "FireTemple_Room08_BubbleRedSwitching" },
-  { 0x99468bc9u, "HavePlayedEvent.Npc_Hylia_018_Shop_Child_RestrictedDoor" },
-  { 0x99474a0fu, "HavePlayedEvent.Npc_Hylia_002_Adult_C0_T" },
-  { 0x994bd39au, "InsideJabuJabuBelly_RutoReaction_Executed_29" },
-  { 0x99581ec6u, "HavePlayedEvent.Get_StoneOfWater_WaterfallSplit" },
-  { 0x995cc64eu, "ShadowTemple_Level_Room_30_HasRead_Sign_01" },
-  { 0x9961be86u, "GerudoTrainingGround_Dungeon_Room03_StepSwitch" },
-  { 0x998cc5a7u, "HavePlayedEvent.GerudoFortress_MiddleBossReAppear_02" },
-  { 0x9990727fu, "HaveTalked_Special.Npc_Kokiri_010_Child_Talk_Event14" },
-  { 0x9998a504u, "HavePlayedEvent.Navi_EnemyHint_IronKnuckle_Silver" },
-  { 0x999bc202u, "FinalBattleField_ZeldaPos_SecondHalf" },
-  { 0x999c4244u, "HavePlayedEvent.TrapTreasureBoxOpen" },
-  { 0x99a0abbdu, "GossipStoneDisappear.GOSSIP_LAKE_HYLIA_01" },
-  { 0x99c14e74u, "HavePlayedEvent.Npc_Hylia_038_Child_D_T" },
-  { 0x99cc3a0au, "HavePlayedEvent.GerudoTrainingGround_04_ActStoneGimmick" },
-  { 0x99d6247au, "HavePlayedEvent.Npc_Zora_002_Adult_D_N" },
-  { 0x99d6bb15u, "HavePlayedEvent.ShadowTemple_Gimmick_Departure" },
-  { 0x99d75e59u, "HavePlayedEvent.Talk_Deku_02_Attacked" },
-  { 0x99da5f45u, "BottomOfTheWell_Level_Room_01_InTheReturnArea" },
-  { 0x99df827bu, "SpiritTemple_Level_Room_15_DefeatEnemy_02" },
-  { 0x99e3b75eu, "Gimmick_Insidejabujabu_Updown_MoveWaterSwitch" },
-  { 0x99ec6052u, "HavePlayedGetEvent.Item_Melody_TimeSong" },
-  { 0x99ede041u, "HavePlayedEvent.Npc_Hylia_047_Child_D_N" },
-  { 0x9a103d4du, "HavePlayedEvent.PlayOcarina_ReplaceEvent" },
-  { 0x9a10d699u, "HaveTalked_Special.Npc_Hylia_045_Child_NormalTalkHylia_045_Event130" },
-  { 0x9a30a9e5u, "PouchData.Item_BulletBag_Medium.StockNum" },
-  { 0x9a32a93au, "HavePlayedEvent.SpiritTemple_Level_Room_10_SilverToken_Unlock" },
-  { 0x9a396ab6u, "HaveTalked_Special.Npc_Kokiri_009_Adult_BossBattle_PhantomGanon_IsCompleted_Exp_Talk_Event3" },
-  { 0x9a400d41u, "HavePlayedEvent.Dm_ZoraRiver_0005" },
-  { 0x9a483cf7u, "WaterTemple_Room23_Cleared" },
-  { 0x9a4dd779u, "MapIconDeactivateByAreaActor" },
-  { 0x9a518377u, "DreamWorld_BossRushResultSecond" },
-  { 0x9a530ad4u, "DodongoCavern_NaviHelp_17_00" },
-  { 0x9a54fd89u, "DoorOfTime_GetOcarinaOfTime_WalkLoopCount" },
-  { 0x9a5db0b6u, "IsGet.Item_NutBag_Large" },
-  { 0x9a5db828u, "HavePlayedGetEvent.Item_BombchuBundle_Large" },
-  { 0x9a60a460u, "KokiriForest_Meet_DekuTree_OpenDekuTreeMouth" },
-  { 0x9a60c1c5u, "GerudoTrainingGround_Dungeon_Room01_EnterFromRoom00" },
-  { 0x9a66bde3u, "HavePlayedGetEvent.Item_Longshot" },
-  { 0x9a826fabu, "PouchData.Item_FairyBless_DefenseDouble.StockNum" },
-  { 0x9a88d2cbu, "IceCavern_Room01_ClearNaviHelp_01" },
-  { 0x9a8b7436u, "HavePlayedEvent.Dm_TimeTemple_0115" },
-  { 0x9a8c2af8u, "HyruleField_Defeat_BigPoe_09" },
-  { 0x9aa4b2c5u, "HavePlayedEvent.Obj_Graveyard_Tombstone_A_02_D_T" },
-  { 0x9abcaa22u, "HavePlayedEvent.Npc_Goron_010_Adult_D_T" },
-  { 0x9ac628c5u, "ForestTemple_Room11_MovableBox_Cleard2" },
-  { 0x9ac811adu, "HaveTalked_Special.Npc_Hylia_005_Child_NormalTalk_Event52" },
-  { 0x9acd2b87u, "HavePlayedEvent.NaviGuide_TokenGold_Over10" },
-  { 0x9ad0ade2u, "HaveTalked_Special.Npc_Hylia_027_Talk_Event1" },
-  { 0x9ad84f87u, "HavePlayedEvent.Npc_Hylia_015_Child_C3_T" },
-  { 0x9aed592au, "HavePlayedEvent.Dm_FireTemple_BossOut" },
-  { 0x9b180729u, "SpiritTemple_Room31_Unlocked" },
-  { 0x9b18ec95u, "HaveTalked_Special.Npc_Gerudo_002_Talk_Event59" },
-  { 0x9b1b27d2u, "KokiriForest_LinkHouseDoor_Open" },
-  { 0x9b29143eu, "HavePlayedEvent.Npc_Hylia_007_Adult_C2C7_NN" },
-  { 0x9b2b9d15u, "HaveTalked_Special.Npc_Hylia_064_Child_Talk_Event53" },
-  { 0x9b4f47dcu, "HavePlayedEvent.Npc_Hylia_Dampe_002_Adult_Callback_01" },
-  { 0x9b51ec16u, "HaveTalked_Special.Npc_Kokiri_013_Adult_BossBattle_PhantomGanon_IsCompleted_Exp_Talk_Event5" },
-  { 0x9b529f63u, "DungeonRoom" },
-  { 0x9b5bf9a1u, "HaveTalked_Special.Npc_Hylia_023_Shop_Child_Pay_dokuro_Event17" },
-  { 0x9b63bc70u, "DoorOfTime_GetStoneCount" },
-  { 0x9b6b4b33u, "MiniGame_DampeRace_BestTime_Second" },
-  { 0x9b7ffd8fu, "HavePlayedEvent.Dm_FireTemple_0030" },
-  { 0x9ba885bdu, "HavePlayedEvent.GerudoFortress_Help_04" },
-  { 0x9bb88cddu, "HavePlayedEvent.GerudoFortress_Npc_Hylia_014_Adult_PlayersMoveAway_Near" },
-  { 0x9bc2e05eu, "HavePlayedEvent.Npc_Hylia_Soldier_027_Child_D_N" },
-  { 0x9bcaa414u, "HavePlayedEvent.HorseRidingPlaying_RideOnEpona" },
-  { 0x9bd7550eu, "HavePlayedEvent.Npc_Hylia_037_Child_D_N" },
-  { 0x9bf06867u, "HavePlayedGetEvent.Item_Bottle_Fish" },
-  { 0x9c0a16fdu, "HavePlayedEvent.SignboardCheck_OnlyFront_DodongoCavern2" },
-  { 0x9c0c8f88u, "HaveTalked_Special.Npc_Gerudo_012_Talk_Event4" },
-  { 0x9c0fb1c6u, "HavePlayedEvent.DodongoCavern_Gimmick_AppearLizalfos02_OnlyC" },
-  { 0x9c1a3136u, "DefeatedEnemyNum.Enemy_MiddleBoss_GerudoThief" },
-  { 0x9c48ad56u, "FireArrow_HasPass1stTarget" },
-  { 0x9c48fb26u, "HavePlayedEvent.Dm_SpiritTemple_BossOut" },
-  { 0x9c4c030au, "HaveTalked_Special.Npc_Kokiri_008_Adult_BossBattle_PhantomGanon_IsCompleted_Exp_Talk_Event15" },
-  { 0x9c4f8c24u, "ShadowTemple_Level_Room_04_Clear" },
-  { 0x9c758b9au, "IceCavern_Room02_DungeonExit" },
-  { 0x9c7b586eu, "HavePlayedEvent.MiniGame_Fishing_GoOutside_Adult" },
-  { 0x9c81ee22u, "HaveTalked_Special.Npc_DekuTreeChild_Talk_Event1" },
-  { 0x9c85ea49u, "HavePlayedEvent.SacredForestMeadow_Gimmick_OpenShutter" },
-  { 0x9ca3e404u, "GerudoFortress_HaveTalkedGerudoThief_HaveNotFookShot" },
-  { 0x9ca61e82u, "HavePlayedEvent.Npc_Hylia_Soldier_008_Child_DC0C1_TTT" },
-  { 0x9cc43276u, "HavePlayedEvent.DreamBossStage_Rematch_Volvagia_Start" },
-  { 0x9cc79431u, "InsideJabuJabuBelly_RutoReaction_Executed_16" },
-  { 0x9cc8bf69u, "HavePlayedEvent.Enemy_Scrub_Business_DekuSeed_01" },
-  { 0x9cc98b79u, "HavePlayedEvent.Dm_HrlField_0050" },
-  { 0x9cde739fu, "HavePlayedEvent.Npc_Hylia_017_Adult_C0_N" },
-  { 0x9cfe9836u, "Meet_GreatFairy_01" },
-  { 0x9d07e3efu, "HaveTalked_Special.DoorOfTime_Check_SpiritStoneBase_Event33" },
-  { 0x9d08d744u, "HavePlayedEvent.LostWood_ScrubForestStage_SurfaceFair" },
-  { 0x9d2b450eu, "HavePlayedEvent.Npc_Kokiri_006_Adult_C2_T" },
-  { 0x9d350590u, "MiniGame_TimerValue" },
-  { 0x9d3744d0u, "HaveTalked_Special.Npc_Hylia_Ingo_001_Child_Talk_Event3" },
-  { 0x9d438fa3u, "HavePlayedEvent.Npc_Zora_004_Adult_D_N" },
-  { 0x9d5bf985u, "HavePlayedEvent.Dm_SageRoom_0010" },
-  { 0x9d5dc65eu, "HavePlayedEvent.ForestTemple_SageOfForest_PhantomGanonAppearance" },
-  { 0x9d872202u, "IsGet.Item_Quiver_Medium" },
-  { 0x9d969709u, "GossipStoneDisappear.GOSSIP_KOKIRI_FOREST_01" },
-  { 0x9daa6ebdu, "InsideJabuJabuBelly_TentacleBlue" },
-  { 0x9dae4eb7u, "HavePlayedEvent.SageOfFire_CityIn" },
-  { 0x9db746c7u, "HavePlayedEvent.OcarinaWarp_Arrive" },
-  { 0x9ddf88f4u, "HavePlayedEvent.Dm_Kokiri_0011" },
-  { 0x9dea6c60u, "ForestTemple_Room20_In" },
-  { 0x9dfb0473u, "HavePlayedEvent.Dm_HrlCastle_0045" },
-  { 0x9dfdf43cu, "HavePlayedEvent.SageOfSpirit_MiddleBossEnd" },
-  { 0x9e05a50du, "HavePlayedEvent.Npc_Zora_007_C1_N" },
-  { 0x9e06ed48u, "MiniGame_HitTarget_ExplainRentalItem" },
-  { 0x9e1278d5u, "GerudoFortress_HasCheckedWindow_04" },
-  { 0x9e17204fu, "HavePlayedEvent.TreasureBoxAppear_Magic_Big_Enemy" },
-  { 0x9e1efba1u, "HavePlayedEvent.Dm_MelodyGet_Storm" },
-  { 0x9e24c682u, "HavePlayedEvent.Dm_SY_BancChangeArrive_DesertColossus_01" },
-  { 0x9e28ab19u, "HavePlayedEvent.Dm_SY_BancChangeArrive_HyruleField_01" },
-  { 0x9e2ebd83u, "HavePlayedEvent.DreamBossStage_Rematch_Twinrova_Start" },
-  { 0x9e45fed7u, "HavePlayedEvent.Obj_TriForcePoint_A_03" },
-  { 0x9e6784e5u, "HavePlayedGetEvent.Item_MagicBean" },
-  { 0x9e6e284fu, "Item_Melody_SariaSong_Story_HaveRead" },
-  { 0x9e78ec13u, "SpiritTemple_Room25_PillarBroken_02" },
-  { 0x9e8f765eu, "ShadowTemple_RoomB3FB4FD_Cleared" },
-  { 0x9e937005u, "HavePlayedEvent.ShadowTemple_WallSign_Check_02" },
-  { 0x9ebcca28u, "HavePlayedEvent.Npc_Hylia_046_BottleShop_Child_C0_GN" },
-  { 0x9ebf66edu, "HavePlayedEvent.Npc_Zora_008_Child_D_N" },
-  { 0x9ec4bebdu, "HavePlayedEvent.DodongoCavern_Gimmick_DefeatLizalfos01" },
-  { 0x9ec51bb7u, "Minigame_SkullKidSession_OnCenter" },
-  { 0x9ec606f5u, "HavePlayedEvent.LinkSleepInBed" },
-  { 0x9edd3839u, "SageOfWater_HaveSearchedTriforcePoint" },
-  { 0x9ee3e468u, "HavePlayedEvent.OnPlayerTalkBase" },
-  { 0x9ee9a7d5u, "KakarikoVillage_Hylia_015_NoticedComplete" },
-  { 0x9ef58bd8u, "InsideTheRoom_Npc_Hylia_013_Adult" },
-  { 0x9f078a07u, "FireTemple_Room01_BubbleRedSwitching08" },
-  { 0x9f08d0b7u, "ShadowTemple_Level_Room_01_HasRead_Sign_01" },
-  { 0x9f0cff80u, "HavePlayedNaviBalloonMessage.type203" },
-  { 0x9f13b0a1u, "SpiritTemple_Level_Room_31_AreaCheck2" },
-  { 0x9f266894u, "HavePlayedEvent.GerudoTrainingGround_06_SilverToken_Unlock" },
-  { 0x9f3d8b0cu, "GerudoFortress_AppearGerudoThief_Npc_Hylia_016_Adult" },
-  { 0x9f42e2d7u, "ZoraDomain_Shop_Bottle_Fish_AlreadyPurchased" },
-  { 0x9f639ddau, "Npc_Hylia_Ingo_Adult_ByTheWay" },
-  { 0x9f6dc139u, "HaveTalked_Special.Npc_Hylia_053_Adult_SubEvent_GetSwordBigGoron_Step05_Event73" },
-  { 0x9f74882du, "HavePlayedEvent.Npc_Gerudo_018_D_N" },
-  { 0x9f7690f3u, "Horse_IsRide" },
-  { 0x9f7b03d2u, "HaveTalked_Special.Npc_Goron_005_Child_AboutLargePot_Event2" },
-  { 0x9f8282a2u, "HavePlayedEvent.AppearPierre_SpiritTemple_01" },
-  { 0x9f8a2f7eu, "HavePlayedEvent.EscapeFromCrumblingGanonCastle_2F_FallDown" },
-  { 0x9fa20f98u, "ForestTemple_SageOfForest_ElevatorSwitch_02" },
-  { 0x9fb0a2d7u, "GerudoTrainingGround_Room03_AppearWolfos" },
-  { 0x9fb6dc53u, "BeforeSell_Mask_Bunny_IsAfterTalk_Adult" },
-  { 0x9fba5e7eu, "HavePlayedEvent.Dm_SY_BancChangeArrive_HyruleField" },
-  { 0x9fd8ebfau, "IceCavern_Room01_Unlocked" },
-  { 0x9fe47409u, "HavePlayedEvent.SubEvent_GetIceArrow_OpenTBox" },
-  { 0x9fe571b5u, "InsideJabuJabuBelly_RutoReaction_Executed_27" },
-  { 0x9fe5b259u, "HaveTalked_Special.MelodyGet_Sun_SubEvent_Sporn_MusicianBros_Sharp_Event213" },
-  { 0x9fe98774u, "HavePlayedEvent.Dm_InsideGanonCastle_0100" },
-  { 0x9feb305au, "HaveTalked_Special.Npc_Hylia_037_Child_Talk_Event50" },
-  { 0xa00f7b43u, "NaviHint_Enemy_ScrubBrothers_FirstTime_HasRead_03" },
-  { 0xa012b350u, "EscapeFromCrumblingGanonCastle_EndTrap_Runaway00_Play" },
-  { 0xa017cc88u, "KakarikoVillage_Npc_Hylia_009_Child_ForWaterways" },
-  { 0xa033d7a1u, "KokiriForest_NaviHint_HaveBeenToTheCave" },
-  { 0xa03ca29bu, "InsideGanonCastle_Dungeon_Room24_Cleared" },
-  { 0xa04ca9b6u, "GerudoFortress_RunFromFortress" },
-  { 0xa04f30a7u, "HavePlayedEvent.ForestTemple_Room27_IceMelts" },
-  { 0xa08ebbb9u, "GerudoTrainingGround_Room04_SpawnTreasureBox" },
-  { 0xa0954c30u, "HaveTalked_Special.Npc_Goron_003_Adult_Talk_SageofFireCompleted_Event9" },
-  { 0xa0b91e51u, "MiniGame_HorseRace_BestTime_MiliSecond" },
-  { 0xa0ba5e8au, "HavePlayedEvent.Npc_Hylia_007_Child_D_N" },
-  { 0xa0c0e173u, "IceCavern_Room07_RightSide" },
-  { 0xa0c5b16eu, "HavePlayedEvent.Npc_Kokiri_Saria_Child_C5C6_TT" },
-  { 0xa0c96073u, "HavePlayedEvent.Dm_MelodyGet_Sun_08" },
-  { 0xa0d3ed87u, "HavePlayedEvent.FireTemple_GetMap" },
-  { 0xa0df2650u, "InsideGanonCastle_Dungeon_Barrier_Count" },
-  { 0xa0e47874u, "DreamBossStage_DarkLink_DisappearShadow" },
-  { 0xa0fc7b97u, "HavePlayedEvent.Npc_Hylia_010_Child_C1_GT" },
-  { 0xa106468au, "HavePlayedEvent.Npc_Kokiri_Mido_Child_DC0_TT" },
-  { 0xa10f2dcfu, "IsGet.Item_StickBag_Large" },
-  { 0xa113b2d2u, "HavePlayedEvent.Npc_Hylia_064_Child_C2_T" },
-  { 0xa113c16cu, "MiniGame_HitTarget_HrlCity_FirstTimeClear" },
-  { 0xa1194afbu, "WaterTemple_Room18_Cleared" },
-  { 0xa130b479u, "Npc_Hylia_RunningMan_Child_ASCommand" },
-  { 0xa1402ca9u, "InsideJabuJabuBelly_DieObstacleTentacle_Red" },
-  { 0xa140e4a4u, "HavePlayedEvent.Npc_Goron_002_Child_C0_N" },
-  { 0xa1520b5du, "HavePlayedEvent.AppearPierre_DodongoCavern_01" },
-  { 0xa163b129u, "HavePlayedEvent.Dm_InsideGanonCastle_0180" },
-  { 0xa16d839cu, "ShadowTemple_Level_Room_13_GetKey" },
-  { 0xa16f6696u, "WaterTemple_WaterLevelChange01" },
-  { 0xa1742a8du, "HavePlayedEvent.GerudoTrainingGround_02From03_SilverToken_Appear" },
-  { 0xa1897c1cu, "HavePlayedEvent.AppearPierre_ShadowTemple_02" },
-  { 0xa198fa2cu, "HavePlayedEvent.DodongoCavern_Gimmick_SwitchShutter_Room12" },
-  { 0xa1adc381u, "HavePlayedEvent.Dm_SY_BancChangeArrive_HyruleCastle_01" },
-  { 0xa1d2b89au, "HaveTalked_Special.Npc_Hylia_035_Child_NpcArrived_Event106" },
-  { 0xa1d6d31fu, "Pierre_First" },
-  { 0xa1d76d31u, "PouchData.Item_Boomerang.StockNum" },
-  { 0xa1d82e4fu, "HavePlayedEvent.Dm_HrlField_0005" },
-  { 0xa1dcea9eu, "HavePlayedEvent.Npc_Hylia_054_Child_D_N" },
-  { 0xa1de3067u, "HavePlayedEvent.Npc_Pierre_CallOcarina_D_T" },
-  { 0xa1eb22e6u, "LostWood_Npc_Kokiri_Blocker" },
-  { 0xa1ebf96fu, "HavePlayedEvent.Npc_Goron_003_Child_C0_T" },
-  { 0xa1f553deu, "Appear_SCARECROW_SHADOW_TEMPLE_02" },
-  { 0xa1f7ee2bu, "PlayerStatus.AnotherEraEquipWeapon" },
-  { 0xa20f6950u, "HaveTalked_Special.Npc_Hylia_029_Talk_Event1" },
-  { 0xa21e67a2u, "ForestTemple_Room27_MeltedIce" },
-  { 0xa2252cd8u, "HavePlayedEvent.Gimmick_InsideJabujabu_GetoutRuto" },
-  { 0xa24029a4u, "HavePlayedEvent.Dm_SY_BancChangeArrive_LakeHylia_01" },
-  { 0xa240fac4u, "HavePlayedEvent.Npc_Hylia_005_Adult_C0_GN" },
-  { 0xa242ccc2u, "Sequence_ReservedBootEventName" },
-  { 0xa25d5a45u, "HaveTalked_Special.Npc_Hylia_007_Adult_Talk_Event55" },
-  { 0xa264f7beu, "KokiriForest_Npc_Kokiri_006_Child_TutorialDangerArea_NpcRoute" },
-  { 0xa273ee4du, "HavePlayedEvent.Npc_Kokiri_008_Adult_D_T" },
-  { 0xa278706au, "HaveTalked_Special.Npc_Kokiri_005_Adult_Talk_Event2" },
-  { 0xa288acb6u, "HaveTalked_Special.Npc_Goron_005_Child_AfterMeetDarnia_Talk_Event13" },
-  { 0xa29946e2u, "GerudoTrainingGround_Dungeon_WiremeshtoFall" },
-  { 0xa29b6b15u, "InsideJabuJabuBelly_DieCableTentacle_Green_02_Death" },
-  { 0xa2a85152u, "HavePlayedEvent.DreamBossStage_Rematch_Ganon" },
-  { 0xa2acd584u, "DodongoCavern_NaviHelp_01_00D" },
-  { 0xa2befb49u, "ForestTemple_Room_13_AppearTreasureChest" },
-  { 0xa2c78425u, "HaveReadHrlField_Note24" },
-  { 0xa2c8ab2au, "HavePlayedEvent.DreamBossStage_Rematch_Twinrova" },
-  { 0xa2ce76b4u, "HavePlayedEvent.Dm_Kakariko_0020" },
-  { 0xa2d53b0du, "DreamWorld_SelectedEnemyBattleTeam" },
-  { 0xa2d60faau, "HavePlayedEvent.Navi_EnemyHint_LikeLike" },
-  { 0xa2d7ac92u, "HavePlayedEvent.Dm_Kokiri_0161" },
-  { 0xa2ec3d6fu, "HavePlayedGetEvent.Item_Arrow_Ice" },
-  { 0xa2f86155u, "NaviHelp_Dungeon_Read" },
-  { 0xa2fb0d44u, "HaveTalked_Special.Npc_Zora_002_Adult_Talk_Event7" },
-  { 0xa3003ce0u, "HavePlayedEvent.Dm_DodongoCave_BossIn" },
-  { 0xa31db95bu, "ForestTemple_Room06_GetSmallKey" },
-  { 0xa31de6cau, "MountainTrail_ArriveFromMountainCrater" },
-  { 0xa32a1bd0u, "InsideTheDekuTree_RoomI_Cleared" },
-  { 0xa3404532u, "Step_MiniGame_HitTarget" },
-  { 0xa3490368u, "DefeatedEnemyNum.Enemy_MiddleBoss_IronKnuckle_Nabooru" },
-  { 0xa34c6b96u, "HavePlayedEvent.Npc_Kokiri_Mido_Adult_DC2_NN" },
-  { 0xa34ee4afu, "HavePlayedEvent.Talk_Deku_01_Attacked" },
-  { 0xa356fb4cu, "InsideTheDekuTree_RoomA_Cleared" },
-  { 0xa35a1ae0u, "HavePlayedEvent.Npc_Hylia_011_Child_D_T" },
-  { 0xa366d61au, "HavePlayedEvent.DreamBossStage_Rematch_Meg" },
-  { 0xa372cb8bu, "HavePlayedEvent.Npc_Hylia_043_Child_C0_T" },
-  { 0xa385357fu, "HavePlayedEvent.Npc_Hylia_040_Child_D_N" },
-  { 0xa38a80ecu, "HavePlayedEvent.Navi_EnemyHint_Scrub_Deku" },
-  { 0xa3a364bdu, "FireTemple_DropPillar_02" },
-  { 0xa3b2eb1cu, "Npc_Goron_009_Adult_FireTemple_Delete" },
-  { 0xa3c14b07u, "HavePlayedEvent.KakarikoVillage_Hylia_079_Door" },
-  { 0xa3c2e41du, "Minigame_DampeRace_TreasureBoxState" },
-  { 0xa3ce0ee4u, "HavePlayedEvent.Npc_Goron_007_Adult_D_T" },
-  { 0xa3d05770u, "GerudoTrainingGround_Dungeon_Room05_EyeSwitch" },
-  { 0xa3d53b05u, "HaveTalked_Special.MiniGame_Diving_Ready_Npc_Zora_001_Talk_Event67" },
-  { 0xa3f0a3c6u, "MiniGame_HorseRace_IsNewRecord" },
-  { 0xa3f8e754u, "HaveTalked_Special.Npc_Hylia_052_Adult_FindRichard_IsCompleted_Talk_Event80" },
-  { 0xa40f0d64u, "HavePlayedEvent.DodongoCavern_Gimmick_EyeSwitch" },
-  { 0xa41aa908u, "InsideJabuJabuBelly_RutoReaction_24" },
-  { 0xa421f055u, "HavePlayedEvent.Dm_InsideGanonCastle_0160" },
-  { 0xa426db4bu, "Zorariver_TheWaterfallsplits_Adult" },
-  { 0xa4456820u, "WaterTemple_WaterLevelChange03" },
-  { 0xa44793b3u, "IceCavern_Room01_RedIce_Melted_01" },
-  { 0xa47033f0u, "HavePlayedEvent.ShadowTemple_03_EnemyAnnihilation_Clear" },
-  { 0xa49cb68cu, "JabJabOpenedMouth" },
-  { 0xa4aee8cdu, "Player_Rot_For_Map" },
-  { 0xa4b1efb9u, "GerudoFortress_WarpPoint04_ClearEvent" },
-  { 0xa4c6928eu, "MiniGame_DampeRace_ClearCount" },
-  { 0xa4cead89u, "Npc_Ingo_Act_Farmear_Now" },
-  { 0xa4dc2337u, "GossipStoneDisappear.GOSSIP_LOST_WOOD_01" },
-  { 0xa4dc2d76u, "HavePlayedEvent.ShowCojiro_Npc_Hylia_053_Adult" },
-  { 0xa4dd105eu, "FireTemple_Room08_SwitchPushed" },
-  { 0xa4e7353fu, "Npc_Goron_010_Adult_FireTemple_Delete" },
-  { 0xa4eb056bu, "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_FlatTalk_Event145" },
-  { 0xa4ed3902u, "Step_MiniGame_Diving" },
-  { 0xa4f02c90u, "ShadowTemple_RoomB3FB4FL_Cleared" },
-  { 0xa5041641u, "HavePlayedEvent.Npc_Hylia_049_Adult_C2C3_TT" },
-  { 0xa51344fdu, "GossipStoneDisappear.GOSSIP_LOST_WOOD_02" },
-  { 0xa5207b77u, "Npc_Goron_007_Delete" },
-  { 0xa54698c9u, "IsGet.Weapon_Sword_DarkLinkSword" },
-  { 0xa549847cu, "HavePlayedEvent.HrlCastle_CanbeStopped_Npc_Hylia_Soldier_009_01" },
-  { 0xa54c7399u, "Npc_Zora_Ruto_Adult_FastTouch" },
-  { 0xa58bce59u, "HavePlayedGetEvent.Item_FaroreWind" },
-  { 0xa5902f61u, "HavePlayedEvent.ShowEyeballFrog_KingZora_Adult" },
-  { 0xa59e52afu, "Appear_SCARECROW_FOREST_TEMPLE_01" },
-  { 0xa5a4441du, "ForestTemple_Room09_In" },
-  { 0xa5ab44c1u, "InsideJabuJabuBelly_IsAfterBossBattle_RutoAnimeChange" },
-  { 0xa5c26a76u, "HavePlayedEvent.SageOfSpirit_GetShield" },
-  { 0xa5c6be9bu, "WaterTemple_Room00_OpenDoor1F" },
-  { 0xa5c7aebfu, "Get_StoneOfWater_MeetImpa" },
-  { 0xa5c9012au, "IceCavern_Room00_RedIce_01" },
-  { 0xa5d8b51du, "HavePlayedEvent.Dm_LonLon_0030" },
-  { 0xa5e7a3ddu, "HavePlayedEvent.InsideGanonCastle_Dungeon_BossDie_2" },
-  { 0xa5eba926u, "HavePlayedEvent.AppearPierre_GerudoFortress_01" },
-  { 0xa61c116du, "GoronCity_LostWood_WallCrack_Broke" },
-  { 0xa63f1e2du, "IsGet.Item_BombBag_Small" },
-  { 0xa6432ba4u, "HaveTalked_Special.Npc_Gerudo_006_Talk_Event8" },
-  { 0xa643c625u, "HavePlayedEvent.Dm_StaffCredit_0029" },
-  { 0xa64aa110u, "HaveTalked_Special.Npc_Zora_006_Talk_Event57" },
-  { 0xa65e9c20u, "HavePlayedEvent.Npc_Hylia_051_Child_C0_N" },
-  { 0xa666baa8u, "Npc_Hylia_001_IsGetHeartPiece" },
-  { 0xa66e1d49u, "HavePlayedEvent.Dm_Kokiri_0120" },
-  { 0xa6829aafu, "HyruleCastle_StopWeirdEggHatchTimer" },
-  { 0xa690f73du, "HavePlayedGetEvent.Weapon_Range_SlingShot" },
-  { 0xa6a61126u, "ShadowTemple_Level_Room_21_Clear" },
-  { 0xa6b0c301u, "HavePlayedEvent.Dm_HrlField_0070" },
-  { 0xa6b44695u, "HavePlayedEvent.DreamBossStage_Rematch_Lizalfos" },
-  { 0xa6ba5eeeu, "HaveTalked_Special.Npc_Kokiri_Saria_Child_Talk_Event20" },
-  { 0xa6c5f059u, "HavePlayedEvent.SpiritTemple_Level_Room_15_Ocarina" },
-  { 0xa6caf322u, "Npc_Zora_007_Adult_Positioning_02" },
-  { 0xa6cb460au, "DefeatedEnemyNum.Enemy_TrickyDoor_SpiritTemple" },
-  { 0xa6cd88e5u, "FireTemple_Room12_DeleteAirWall" },
-  { 0xa6ce17f2u, "DefeatedEnemyNum.Enemy_Octorok" },
-  { 0xa6d18bbfu, "HavePlayedEvent.Navi_EnemyHint_Stalchild" },
-  { 0xa6dce725u, "HavePlayedEvent.BottomOfTheWell_Level_Room_01_Ocarina" },
-  { 0xa6e896e2u, "KokiriForest_Npc_Kokiri_006_Child_AttentionAction" },
-  { 0xa6f0666au, "HavePlayedEvent.PoeSpiritTalkEvent" },
-  { 0xa6f0b35fu, "HaveTalked_Special.Get_StoneOfWater_Step07_Npc_Zora_KingZora_child_Talk_Event95" },
-  { 0xa7017238u, "Market_Child_BombchuShop_KickedOut" },
-  { 0xa713b781u, "IceCavern_Room06_RedIce_Melted_03" },
-  { 0xa71c3b24u, "HavePlayedEvent.InsideTheDekuTree_Gimmick_RoomF_EyeSwitch" },
-  { 0xa7241bb2u, "IceCavern_Room05_CounterAppeared" },
-  { 0xa73b4482u, "HavePlayedEvent.FocusGimmick_RedTentacleGimmick0" },
-  { 0xa7556466u, "HavePlayedEvent.Npc_Hylia_033_Child_D_N" },
-  { 0xa766d3f7u, "HavePlayedEvent.Common_Dungeon_OpenDungeonDoorSingleChainLockMoveToPlusZ" },
-  { 0xa7676483u, "InsideJabuJabuBelly_RutoReaction_Executed_06" },
-  { 0xa77921d7u, "PlayerStatus.CurrentRupee" },
-  { 0xa77c636fu, "HavePlayedEvent.Dm_InsideGanonCastle_0090" },
-  { 0xa795bc63u, "HavePlayedGetEvent.Item_Bomb" },
-  { 0xa7a2c492u, "HaveTalked_Npc_Bonooru_MaskTalk" },
-  { 0xa7bb21fbu, "HavePlayedEvent.Dm_MelodyGet_Spilit" },
-  { 0xa7c0c26du, "HavePlayedEvent.Npc_Hylia_010_Child_C0_T" },
-  { 0xa7e3faf1u, "HavePlayedEvent.DodongoCavern_Gimmick_CandleStickShutter" },
-  { 0xa7ebd8dau, "HavePlayedEvent.Dm_SY_OutBottleBlueFire" },
-  { 0xa805abd5u, "GerudoFortress_MiddleBoss_AfterLose_BeforeReappear" },
-  { 0xa8090fdau, "HavePlayedEvent.MiniGame_Diving_GoFar" },
-  { 0xa818a969u, "HavePlayedEvent.Npc_Hylia_Ingo_001_Adult_D_N" },
-  { 0xa824d99fu, "HavePlayedEvent.PoeSpiritHyruleTalkEvent" },
-  { 0xa8263d13u, "HavePlayedEvent.Enemy_Scrub_Business_DekuStickPouch_01" },
-  { 0xa82cc7a2u, "AutogenGameDataLogicNode.15744991116824525035-1232849570" },
-  { 0xa8331f21u, "HavePlayedEvent.Navi_EnemyHint_Dodongo" },
-  { 0xa839c6a9u, "DefeatedEnemyNum.Enemy_TorchSlug" },
-  { 0xa84396fdu, "HavePlayedEvent.GerudoFortress_OpenDoorChainLock_Npc_Hylia_015" },
-  { 0xa84fecf7u, "HavePlayedEvent.HidingHole_Entry_01" },
-  { 0xa850b5e8u, "Npc_Hylia_049_Child_Cucco_Navi_IsPlayerAccept" },
-  { 0xa8590b10u, "GossipStoneDisappear.GOSSIP_DEATH_MOUNTAIN_CRATER_01" },
-  { 0xa859e642u, "InsideTheDekuTree_RoomE_Enter" },
-  { 0xa85ba4ebu, "HavePlayedEvent.MiniGame_HitTarget_Ready_Npc_Hylia_019_Shop_Adult_Talk_SubFlow" },
-  { 0xa862d276u, "PouchData.Item_PoacherSaw.StockNum" },
-  { 0xa8663057u, "BurnOutShieldDeku" },
-  { 0xa8679395u, "HavePlayedEvent.HrlField_Note_20_D_T" },
-  { 0xa86c7201u, "GossipStoneDisappear.GOSSIP_GORON_CITY_01" },
-  { 0xa86ced5eu, "FireTemple_Room04_CloserFireOn" },
-  { 0xa86ea3cbu, "HavePlayedEvent.Dm_FinalBattle_0010" },
-  { 0xa872a6b5u, "HavePlayedEvent.InsideGanonCastle_OpenShutterPlusZ_FocusOnEnemy" },
-  { 0xa879791fu, "HavePlayedGetEvent.Item_Dungeon_SmallKey" },
-  { 0xa87d3316u, "KokiriForest_Npc_Kokiri_006_Child_OnceBalloonGetSwordPlayer" },
-  { 0xa87f8f7eu, "HavePlayedEvent.PlayStormSong_fromBancLogic_Adult" },
-  { 0xa895b7d8u, "HaveTalked_Special.Npc_Zora_002_Talk_Event8" },
-  { 0xa898ff30u, "SpiritTemple_Room12_PillarBroken_02" },
-  { 0xa89df0afu, "ShadowTemple_Level_Room_02_HasRead_Sign_03" },
-  { 0xa8a540ceu, "HavePlayedEvent.GerudoFortress_GotoPrison_Pair_0" },
-  { 0xa8acd7ebu, "HavePlayedEvent.SageOfFire_MelodyGetFire" },
-  { 0xa8b4de2cu, "GerudoFortress_GoToPrison_AfterClear" },
-  { 0xa8bf4fddu, "HavePlayedEvent.Dm_Graveyard_0010" },
-  { 0xa8c3e1fbu, "PouchData.Item_Quiver_Small.StockNum" },
-  { 0xa8d5a35cu, "UI_IsNeedOpenPlusMenuBootActionGuide" },
-  { 0xa8e82129u, "HaveTalked_Special.Npc_Zora_KingZora_adult_IrregularTalk_Event116" },
-  { 0xa8ec1b45u, "InsideJabuJabuBelly_NaviHint_Room00_Nearshutter" },
-  { 0xa8f8056fu, "HavePlayedEvent.Npc_Kokiri_006_Child_DC0C1_TTT" },
-  { 0xa8f92270u, "HavePlayedNaviBalloonMessage.type241" },
-  { 0xa91bc407u, "HavePlayedEvent.Npc_Hylia_Soldier_008_Child_C1_GN" },
-  { 0xa9335f58u, "Npc_Goron_010_Child_ChoiceGauntlet" },
-  { 0xa93ddb44u, "HavePlayedEvent.Npc_Hylia_036_Child_C0C1_TT" },
-  { 0xa9413095u, "HavePlayedEvent.Dm_MelodyGet_Sun_03" },
-  { 0xa94159e5u, "HaveTalked_Special.Npc_Gerudo_007_Talk_Event6" },
-  { 0xa94292f5u, "HavePlayedEvent.LostWood_ScrubForestStageElder_TrueMaskFirst" },
-  { 0xa9563368u, "HavePlayedGetEvent.Item_Stone_Fire" },
-  { 0xa95a3521u, "PlayerStatus.EquipWeapon" },
-  { 0xa95bd438u, "HavePlayedEvent.Opening_LoadingKokiriForest" },
-  { 0xa9625065u, "Appear_SCARECROW_FIRE_TEMPLE_01" },
-  { 0xa9632ccau, "Step_SageOfForest" },
-  { 0xa9661432u, "GraveYard_Field_Flat_Dead" },
-  { 0xa969b54du, "InsidejaubjabuBelly_gimic_switchOn_PlayerOnly" },
-  { 0xa97f9dc4u, "HavePlayedEvent.Dm_InsideGanonCastle_0085" },
-  { 0xa985764eu, "WaterTemple_Room23_ResetDeletedRoom" },
-  { 0xa9982d36u, "InsideJabuJabuBelly_RutoReaction_Executed_05" },
-  { 0xa998c8ddu, "HaveTalked_Special.Npc_Hylia_Soldier_029_Child_AboutObake_Event8" },
-  { 0xa9dcf98du, "GerudoFortress_NPC_Gerudo_012_SongBigFairy" },
-  { 0xa9f120aeu, "SpiritTemple_Room10_BeamosAirWall" },
-  { 0xaa181c8eu, "HavePlayedEvent.Npc_Hylia_014_Child_C2_GT" },
-  { 0xaa208069u, "HaveTalked_Special.Npc_Zora_007_Adult_Talk_Event53" },
-  { 0xaa20f42fu, "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_SharpTalk_Event100" },
-  { 0xaa2270f3u, "Npc_Kokiri_004_Adult_Before" },
-  { 0xaa2d93e3u, "Enemy_MiddleBoss_GerudoThief_DefeatNum" },
-  { 0xaa2d97aeu, "InsideJabuJabuBelly_RutoReaction_09" },
-  { 0xaa4297a1u, "SubEvent_RunningRace_BestTime_Minute_RunningMan" },
-  { 0xaa5f401au, "HavePlayedEvent.Dm_Graveyard_0030" },
-  { 0xaa70c440u, "ForestTemple_IsLeftOfTimeBLock" },
-  { 0xaa791742u, "HavePlayedEvent.Npc_Goron_003_Child_C0_N" },
-  { 0xaa9dc048u, "ForestTemple_Level_Room_08_IN" },
-  { 0xaab6c2bdu, "HaveTalked_Special.Npc_Kokiri_012_Child_Talk_Event11" },
-  { 0xaaceb791u, "HavePlayedEvent.Common_Dungeon_OpenShutterWithLockMoveToPlusZ_ShadowRoomC" },
-  { 0xaad5a19eu, "InsideJabuJabuBelly_Enemy_Tentacle_Green_Defeat" },
-  { 0xab0e5f86u, "HavePlayedNaviBalloonMessage.type467" },
-  { 0xab1a3530u, "HavePlayedEvent.GerudoTrainingGround_08_FenceFallDown" },
-  { 0xab2a3429u, "HavePlayedEvent.Navi_EnemyHint_Skulltula" },
-  { 0xab32ce84u, "HavePlayedGetEvent.Item_Dungeon_BossKey" },
-  { 0xab3745e3u, "HavePlayedEvent.Npc_Hylia_049_Child_D_GN" },
-  { 0xab3c62feu, "HavePlayedEvent.Dm_Title_0090" },
-  { 0xab444f89u, "HavePlayedEvent.Dm_ForestTemple_0031" },
-  { 0xab5f5356u, "DreamWorld_ResultMinute" },
-  { 0xab682d6du, "HavePlayedEvent.DreamBossStage_Rematch_Morpha" },
-  { 0xab6fe0d2u, "DodongoCavern_AppearLizalfos_1F" },
-  { 0xab74fd3cu, "WaterTemple_EmitGatePillar" },
-  { 0xab88c470u, "ShadowTemple_RoomB3FB4FE_Cleared_All" },
-  { 0xaba34264u, "GetSwordBigGoron_IsAfterFirstTalk_Npc_Hylia_049_Adult" },
-  { 0xabb13cc8u, "HavePlayedEvent.Dm_Awake_Water" },
-  { 0xabbc4972u, "GraveYard_DiggingHoleTour_Played" },
-  { 0xabd74cf1u, "SpiritTemple_Room04_Unlocked" },
-  { 0xabdc7b6fu, "HaveTalked_Special.Npc_Hylia_Dampe_001_Move_Talk_Event202" },
-  { 0xabe09c14u, "HavePlayedEvent.Dm_ShadowTemple_0010" },
-  { 0xabefb0d8u, "HavePlayedGetEvent.Item_AlarmCucco" },
-  { 0xabf30b83u, "HavePlayedEvent.Dm_TimeTemple_0100" },
-  { 0xabfdbda6u, "HavePlayedEvent.InsideGanonCastle_Dungeon_ShutterOpen_17_02" },
-  { 0xac27a6ffu, "KakarikoVillage_Soldier_002_HaveTalked_Sentry" },
-  { 0xac382ceeu, "NaviHelp_SageOfForest_Step02_2" },
-  { 0xac4252bdu, "HavePlayedEvent.Npc_Kokiri_Mido_Adult_C1_T" },
-  { 0xac49eddfu, "DefeatedEnemyNum.Enemy_Bari" },
-  { 0xac5d3561u, "HavePlayedEvent.Dm_MelodyGet_Shine" },
-  { 0xac6a85e3u, "HavePlayedGetEvent.Item_Ocarina_Time" },
-  { 0xac7347feu, "HavePlayedEvent.Npc_Hylia_062_Child_D_N" },
-  { 0xac8080fbu, "HavePlayedEvent.SpiritTemple_Level_Room_04_EyeSwitchOn" },
-  { 0xac8176c5u, "HavePlayedEvent.Dm_FireTemple_0021" },
-  { 0xac8c0d96u, "KakarikoVillage_Npc_Hylia_052_Adult_RunningRichard" },
-  { 0xac8c4c8au, "Npc_Goron_008_HaveTalkedBefore" },
-  { 0xac92b126u, "SageOfWater_IsReminded" },
-  { 0xac9b97b2u, "ForestTemple_NaviHelp08_BoxMoved" },
-  { 0xac9e74bbu, "HavePlayedEvent.SpritTemple_Room04_OpenShutter" },
-  { 0xacbae45fu, "FireTemple_Room02_CreateChain" },
-  { 0xacde70fdu, "HaveTalked_Special.MiniGame_DampeRace_Result_Event451" },
-  { 0xacdfefefu, "HyruleField_Defeat_BigPoe_01" },
-  { 0xace2d059u, "FireTemple_Room10_SwitchWasOn" },
-  { 0xace7885fu, "HavePlayedEvent.Dm_FireTemple_0016" },
-  { 0xacf681f7u, "HavePlayedEvent.Obj_Kokiri_Signboard_GuideAction_A_03" },
-  { 0xad0c0b76u, "DefeatedEnemyNum.Enemy_Tektite_Red" },
-  { 0xad2091c1u, "HavePlayedEvent.Obj_TriForcePoint_A_05" },
-  { 0xad20b37cu, "InsideJabuJabuBelly_RutoReaction_30" },
-  { 0xad234438u, "HavePlayedGetEvent.Item_BombBag_Medium" },
-  { 0xad248b04u, "Sequence_IsNoPlayShieldHylianNaviHintEvent" },
-  { 0xad26d87au, "HavePlayedEvent.WaterTemple_GetCompass" },
-  { 0xad31cbffu, "HavePlayedEvent.Navi_EnemyHint_Stalchild_Big" },
-  { 0xad33abffu, "ShadowTemple_Level_Room_13_Clear" },
-  { 0xad34ef9fu, "HavePlayedEvent.Npc_Hylia_061_Child_C0_T" },
-  { 0xad5ad384u, "HavePlayedEvent.SageOfWater_Arrival_IceCavern" },
-  { 0xad5f45ffu, "ShadowTemple_RoomB1FEntrance_Cleared" },
-  { 0xad64daa3u, "HavePlayedEvent.Npc_Kokiri_Saria_Child_SacredForestMeadow_C0_T" },
-  { 0xad76b5ebu, "GetSwordBigGoron_TalkedAfter_EggHatched" },
-  { 0xad7a21ceu, "Npc_Hylia_045_HasDived" },
-  { 0xad89f015u, "ShadowTemple_Level_Room_01_Clear_A" },
-  { 0xad8aad2fu, "HavePlayedEvent.InsideJabuJabuBelly_TreasureBoxWithRuto09" },
-  { 0xad8c28bfu, "HavePlayedEvent.Npc_Hylia_016_Child_C1_GT" },
-  { 0xad99799au, "HavePlayedEvent.Npc_Goron_009_Adult_D_T" },
-  { 0xadb5ba71u, "HavePlayedEvent.Enemy_Wallmaster_ReturnToEntrance_InsideGanonCastle_Room17" },
-  { 0xadbd4956u, "HaveTalked_Special.Npc_Hylia_049_Adult_SubEvent_GetSwordBigGoron_Start_Event70" },
-  { 0xadbfc26au, "HavePlayedEvent.Dm_HrlCastle_0005" },
-  { 0xadc31692u, "DefeatedEnemyNum.Enemy_Stinger" },
-  { 0xadc6f64au, "MiniGame_BombchuBowling_Easy" },
-  { 0xadcbe969u, "HavePlayedEvent.Npc_Hylia_063_Child_C1_T" },
-  { 0xadd2fe0bu, "InsideJabuJabuBelly_RutoReaction_Executed_11" },
-  { 0xadd8e494u, "ForestTemple_TwistCorridor_IsReverse" },
-  { 0xadfccd91u, "IsGet.Armor_Child_Mask_Goron" },
-  { 0xadfeed5du, "HavePlayedEvent.Dm_ForestTemple_0011" },
-  { 0xae14b064u, "InsideGanonCastle_Dungeon_Room10_LiftRock" },
-  { 0xae1d2ceeu, "HavePlayedEvent.GerudoTrainingGround_10_AppearTreasureBox" },
-  { 0xae291698u, "MiniGame_Fishing_RecordWithSinkingLure_Child" },
-  { 0xae32a172u, "HavePlayedEvent.Dm_SY_BancChangeArrive_DeathMountainTrail_03" },
-  { 0xae35e70eu, "HaveTalked_Special.Npc_Hylia_030_Child_Mask_Reaction_NormalTalk_Event40" },
-  { 0xae3ddb40u, "DefeatedEnemyNum.Enemy_Scrub_Deku" },
-  { 0xae5611afu, "IsGet.Armor_Adult_Goron" },
-  { 0xae5a66f7u, "GossipStoneDisappear.GOSSIP_LAKE_HYLIA_03" },
-  { 0xae65c8f6u, "HavePlayedEvent.Dm_SpiritTemple_BossIn" },
-  { 0xae67f802u, "HavePlayedEvent.Delayed_GameOver" },
-  { 0xae73fe3bu, "HavePlayedEvent.KokiriForest_Kokiri_006_JumpSlash_00" },
-  { 0xaeac59d4u, "ForestTemple_Ghost_Appear_Block" },
-  { 0xaeb9128du, "HavePlayedEvent.GerudoFortress_MiddleBossAppear_03_01" },
-  { 0xaebcbadcu, "GossipStoneDisappear.GOSSIP_HYRULE_MARKET_03" },
-  { 0xaec198f9u, "HavePlayedEvent.ForestTemple_Room25_CandleLight_ShutterOpen" },
-  { 0xaec3a41fu, "Eldest_Daughter_Generate" },
-  { 0xaf08e9c4u, "ForestTemple_Room07_ChangeWaterLevelActor" },
-  { 0xaf0ceb1au, "HavePlayedGetEvent.Item_Melody_WaterSerenade" },
-  { 0xaf14ce60u, "HavePlayedEvent.Npc_Hylia_010_Adult_C1C2_TT" },
-  { 0xaf176ab2u, "IsGet.Item_Hat_FishingPondOwner" },
-  { 0xaf24307bu, "DodongoCavern_AppearLizalfos_2F" },
-  { 0xaf3028e2u, "HaveTalked_Special.Npc_Goron_002_Child_StoneOfFire_IsCompleted_Talk_Event11" },
-  { 0xaf3c0742u, "SpiritTemple_Room12_PillarBroken_03" },
-  { 0xaf65343bu, "NPC_zora_010_Mask08" },
-  { 0xaf7612adu, "IceCavern_Room07_GetMap" },
-  { 0xaf78f27cu, "MiniGame_Diving_IsNearWater" },
-  { 0xaf7d9f28u, "HavePlayedEvent.Npc_Hylia_060_Child_D_T" },
-  { 0xaf851861u, "HavePlayedEvent.HountedWasteland_Field_RestartToEntrance" },
-  { 0xaf8ee74bu, "HaveTalked_Special.SageOfSpirit_Step06_Npc_Gerudo_Nabooru_Child_Talk_Event18" },
-  { 0xaf902eaeu, "FireTemple_Room01_BubbleRedSwitching03" },
-  { 0xaf91e6ceu, "FireTemple_Room04_FurtherFireOn" },
-  { 0xafa4bb52u, "PouchData.Item_Wallet_Large.StockNum" },
-  { 0xafb39e66u, "HaveTalked_Special.Npc_Hylia_049_Adult_Talk_Event153" },
-  { 0xafd70dc0u, "ForestTemple_NaviHelp00_04" },
-  { 0xafd95a4au, "InsideJabuJabuBelly_Room14_PlayerIsUnder" },
-  { 0xafdacd51u, "HaveTalked_Special.Npc_Zora_010_Meet_KingZora_BeforeTalk_Event107" },
-  { 0xafe50c4bu, "IceCavern_Room05_Unlocked" },
-  { 0xaff55171u, "HavePlayedEvent.Dm_SY_BancChangeArrive_ZoraRiver_01_Under" },
-  { 0xaffd866cu, "HavePlayedEvent.Npc_Hylia_059_Child_D_T" },
-  { 0xb00077a3u, "HavePlayedEvent.DreamBossStage_Rematch_Ganondorf" },
-  { 0xb003124du, "PouchData.Item_MagicBean.StockNum" },
-  { 0xb0074082u, "Npc_Hylia_Fishman_SinkHat" },
-  { 0xb00def69u, "HyruleField_Defeat_BigPoe_02" },
-  { 0xb010d729u, "InsidejaubjabuBelly_gimic_switchOn_PlayerOnly_02" },
-  { 0xb01926d3u, "HaveTalked_Special.Npc_Hylia_023_Shop_Child_TalkWithoutMask_Complete_Event40" },
-  { 0xb02c1220u, "HavePlayedEvent.Gimmick_InsideJabujabu_GetoutRuto_02" },
-  { 0xb038a588u, "HavePlayedEvent.Npc_Hylia_059_Child_D_N" },
-  { 0xb041ae87u, "HavePlayedEvent.Dm_Kokiri_0030" },
-  { 0xb07fdd0eu, "HavePlayedEvent.Npc_Zora_005_D_N" },
-  { 0xb08889a4u, "HavePlayedEvent.Obj_Kokiri_Signboard_GuideAction_A_02" },
-  { 0xb08a5f40u, "HaveTalked_Special.MiniGame_Fishing_Step01_IdleTalk_Event177" },
-  { 0xb0a1bf51u, "PouchData.Item_BombBag_Small.StockNum" },
-  { 0xb0b3e399u, "PouchData.Weapon_Sword_Biggoron.StockNum" },
-  { 0xb0d64502u, "Enemy_DungeonBoss_Volvagia_BossAppear" },
-  { 0xb0d7a300u, "HavePlayedEvent.Dm_Title_0005" },
-  { 0xb0e23092u, "HavePlayedEvent.Step01_FishingFailure_Child" },
-  { 0xb0e8bd12u, "Npc_Dream_BossRush_Cleared_02" },
-  { 0xb0edb11fu, "KakarikoVillage_Talon_HaveTalked_aboutLonLonRanch" },
-  { 0xb103be67u, "ShadowTemple_Level_Room_11_Block_Out" },
-  { 0xb106b1fcu, "HavePlayedEvent.Npc_Hylia_005_Adult_DC0C1C2C3_TTTTT" },
-  { 0xb10b5dc1u, "KakarikoVillage_DrugStore_FirstTalk" },
-  { 0xb1167848u, "HavePlayedEvent.Enemy_Scrub_Business_Bomb_01" },
-  { 0xb1309073u, "IsGet.Item_FairyBless_MP" },
-  { 0xb13822d2u, "HavePlayedEvent.Dm_SY_BancChangeGo_LostWood" },
-  { 0xb1452f16u, "HavePlayedEvent.ShadowTemple_FloortSign_Check_05" },
-  { 0xb14626bfu, "DefeatedEnemyNum.Enemy_Poe" },
-  { 0xb15e6906u, "GerudoTrainingGround_Room09_TokenCounterAppeared" },
-  { 0xb1795bb8u, "HavePlayedEvent.Npc_Hylia_044_Adult_D_T" },
-  { 0xb1804ef0u, "HavePlayedEvent.Npc_ChaseTalk_Base" },
-  { 0xb187ef8du, "ShadowTemple_RoomB3FB4FJ_TowerBreak_Group02" },
-  { 0xb18859afu, "HavePlayedEvent.Npc_Hylia_007_Adult_DC6_NN" },
-  { 0xb18c7e94u, "SpiritTemple_Room05_TBox_On" },
-  { 0xb1950b93u, "MiniGame_BombchuBowling_CounterSpawnFlag" },
-  { 0xb1b64ed6u, "HaveTalked_Special.Npc_Hylia_Dampe_001_MiniGame_Talk_Event266" },
-  { 0xb1c575c1u, "HavePlayedEvent.SageOfSpirit_BossStart" },
-  { 0xb1c65019u, "Scrub_Business_TempItemName_02" },
-  { 0xb1cb54d0u, "HavePlayedEvent.Animal_Cow_PushToBottleMilk" },
-  { 0xb1ee4925u, "MountainTrail_AdultFallingRockDemoEnded" },
-  { 0xb1fc4c1du, "IsGet.Armor_Child_Mask_Gerudo" },
-  { 0xb206d5c9u, "ShadowTemple_Level_Room_26_FloorFalled" },
-  { 0xb20d85ddu, "SpiritTemple_Room05_SilverTokenAppeared" },
-  { 0xb21f9819u, "Npc_Zora_001_Child_Near01" },
-  { 0xb2268e4au, "MiniGame_CatchCucco_HasCrateAlive" },
-  { 0xb24b1dfcu, "WarpPoint_FaoreWind_ReEnter" },
-  { 0xb24c3bcfu, "IsGet.Armor_Adult_Default_Head" },
-  { 0xb24e6567u, "GoronCity_DekuStick_LinkNotSeen" },
-  { 0xb24fe646u, "HaveTalked_Special.Npc_Gerudo_003_Talk_Event4" },
-  { 0xb2793eebu, "HavePlayedEvent.EUes_EventFlowMsg-_Dm_SpiritTemple_0010--Dm_SpiritTemple_0010_Text_001_b.bwav" },
-  { 0xb2899c99u, "Npc_Zora_007_Adult_Positioning_03" },
-  { 0xb29a9978u, "HavePlayedEvent.Npc_Kokiri_007_Child_C2C3_TT" },
-  { 0xb29e86b9u, "HyruleField_Cave_IsEntered_00" },
-  { 0xb2a01e24u, "HavePlayedEvent.Npc_Kokiri_011_Child_C4_T" },
-  { 0xb2a71962u, "HavePlayedEvent.Npc_Kokiri_Mido_Child_C4_T" },
-  { 0xb2bf4b01u, "HavePlayedEvent.DefaultBossDefeatEvent" },
-  { 0xb2c478dau, "IsGet.Item_BombBag_Medium" },
-  { 0xb3032764u, "HavePlayedEvent.Dm_Kokiri_0118" },
-  { 0xb305940eu, "DesertColossus_IsStormSongPlayed_02" },
-  { 0xb307eda1u, "HavePlayedEvent.Dm_LakeHrl_0030" },
-  { 0xb3237832u, "HavePlayedEvent.GerudoFortress_Npc_Hylia_016_Adult_CallingHelp_Near" },
-  { 0xb33e6fa7u, "HavePlayedEvent.Npc_Hylia_034_Child_D_T" },
-  { 0xb3469c4eu, "HavePlayedNaviBalloonMessage.type351" },
-  { 0xb3585160u, "HavePlayedEvent.Dm_Gerudo_0010" },
-  { 0xb364ce13u, "HavePlayedEvent.KokiriForest_StopInFrontOfLinkHouse" },
-  { 0xb36c50c8u, "MiniGame_Fishing_IsLPlayerInRoom" },
-  { 0xb37a2ee2u, "HavePlayedEvent.Dm_SY_BancChangeArrive_GanonCastle_01" },
-  { 0xb38319abu, "HavePlayedEvent.Dm_ZoraFountain_0000" },
-  { 0xb393b526u, "Npc_Zora_011_IsRedIcejustafter" },
-  { 0xb39575eeu, "DefeatedEnemyNum.Enemy_Keese_Ice" },
-  { 0xb3a4fe84u, "HavePlayedEvent.InsideTheDekuTree_Gimmick_FallingLadder" },
-  { 0xb3b89a66u, "HavePlayedEvent.GerudoTrainingGround_06_DisappearFire" },
-  { 0xb3c8c24au, "NaviHint_Enemy_Twinrova_FirstTime_HasRead" },
-  { 0xb3cc3d97u, "DodongoCavern_NaviHelp_13_04" },
-  { 0xb3d03886u, "HavePlayedEvent.Npc_Hylia_007_Child_D_T" },
-  { 0xb3d6b38fu, "HavePlayedEvent.Get_Epona_EscapeRanch_EscapeFromB" },
-  { 0xb3da5495u, "HavePlayedEvent.SubEvent_GetSwordBigGoron_Step07" },
-  { 0xb3dcce20u, "FireTemple_Room14_AirWallEnemyMove00" },
-  { 0xb3f671d9u, "HavePlayedEvent.ShadowTemple_FloortSign_Check" },
-  { 0xb3fdd975u, "HavePlayedEvent.Enemy_Scrub_Business_Heart_01" },
-  { 0xb40d19d0u, "HavePlayedEvent.Navi_EnemyHint_Bari" },
-  { 0xb416bd13u, "HaveTalked_Special.Npc_Kaepora_DeathMountainTrail_Talk_Event1" },
-  { 0xb4245ab2u, "HavePlayedEvent.Navi_EnemyHint_Poe_Hyrule" },
-  { 0xb42e40dbu, "kz5L" },
-  { 0xb43290f9u, "HavePlayedEvent.DefaultBootEvent" },
-  { 0xb4339d09u, "MiniGame_FrogTenors_InsectRepellent_Clearnumber" },
-  { 0xb4396bb4u, "DefeatedEnemyNum.Enemy_DungeonBoss_BongoBongo" },
-  { 0xb43c80a1u, "HavePlayedEvent.Navi_EnemyHint_Freezard" },
-  { 0xb43df1a5u, "MiniGame_Fishing_MeetAgain" },
-  { 0xb44a54a8u, "GraveYard_RoyalFamilyTomb_BlowOcarina" },
-  { 0xb45391f8u, "HavePlayedEvent.Npc_Kokiri_005_Child_C7_T" },
-  { 0xb46a0394u, "IsGet.Item_Bottle_Fish" },
-  { 0xb492ac33u, "IsGet.Item_Melody_EponaSong" },
-  { 0xb4c03972u, "FireTemple_DropMovableBox_04" },
-  { 0xb4ca4938u, "InsideJabuJabuBelly_TentacleRed_Obj02" },
-  { 0xb4cd5bf3u, "Npc_Dream_BossRush_First" },
-  { 0xb4efc381u, "ForestTemple_BossRoom_LockOpne" },
-  { 0xb4fc61d8u, "HavePlayedEvent.Dm_LakeHrl_0011" },
-  { 0xb4fcb8e4u, "HavePlayedEvent.HyruleCastle_FoundBySecurity" },
-  { 0xb4ff17a3u, "MiniGame_Fishing_HaveTalkedFishingFailure_Adult" },
-  { 0xb5031190u, "IsGet.Item_Wallet_Large" },
-  { 0xb5127e75u, "GraveYard_DiggingHoleTour_Drop_HeartPiece" },
-  { 0xb51a5bdbu, "HavePlayedGetEvent.Item_DekuStickBundle_Small" },
-  { 0xb52088abu, "DefeatedEnemyNum.Enemy_DungeonBoss_Koume" },
-  { 0xb53851e0u, "HavePlayedGetEvent.Item_Melody_SpiritRequiem" },
-  { 0xb538572cu, "HavePlayedEvent.Npc_Goron_004_Child_C0C2_NN" },
-  { 0xb55e263bu, "Market_MiniGame_ChoiceTreasure_FirstTalk" },
-  { 0xb561f527u, "BottomOfTheWell_Level_Room_09_GetMap" },
-  { 0xb56f6785u, "MiniGame_Fishing_HaveTalkedHookingFailure_Adult" },
-  { 0xb57344b9u, "MiniGame_HitTarget_Kakariko_FirstTimeClear" },
-  { 0xb5872e50u, "HavePlayedEvent.Npc_Zora_010_C0_GN" },
-  { 0xb58a78d6u, "HavePlayedEvent.Navi_EnemyHint_Tektite_Blue" },
-  { 0xb594e494u, "InsideTheRoom_Npc_Hylia_016_Adult" },
-  { 0xb599aeedu, "MiniGame_ChoiceTreasure_IsClear" },
-  { 0xb5b1f93du, "HaveTalked_Special.Npc_Goron_003_Child_Choice_FireStone_Event16" },
-  { 0xb5b9465du, "HavePlayedEvent.FocusOnGimmick_Basic" },
-  { 0xb5be69c4u, "MiniGame_Fishing_Adult_IsFirstTalked" },
-  { 0xb5c10899u, "PouchData.Armor_Child_Mask_Keaton.StockNum" },
-  { 0xb5d12c73u, "HavePlayedGetEvent.Item_PocketCucco" },
-  { 0xb5e31b96u, "GerudoTrainingGround_Dungeon_Room05_HammerSlipPillar_1" },
-  { 0xb5fbb015u, "HavePlayedEvent.HyruleField_DoorOfTime_SendOff" },
-  { 0xb62cf318u, "HavePlayedEvent.Demo_SageOfFire_ClearEvent" },
-  { 0xb62ed4ecu, "HavePlayedGetEvent.Item_Bottle" },
-  { 0xb636c576u, "HavePlayedEvent.DreamBossStage_TimeCountStop_WolfosWhite" },
-  { 0xb63c6352u, "MountainTrail_AdultFallingRockDemoActivated" },
-  { 0xb6490e24u, "GerudoFortress_BattleGerudoThief" },
-  { 0xb649379fu, "HavePlayedEvent.Goto_HyruleCastle_EntryMarket" },
-  { 0xb65c3302u, "HyruleField_Defeat_BigPoe_05" },
-  { 0xb6649dc4u, "HavePlayedEvent.Npc_Hylia_052_Adult_C0_GT" },
-  { 0xb669f025u, "IsGet.Item_BulletBag_Large" },
-  { 0xb66ec399u, "HavePlayedGetEvent.Item_BulletBag_Small" },
-  { 0xb673a56fu, "HavePlayedEvent.Npc_SkullKid_Child_02_D_N" },
-  { 0xb67d4ad3u, "HavePlayedEvent.Npc_Hylia_003_Adult_C0_GN" },
-  { 0xb67efd9du, "HavePlayedGetEvent.Item_FishingRod" },
-  { 0xb681d34du, "HavePlayedEvent.Npc_Hylia_007_Adult_C5_GT" },
-  { 0xb6879589u, "HavePlayedEvent.Enemy_Wallmaster_ReturnToEntrance_BottomOfTheWell_Room01" },
-  { 0xb68eb220u, "HavePlayedEvent.Dm_LostWood_0015" },
-  { 0xb6972d70u, "SpiritTemple_Room08_Unlocked_06" },
-  { 0xb6b06bebu, "HavePlayedEvent.Npc_Hylia_059_Child_C0_GN" },
-  { 0xb6b1a09bu, "HavePlayedEvent.Npc_Hylia_042_Child_C0_N" },
-  { 0xb6c1c7f8u, "HavePlayedEvent.DreamBossStage_Rematch_BigOcto" },
-  { 0xb6ca6093u, "PouchData.Item_AlarmCucco.StockNum" },
-  { 0xb6dc9843u, "HaveTalked_Special.Npc_Hylia_Dampe_001_Talk_WorkPlace_Arrival_Event23" },
-  { 0xb6df0bf3u, "HavePlayedEvent.Dm_Gerudo_0023" },
-  { 0xb6e096aeu, "IsGet.Armor_Mask_Base" },
-  { 0xb6e5a3a5u, "IsGet.Item_Wallet_Small" },
-  { 0xb6f27e83u, "InsideGanonCastle_NaviHint_02_End" },
-  { 0xb6f95bb7u, "ForestTemple_NaviHelp00_01" },
-  { 0xb70c3e4du, "HavePlayedGetEvent.Item_Stone_Forest" },
-  { 0xb72d73dfu, "DungeonInfo.FireTemple.IsGetBossKey" },
-  { 0xb7328753u, "HavePlayedEvent.RunnningRace_EnterLakeHylia" },
-  { 0xb73cf8d9u, "HavePlayedEvent.Npc_Hylia_052_Adult_C2_T" },
-  { 0xb7494789u, "InsideGanonCastle_Dungeon_Room06_IceBlock" },
-  { 0xb75acaadu, "IsGet.Item_OddPowder" },
-  { 0xb7781b0bu, "WarpPoint_FaoreWind_FirstTime" },
-  { 0xb77f4ceau, "HavePlayedEvent.Item_Bottle_TutorialEvent_Animal_Insect_GetEvent" },
-  { 0xb796c16du, "PouchData.Item_DinFire.StockNum" },
-  { 0xb7a6b302u, "HavePlayedEvent.SpiritTemple_Level_Room_08_SwitchOn_01" },
-  { 0xb7b11284u, "HavePlayedEvent.Dm_FinalBattle_0002_outside_C06-C07" },
-  { 0xb7b2bfc5u, "Npc_Zora_004_isFrontOfJabujabuMural" },
-  { 0xb7bdd577u, "IsGet.Item_EyeDrop" },
-  { 0xb7bf9435u, "DodongoCavern_Room19_MovableBox_Second" },
-  { 0xb7c87e8au, "HavePlayedEvent.Npc_Hylia_012_Child_C1_GT" },
-  { 0xb7df60f1u, "PouchData.Item_Ocarina_Fairy.StockNum" },
-  { 0xb7f62f55u, "HavePlayedEvent.Npc_Gerudo_012_DC1_NN" },
-  { 0xb80c70a8u, "PlayerStatus.AssignableItem.BottleInfo.BottleC.BottleItem" },
-  { 0xb816af94u, "PouchData.Armor_Adult_Zora.StockNum" },
-  { 0xb81f590cu, "HavePlayedEvent.Dm_TimeTemple_0010" },
-  { 0xb8226750u, "HavePlayedEvent.Demo_WaterTemple_MeetAgainRutoEvent" },
-  { 0xb83dfaceu, "HavePlayedEvent.Npc_Gerudo_015_D_GT" },
-  { 0xb847c984u, "SubEvent_RunningRace_BestTime_MilliSecond_RunningMan" },
-  { 0xb85d902bu, "HavePlayedEvent.Dm_HrlField_0040" },
-  { 0xb866340eu, "HavePlayedEvent.Npc_Kokiri_Saria_Child_C6_N" },
-  { 0xb86b32f0u, "WaterTemple_Room10_Cleared" },
-  { 0xb8720615u, "HavePlayedEvent.ForesetTemple_GetMap" },
-  { 0xb8888b26u, "KakarikoVillage_Adult_NaviGuideTimeTemple" },
-  { 0xb89884a6u, "HaveTalked_Special.Npc_Hylia_041_Child_Talk_Event15" },
-  { 0xb89d711au, "GerudoTrainingGround_Dungeon_Room07_EnterFromRoom06" },
-  { 0xb8a862fdu, "Enemy_DungeonBossGanon_IsZeldaMagicChargeFinish" },
-  { 0xb8b053dcu, "HavePlayedEvent.Npc_Kokiri_006_Adult_DC1_NN" },
-  { 0xb8b06348u, "HavePlayedEvent.SpritTemple_Room23_SunSwitch" },
-  { 0xb8c0d92bu, "HaveTalked_Special.Npc_Gerudo_004_Talk_Event64" },
-  { 0xb8cf4439u, "HavePlayedEvent.Dm_Gerudo_0025" },
-  { 0xb8d365e1u, "HavePlayedEvent.Npc_Hylia_051_Child_C0_T" },
-  { 0xb8d9ecd3u, "HavePlayedEvent.Npc_Hylia_010_Adult_C3_GT" },
-  { 0xb8daefc7u, "BottomOfTheWell_Room07_UnLock" },
-  { 0xb8e3bf45u, "PouchData.Item_Stone_Water.StockNum" },
-  { 0xb8f1558bu, "HavePlayedEvent.Npc_Hylia_015_Child_C2_GT" },
-  { 0xb900bd63u, "InsideJabuJabuBelly_RutoReaction_Executed_15" },
-  { 0xb908017du, "BottomOfTheWell_Level_Room_08_ShutterOpen" },
-  { 0xb9216a32u, "HavePlayedEvent.Get_StoneOfWater_LeaveFromJabuJabuBelly" },
-  { 0xb945e9fau, "Enemy_MiddleBoss_IronKnuckle_Nabooru_BossAppear" },
-  { 0xb9494411u, "PouchData.Item_DekuStick.StockNum" },
-  { 0xb9631147u, "HaveTalked_Special.Npc_Zora_006_Talk_Event7" },
-  { 0xb963c3c0u, "Npc_Gerudo_005_WatchArchery_atFortress" },
-  { 0xb9649882u, "GossipStoneDisappear.GOSSIP_GRAVEYARD_01" },
-  { 0xb970ac6du, "HavePlayedEvent.KokiriForest_Kokiri_011_StopInFrontOfShop_00" },
-  { 0xb972f383u, "HavePlayedEvent.Dm_ZoraFountain_0020" },
-  { 0xb98b69dfu, "HavePlayedEvent.AppearPierre_ForestTemple_01" },
-  { 0xb9932b24u, "MiniGame_Fishing_ShowedTutorial_Interested" },
-  { 0xb9a226d3u, "GossipStoneDisappear.GOSSIP_SACRED_FOREST_MEADOW_02" },
-  { 0xb9acac97u, "InsideJabuJabuBelly_RutoReaction_32" },
-  { 0xb9b8392au, "HavePlayedEvent.SpiritTemple_Level_Room_16_SilverToken_Unlock" },
-  { 0xb9bb5595u, "SpiritTemple_Level_Room_15_DefeatEnemy" },
-  { 0xb9c78ad1u, "HavePlayedEvent.InsideGanonCastle_SilverToken_Unlock_Room10" },
-  { 0xb9cb67f3u, "HavePlayedEvent.Npc_Hylia_043_Child_D_T" },
-  { 0xb9d7d709u, "HavePlayedEvent.Dm_HrlCastle_0020" },
-  { 0xb9e1eb4eu, "HaveTalked_Special.Minigame_FindOutCucco_Ready_Npc_Hylia_Talon_Child_Talk_Event66" },
-  { 0xb9e2b313u, "RoyalFamilyTomb_Room00_TreasureBox_Get" },
-  { 0xb9e644fbu, "ForestTemple_NaviHelp08_InBack" },
-  { 0xb9f81e33u, "MiniGame_HorseRace_LimitDoArea" },
-  { 0xba0a7dbbu, "Npc_Hylia_009_Child_IsInWindmill" },
-  { 0xba221642u, "MiniGame_Fishing_CanRainyTalk" },
-  { 0xba23b4eeu, "HavePlayedEvent.Dm_Goron_0020" },
-  { 0xba2e06e0u, "InsideGanonCastle_Dungeon_BarrierRemove_Shadow" },
-  { 0xba3240ffu, "HaveTalked_Special.Npc_Gerudo_016_Talk_Event35" },
-  { 0xba338dfau, "HavePlayedEvent.Npc_Hylia_Impa_Child_DC0_TT" },
-  { 0xba33ff96u, "HavePlayedEvent.Npc_Hylia_020_Shop_Child_D_N" },
-  { 0xba42de09u, "HavePlayedEvent.GerudoTrainingGround_03_ShutterOpen" },
-  { 0xba64867bu, "HaveTalked_Special.Npc_SkullKid_Child_02_PlayOcarinaForSkullKidSession_Event78" },
-  { 0xba6c00e0u, "MiniGame_Fishing_Tutorial_IsFirstExplanation" },
-  { 0xba84672cu, "HavePlayedEvent.HrlField_Note_11_D_T" },
-  { 0xba8e2ebau, "HavePlayedEvent.Npc_Gerudo_017_DC0_TT" },
-  { 0xbabaa2d1u, "DefeatedEnemyNum.Enemy_IronKnuckle_Silver" },
-  { 0xbac22d94u, "HavePlayedEvent.Npc_Kokiri_001_Shop_Adult_DC0_TT" },
-  { 0xbac4d934u, "SpiritTemple_Room33_PillarBroken_02" },
-  { 0xbac58593u, "Get_StoneOfWater_ReadRutoLetter" },
-  { 0xbacf9e55u, "HavePlayedEvent.Dm_SY_BancChangeArrive_UndetTheGrave_01" },
-  { 0xbaf13261u, "GerudoTrainingGround_Dungeon_Room05_StepSwitch" },
-  { 0xbb057ceau, "BottomOfTheWell_Level_Room_09_ArrivalTime" },
-  { 0xbb0dac75u, "HaveTalked_Special.Get_StoneOfWater_Step01_Npc_Zora_KingZora_child_Talk_Event177" },
-  { 0xbb33ed26u, "HavePlayedEvent.Npc_Hylia_Sheik_Adult_DC0_TT" },
-  { 0xbb44bb12u, "Appear_SCARECROW_LAKE_HYLIA_02" },
-  { 0xbb6515fdu, "DefeatedEnemyNum.Enemy_Bubble_Green_Big" },
-  { 0xbb6ebebbu, "KokiriForest_AfterShieldTalk_Npc_Kokiri_008_Child" },
-  { 0xbb7314f0u, "KakarikoVillage_Npc_Hylia_052_Child_DisableInterestDog" },
-  { 0xbb7912c6u, "HaveReadHrlField_Note25" },
-  { 0xbb8ae460u, "HaveTalked_Special.Npc_Kokiri_009_Child_GetZeldaLullaby_Event72" },
-  { 0xbba13e36u, "HavePlayedEvent.ShowPocketCocco_Malon_Adult" },
-  { 0xbba3a1fcu, "HavePlayedEvent.Npc_Hylia_018_Shop_Adult_RestrictedDoor" },
-  { 0xbba5040bu, "HavePlayedEvent.Dm_DesertColossus_0025" },
-  { 0xbbc7b14eu, "Disable_Select_ZeldaNotes" },
-  { 0xbbe146deu, "HavePlayedEvent.ShadowTemple_WallStoneSign_Check_03" },
-  { 0xbbf1d643u, "HavePlayedGetEvent.Item_Hookshot" },
-  { 0xbbf8e9e3u, "GerudoTrainingGround_Dungeon_Room03_Block" },
-  { 0xbc09d193u, "InsideJabuJabuBelly_RutoReaction_Executed_12" },
-  { 0xbc0e43ffu, "HavePlayedEvent.Npc_Hylia_Ingo_001_Child_D_T" },
-  { 0xbc1c4aedu, "KokiriForest_Npc_Kokiri_006_Child_ActionTypeZero_Clear" },
-  { 0xbc208974u, "IceCavern_Room06_RedIce_Melted_02" },
-  { 0xbc278e47u, "HavePlayedEvent.MiniGame_BombchuBowling_BreakIn" },
-  { 0xbc3b3c70u, "HavePlayedEvent.Market_Adult_AllSage_Start" },
-  { 0xbc42404cu, "DefeatedEnemyNum.Enemy_Keese" },
-  { 0xbc4cf5a3u, "HavePlayedEvent.Npc_Hylia_027_D_T" },
-  { 0xbc662e40u, "Npc_Kokiri_005_Child_NpcFairy_AvoidPlayer" },
-  { 0xbc67d74eu, "HavePlayedEvent.Npc_Hylia_020_Shop_Adult_DC0_TT" },
-  { 0xbc73271du, "HavePlayedEvent.DreamBossStage_Rematch_PhantomGanon" },
-  { 0xbc8d4ca2u, "SpiritTemple_Room30_Floor_On" },
-  { 0xbc8e1794u, "6fwL" },
-  { 0xbc8e82a4u, "HavePlayedEvent.Npc_Pierre_CallOcarina_D_N" },
-  { 0xbc8fd20du, "Get_StoneOfWater_EnteredFlowerRuto" },
-  { 0xbca3b267u, "SpiritTemple_Room08_Unlocked_01" },
-  { 0xbca56ec1u, "HavePlayedEvent.Npc_Goron_011_Shop_Adult_DC0C1_TTT" },
-  { 0xbca9167bu, "HavePlayedEvent.SageOfWater_KingZora_IsMelted_Ice" },
-  { 0xbcaa9db1u, "HavePlayedEvent.Dm_GanonCastle_0000" },
-  { 0xbcbee37eu, "GetSwordBigGoron_Fado_ChangeScheduleArea" },
-  { 0xbcc6e7eeu, "HavePlayedGetEvent.Armor_Child_Mask_Keaton" },
-  { 0xbce32391u, "GerudoFortress_Meet_FourCarpenter_NumOfCarpenterFound" },
-  { 0xbce54e80u, "SpiritTemple_Room30_TBox_Appear" },
-  { 0xbd081d54u, "HavePlayedEvent.Dm_LostWood_0030" },
-  { 0xbd0958d7u, "Npc_Kokiri_002_Adult_After" },
-  { 0xbd121691u, "HavePlayedEvent.Dm_Awake_Spirit_Get" },
-  { 0xbd225a42u, "SpiritTemple_Room05_BoardNet_On" },
-  { 0xbd3ca2c6u, "PouchData.Item_BombBag_Large.StockNum" },
-  { 0xbd969f52u, "HavePlayedEvent.Npc_Hylia_032_Child_D_N" },
-  { 0xbda38904u, "HavePlayedEvent.ShadowTemple_GetMap" },
-  { 0xbda88571u, "HavePlayedEvent.SageOfFire_BossAppear" },
-  { 0xbda9fc0fu, "WaterTemple_Room10_01" },
-  { 0xbdabee1bu, "HavePlayedEvent.ShadowTemple_13_EnemyAnnihilation_DOWN_Clear" },
-  { 0xbdb1737du, "HavePlayedEvent.KakarikoVillage_Hylia_009_PlaySormSong_Back_Adult" },
-  { 0xbdbf9ba5u, "KakarikoVillage_Gimmick_IsReDeadDestroyed" },
-  { 0xbdc98cbdu, "HavePlayedEvent.Npc_Gerudo_013_D_N" },
-  { 0xbdcd4ae0u, "HavePlayedEvent.Npc_Hylia_007_Adult_C7_GN" },
-  { 0xbdd61a7bu, "HaveTalked_Special.Npc_Hylia_034_Child_GetStones_Event17" },
-  { 0xbdd77f41u, "HavePlayedEvent.Npc_Hylia_033_Child_C0_T" },
-  { 0xbdd9a5ebu, "HavePlayedEvent.Npc_Hylia_002_Child_D_T" },
-  { 0xbded4a86u, "FireTemple_Room03_EventHasPlayed" },
-  { 0xbdf0fa40u, "HavePlayedEvent.IceCavern_Room06_SilverToken_Unlock" },
-  { 0xbdf672c2u, "PlayerStatus.WeaponSwordGiantLife" },
-  { 0xbdf7683fu, "GossipStoneDisappear.GOSSIP_KOKIRI_FOREST_03" },
-  { 0xbe03367au, "HavePlayedEvent.InsideGanonCastle_Dungeon_AppaerTreasureBox_12" },
-  { 0xbe0be4f3u, "FireTemple_GetSmallKey_05" },
-  { 0xbe19d91au, "Step_SubEvent_AllBossBattle" },
-  { 0xbe1ba489u, "InsideGanonCastle_Dungeon_BarrierRemove_Spirit" },
-  { 0xbe2563ddu, "HavePlayedEvent.Dm_Awake_Shadow" },
-  { 0xbe290062u, "HappyMaskShop_FirstTimeTalk" },
-  { 0xbe2b2f7du, "HaveTalked_Special.Npc_SkullKid_Child_Talk_Event47" },
-  { 0xbe3dd666u, "HavePlayedEvent.Sub_Get_Epona_EscapeRanch_EscapeFromMainGate" },
-  { 0xbe4e744fu, "MelodyGet_Time_EndConversationWithZelda" },
-  { 0xbe56afc7u, "HaveTalked_Special.LinkSleepInBed_EntryPoint0_Event88" },
-  { 0xbe5ecd23u, "HaveTalked_Special.Npc_Kokiri_012_Adult_BossBattle_PhantomGanon_IsCompleted_Exp_Talk_Event3" },
-  { 0xbe60f706u, "DodongoCavern_NaviHelp_14_00_SwichWasReset" },
-  { 0xbe74ac5cu, "WaterTemple_Room02_IsBottom" },
-  { 0xbe76c37bu, "HavePlayedEvent.SignboardCheck" },
-  { 0xbe7d3ec7u, "HountedWasteland_ArrivedFromColossus" },
-  { 0xbe878637u, "Meet_GreatFairy_05" },
-  { 0xbe97f49du, "SpiritTemple_Room30_TrickyDoor_Defeat" },
-  { 0xbeb09982u, "WaterTemple_Room00_WaterLevel" },
-  { 0xbee182adu, "HavePlayedEvent.WaterTemple_Room17_FocusOnGimmick" },
-  { 0xbee7359bu, "HavePlayedEvent.Dm_HrlField_0030" },
-  { 0xbf0471e1u, "FireTemple_Room01_BubbleRedSwitching04" },
-  { 0xbf091df9u, "HavePlayedEvent.Meet_Darunia_PlayOcarina" },
-  { 0xbf1caf5cu, "GetSwordBigGoron_IsAfterFirstShowEyeDrop_Npc_BigGoron" },
-  { 0xbf32253fu, "HaveTalked_Special.Npc_Kokiri_008_Child_LiftRock_AllBroken_Talk_Event166" },
-  { 0xbf338cd1u, "HavePlayedEvent.Dm_TimeTemple_0075" },
-  { 0xbf47198fu, "HyruleCastle_Taron_IsBefore_MeetMaron" },
-  { 0xbf5f0663u, "HavePlayedEvent.DreamBossStage_TimeCountStop_Wolfos" },
-  { 0xbf5f1321u, "AllSage_AwakeSageCount" },
-  { 0xbf806580u, "HavePlayedEvent.Common_Dungeon_OpenDoorChainLock_UnlockGanonBossRoomMoveTo0" },
-  { 0xbf8ab516u, "HavePlayedEvent.Npc_Goron_003_Child_D_N" },
-  { 0xbf8c2ea6u, "HavePlayedEvent.MiniGame_DampeRace_GameOver" },
-  { 0xbf8f71f8u, "KokiriForest_IsTalked_Cow" },
-  { 0xbf9dfc7eu, "HavePlayedEvent.Dm_Zora_0010" },
-  { 0xbfa3e9deu, "HavePlayedEvent.Goto_IceCave" },
-  { 0xbfb285c8u, "PouchData.Item_Arrow_Light.StockNum" },
-  { 0xbfc10905u, "SpiritTemple_Room19_LightSwitch_On_01" },
-  { 0xbfc19d6fu, "IceCavern_Room06_GimmickClear" },
-  { 0xbfc69399u, "HaveTalked_Npc_Kokiri_001_Shop_Child_PresentDekuShield" },
-  { 0xbfe33f2eu, "HavePlayedGetEvent.Weapon_Sword_Biggoron" },
-  { 0xbfe66553u, "FireTemple_Room12_IsAtCorrectArea" },
-  { 0xc01631d8u, "HaveTalked_Special.Npc_Gerudo_013_Talk_Event24" },
-  { 0xc03c59cau, "DodongoCavern_Room02_StepSwitchOnPlayer" },
-  { 0xc03d8e4eu, "HavePlayedEvent.Navi_EnemyHint_Spike" },
-  { 0xc04e0d93u, "HountedWasteland_IsRespawnAtGuidePoeRuins" },
-  { 0xc054bcf9u, "DefeatedEnemyNum.Enemy_DungeonBoss_Kotake" },
-  { 0xc05b701fu, "UI_IsNeedOpenPlusMenuHeadActionGuide" },
-  { 0xc06d528fu, "HavePlayedEvent.Navi_EnemyHint_CrazyFloorTile" },
-  { 0xc06dceb8u, "HavePlayedEvent.Dm_Zora_0000" },
-  { 0xc08a0bd6u, "DefeatedEnemyNum.Enemy_Bubble_Blue" },
-  { 0xc0943a13u, "HavePlayedEvent.Npc_Hylia_002_Adult_C0_GT" },
-  { 0xc0a53372u, "HavePlayedEvent.Npc_Hylia_056_Child_D_GN" },
-  { 0xc0afb63du, "HavePlayedEvent.Dm_SageRoom_0023" },
-  { 0xc0b83f89u, "HavePlayedEvent.Npc_Hylia_049_Adult_C4_N" },
-  { 0xc0cd8da8u, "InsideTheDekuTree_RoomE_Cleared02" },
-  { 0xc0cf68a7u, "IsGet.Armor_Child_Mask_Spooky" },
-  { 0xc0d77191u, "HaveTalked_Special.Npc_Hylia_Malon_Adult_InterestTalk_Malon_Adult_ChangeTheTopic_Event141" },
-  { 0xc0f104beu, "GerudoFortress_AppearGerudoThief_Npc_Hylia_013_Adult" },
-  { 0xc0f55710u, "WaterTemple_Room00_Switch_NearThePlatform" },
-  { 0xc102b496u, "DefeatedEnemyNum.Enemy_Stalfos" },
-  { 0xc1030e46u, "FireTemple_NaviHelp_Room0_02" },
-  { 0xc111708au, "HavePlayedEvent.PlayOcarinaForSkullKidSession" },
-  { 0xc11eb44fu, "HavePlayedEvent.MiniGame_Fishing_TryOpenDoor_Adult" },
-  { 0xc148c5fbu, "NPC_Zora_006_NearEvent02" },
-  { 0xc14921bfu, "HavePlayedEvent.GanonCastle_Dungeon_SeeTowerBarrier_FromDoor" },
-  { 0xc16816a0u, "HaveTalked_Special.Npc_Gerudo_004_Open_TrainingGround_Event181" },
-  { 0xc180a4dfu, "HavePlayedEvent.Npc_Zora_005_D_T" },
-  { 0xc18211c4u, "HavePlayedEvent.Dm_ForestTemple_0013" },
-  { 0xc195f5ccu, "SkullKid_OnCenter" },
-  { 0xc1a10705u, "HavePlayedEvent.GerudoFortress_Npc_Hylia_015_Adult_PlayersMoveAway_Near" },
-  { 0xc1a282fdu, "HavePlayedEvent.DefaultBossAppearEvent" },
-  { 0xc1b29b0au, "HavePlayedEvent.Dm_TimeTemple_0065" },
-  { 0xc1b79c02u, "HavePlayedGetEvent.Item_FairyBless_DefenseDouble" },
-  { 0xc1d72a56u, "HaveTalked_Special.SageOfWater_Ready_Npc_Zora_KingZora_adult_Talk_Event114" },
-  { 0xc1df671eu, "HavePlayedEvent.Get_StoneOfFire_DefeatBoss" },
-  { 0xc1ee1b39u, "ForestTemple_Room14_MeltedIce" },
-  { 0xc20cefb8u, "HavePlayedEvent.Get_StoneOfWater_ShowLetter" },
-  { 0xc2203906u, "Npc_Zora_010_Mask02" },
-  { 0xc23119abu, "HaveTalked_Special.Npc_Kokiri_Fado_Child_Talk_Event15" },
-  { 0xc24310bfu, "HavePlayedEvent.Dm_Title_0070" },
-  { 0xc25ca6e0u, "FireTemple_Room12_SwitchHit" },
-  { 0xc263500cu, "DefeatedEnemyNum.Enemy_Poe_Sharp" },
-  { 0xc2679294u, "HaveTalked_Special.Npc_Hylia_Ingo_001_Adult_Talk_Event15" },
-  { 0xc27c80fbu, "PlayerStatus.IsActiveHeadArmor" },
-  { 0xc290227au, "GerudoTrainingGround_Dungeon_Room04_StoneStatue" },
-  { 0xc2a38cd0u, "SageOfSpirit_DungeonBoss_KotakeKoume_Off" },
-  { 0xc2b153b9u, "HavePlayedEvent.Npc_Hylia_010_Child_C0_GN" },
-  { 0xc2c54bd6u, "HavePlayedEvent.SubEvent_TimerCheck_ToChild" },
-  { 0xc2cb9170u, "GerudoFortress_IgnoreCarpenter_014" },
-  { 0xc2df6894u, "HavePlayedEvent.Enemy_Scrub_Deku_D_T" },
-  { 0xc2f17358u, "HavePlayedEvent.Get_StoneOfWater_Complete" },
-  { 0xc2f3ca95u, "HavePlayedEvent.DodongoCavern_Gimmick_AppearLizalfos02_Full" },
-  { 0xc2f52fafu, "HavePlayedEvent.Step01_HookingFailure_Adult" },
-  { 0xc2f609deu, "ShadowTemple_RoomB3FB4FB_Cleared" },
-  { 0xc2fb95f4u, "IsGet.Item_Melody_ShadowNocturne" },
-  { 0xc3044084u, "HavePlayedEvent.Navi_EnemyHint_Ganon" },
-  { 0xc304cacfu, "MiniGame_Diving_IsNearWaterFall" },
-  { 0xc320be6cu, "HavePlayedEvent.GetInEvent_EggHatche" },
-  { 0xc334e2d4u, "HaveTalked_Special.Npc_Zora_010_Meet_KingZora_BeforeTalk_Event61" },
-  { 0xc33855f2u, "HaveTalked_Animal_Frog_Blue" },
-  { 0xc34d275cu, "HavePlayedEvent.HrlField_Note_14_D_T" },
-  { 0xc35f1a11u, "HavePlayedEvent.Navi_EnemyHint_Gibdo" },
-  { 0xc363cce0u, "SpiritTemple_Room33_ChairBroken" },
-  { 0xc3664cdeu, "EscapeFromCrumblingGanonCastle_CreateDistantView" },
-  { 0xc36f2f9cu, "UI_IsNeedOpenShortCutActionGuide" },
-  { 0xc38d63c7u, "HavePlayedGetEvent.Item_Bottle_BigPoe" },
-  { 0xc39932a8u, "HavePlayedEvent.Npc_Zora_KingZora_adult_D_T" },
-  { 0xc3a6eb79u, "ForestTemple_Room18_Picture_Shot" },
-  { 0xc3a7d1f6u, "WaterTemple_Room00_ShootSwitchOnce" },
-  { 0xc3c1acd1u, "HavePlayedEvent.MiniGame_HorsebackArchery_Finish" },
-  { 0xc3ca3f84u, "FireTemple_Room01_BubbleRedSwitching00" },
-  { 0xc3cc0e0eu, "HavePlayedEvent.Dm_Gerudo_0020" },
-  { 0xc3cee101u, "InsideGanonCastle_Dungeon_Room02_DefeatEnemy" },
-  { 0xc3cf4176u, "InsideJabuJabuBelly_Room12_TBoxNearRuto" },
-  { 0xc3d63fb0u, "HavePlayedEvent.InsideGanonCastle_Dungeon_EnemyAppear02" },
-  { 0xc3e66348u, "HaveTalked_Special.Npc_Goron_011_Shop_Child_Talk_Event10" },
-  { 0xc3f37b02u, "HavePlayedEvent.Npc_Zora_011_Shop_Child_D_N" },
-  { 0xc3fa534au, "HavePlayedEvent.Npc_Hylia_024_D_N" },
-  { 0xc3fdfee6u, "HavePlayedEvent.Dm_SY_InsertBottle" },
-  { 0xc4066d8bu, "HavePlayedEvent.Npc_Kokiri_012_Adult_D_T" },
-  { 0xc406d698u, "HavePlayedEvent.Npc_Hylia_009_Child_D_N" },
-  { 0xc4167643u, "HavePlayedEvent.Dm_TimeTemple_0000" },
-  { 0xc416e4ecu, "HavePlayedEvent.Get_StoneOfFire_Complete" },
-  { 0xc43030f1u, "HavePlayedEvent.Npc_Gerudo_011_D_GT" },
-  { 0xc441d73cu, "HavePlayedEvent.LostWood_HitTargetOfDekuScrub_ClearDemo" },
-  { 0xc44d728au, "HavePlayedEvent.SpiritTemple_Level_Room_32_SwitchOn_01" },
-  { 0xc45fe450u, "HavePlayedEvent.InsideJabuJabuBelly_FocusGimmick_Tentacle" },
-  { 0xc48af490u, "HavePlayedEvent.Npc_StepStart_NotStarter_Base" },
-  { 0xc48da7b4u, "HavePlayedEvent.GerudoFortress_MiddleBossDefeat_01" },
-  { 0xc490c1c2u, "InsideJabuJabuBelly_RutoReaction_08" },
-  { 0xc491def2u, "HavePlayedEvent.Npc_Hylia_052_Child_D_GN" },
-  { 0xc4a269c4u, "HavePlayedEvent.GerudoValley_Field_HorseJump" },
-  { 0xc4a6ba62u, "HavePlayedEvent.InsideGanonCastle_Get_Gauntlet_Gold" },
-  { 0xc4b396cfu, "HavePlayedEvent.Npc_Hylia_058_Child_D_T" },
-  { 0xc4bfcdceu, "HavePlayedEvent.Npc_Gerudo_011_D_T" },
-  { 0xc4c0a1cfu, "HavePlayedEvent.Npc_Hylia_050_Child_D_T" },
-  { 0xc4c18138u, "Npc_Zora_011_IsRedIce" },
-  { 0xc4cef662u, "HavePlayedEvent.Dm_HrlCastle_0070" },
-  { 0xc4e21ac2u, "IsGet.Item_DekuStick" },
-  { 0xc4e6b1acu, "DodongoCavern_NaviHelp_02_00_SwichWasReset" },
-  { 0xc4ecefdbu, "HavePlayedEvent.Npc_Kokiri_010_Child_C1_T" },
-  { 0xc506c1afu, "MiniGame_Fishing_ShowFishingTipsChoice" },
-  { 0xc5080130u, "MiniGame_Fishing_TalkedInRainyInCurrentPlay" },
-  { 0xc517f1b5u, "Gimmick_Insidejabujabu_Updown_MoveWater" },
-  { 0xc51a0cd0u, "HavePlayedEvent.ShadowTemple_Room06_SilverToken_Appear" },
-  { 0xc52abc4eu, "IsSwell.Animal_Frog_Gray" },
-  { 0xc5466beau, "HavePlayedEvent.Npc_Gerudo_003_D_T" },
-  { 0xc5577415u, "HaveTalked_Special.Npc_Kokiri_Mido_Child_Talk_Event30" },
-  { 0xc5600139u, "HavePlayedEvent.Npc_Hylia_065_Child_C1_T" },
-  { 0xc56265f6u, "WaterTemple_Room02_GetSmallKey" },
-  { 0xc56c6973u, "HavePlayedEvent.Navi_EnemyHint_Floormaster" },
-  { 0xc57acbf9u, "Npc_Kaepora_DeathMountainTrail_TurnCheck1st" },
-  { 0xc581853cu, "HavePlayedEvent.Npc_Hylia_RunningMan_Adult_D_N" },
-  { 0xc5a2fd38u, "HavePlayedEvent.TreasureBoxAppear_Any_Any_Magic_02_Big" },
-  { 0xc5afa9f3u, "HavePlayedEvent.DreamBossStage_BossRush_01" },
-  { 0xc5c91c64u, "ForestTemple_MovableBox_2F_ClearPosNum" },
-  { 0xc5d059d9u, "HavePlayedEvent.Navi_EnemyHint_Dekubaba" },
-  { 0xc5fbbdaau, "DefeatedEnemyNum.Enemy_Wallmaster" },
-  { 0xc60e1c93u, "GerudoFortress_IsAfterFirstTalk_Npc_Gerudo_005" },
-  { 0xc60f4a40u, "HavePlayedEvent.GiveMilk_GerudoFortress" },
-  { 0xc61544edu, "HavePlayedEvent.Dm_SY_Ocarina_move" },
-  { 0xc620c6f7u, "HavePlayedEvent.Dm_InsideGanonCastle_0203" },
-  { 0xc63c59b3u, "HavePlayedNaviBalloonMessage.type078" },
-  { 0xc64cba02u, "HavePlayedEvent.Npc_Hylia_053_Adult_D_N" },
-  { 0xc6614eb6u, "HavePlayedEvent.WaterTemple_WaterLevelChange02" },
-  { 0xc6668163u, "InsideJabuJabuBelly_RutoReaction_Executed_24" },
-  { 0xc6724c2eu, "KokiriForest_Npc_Kokiri_Blocker" },
-  { 0xc6767bd7u, "Pierre_KeepAway" },
-  { 0xc678aec8u, "HavePlayedEvent.Npc_Hylia_010_Adult_C2_GN" },
-  { 0xc67f2d81u, "HavePlayedEvent.GerudoFortress_OpenDoorChainLock_Npc_Hylia_013" },
-  { 0xc69d8bbfu, "MiniGame_FrogTenors_SongClear" },
-  { 0xc6a4aa65u, "BottomOfTheWell_Level_Room_01_InTheDivingArea" },
-  { 0xc6b5d271u, "HavePlayedEvent.Navi_EnemyHint_Volvagia" },
-  { 0xc7124be0u, "Npc_Talon_Act_Farmear_Now" },
-  { 0xc713df14u, "MiniGame_Fishing_AfterTalkAboutHat" },
-  { 0xc728900du, "GetSwordBigGoron_IsAfterFirstShowCucco_Npc_Hylia_049_Adult" },
-  { 0xc728b4bfu, "HavePlayedEvent.Dm_SY_BancChangeArrive_KakarikoVillage_01" },
-  { 0xc75584b3u, "ShadowTemple_Level_Room_06_SilverToken_Appear" },
-  { 0xc770f390u, "HavePlayedEvent.Npc_Zora_006_D_N" },
-  { 0xc77b823cu, "HavePlayedEvent.Npc_Goron_008_Adult_D_T" },
-  { 0xc788f756u, "HavePlayedEvent.Dm_ForestTemple_0021" },
-  { 0xc78981e6u, "InsidejaubjabuBelly_gimic_Liftposition_On" },
-  { 0xc794c527u, "HavePlayedEvent.Npc_Goron_DaruniaJr_Adult_C1C2C3C4C5_TTTTT" },
-  { 0xc7987b5au, "WaterTemple_Room02_Spike02_Alive" },
-  { 0xc7b3ab3bu, "HavePlayedEvent.MiniGame_Fishing_CatchFish_Adult" },
-  { 0xc7d1798eu, "HavePlayedEvent.Npc_Hylia_051_Adult_C2_GT" },
-  { 0xc7db1849u, "HavePlayedEvent.MiniGame_Fishing_Tutorial_Retrieve" },
-  { 0xc7ee3336u, "Npc_Hylia_RunnningMan_Child_BunnyMask_First" },
-  { 0xc7fe9dd2u, "HavePlayedEvent.Npc_Zora_001_Adult_D_N" },
-  { 0xc803c1ecu, "HavePlayedGetEvent.Item_DekuStick" },
-  { 0xc8180777u, "GerudoFortress_Npc_Gerudo_013_TowardHidingHole" },
-  { 0xc81caf72u, "HavePlayedEvent.Npc_Zora_003_Adult_DC0C1_TTT" },
-  { 0xc81e6d8au, "HavePlayedEvent.Npc_Hylia_Soldier_008_Child_C1_GT" },
-  { 0xc83f6e66u, "HavePlayedEvent.Dm_Awake_Water_Get" },
-  { 0xc8660894u, "DefeatedEnemyNum.Enemy_Spike" },
-  { 0xc8791bc8u, "HavePlayedGetEvent.Item_AgonyStone" },
-  { 0xc880790du, "ForestTemple_DefeatJoe" },
-  { 0xc883a070u, "HavePlayedEvent.PlayOcarina_Base" },
-  { 0xc88633f0u, "IsVisitLocation.Market" },
-  { 0xc8929a3fu, "BottomOfTheWell_Level_Room_03_Coffin_Open" },
-  { 0xc8a3712eu, "HaveTalked_Special.Npc_Kokiri_012_Adult_Talk_Event2" },
-  { 0xc8a48a0cu, "HaveReadHrlField_Note20" },
-  { 0xc8c2a0a7u, "HavePlayedEvent.Npc_Hylia_005_Child_D_N" },
-  { 0xc8c517fau, "HavePlayedEvent.Dm_SY_BancChangeArrive_IceCaven_01" },
-  { 0xc8dec220u, "HavePlayedEvent.Get_StoneOfFire_EscapeDungeon" },
-  { 0xc8e27e8au, "HavePlayedEvent.SubEvent_GetSwordBigGoron_Step08" },
-  { 0xc8e2e5beu, "HavePlayedEvent.Npc_Kokiri_003_Adult_C0_T" },
-  { 0xc8f54572u, "HavePlayedEvent.DreamBossStage_Rematch_StalfosWeak" },
-  { 0xc8f7268du, "HavePlayedEvent.Dm_SY_BancChangeArrive_GoronCity_01" },
-  { 0xc8fa09bfu, "SpiritTemple_Room28_EnemyDefeat_01" },
-  { 0xc8fe36f7u, "HavePlayedEvent.Enemy_Scrub_Business_Dream" },
-  { 0xc90d4ed1u, "InsideTheDekuTree_RoomF_Cleared" },
-  { 0xc9175b2au, "DefeatedEnemyNum.Enemy_DungeonBoss_PhantomGanon" },
-  { 0xc91c833du, "GerudoTrainingGround_Dungeon_Room05_EnterFromRoom04" },
-  { 0xc9220366u, "PouchData.Armor_Adult_HoverBoot.StockNum" },
-  { 0xc930ec0eu, "HavePlayedEvent.Get_StoneOfWater_DestroyBoss" },
-  { 0xc93d4a76u, "HavePlayedEvent.NPC_Kokiri_DekuScrub_Talk" },
-  { 0xc955e971u, "Npc_SkullKid_Child_PlayOcarina_IsReacted" },
-  { 0xc96ddd27u, "AllSage_MeetSheikCount" },
-  { 0xc98e3e04u, "HavePlayedEvent.Enemy_Scrub_Business_DekuSeed_01_Fear" },
-  { 0xc992611eu, "UI_ListenedScarecrowPerformanceUntilEnd" },
-  { 0xc9a9b801u, "InsideGanonCastle_Dungeon_SeeBarrierGuide" },
-  { 0xc9b50eb8u, "HavePlayedEvent.Npc_Hylia_052_Adult_C0_GN" },
-  { 0xc9c14324u, "HavePlayedEvent.Npc_Kokiri_013_Child_DC0C1C2C3_TTTTT" },
-  { 0xc9c90daeu, "HavePlayedGetEvent.Item_Medal_Light" },
-  { 0xc9e03041u, "HavePlayedGetEvent.Item_BombchuBundle_Small" },
-  { 0xc9fdd347u, "DefeatedEnemyNum.Enemy_Gohma_Larva" },
-  { 0xca20713eu, "HavePlayedEvent.LonLonRanch_Adult_WakeUpTalon" },
-  { 0xca226ec4u, "MiniGame_Fishing_SpawnedLoach" },
-  { 0xca2841c0u, "HaveTalked_Special.Npc_Kokiri_Saria_Child_Meet_DekuTree_IsAfter_Step01_Exp_Talk_Event78" },
-  { 0xca320c10u, "HavePlayedEvent.Dm_FairyFountain_Frore" },
-  { 0xca3c3857u, "HavePlayedEvent.Dm_SpiritTemple_0000" },
-  { 0xca40d92eu, "HavePlayedEvent.Npc_Hylia_049_Child_D_T" },
-  { 0xca55fa8bu, "HavePlayedEvent.Dm_Kokiri_0095" },
-  { 0xca5e0460u, "HavePlayedEvent.WaterTemple_Room07_LongHook_FocusOnGimmick" },
-  { 0xcaa2f59eu, "WaterTemple_Room03_01" },
-  { 0xcab5c068u, "HavePlayedEvent.Navi_EnemyHint_Floormaster_Little" },
-  { 0xcac9a7f6u, "HaveTalked_Special.Npc_DekuTreeChild_Talk_Event11" },
-  { 0xcaca0b32u, "HavePlayedEvent.DreamBossStage_Rematch" },
-  { 0xcacbf4a4u, "HavePlayedEvent.Npc_Kokiri_Fado_Child_C2C3_TT" },
-  { 0xcaf7425eu, "HavePlayedEvent.Npc_Kokiri_004_Adult_C2_T" },
-  { 0xcb040a67u, "HavePlayedEvent.Common_Dungeon_OpenShutterWithLockMoveToPlusZ_FocusWhiteWolfos" },
-  { 0xcb0cbf33u, "GerudoFortress_IsAfterStopEvent_PlayerLeft" },
-  { 0xcb1450ddu, "HavePlayedEvent.Npc_Hylia_020_Shop_Child_C0C1_TT" },
-  { 0xcb15ae61u, "HavePlayedEvent.SpritTemple_Room22_StepSwitch" },
-  { 0xcb260fe8u, "HaveTalked_Special.Npc_Kokiri_006_Child_Talk_Event21" },
-  { 0xcb2e8559u, "DmF_SY_FallDown_Elevator_Reset" },
-  { 0xcb42dbfcu, "HavePlayedEvent.InsideGanonCastle_SilverToken_Unlock_Room03" },
-  { 0xcb5018c3u, "GetSwordBigGoron_Start_Hylian_045" },
-  { 0xcb7257b5u, "HavePlayedEvent.SharpFlatSpiritTalk_EraseObject" },
-  { 0xcb7ab930u, "HavePlayedEvent.Dm_DeathMtCrater_0000_FromTop" },
-  { 0xcb8dc292u, "HavePlayedEvent.FocusOnGimmick_InsideJabuJabuBelly_02" },
-  { 0xcbac73c5u, "HavePlayedEvent.DefaultParentEvent" },
-  { 0xcbb6bb5bu, "SpiritTemple_Room25_FightBegain" },
-  { 0xcbcb98fcu, "Morpha_DeleteWater" },
-  { 0xcbcbc9b8u, "FireTemple_Room24_EventHasPlayed" },
-  { 0xcbd1e58cu, "PouchData.Item_Stone_Forest.StockNum" },
-  { 0xcbd4a789u, "HaveTalked_Special.Npc_Kokiri_003_Child_Greetings_Event48" },
-  { 0xcbd7852au, "IsGet.Item_OddMushroom" },
-  { 0xcbf00480u, "IsGet.Item_StickBag_Medium" },
-  { 0xcbf05552u, "HaveTalked_Special.Npc_Hylia_Dampe_001_Move_Talk_Event33" },
-  { 0xcc015bddu, "HavePlayedEvent.Npc_Hylia_007_Adult_C1_GN" },
-  { 0xcc0a877du, "InsideJabuJabuBelly_RutoReaction_Executed_09" },
-  { 0xcc225a1eu, "MiniGame_FindOutCucco_GameOver" },
-  { 0xcc2d1524u, "HavePlayedNaviBalloonMessage.type462" },
-  { 0xcc4181efu, "HavePlayedEvent.Parent_Dungeon_DoorMovement" },
-  { 0xcc4216b9u, "MiniGame_FrogTenors_TimeSong" },
-  { 0xcc4a8b9bu, "HavePlayedEvent.Navi_EnemyHint_Wolfos" },
-  { 0xcc53385fu, "HavePlayedEvent.Npc_Hylia_045_Adult_DC0C1_TTT" },
-  { 0xcc53d363u, "HavePlayedEvent.Dm_SY_BancChangeArrive_GerudoFortress_03" },
-  { 0xcc53db18u, "ShadowTemple_Level_Room_19_SpikeBoardBreak_Right" },
-  { 0xcc5eacd7u, "HavePlayedEvent.SpiritTemple_GetCompass" },
-  { 0xcc66a0f5u, "HavePlayedEvent.Dm_InsideGanonCastle_0000" },
-  { 0xcc772029u, "HaveTalked_Special.Npc_Goron_004_Adult_Talk_SageofFireCompleted_Event9" },
-  { 0xcc7d0a79u, "HavePlayedEvent.Minigame_Fishing_Tutorial_Battle_Adult" },
-  { 0xcc920372u, "HavePlayedEvent.Npc_Hylia_010_Child_C1_N" },
-  { 0xcc946a0eu, "HaveTalked_Special.Npc_Hylia_Ingo_002_Adult_Talk_Event78" },
-  { 0xcc9acfa9u, "InsideGanonCastle_Dungeon_Room24_WhiteChairBroken" },
-  { 0xccafd812u, "HavePlayedEvent.InsideGanonCastle_Dungeon_Boss_GetMasterSword" },
-  { 0xccb86260u, "GreatFairy_HasNoMPOnDinDemo" },
-  { 0xccbcb2dbu, "HaveTalked_Special.Npc_Gerudo_005_Talk_Event40" },
-  { 0xccc17614u, "IceCavern_Room06_DemoFin" },
-  { 0xccc1909au, "IsGet.Item_Scale_Gold" },
-  { 0xccdeb2acu, "HavePlayedEvent.Dm_Kokiri_0130" },
-  { 0xcce349d2u, "HavePlayedEvent.Navi_EnemyHint_Stinger" },
-  { 0xccf3e7a4u, "InsideGanonCastle_IsBossAppearDemo" },
-  { 0xccf631b5u, "Gimmick_DefeatEnemy_Open_DodongoCave_02" },
-  { 0xcd00a6deu, "HavePlayedEvent.Npc_Hylia_015_Child_C3_N" },
-  { 0xcd23fd74u, "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_SharpTalk_Event44" },
-  { 0xcd2e4eceu, "HavePlayedEvent.MiniGame_Fishing_TryOpenDoor" },
-  { 0xcd3bcd0bu, "HavePlayedEvent.GerudoTrainingGround_09_AppaerTreasureBox" },
-  { 0xcd448d26u, "ShadowTemple_Level_Room_14_Clear_A" },
-  { 0xcd4678f5u, "HavePlayedNaviBalloonMessage.type230" },
-  { 0xcd4ecb07u, "HavePlayedEvent.WaterTemple_Waterlevelrise_FocusOnGimmick" },
-  { 0xcd5f784fu, "WaterTemple_Room15_DefeatTektite" },
-  { 0xcd6a8e3bu, "UnderTheGrave_DampeRace_SecondRace_More" },
-  { 0xcd7cd8eau, "InsideJabuJabuBelly_RutoReaction_Executed_23" },
-  { 0xcd90611cu, "HavePlayedEvent.DreamBossStage_Rematch_GerudoThief" },
-  { 0xcd948952u, "HavePlayedEvent.KakarikoVillage_Arrive" },
-  { 0xcdad4064u, "KakarikoVillage_Npc_Hylia_051_Child_IsAfterFirstTalk_InHouse" },
-  { 0xcdb26061u, "HavePlayedEvent.Dm_InsideJabu_Jabu_0020" },
-  { 0xcdc2a7c8u, "HaveTalked_Special.Npc_Kokiri_011_Child_BefoerStopInFrontOfShop_Talk_Event111" },
-  { 0xcdcc9addu, "KakarikoVillage_GatheringTokenGold_GetReward30" },
-  { 0xcdd1c1ddu, "MiniGame_BombchuBowling_ClearSecondTime" },
-  { 0xcdd75f42u, "HavePlayedEvent.WaterTemple_EyeSwitch_Focus" },
-  { 0xcddc2909u, "InsideJabuJabuBelly_DieCableTentacle_Green_01_ForthDeath" },
-  { 0xcddfeabbu, "HavePlayedEvent.HidingHoleCoverDisappearStrom_Disappear_02" },
-  { 0xcdf86c43u, "LostWood_ScrubForestStage_TrueMaskEventLaunched" },
-  { 0xcdf89a33u, "HavePlayedEvent.Npc_SkullChild_004_D_T" },
-  { 0xce055bfdu, "HavePlayedEvent.Npc_Kokiri_011_Child_D_T" },
-  { 0xce0a450du, "HavePlayedEvent.Npc_Kokiri_009_Adult_C0_T" },
-  { 0xce10e356u, "HavePlayedEvent.ForestTemple_Room22_ShutterOpen" },
-  { 0xce1478cbu, "HavePlayedEvent.Npc_Hylia_005_Adult_C0_GT" },
-  { 0xce1aa33du, "HavePlayedGetEvent.Item_Quiver_Small" },
-  { 0xce1c3155u, "HavePlayedEvent.Enemy_Wallmaster_ReturnToEntrance_ForestTemple_Room11" },
-  { 0xce354bfau, "HavePlayedEvent.Minigame_Fishing_MomentTakeoffHat" },
-  { 0xce689a86u, "FireTemple_Room10_StepSwitchOnLink" },
-  { 0xce759dddu, "HavePlayedEvent.Dm_SacredForest_0000" },
-  { 0xce91ac58u, "InsideGanonCastle_Dungeon_Room12_DefeatEnemy" },
-  { 0xce98af96u, "HavePlayedEvent.Dm_StaffCredit_0028" },
-  { 0xcea220d3u, "Sequence_IsChildhood" },
-  { 0xceb8b52eu, "HavePlayedEvent.Dm_Ending_0000" },
-  { 0xceda0836u, "MiniGame_Fishing_IsRevenged" },
-  { 0xceda8fb1u, "HavePlayedEvent.GerudoFortress_GotoPrison_Pair_015" },
-  { 0xcededd98u, "HavePlayedEvent.Dm_InsideGanonCastle_0202" },
-  { 0xcee446fau, "HavePlayedEvent.Dm_InsideGanonCastle_0007" },
-  { 0xcf1bb1cbu, "HavePlayedEvent.Dm_FinalBattle_0005" },
-  { 0xcf2d3db4u, "IsGet.Item_Bottle_Bug" },
-  { 0xcf4676bbu, "HaveTalked_Special.Npc_Goron_005_Child_AfterMeetDarnia_Talk_Event34" },
-  { 0xcf4f16d6u, "InsideGanonCastle_Dungeon_Room16_SilverRupee" },
-  { 0xcf5a4c56u, "HavePlayedEvent.Npc_Gerudo_001_D_GN" },
-  { 0xcf5e43e4u, "DodongoCavern_StepSwitch_01" },
-  { 0xcf64e780u, "IsGet.Item_Medal_Water" },
-  { 0xcf6778bdu, "HaveTalked_Special.MiniGame_SequentialChoiceTreasure_Ready_Npc_Hylia_022_Shop_Child_Talk_Event152" },
-  { 0xcf7dad5cu, "GraveYard_RoyalFamilyTomb_Open" },
-  { 0xcf8246c8u, "HaveTalked_Special.Npc_Kokiri_013_Child_Meet_DekuTree_Step01_Talk_Event43" },
-  { 0xcf91c2dau, "InsideJabuJabuBelly_RutoReaction_Executed_17" },
-  { 0xcfaeffe7u, "HavePlayedEvent.Npc_Hylia_012_Child_C0_GN" },
-  { 0xcfbb16f6u, "IsGet.Item_ScrubBusinessSeed" },
-  { 0xcfc0e03bu, "DesertColossus_Tbox_On" },
-  { 0xcfd7982bu, "ForestTemple_SageOfForest_TwistedCorridor_A_04" },
-  { 0xcfe119c8u, "HavePlayedEvent.Npc_Hylia_052_Child_C1_GT" },
-  { 0xcff5a7dfu, "HavePlayedEvent.SageOfFire_CityIn_CrackWall" },
-  { 0xd0031567u, "HavePlayedEvent.DreamBossStage_TimeCountStop_DarkLink" },
-  { 0xd0094fb1u, "HavePlayedEvent.Dm_SY_BancChangeArrive_SacredForestMeadow_01" },
-  { 0xd013ac92u, "HavePlayedEvent.Obj_TriForcePoint_A_01" },
-  { 0xd0224299u, "HavePlayedEvent.Npc_Hylia_Ingo_002_Adult_C0_N" },
-  { 0xd0241d5fu, "GossipStoneDisappear.GOSSIP_ZORA_FOUNTAIN_02" },
-  { 0xd029599du, "HavePlayedEvent.Npc_SkullChild_005_D_T" },
-  { 0xd02a08efu, "HavePlayedEvent.ZoraRiver_ArriveFromZoraDomain_Child" },
-  { 0xd02ce38bu, "InsideGanonCastle_Dungeon_Room17_HitSwitch_Bombchu" },
-  { 0xd038aedbu, "ForestTemple_ShortcutLift_ComeFromBelow" },
-  { 0xd0440e02u, "InsideJabuJabuBelly_Room14_IsNearGimmick" },
-  { 0xd044d7f8u, "HavePlayedEvent.ShadowTemple_BossRoomIn_AfterBossWin" },
-  { 0xd05ec60fu, "Get_StoneOfWater_BigOctoAppear" },
-  { 0xd066c6c7u, "HavePlayedEvent.Dm_Title_0045" },
-  { 0xd0716af3u, "InsideJabuJabuBelly_Room00_SafetyCounter_Ruto" },
-  { 0xd074b917u, "HavePlayedEvent.Enemy_Wallmaster_ReturnToEntrance_SpiritTemple_Room18" },
-  { 0xd09229cfu, "WaterTemple_FocusOnGimmick" },
-  { 0xd097482au, "IsGet.Armor_Child_Mask_Skull" },
-  { 0xd0a07639u, "GerudoTrainingGround_Dungeon_Room08_OpenDoorNum" },
-  { 0xd0c73a0cu, "Zorariver_BrokenRock_Broken" },
-  { 0xd0cc4702u, "GraveYard_Hylia_Dampe_002_Tombstone_Save" },
-  { 0xd0d8a271u, "InsideTheDekuTree_RoomD_Cleared" },
-  { 0xd0ec0781u, "Market_Adult_Firsttime_GobacktoChild" },
-  { 0xd0ff794eu, "HavePlayedEvent.Npc_Zora_007_C1_T" },
-  { 0xd103831fu, "HavePlayedEvent.Npc_Kokiri_002_Adult_D_T" },
-  { 0xd10cc947u, "Npc_Zora_004_MoveToKingRoom" },
-  { 0xd1130b6eu, "MountainTrail_ArriveFromGoronCity" },
-  { 0xd1151489u, "HavePlayedNaviBalloonMessage.type186" },
-  { 0xd12bb3eeu, "Impa_InterestZeldaLullaby_NoCheckFlag" },
-  { 0xd1317941u, "PouchData.Armor_Child_Gauntlet_Goron.StockNum" },
-  { 0xd1360de8u, "IsGet.Item_Wallet_Medium" },
-  { 0xd138576cu, "HavePlayedEvent.ShadowTemple_19_EnemyAnnihilation_Clear" },
-  { 0xd153bfefu, "HavePlayedEvent.Dm_SY_BancChangeArrive_GoronCity_02_before" },
-  { 0xd155140eu, "HavePlayedEvent.ForesetTemple_GetBossKey" },
-  { 0xd1702413u, "InsideJabuJabuBelly_RutoReaction_Executed_18" },
-  { 0xd171114au, "HavePlayedEvent.Npc_Goron_DaruniaJr_Adult_C1C2C3C4C5_NNNNN" },
-  { 0xd18848f6u, "SpiritTemple_Room08_AmosRightPosition" },
-  { 0xd18a4554u, "HavePlayedEvent.BottomOfTheWell_GetGlassTruth" },
-  { 0xd190a053u, "HavePlayedEvent.CheckSoil_ZoraRiver" },
-  { 0xd192f348u, "HavePlayedEvent.Get_EponaSong" },
-  { 0xd1b15a30u, "HavePlayedEvent.Npc_Hylia_Dampe_001_C0_T" },
-  { 0xd1b23551u, "ShadowTemple_Level_Room_11_BrockMove_Save" },
-  { 0xd1b8c5cdu, "DefeatedEnemyNum.Enemy_Scrub_Mad" },
-  { 0xd1f0dcd3u, "Insidejabujabu_Room7_Switch2_InsideArea" },
-  { 0xd21c4627u, "HavePlayedEvent.KokiriForest_ArriveLostWood" },
-  { 0xd22634e6u, "HavePlayedEvent.Npc_Zora_011_Shop_Adult_DC0_NN" },
-  { 0xd229c5e1u, "Market_Npc_Hylia_052_Child_IsAfterFirstExplain" },
-  { 0xd22b689fu, "GossipStone_FirstMarketStone_TimeCheck" },
-  { 0xd23f710du, "HavePlayedEvent.Npc_Hylia_015_Child_C3_GT" },
-  { 0xd23fb33du, "ForestTemple_MovableBox_1F_ClearPosNum" },
-  { 0xd242569fu, "HavePlayedEvent.SpiritTemple_Level_Room_19_wallmaster" },
-  { 0xd26438b8u, "HavePlayedGetEvent.Item_Bottle_HalfMilk" },
-  { 0xd2760400u, "HaveTalked_Special.Npc_Hylia_029_Talk_Event45" },
-  { 0xd2826d60u, "FireTemple_DropMovableBox_02" },
-  { 0xd28ead39u, "HavePlayedEvent.GerudoTrainingGround_10_FallTreasureBox" },
-  { 0xd2a36b31u, "EscapeFromCrumblingGanonCastle_2F_FallDown" },
-  { 0xd2bcb522u, "HrlField_IsThunderON" },
-  { 0xd2bdc426u, "HavePlayedEvent.Npc_Gerudo_002_C0_N" },
-  { 0xd2bf8f6eu, "Sequence_IsChildEnteringDreamWorld" },
-  { 0xd2dc9327u, "HaveTalked_Special.MiniGame_DampeRace_HookShot_Event21" },
-  { 0xd2e2adffu, "MiniGame_Fishing_Rainy" },
-  { 0xd2f46f66u, "InsideTheDekuTree_RoomK_Cleared" },
-  { 0xd305d2a6u, "HavePlayedEvent.MiniGame_DiggingHole_AskWantToDig" },
-  { 0xd31e4102u, "HaveTalked_Special.Npc_Goron_003_Child_Talk_Event23" },
-  { 0xd331c7dau, "PouchData.Item_Quiver_Large.StockNum" },
-  { 0xd358e067u, "HavePlayedEvent.Npc_Hylia_Soldier_007_Child_DC0_TT" },
-  { 0xd35d3f12u, "HavePlayedEvent.Dm_HrlField_0000" },
-  { 0xd36250e1u, "HaveTalked_Special.GossipStone_Talk_Event77" },
-  { 0xd3643df1u, "HavePlayedEvent.Dm_Goron_0028" },
-  { 0xd383e119u, "NaviHint_Enemy_Koume_FirstTime_HasRead" },
-  { 0xd38deacfu, "HavePlayedEvent.Enemy_Scrub_Business_Item_SellBug" },
-  { 0xd3c68380u, "Npc_Hylia_005_Adult_FirstTalk_AfterGetHookshot" },
-  { 0xd3cbed11u, "Insidejabujabu_Room7_Cleared" },
-  { 0xd3dbf7f3u, "HavePlayedEvent.ShadowTemple_16_EnemyAnnihilation_Clear" },
-  { 0xd3e061dfu, "SpiritTemple_Room11_Unlocked" },
-  { 0xd3f8bfccu, "IsGet.Item_Melody_SariaSong" },
-  { 0xd40c23b9u, "Npc_Kokiri_Saria_Child_SacredForestMeadow_PlayedSariaSong" },
-  { 0xd40e0aa4u, "HavePlayedEvent.Check_SpiritStoneBase" },
-  { 0xd4140105u, "CanEquippedWithMask_Player" },
-  { 0xd42d807du, "Enemy_Scrub_Business_Seed_FirstTalk" },
-  { 0xd4314aaau, "HavePlayedEvent.Npc_Hylia_057_Child_D_N" },
-  { 0xd446c038u, "HavePlayedEvent.GetStones_GossipTalk" },
-  { 0xd45cb37du, "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_SharpTalk_Event45" },
-  { 0xd4747690u, "HavePlayedEvent.SubEvent_GetSwordBigGoron_Step05" },
-  { 0xd4797679u, "HavePlayedEvent.GerudoValley_StopInFrontOfGerudoFortress" },
-  { 0xd48ae7e8u, "DefeatedEnemyNum.Enemy_ShellBlade" },
-  { 0xd492a7afu, "WaterTemple_Room08_GetSmallKey" },
-  { 0xd4aaebc5u, "DodongoCavern_Room19_StepSwitchOnPlayer" },
-  { 0xd4ad2489u, "DreamWorld_BossrushResultMilliSecond_01" },
-  { 0xd4d86f12u, "HavePlayedEvent.Npc_Hylia_051_Child_D_GT" },
-  { 0xd4ef7853u, "HavePlayedEvent.Dm_HrlField_0010" },
-  { 0xd4f83ffbu, "HavePlayedEvent.GanonCastle_Dungeon_SeeTowerBarrier" },
-  { 0xd4fb9d9du, "HavePlayedGetEvent.Item_Medal_Fire" },
-  { 0xd502120eu, "HavePlayedEvent.DreamBossStage_Dictionary_Common_01" },
-  { 0xd526135au, "HavePlayedGetEvent.Armor_Child_Default_Head" },
-  { 0xd532e4d5u, "GossipStoneDisappear.GOSSIP_ZORA_RIVER_03" },
-  { 0xd5400551u, "HavePlayedEvent.Enemy_Scrub_Business_Item" },
-  { 0xd554ee72u, "HavePlayedEvent.Npc_Kokiri_011_Child_C3_N" },
-  { 0xd55d4cbau, "HavePlayedEvent.Dm_FireTemple_0029" },
-  { 0xd55d9221u, "LonLonRanch_ClearBlockPuzzle" },
-  { 0xd55e3a68u, "HavePlayedEvent.AppearPierre_FireTemple_01" },
-  { 0xd578df95u, "MiniGame_FrogTenors_StormSong" },
-  { 0xd5861087u, "HavePlayedEvent.Npc_Hylia_063_Child_DC0_TT" },
-  { 0xd5883325u, "HavePlayedEvent.GerudoFortress_MiddleBossDefeat_03" },
-  { 0xd59aff69u, "HavePlayedEvent.Npc_SkullChild_003_D_T" },
-  { 0xd5a4396bu, "DreamBossStage_WeaponSwordGiantLife" },
-  { 0xd5a5d75du, "HaveTalked_Special.Npc_Hylia_Malon_Adult_Talk_Event25" },
-  { 0xd5b49c29u, "HavePlayedEvent.Npc_Hylia_039_Child_D_T" },
-  { 0xd5c0eafdu, "HaveTalked_Special.Npc_Kokiri_009_Child_Talk_Event23" },
-  { 0xd5c58514u, "InsideJabuJabuBelly_RutoReaction_Executed_30" },
-  { 0xd5ce94f3u, "Market_Child_Firsttime_GotoAdult" },
-  { 0xd5f39978u, "GraveYard_BrothersSoul_Appears_Flat" },
-  { 0xd601ee20u, "Step_MiniGame_HorseRace" },
-  { 0xd60293c6u, "HavePlayedEvent.Npc_Hylia_Malon_Child_C3_T" },
-  { 0xd60e4b23u, "PouchData.Item_NutBag_Large.StockNum" },
-  { 0xd6107075u, "HrlField_Note_03_FairyAcquired" },
-  { 0xd6234acdu, "HavePlayedEvent.Npc_GuidePoe_Adult_C0_T" },
-  { 0xd63175deu, "HavePlayedEvent.Enemy_Wallmaster_ReturnToEntrance_InsideGanonCastle_Room15" },
-  { 0xd6320ba4u, "IsGet.Item_Melody_LightPrelude" },
-  { 0xd648d3b2u, "HavePlayedEvent.Npc_Zora_009_D_N" },
-  { 0xd671dda5u, "HaveTalked_Special.Npc_Hylia_030_Child_Mask_Reaction_NormalTalk_Event184" },
-  { 0xd674340au, "HavePlayedEvent.Gimmick_InsideJabujabu_GetoutRuto_01" },
-  { 0xd6747f3fu, "HyruleCastle_ImperialSoldier_EnableRetaliation_TargetPlayer" },
-  { 0xd689c8b9u, "HavePlayedEvent.Npc_Goron_007_Child_C3_T" },
-  { 0xd6986dbfu, "ForestTemple_FirstMessage_02" },
-  { 0xd6991798u, "WaterTemple_SkipWaterChange" },
-  { 0xd69ca842u, "ShadowTemple_Level_Room_19_Clear" },
-  { 0xd6a7672bu, "DefeatedEnemyNum.Enemy_Poe_Joelle" },
-  { 0xd6a8c454u, "Npc_Goron_008_ShutterisOpen" },
-  { 0xd6cea7a9u, "FairySpirit_AppearPoint_WallOn" },
-  { 0xd6dc2e45u, "WaterTemple_Room07_Cleared" },
-  { 0xd6dcdb22u, "HavePlayedEvent.Npc_Hylia_Soldier_009_Child_C0_T" },
-  { 0xd6e21722u, "WaterTemple_Room04_Stinger04" },
-  { 0xd6ed78c9u, "WaterTemple_Waterlevelrise_Room06" },
-  { 0xd70016f1u, "HavePlayedGetEvent.Item_Quiver_Medium" },
-  { 0xd701bad4u, "FireTemple_Room11_EnteredFromUpperStair" },
-  { 0xd70383cbu, "HavePlayedEvent.ShowItem" },
-  { 0xd711a296u, "HavePlayedEvent.Dm_Kokiri_0150" },
-  { 0xd7268bd1u, "GerudoFortress_Npc_Hylia_013_Adult_IsCallingHelp" },
-  { 0xd738eea4u, "HavePlayedGetEvent.Item_Boomerang" },
-  { 0xd74884beu, "HaveReadHrlField_Note23" },
-  { 0xd7549758u, "HavePlayedEvent.WaterTemple_Room06_Waterlevelrise_FocusOnGimmick" },
-  { 0xd76c2b35u, "HavePlayedEvent.Goto_GerudoTrainingGround" },
-  { 0xd76f57b8u, "ZoraRutoChild_SpawnLiftable" },
-  { 0xd782ef35u, "InsideGanonCastle_ExtendingPlatform_ON" },
-  { 0xd78c408au, "HavePlayedEvent.SageOfSpirit_MeetNabooru" },
-  { 0xd78d5af7u, "HavePlayedEvent.Dm_Kokiri_0155" },
-  { 0xd793961bu, "HaveReadHrlField_Note19" },
-  { 0xd79a0e24u, "HavePlayedEvent.Npc_Goron_011_Shop_Adult_C1_N" },
-  { 0xd7abf514u, "DreamWorld_EnterFirst" },
-  { 0xd7ae0406u, "HavePlayedEvent.Npc_Hylia_Malon_Child_DC1_NN" },
-  { 0xd7beca06u, "Market_Child_FoundMasterSword" },
-  { 0xd7dba229u, "HavePlayedEvent.ForestTemple_OpenShutterPlusZ_FocusOnEnemy_02" },
-  { 0xd7de808cu, "KokiriForest_Npc_Kokiri_006_Child_ActionTypeD_Clear" },
-  { 0xd7e3402du, "HaveTalked_Special.Npc_Hylia_035_Child_NpcArrived_Event26" },
-  { 0xd7e3a0f0u, "HavePlayedEvent.Dm_SY_DrinkBottle" },
-  { 0xd7fbfec9u, "HavePlayedEvent.Npc_Kokiri_012_Adult_C0_T" },
-  { 0xd80e47e5u, "HavePlayedEvent.Npc_GatherNear_Base" },
-  { 0xd81f129eu, "MiniGame_Fishing_OnceUpdateRecord" },
-  { 0xd81f5c97u, "HaveTalked_Special.Npc_Goron_005_Child_StoneOfFire_IsCompleted_Talk_Event4" },
-  { 0xd81fcc9cu, "HaveTalked_Special.Npc_Hylia_046_BottleShop_Child_Bottle_BlueFire_FirstTalk_Event130" },
-  { 0xd84384d6u, "HavePlayedEvent.SpritTemple_Room31_OpenShutter" },
-  { 0xd846488fu, "HavePlayedEvent.Npc_Goron_003_Child_D_T" },
-  { 0xd84ab9a9u, "Bonooru_Talked_Adult" },
-  { 0xd84ca7d2u, "Npc_Kokiri_003_Adult_Before" },
-  { 0xd84ec01bu, "KokiriForest_Npc_Kokiri_004_Adult_SuprisedFlag" },
-  { 0xd852fccdu, "Npc_Kokiri_Saria_Child_WarpDone" },
-  { 0xd865ecbbu, "HavePlayedGetEvent.Item_Bottle_Letter" },
-  { 0xd869399au, "HavePlayedEvent.Navi_EnemyHint_Shabom" },
-  { 0xd8b22cc7u, "LonLonRanch_GambleRaceAfterFirstDemo" },
-  { 0xd8bd559fu, "DodongoCavern_NaviHelp_17_02_SwichWasReset" },
-  { 0xd8bd9906u, "GerudoTrainingGround_Dungeon_Room01_DefeatEnemy_A" },
-  { 0xd8c79d57u, "HaveTalked_Special.Npc_Hylia_Talon_Adult_Npc_Hylia_Talon_Adult_ShowPocketCucco_LonLon_Event50" },
-  { 0xd8e6d2e9u, "HavePlayedEvent.InsideGanonCastle_Dungeon_AppaerTreasureBox_02" },
-  { 0xd8f1521eu, "IsGet.Item_Prescription" },
-  { 0xd8ffafd1u, "IsGet.Item_Bottle_RedPotion" },
-  { 0xd9050d8au, "HavePlayedEvent.Dm_InsideGanonCastle_0170" },
-  { 0xd90e5eaeu, "HavePlayedEvent.DreamBossStage_Rematch_Morpha_Start" },
-  { 0xd910e1e8u, "WaterTemple_Room20_EnterTheRoom" },
-  { 0xd947f4dfu, "HavePlayedGetEvent.Item_Token_Gold" },
-  { 0xd95d320eu, "LonLonRanch_Adult_HaveTalkAboutEpona" },
-  { 0xd965af99u, "HavePlayedEvent.TitleEventBase" },
-  { 0xd98be854u, "HavePlayedEvent.Npc_Hylia_051_Adult_C0_GT" },
-  { 0xd9978ac6u, "HavePlayedEvent.Dm_InsideGanonCastle_0190" },
-  { 0xd99d3c91u, "SpiritTemple_Room33_PillarBroken_06" },
-  { 0xd99e718au, "ForestTemple_SageOfForest_BossAppearance" },
-  { 0xd99f6d6au, "EscapeFromCrumblingGanonCastle_IgnoreZeldaLookIKToPlayer" },
-  { 0xd9ae379bu, "HavePlayedEvent.HyruleCastle_Zelda_CanbeStopped_Impa_02" },
-  { 0xd9afaae4u, "GerudoTrainingGround_Room05_TBoxOpen_01" },
-  { 0xd9dee196u, "HavePlayedEvent.Npc_Kokiri_006_Child_PlayingTutorial_OutsideArea_Crawl" },
-  { 0xd9df0a24u, "Sequence_IsRequestBootEventShieldHylianNaviHint" },
-  { 0xda146de2u, "GossipStoneDisappear.GOSSIP_LAKE_HYLIA_02" },
-  { 0xda186a0eu, "HaveReadHrlField_Note12_2" },
-  { 0xda2c0485u, "HavePlayedEvent.Dm_ForestTemple_BossOut" },
-  { 0xda2e5dfcu, "IceCavern_Room06_CounterAppeared" },
-  { 0xda300861u, "HavePlayedEvent.FocusGimmick_BlueTentacleGimmick" },
-  { 0xda339559u, "HaveTalked_Special.Npc_Kokiri_010_Adult_Talk_Event1" },
-  { 0xda45c70au, "HavePlayedEvent.EscapeFromCrumblingGanonCastle_TrapStart_3F" },
-  { 0xda505630u, "HavePlayedEvent.Market_Adult_Field_GetLightPrelude" },
-  { 0xda55b1edu, "KakarikoVillage_Npc_Hylia_051_Adult_IsAfterFirstTalk_FrontHouse" },
-  { 0xda566e07u, "HaveTalked_Special.Npc_Kokiri_009_Adult_Talk_Event2" },
-  { 0xda65f1b5u, "HavePlayedEvent.Npc_Hylia_Soldier_004_Child_D_T" },
-  { 0xda72cc21u, "NaviRepeat_Minigame_DampeRace_End" },
-  { 0xda89f4d2u, "Npc_Goron_011_Shop_Adult_StopSurprise" },
-  { 0xda9a2a49u, "KakarikoVillage_IsAfterFirstTalk_MakeBluePotion" },
-  { 0xdaa55aa9u, "HavePlayedEvent.Npc_GatherTalk_Base" },
-  { 0xdaaffe64u, "HavePlayedEvent.Dm_SY_BancChangeArrive_InsideTheDekuTree_01" },
-  { 0xdabd7aa4u, "HavePlayedEvent.Npc_Hylia_065_Child_C1_CN" },
-  { 0xdacbb8b3u, "HavePlayedEvent.MiniGame_HitTarget_ZeroRemainBullet" },
-  { 0xdadd55e0u, "HavePlayedEvent.Npc_Hylia_Talon_Adult_DC0_TT" },
-  { 0xdadfce63u, "HavePlayedEvent.HrlField_Note_12_D_T" },
-  { 0xdae7d9fcu, "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_SharpTalk_Event204" },
-  { 0xdaeed0ffu, "HavePlayedGetEvent.Item_WeirdEgg" },
-  { 0xdaf141e8u, "ForestTemple_Room00_GetSmallKey" },
-  { 0xdaf74d8cu, "HavePlayedEvent.BancChangeArrive_DungeonWarp_Base" },
-  { 0xdb00f008u, "GerudoTrainingGround_Dungeon_Room10_DefeatEnemy" },
-  { 0xdb08b7fdu, "HavePlayedEvent.SubEvent_Kokiri_011_FocusOnNPC" },
-  { 0xdb08f25du, "Npc_Kokiri_003_Adult_After" },
-  { 0xdb1bcd4fu, "PouchData.Item_Bomb.StockNum" },
-  { 0xdb1dfe91u, "HavePlayedEvent.Npc_Hylia_010_Child_C3_N" },
-  { 0xdb2570a9u, "GerudoFortress_IsAfterCompleteTalk_Npc_Gerudo_001" },
-  { 0xdb44111eu, "HavePlayedEvent.Npc_Kokiri_011_Adult_C1_T" },
-  { 0xdb47af35u, "IceCavern_Room07_RedIce_Melted_01" },
-  { 0xdb4e01cau, "Market_Minigame_HitHitTarget_CloseDoor" },
-  { 0xdb602157u, "HavePlayedEvent.InsideJabuJabuBellyRoom07StepSwitch" },
-  { 0xdb758eb5u, "InsideGanonCastle_Dungeon_Room17_SolarSwitch_Fake02_Floormaster" },
-  { 0xdb8433f7u, "HavePlayedEvent.Dm_MelodyGet_Epona" },
-  { 0xdb89c1a9u, "Step_Goto_HyruleCastle" },
-  { 0xdb9c41fbu, "GerudoFortress_Npc_Hylia_015_Adult_IsCallingHelp" },
-  { 0xdb9db545u, "HavePlayedEvent.Dm_SpiritTemple_0010" },
-  { 0xdba3c3efu, "Gimmick_DefeatEnemy_Open_DodongoCave_01" },
-  { 0xdbb40c10u, "HavePlayedEvent.Dm_DeathMtTrail_0050" },
-  { 0xdbb9ed91u, "Scrub_Business_TempItemName_03" },
-  { 0xdbd27a57u, "HavePlayedEvent.InsideGanonCastle_DefeatEnemy_02" },
-  { 0xdbd56cd1u, "HaveTalked_Special.Npc_Hylia_005_Adult_Talk_Event7" },
-  { 0xdbff29b4u, "HavePlayedEvent.Dm_SY_GetInEvent" },
-  { 0xdc0010f6u, "IsGet_SmallKey_GerudoFortress.SmallKey01" },
-  { 0xdc03ec68u, "HavePlayedEvent.ShowSaw_Fado_Adult" },
-  { 0xdc0668ebu, "HavePlayedEvent.Navi_EnemyHint_BabyDodongo" },
-  { 0xdc0a0b54u, "IsGet.Item_Melody_ForestMinuet" },
-  { 0xdc1bf81bu, "HavePlayedEvent.KakarikoVillage_FlashbackScenes" },
-  { 0xdc1ce336u, "ShadowTemple_Level_Room_00_HasRead_Sign_01" },
-  { 0xdc2966d5u, "HavePlayedGetEvent.Item_Prescription" },
-  { 0xdc2f51b1u, "SageOfSpirit_ApproarchedBridge" },
-  { 0xdc31af28u, "HaveTalked_Special.Npc_Kokiri_007_Adult_Talk_Event2" },
-  { 0xdc52acafu, "PouchData.Item_BulletBag_Small.StockNum" },
-  { 0xdc86aac2u, "HaveTalked_Special.Npc_Kokiri_Mido_Adult_SageOfForest_IsCompleted_Exp_Talk_Event20" },
-  { 0xdc943ffau, "SpiritTemple_Room16_Unlocked" },
-  { 0xdca137aau, "HavePlayedEvent.TreasureBoxAppear_Magic_Big_Distance" },
-  { 0xdcb291f6u, "ShadowTemple_Level_Room_B1F_D_Defeat_DeadHand" },
-  { 0xdcb6862cu, "GerudoFortress_NpcGerudo004_GettingInTheWay" },
-  { 0xdcb9f374u, "DefeatedEnemyNum.Enemy_TrickyDoor" },
-  { 0xdcca4695u, "DefeatedEnemyNum.Enemy_Skulltula" },
-  { 0xdcebdf1au, "HavePlayedEvent.Npc_Kokiri_Mido_Child_C5_T" },
-  { 0xdcf49939u, "HavePlayedEvent.Dm_MelodyGet_Sun_05" },
-  { 0xdd06672bu, "MiniGame_Fishing_OncePlayed" },
-  { 0xdd1296c0u, "HavePlayedEvent.Npc_Hylia_Zelda_Child_DC1C2_TTT" },
-  { 0xdd14d2acu, "HavePlayedEvent.Npc_Kokiri_012_Child_C3_N" },
-  { 0xdd1c3197u, "HaveTalked_Special.GatheringTokenGold_SkullDad_Random4_Event46" },
-  { 0xdd1ce944u, "KokiriForest_Npc_Kokiri_006_Child_ActionTypeB_Clear" },
-  { 0xdd250a21u, "HaveTalked.Npc_Goron_011_Shop_Child" },
-  { 0xdd251209u, "HaveTalked_Special.Npc_Hylia_Soldier_007_Child_NormalTalk_Event82" },
-  { 0xdd27b9f8u, "HavePlayedEvent.Npc_Hylia_010_Child_C0_GT" },
-  { 0xdd3306bfu, "KakarikoVillage_ObabaShop_FirstTalk" },
-  { 0xdd3e40d6u, "HavePlayedEvent.Npc_Hylia_045_Adult_D_N" },
-  { 0xdd49184au, "MiniGame_IsTimerCountDown" },
-  { 0xdd4e1676u, "Firetemple_SongOfTimeBlock_A_01_Disappearance" },
-  { 0xdd587ed8u, "IsGet.Item_AgonyStone" },
-  { 0xdd7eb97eu, "MountainTrail_Child_PlayerIsInLargeRockDemo" },
-  { 0xdd81967fu, "HavePlayedEvent.ForestTemple_Room21_ShutterOpen" },
-  { 0xdd85b926u, "Npc_Goron_004_Adult_FireTemple_Delete" },
-  { 0xdd8ded5bu, "BottomOfTheWell_Level_Room_08_A_Clear" },
-  { 0xdd99a745u, "HaveTalked_Special.Npc_Hylia_030_Child_Talk_Move_Event174" },
-  { 0xdd9e3b11u, "HavePlayedEvent.GerudoFortress_MiddleBossReAppear_01" },
-  { 0xdda8aaf7u, "MiniGame_HitTarget_Kakariko_Get_Quiver" },
-  { 0xddba42b3u, "HavePlayedEvent.Npc_Hylia_002_Adult_C1_GN" },
-  { 0xdde4e2a0u, "FireTemple_BootStepSwitch_03" },
-  { 0xdde584fcu, "HavePlayedEvent.Npc_Hylia_052_Child_C1_GN" },
-  { 0xddf45dbeu, "Market_Child_TimeTemple_DeleteLightShaft_FirstTime_00" },
-  { 0xde002422u, "HavePlayedGetEvent.Armor_Child_Mask_Gerudo" },
-  { 0xde03ff05u, "HavePlayedEvent.GerudoFortress_MiddleBossAppear_04_01" },
-  { 0xde149a8fu, "GerudoFortress_QuizHard_Question3Clear" },
-  { 0xde2389d4u, "IsGet.Item_StickBag_Small" },
-  { 0xde25100du, "Npc_Zora_010_Mask04" },
-  { 0xde2a123eu, "HavePlayedEvent.Npc_Hylia_047_Child_D_T" },
-  { 0xde411236u, "HavePlayedEvent.InsideGanonCastle_Dungeon_EnemyAppear01" },
-  { 0xde46f01du, "HaveTalked_Special.Npc_Kokiri_005_Adult_BossBattle_PhantomGanon_IsCompleted_Exp_Talk_Event17" },
-  { 0xde513abdu, "IsGet.Armor_Adult_Normal" },
-  { 0xde51a121u, "HavePlayedEvent.ShowSaw_Npc_Hylia_053_Adult" },
-  { 0xde6bacbeu, "HavePlayedEvent.Npc_Hylia_010_Adult_C0_T" },
-  { 0xde74b5f2u, "HavePlayedEvent.Minigame_Fishing_Tutorial_Chance" },
-  { 0xde7fc7c6u, "HavePlayedEvent.Npc_Kokiri_003_Child_DC0_TT" },
-  { 0xde8666fau, "HavePlayedEvent.Goto_FireTemple" },
-  { 0xde971aa8u, "WaterTemple_Room14_Mapicon" },
-  { 0xde9e2dc2u, "ForestTemple_After_Appearance_TreasureChest" },
-  { 0xded3da77u, "Gimmick_Ignition_Open_WaterTemple_02" },
-  { 0xded853d0u, "HappyMaskSaleMan_Npc_Hylia_Soldier_003_FullWallet" },
-  { 0xded8e8d3u, "PouchData.Item_ClaimCheck.StockNum" },
-  { 0xdee66148u, "ForestTemple_NaviHelp_18_03" },
-  { 0xdee97c7cu, "WaterTemple_Room02_Cleared" },
-  { 0xdeeb7cf4u, "HavePlayedEvent.Npc_Hylia_062_Child_D_T" },
-  { 0xdeec9a9eu, "HaveTalked_Special.Npc_Hylia_005_Child_GetStones_Talk_Event45" },
-  { 0xdef6e001u, "DefeatedEnemyNum.Enemy_Moblin" },
-  { 0xdf4b4e49u, "HavePlayedEvent.DreamBossStage_Rematch_Dinolfos" },
-  { 0xdf573479u, "HavePlayedEvent.Npc_Hylia_051_Adult_C2_GN" },
-  { 0xdf621964u, "HavePlayedEvent.DreamBossStage_Rematch_TimeCountStart" },
-  { 0xdf661337u, "HavePlayedEvent.Npc_Kokiri_007_Adult_DC0_NN" },
-  { 0xdf7c517au, "PouchData.Item_Bombchu.StockNum" },
-  { 0xdf877d0eu, "HavePlayedEvent.ForestTemple_Room11_TBoxAppear" },
-  { 0xdf9675f0u, "HavePlayedEvent.Navi_EnemyHint_Anubis" },
-  { 0xdf98f8a5u, "ForestTemple_NaviHelp00_02" },
-  { 0xdfaa1543u, "GerudoTrainingGround_Room02_Passed_SideA" },
-  { 0xdfb139e9u, "HavePlayedEvent.SpiritTemple_Level_Room_19_SwitchOn_01" },
-  { 0xdfdb5954u, "HavePlayedEvent.Npc_Dream_ResetPosition_Intervalroom" },
-  { 0xdfe6ba57u, "HavePlayedEvent.Dm_FireTemple_BossIn" },
-  { 0xdfe822a7u, "HavePlayedEvent.MiniGame_BombchuBowling_Hit1stTarget" },
-  { 0xdfebc28au, "HavePlayedEvent.Enemy_Scrub_Deku_D_T_002" },
-  { 0xdfffe1b5u, "HavePlayedEvent.Npc_Gerudo_004_GerudoTrainingGround_FinishTalk" },
-  { 0xe0103d5eu, "SpiritTemple_Room22_Unlocked_01" },
-  { 0xe0109f06u, "HavePlayedEvent.Npc_Hylia_007_Adult_C0_N" },
-  { 0xe01518e8u, "IsGet.Item_BombchuBundle_Small" },
-  { 0xe02a8dfbu, "InsideJabuJabuBelly_Ruto_IntoRoom11" },
-  { 0xe03c60b6u, "HavePlayedEvent.Navi_EnemyHint_Poe_Amy" },
-  { 0xe044b44fu, "IsGet.Weapon_Lure" },
-  { 0xe05bfab2u, "HaveTalked_Special.Npc_Gerudo_004_Talk_Event2" },
-  { 0xe0666ed7u, "HyruleField_Defeat_BigPoe_08" },
-  { 0xe066a0a4u, "HavePlayedEvent.HyruleField_DoorOfTime_Escape" },
-  { 0xe07c5a44u, "Market_Npc_Hylia_052_Child_RunningRichard" },
-  { 0xe0866312u, "HavePlayedEvent.MiniGame_DampeRace_OutOfGoalArea" },
-  { 0xe0871846u, "HavePlayedEvent.Dm_FireTemple_0026" },
-  { 0xe099da54u, "HavePlayedEvent.Dm_StaffCredit_0030" },
-  { 0xe0c137adu, "WaterTemple_Room21_OpenShutterBySwitch" },
-  { 0xe0c2160cu, "HavePlayedEvent_Gauntlet_Silver_First" },
-  { 0xe0ee3cbfu, "HavePlayedEvent.Npc_Hylia_013_Child_C2_GN" },
-  { 0xe0fc0275u, "HavePlayedEvent.Dm_LostWood_0025" },
-  { 0xe1006e4cu, "WaterTemple_Room02_IsRightSide" },
-  { 0xe100c961u, "HavePlayedEvent.Navi_EnemyHint_ShellBlade" },
-  { 0xe10181d5u, "HavePlayedEvent.Npc_GuidePoe_Adult_C3_T" },
-  { 0xe1033f3eu, "HaveTalked_Special.Npc_Zora_002_Talk_Event34" },
-  { 0xe10601b6u, "FireTemple_10_CameraArea" },
-  { 0xe1261548u, "HavePlayedEvent.SageOfSpirit_LiftGoesDown" },
-  { 0xe138381cu, "HaveTalked_Special.MiniGame_DampeRace_Result_Event394" },
-  { 0xe1420c94u, "MiniGame_Fishing_RecordFishSize_Adult" },
-  { 0xe15c4814u, "HavePlayedEvent.InsideGanonCastle_LookBarrierFromDoor_Fire" },
-  { 0xe1602368u, "LakeHylia_IsOnHouseOutside" },
-  { 0xe16218f9u, "HaveTalked_Special.Npc_Gerudo_005_Talk_Event35" },
-  { 0xe18e9f43u, "MiniGame_Fishing_isInCorner" },
-  { 0xe1b55a2eu, "HavePlayedEvent.Npc_Hylia_052_Child_D_GT" },
-  { 0xe1cce0edu, "GossipStoneDisappear.GOSSIP_HYRULE_CASTLE_02" },
-  { 0xe1d07750u, "HavePlayedGetEvent.Item_Melody_ZeldaLullaby" },
-  { 0xe1efe0a1u, "HavePlayedEvent.IceCavern_Room05_SilverToken_Appear" },
-  { 0xe2133f44u, "HavePlayedEvent.Npc_ChaseNear_Base" },
-  { 0xe219100fu, "HavePlayedEvent.Npc_Hylia_007_Adult_C4_GT" },
-  { 0xe22e722fu, "HavePlayedEvent.Npc_Hylia_014_Child_C1_GN" },
-  { 0xe22ff326u, "Minigame_SkullKidSession_MaxRallyCount" },
-  { 0xe236a01fu, "MiniGame_Diving_LimitDoArea" },
-  { 0xe269df38u, "IsGet.Item_Medal_Spirit" },
-  { 0xe27b79a0u, "InsideTheDekuTree_RoomA_NearScaffold" },
-  { 0xe28b6566u, "WaterTemple_Room05_Cleared" },
-  { 0xe28f91eeu, "InsideJabuJabuBelly_HoleOpend_03" },
-  { 0xe29e157eu, "HavePlayedEvent.Npc_Pierre_D_N" },
-  { 0xe2a3a8d5u, "HavePlayedEvent.GoronCity_Arrive_FromLostWood" },
-  { 0xe2a54ee8u, "HavePlayedEvent.Npc_Goron_009_Child_DC0_TT" },
-  { 0xe2af4392u, "Minigame_SkullKidSession_CurrentGradeSoundNumForSession" },
-  { 0xe2bdbcaeu, "DreamWorld_BossrushResultSecond_01" },
-  { 0xe2c6b142u, "HavePlayedEvent.Dm_Kakariko_0040" },
-  { 0xe2cba505u, "HavePlayedEvent.Common_Dungeon_OpenDoorChainLockMoveToPlusZ" },
-  { 0xe2d923c1u, "HavePlayedEvent.Dm_SY_BancChangeArrive_GanonCastle_02" },
-  { 0xe2e01efdu, "HavePlayedEvent.Dm_LostWood_0000_GoronCity" },
-  { 0xe2febd24u, "Market_HappyMaskShop_Angry" },
-  { 0xe3010ad5u, "HavePlayedEvent.Get_Epona_EscapeRanch_EscapeFromA" },
-  { 0xe331f321u, "WaterTemple_Room16_GetSmallKey" },
-  { 0xe332c887u, "ShadowTemple_Level_Room_17_Clear_B" },
-  { 0xe3407ceeu, "GhostShop_CouponNum" },
-  { 0xe349f29fu, "DefeatedEnemyNum.Enemy_DungeonBoss_Ganondorf" },
-  { 0xe3507cb7u, "Bonooru_Talked_Child" },
-  { 0xe36744cfu, "HavePlayedEvent.Dm_FairyFountain_Wisdom" },
-  { 0xe371a1aeu, "SpiritTemple_Room25_PillarBroken_03" },
-  { 0xe372ff84u, "HavePlayedEvent.Npc_Kokiri_004_Child_C1_N" },
-  { 0xe37b761bu, "EscapeFromCrumblingGanonCastle_AreYouOkCheck" },
-  { 0xe389ac83u, "HaveTalked_Special.Npc_Kaepora_DeathMountainTrail_Talk_Event46" },
-  { 0xe39a72dbu, "HavePlayedEvent.Npc_Bonooru_DC0_NN" },
-  { 0xe39cc81bu, "HavePlayedEvent.DreamBossStage_Rematch_BongoBongo_Start" },
-  { 0xe3a931bdu, "DreamWorld_DefeatStalfos" },
-  { 0xe3c6e4a3u, "KakarikoVillage_GatheringTokenGold_GetReward50" },
-  { 0xe3c72ffeu, "HavePlayedEvent.SignBoardChack_Obj_LakeHrl_SignBoard_A_01" },
-  { 0xe3e7d5f2u, "Navi_Chat_Attention_Kokiri113" },
-  { 0xe4052ee8u, "SpiritTemple_Room01_MovableBox_Fit" },
-  { 0xe4075522u, "KQigA" },
-  { 0xe41e1597u, "HyruleField_Enemy_Scrub_Business_HeartPiece_01" },
-  { 0xe42ad2f5u, "HavePlayedEvent.DreamBossStage_TimeCountStop_Dinolfos" },
-  { 0xe43215dbu, "IsGet.Item_BombchuBundle_Medium" },
-  { 0xe43786c7u, "HaveTalked_Special.Npc_Hylia_Zelda_Child_Talk_Event52" },
-  { 0xe44433dcu, "InsideTheDekuTree_BossArea_ShutIn" },
-  { 0xe4747bbfu, "MiniGame_Diving_Navi_Failure" },
-  { 0xe47ce994u, "HavePlayedGetEvent.Armor_Child_Mask_Zora" },
-  { 0xe483560eu, "HavePlayedEvent.Npc_Hylia_Malon_Child_C1_T" },
-  { 0xe48528d4u, "GerudoTrainingGround_Room04_OpenDoor" },
-  { 0xe489eb00u, "DefeatedEnemyNum.Enemy_Shabom" },
-  { 0xe4938d0eu, "HavePlayedEvent.HyruleCastle_Goto_HyruleCastle_MeetZelda" },
-  { 0xe498382cu, "GerudoTrainingGround_Room10_AllTBoxOpen" },
-  { 0xe4a3fea9u, "HavePlayedEvent.Npc_Hylia_051_Child_D_T" },
-  { 0xe4a5157bu, "HavePlayedEvent.Npc_Hylia_051_Adult_D_GN" },
-  { 0xe4c1b1fcu, "PlayerStatus.AssignableItem.BottleInfo.BottleD.BottleItem" },
-  { 0xe4e1e1a1u, "DefeatedEnemyNum.Enemy_Poe_Beth" },
-  { 0xe4eb2e0cu, "HavePlayedEvent.Npc_Hylia_051_Adult_C1_T" },
-  { 0xe50a90b6u, "HavePlayedEvent.ShowBrokenSword_Medigoron_Adult" },
-  { 0xe50e6e73u, "Market_MiniGame_BombchuBowling_FirstTalk" },
-  { 0xe52c7c45u, "HavePlayedEvent.GetPouchContent" },
-  { 0xe536d04du, "HavePlayedEvent.Npc_Hylia_052_Child_D_T" },
-  { 0xe5395d99u, "SpiritTemple_Room30_TBox_Open" },
-  { 0xe53a435du, "HavePlayedEvent.Market_CanbeStopped_Npc_Hylia_Soldier_008_02" },
-  { 0xe53a50c5u, "ShadowTemple_RoomB3FB4F_OpenCounter" },
-  { 0xe54a2050u, "HavePlayedEvent.InsideGanonCastle_Dungeon_BarrierRemove_Spirit" },
-  { 0xe54e7505u, "HavePlayedEvent.Dm_DeathMtTrail_0030" },
-  { 0xe55536a9u, "GossipStone_FairySpiritEventCheck" },
-  { 0xe556510bu, "GerudoFortress_IsAfterStopEvent_PlayerRight" },
-  { 0xe55976b9u, "HavePlayedEvent.Navi_EnemyHint_Poe_Meg" },
-  { 0xe562799au, "HavePlayedEvent.Navi_EnemyHint_Wolfos_White" },
-  { 0xe562bb03u, "GanonCastle_Field_LiftRock" },
-  { 0xe563c15bu, "HavePlayedEvent.Dm_LostWood_0040" },
-  { 0xe570a5f8u, "HavePlayedEvent.Dm_TimeTemple_0085" },
-  { 0xe572e22au, "DodongoCavern_AmosStatue_01" },
-  { 0xe58132e3u, "HavePlayedEvent.Npc_Goron_008_Child_DC0_TT" },
-  { 0xe585fd8cu, "HavePlayedEvent.Npc_Hylia_Malon_Adult_C0_T" },
-  { 0xe586f66fu, "EscapeFromCrumblingGanonCastle_IsRedeadAllDead" },
-  { 0xe588f9dcu, "InsideJabuJabuBelly_gimic_midboss_doorlock" },
-  { 0xe59115d5u, "HavePlayedEvent.DreamBossStage_Rematch_Ganondorf_Start" },
-  { 0xe59bc850u, "HavePlayedEvent.Market_Child_DoorOfTime_Draw" },
-  { 0xe5a53c59u, "HavePlayedEvent.Npc_Zora_003_DC0C1_TTT" },
-  { 0xe5a801ebu, "MiniGame_Fishing_CompletedTutorial" },
-  { 0xe5b50472u, "HavePlayedEvent.Npc_Goron_002_Adult_D_T" },
-  { 0xe5ba1fc5u, "InsideGanonCastle_Dungeon_Room08_CandleWasReset" },
-  { 0xe5ba4101u, "HavePlayedEvent.Npc_Hylia_061_Child_D_N" },
-  { 0xe5cb0fdeu, "HavePlayedEvent.KakarikoVillage_CanbeStopped_Npc_Hylia_Soldier_002_02" },
-  { 0xe5dc5674u, "KokiriForest_Npc_Kokiri_007_Child_Blocker_00" },
-  { 0xe5f517a2u, "HaveTalked_Special.Npc_Goron_005_Child_Talk_Event15" },
-  { 0xe5fca812u, "HavePlayedEvent.Npc_Hylia_012_Adult_C2_T" },
-  { 0xe5fdeedbu, "HavePlayedEvent.Npc_Goron_001_Adult_D_T" },
-  { 0xe5ff45aau, "PouchData.Item_BombBag_Medium.StockNum" },
-  { 0xe608beedu, "HavePlayedEvent.GraveYard_Field_Dont_Move_Tombstone_Npc_Hylia_Dampe_001" },
-  { 0xe60ecb10u, "HavePlayedGetEvent.Item_Arrow_Normal" },
-  { 0xe618c0f1u, "HavePlayedEvent.Dm_HrlCastle_0050" },
-  { 0xe62be826u, "DefeatedEnemyNum.Enemy_FlyingPot" },
-  { 0xe631ad85u, "HavePlayedGetEvent.Item_Melody_ShadowNocturne" },
-  { 0xe6326c91u, "HaveTalked_Special.Npc_Hylia_030_Child_Mask_Reaction_NormalTalk_Event185" },
-  { 0xe63aed6du, "HavePlayedEvent.Dm_Kokiri_0005" },
-  { 0xe64f5131u, "GoronCity_DekuStick_WasThereInScene" },
-  { 0xe657f5aau, "HaveTalked_Special.Npc_Hylia_Soldier_008_Child_Talk_Event1" },
-  { 0xe65c0824u, "SubEvent_RunningRace_BestTime_MilliSecond" },
-  { 0xe6645a73u, "HavePlayedEvent.Obj_Graveyard_Tombstone_A_01" },
-  { 0xe664d63cu, "GerudoFortress_Npc_Hylia_016_Adult_IsCallingHelp" },
-  { 0xe675d8deu, "GaveFishToJabJab" },
-  { 0xe688b6eeu, "SpiritTemple_Room08_TBox_On_01" },
-  { 0xe695a20eu, "Minigame_Fishing_SinkingLure_IsConfiscated" },
-  { 0xe69f1eb9u, "LiftUp_Ruto" },
-  { 0xe69faebbu, "InsideJabuJabuBelly_RutoReaction_21" },
-  { 0xe6a9843du, "HavePlayedEvent.Dm_MelodyGet_Water" },
-  { 0xe6cd55d2u, "IsGet.Item_BulletBag_Medium" },
-  { 0xe6e280c1u, "InsideJabuJabuBelly_RutoReaction_18" },
-  { 0xe6f268aau, "GetSwordBigGoron_Hylia_049_ChangeScheduleArea" },
-  { 0xe70edc59u, "HavePlayedEvent.GerudoTrainingGround_02From03_SilverToken_Unlock" },
-  { 0xe72ee0c7u, "Talk_MessageBoard_RonRon_Ingo" },
-  { 0xe732addcu, "HavePlayedEvent.Npc_Hylia_066_Child_DC0_NN" },
-  { 0xe7330864u, "EnemyInfo_TimerSecond" },
-  { 0xe736af63u, "HavePlayedEvent.Dm_SY_BancChangeArrive_LakeHylia_02" },
-  { 0xe73daf62u, "Step_MiniGame_DampeRace" },
-  { 0xe73deaa8u, "HavePlayedEvent.Npc_Dream_FirstTalk" },
-  { 0xe7440d15u, "GerudoTrainingGround_Dungeon_Room06_SilverRupee" },
-  { 0xe7470f91u, "HavePlayedEvent.Dm_InsideGanonCastle_0035" },
-  { 0xe76e7814u, "HavePlayedEvent.Common_Dungeon_OpenShutterWithLockMoveToPlusZ" },
-  { 0xe77ee8e9u, "HavePlayedEvent.Dm_SY_Get" },
-  { 0xe7811d3cu, "HavePlayedEvent.CrumblingGanonCastle_Arrive" },
-  { 0xe7836d43u, "AllSage_MeetSheik_And_Gone" },
-  { 0xe7922fedu, "Enemy_DungeonBoss_Dodongo_BossAppear" },
-  { 0xe79610e8u, "HavePlayedEvent.DeathMountainCrater_Arrive" },
-  { 0xe7a44f0du, "HavePlayedEvent.Npc_Hylia_012_Child_C1_GN" },
-  { 0xe7af21e9u, "GuidePoe_IsComplete" },
-  { 0xe7bb4f81u, "HavePlayedEvent.KakarikoVillage_CanbeStopped_Npc_Hylia_Soldier_003_01" },
-  { 0xe7c63c37u, "HavePlayedEvent.Dm_InsideJabu_Jabu_0050" },
-  { 0xe7c97bbdu, "HavePlayedEvent.Npc_Hylia_034_Child_C0_N" },
-  { 0xe7cfb651u, "HavePlayedEvent.Dm_LakeHrl_0005" },
-  { 0xe7e16f39u, "Npc_Gerudo_004_TerrorReceived" },
-  { 0xe7e8f372u, "Insidejabujabu_Room7_Switch1_InsideArea" },
-  { 0xe7efa293u, "HavePlayedEvent.Dm_ForestTemple_0012" },
-  { 0xe7f5df69u, "HavePlayedEvent.Npc_Kokiri_011_Adult_C0_N" },
-  { 0xe7fee3dcu, "ForestTemple_Room07_WellIn" },
-  { 0xe801c7edu, "HavePlayedEvent.FromSpiritTemple_ArriveColossus" },
-  { 0xe8024aebu, "HavePlayedEvent.Get_StoneOfWater_TalkWithImpa" },
-  { 0xe8099555u, "GossipStoneDisappear.GOSSIP_HYRULE_CASTLE_01" },
-  { 0xe809a810u, "HaveTalked_Special.Npc_Hylia_030_Child_Talk_Move_Event154" },
-  { 0xe80d9510u, "HavePlayedEvent.SignboardCheck_FireArrow_LakeHylia_01" },
-  { 0xe819f010u, "HavePlayedEvent.Dm_GerudoValley_0020" },
-  { 0xe82e262eu, "SubEvent_RunningRace_SafetyCounter" },
-  { 0xe82e6413u, "IsGet.Item_PocketCucco" },
-  { 0xe82ff288u, "HavePlayedEvent.Npc_Hylia_033_Child_C0_GN" },
-  { 0xe83d38fbu, "HaveTalked_Special.Npc_Goron_003_Child_Get_StoneOfFire_IsCompleted_Exp_Talk_Event22" },
-  { 0xe8603235u, "ShadowTemple_RoomB3FB4FM_Cleared" },
-  { 0xe864a650u, "HavePlayedEvent.InsideJabuJabuBelly_GetCompass" },
-  { 0xe8677d00u, "SubEvent_GetScarecrow_Link_RightPosition" },
-  { 0xe88f00a1u, "HavePlayedEvent.Npc_Pierre_BlewOcarinaByPlayer" },
-  { 0xe88f015eu, "HavePlayedEvent.Dm_Goron_0030" },
-  { 0xe890fb5fu, "HavePlayedNaviBalloonMessage.type416" },
-  { 0xe89627c7u, "HavePlayedEvent.Npc_Kaepora_LakeHylia_D_T" },
-  { 0xe8a30d2au, "Volvagia_TemporaryDelete" },
-  { 0xe8a869d0u, "InsideJabuJabuBelly_RutoReaction_27" },
-  { 0xe8b8c4acu, "HavePlayedEvent.Npc_Hylia_021_Shop_Child_NoFirearmsAllowed_DinFire_Talk" },
-  { 0xe8ba47d7u, "HavePlayedEvent.Ruto_CanbeStopped" },
-  { 0xe8c2d942u, "HavePlayedEvent.Npc_Goron_005_Child_C2_T" },
-  { 0xe8d8f752u, "NaviHint_DungeonBoss_Ganon_SecondHalfBattle_FirstTime_HasRead" },
-  { 0xe8df33c1u, "HaveTalked_Special.Npc_Goron_003_Child_LargePot_Talk_Event127" },
-  { 0xe8e18ba0u, "MiniGame_Fishing_HintSinkLure_AtStart" },
-  { 0xe8e3372au, "InsideJabuJabuBelly_RutoReaction_05" },
-  { 0xe8ec37e2u, "HavePlayedEvent.KokiriForest_Get_StoneOfForest_Completed_Event" },
-  { 0xe8f0bdc1u, "InsideJabuJabuBelly_gimic_Liftposition" },
-  { 0xe8fc0117u, "IsSwell.Animal_Frog_Yellow" },
-  { 0xe8fdf019u, "HavePlayedEvent.Npc_Hylia_049_Adult_C0_T" },
-  { 0xe90af37bu, "DreamWorld_BossRushBestTime" },
-  { 0xe9158036u, "HaveTalked_Special.Npc_Hylia_Soldier_029_Child_AboutObake_Event30" },
-  { 0xe9235fd3u, "HavePlayedEvent.Dm_ShadowTemple_0015" },
-  { 0xe923ffa9u, "HavePlayedEvent.Npc_Kokiri_004_Adult_C0C1_NN" },
-  { 0xe926edb7u, "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_FlatTalk_Event205" },
-  { 0xe9379a16u, "HavePlayedEvent.Npc_Goron_005_Child_C3_T" },
-  { 0xe93c9183u, "SacredForestMeadow_Field_WolfosDefeat_02" },
-  { 0xe9547a14u, "Enemy_MiddleBoss_IronKnuckle_Nabooru_BossDefeat" },
-  { 0xe954c65bu, "Insidejabujabu_Room7_NearTheSwitch" },
-  { 0xe95567bbu, "HavePlayedEvent.WaterTemple_WaterLevelChange03" },
-  { 0xe95d2512u, "DodongoCavern_NaviHelp_00_00" },
-  { 0xe978541au, "HavePlayedEvent.SpiritTemple_Level_Room_03_BoardNetFall" },
-  { 0xe9957967u, "HavePlayedEvent.FireTemple_GetCompass" },
-  { 0xe9ae6072u, "HavePlayedEvent.Npc_Hylia_061_Child_C1_N" },
-  { 0xe9bffa9au, "GoronCity_CandleStickNearGoron_IsOn" },
-  { 0xe9cbbba2u, "InsideGanonCastle_Dungeon_Room22_Cleared" },
-  { 0xe9d20afdu, "HaveTalked_Special.Npc_Hylia_025_Talk_Event1" },
-  { 0xe9f2539bu, "SpiritTemple_Room08_Unlocked_00" },
-  { 0xe9faa655u, "HavePlayedEvent.NaviLockOnHint" },
-  { 0xea010310u, "Step_SubEvent_MaskSalesman" },
-  { 0xea0510f1u, "HavePlayedEvent.Dm_InsideJabu_Jabu_0030" },
-  { 0xea06c0d0u, "HavePlayedEvent.DreamBossStage_Rematch_PhantomGanon_Start" },
-  { 0xea0729feu, "IsGet.Item_Bottle_BluePotion" },
-  { 0xea129426u, "WarpPoint_FaroreWind.LocationName" },
-  { 0xea1ebf7du, "HavePlayedEvent.FairySpirit_AppearPoint_SunSong" },
-  { 0xea520731u, "HaveReadHrlField_Note04" },
-  { 0xea758fecu, "GraveYard_Field_ShadowTemple_ShutterOpen" },
-  { 0xea7eee11u, "HavePlayedEvent.FireTemple_GetHammer" },
-  { 0xea859e61u, "HaveTalked_Special.SubEvent_GetEponaSong_GuideToLonLonRanch_Npc_Hylia_Malon_Child_Talk_Event7" },
-  { 0xea8761a0u, "HavePlayedEvent.InsideGanonCastle_Dungeon_BossBind0" },
-  { 0xea8d5887u, "HavePlayedEvent.Dm_ZoraFountain_0040" },
-  { 0xea993739u, "HaveTalked_Special.Npc_Hylia_030_Child_Talk_PlayGround_Arrival_Event143" },
-  { 0xea9a4dd8u, "HavePlayedEvent.Npc_Kokiri_006_Child_PlayingTutorial_OutsideArea" },
-  { 0xea9d5f39u, "HavePlayedEvent.Step01_HookingFailure_Child" },
-  { 0xeaa1785eu, "PouchData.Item_NutBag_Medium.StockNum" },
-  { 0xeaa23cd1u, "SpiritTemple_Room07_Unlocked" },
-  { 0xead25051u, "HavePlayedEvent.Npc_Goron_001_Adult_C0_N" },
-  { 0xeae90280u, "HavePlayedEvent.Npc_Hylia_032_Child_D_T" },
-  { 0xeaed364cu, "HavePlayedEvent.Dm_Kokiri_0013" },
-  { 0xeb09c437u, "HavePlayedEvent.Npc_Hylia_055_Child_D_GT" },
-  { 0xeb383915u, "Appear_SCARECROW_WATER_TEMPLE_01" },
-  { 0xeb6355a3u, "KokiriForest_Get_StoneOfForest_IsCompleted_NumberOfTalkedNpc" },
-  { 0xeb6e7c9eu, "ForestTemple_Room07_Cleard" },
-  { 0xeb7f0dd3u, "ShadowTemple_Level_Room_02_Clear" },
-  { 0xeb9afdb3u, "WaterTemple_Room17_00" },
-  { 0xeba6545eu, "HaveTalked_Special.Npc_Hylia_RunningMan_Adult_BunnyMask_CheckAndTalk_Event116" },
-  { 0xeba9e2f0u, "HaveTalked_Special.Npc_Hylia_045_Adult_Talk_Event94" },
-  { 0xebaa6b63u, "HavePlayedEvent.ShadowTemple_04_EnemyAnnihilation_Clear" },
-  { 0xebaec07fu, "HavePlayedEvent.Dm_Kokiri_0140" },
-  { 0xebd0f400u, "HavePlayedGetEvent.Armor_Child_Mask_Spooky" },
-  { 0xebe0a0cau, "HavePlayedEvent.Npc_Zora_006_D_T" },
-  { 0xebeccc5bu, "HaveTalked_Special.MelodyGet_Sun_SubEvent_Sporn_MusicianBros_Flat_Event296" },
-  { 0xec175e00u, "HaveTalked_Special.Npc_Hylia_030_Child_Talk_PlayGround_Arrival_Event34" },
-  { 0xec2dba47u, "MiniGame_Fishing_WaitTutorial_Chance" },
-  { 0xec2eb8ffu, "HavePlayedEvent.Npc_Kokiri_013_Adult_C0_N" },
-  { 0xec49a3a3u, "HaveTalked_Special.Npc_Hylia_Soldier_007_Child_GetAllStone_morningTalk_Event51" },
-  { 0xec653fa1u, "Hylia_Talon_Child_FocedWakeUp" },
-  { 0xec68ae57u, "InsideGanonCastle_Dungeon_Room17_SolarSwitch_Fake03" },
-  { 0xec8e66c5u, "Appear_SCARECROW_DEATH_MOUNTAIN_CRATER_01" },
-  { 0xec94d43du, "HavePlayedEvent.InsideGanonCastle_Dungeon_FocusOnGimmick_08_01" },
-  { 0xec9c3136u, "IsGet.Item_PocketEgg" },
-  { 0xeca31474u, "HavePlayedEvent.Navi_EnemyHint_Dinolfos" },
-  { 0xeca7f942u, "HavePlayedGetEvent.Item_ZeldaLetter" },
-  { 0xeca99f31u, "HavePlayedEvent.GerudoFortress_OpenDoorChainLock_Npc_Hylia_016" },
-  { 0xecb241c6u, "HavePlayedEvent.DoorOfTime_IsAfter_Step03_Exp_CarpenterTalk" },
-  { 0xecd00feeu, "Get_StoneOfWater_TalkedKingZora" },
-  { 0xecd616bcu, "HavePlayedEvent.Common_Dungeon_OpenShutterWithLockMoveToPlusZ_FocusDeku" },
-  { 0xece20245u, "HaveTalked_Special.Npc_Goron_011_Shop_Child_FlavorTalkFlow_02_Event27" },
-  { 0xece4e747u, "ForestTemple_IsInFallingCeilingRoom" },
-  { 0xece6c057u, "GerudoTrainingGround_Room07_AllTBoxOpen" },
-  { 0xecf930cfu, "HavePlayedEvent.ForestTemple_SageOfForest_EscapeFromTempleOutSide" },
-  { 0xed0298a3u, "HavePlayedEvent.Npc_Kokiri_005_Adult_C2_N" },
-  { 0xed0d82c2u, "GerudoTrainingGround_Room04_AllTBoxOpen" },
-  { 0xed1a38adu, "HaveReadHrlField_Note08" },
-  { 0xed32e617u, "ShadowTemple_RoomB3FB4FJ_TowerBreak_Group01" },
-  { 0xed3f328cu, "HavePlayedEvent.Dm_SY_BancChangeGo_ZoraFountain" },
-  { 0xed482220u, "MiniGame_TimerSecond" },
-  { 0xed4b80b5u, "Area_LookAroundDisplay_01" },
-  { 0xed5247fbu, "Insidejabujabu_Room9_Cleared" },
-  { 0xed6d4462u, "HavePlayedEvent.BlewOcarinaByPlayer_Child" },
-  { 0xed6f23f4u, "Gimmick_MagicBeanSoil_KokiriForest_LostWood" },
-  { 0xed8256f5u, "HavePlayedEvent.Npc_Hylia_010_Child_C1_T" },
-  { 0xeda74316u, "HavePlayedGetEvent.Weapon_Shield_Mirror" },
-  { 0xedaf48acu, "HavePlayedEvent.Npc_Bonooru_BlewOcarinaByPlayer" },
-  { 0xedb96a4cu, "FireTemple_DropPillar_03" },
-  { 0xedce8948u, "SpiritTemple_Room33_PillarBroken_03" },
-  { 0xeddaa0bdu, "Insidejabujabu_Room14_Cleared" },
-  { 0xede55a6du, "HavePlayedEvent.ShadowTemple_FloortSign_Check_04" },
-  { 0xedf218d1u, "HavePlayedEvent.MiniGame_ChoiceTreasure_OpenMissTreasureBox" },
-  { 0xedfe9d87u, "GerudoFortress_DestroyGerudoThief_Npc_Hylia_016_Adult" },
-  { 0xee0a514fu, "ForestTemple_Room_18_AppearTreasureChest" },
-  { 0xee16d4a0u, "HavePlayedEvent.Npc_Hylia_Malon_Adult_D_T" },
-  { 0xee1fd8efu, "HavePlayedGetEvent.Item_OddPowder" },
-  { 0xee27bf71u, "Sequence_ReservedNextBanc" },
-  { 0xee2fe1f6u, "HavePlayedEvent.InsideGanonCastle_LookBarrierFromDoor_Shadow" },
-  { 0xee378b34u, "HavePlayedEvent.MiniGame_HorsebackArchery_ArrowIsNoneFinish" },
-  { 0xee3c66d4u, "WaterTemple_DefeatDarkLinkAndGo" },
-  { 0xee434c2fu, "HavePlayedEvent.Npc_Hylia_Soldier_009_Child_D_T" },
-  { 0xee44ce86u, "HavePlayedEvent.SignboardCheck_LostWood_ScrubForestStage_SurfaceFair_LostWood_001" },
-  { 0xee463235u, "PlayerStatus.EquipShield" },
-  { 0xee47df95u, "HavePlayedEvent.Dm_MelodyGet_Time" },
-  { 0xee4b8ffcu, "HavePlayedEvent.WaterTemple_WaterLevelChange_Hint" },
-  { 0xee4df5c8u, "HavePlayedEvent.Field_TunnelTooSmall" },
-  { 0xee508f3eu, "MiniGame_Fishing_IsLureDropInRoom" },
-  { 0xee50ecb3u, "DefeatedEnemyNum.Enemy_Keese_Fire" },
-  { 0xee540311u, "HaveTalked_Special.Npc_Kokiri_007_Child_KokiriForest_Npc_Kokiri_007_Child_BlockEnd_Talk_Event9" },
-  { 0xee5e6b74u, "SubEvent_RunningRace_EponaArea" },
-  { 0xee7649c4u, "HavePlayedEvent.Navi_EnemyHint_Guay_Flock" },
-  { 0xee842b73u, "HavePlayedEvent.Dm_Gerudo_0022" },
-  { 0xee850ad3u, "DefeatedEnemyNum.Enemy_DungeonBoss_Gohma" },
-  { 0xeea74f29u, "IsGet.Weapon_Base" },
-  { 0xeea87aecu, "Step_SageOfFire" },
-  { 0xeead6730u, "DodongoCavern_NaviHelp_19_04" },
-  { 0xeeb495b9u, "PouchData.Weapon_Sword_Kokiri.StockNum" },
-  { 0xeec1481du, "Item_Melody_SariaSong_Story_Step" },
-  { 0xeec383f5u, "IsGet.Item_Stone_Water" },
-  { 0xeec3e80du, "ShadowTemple_RoomB1FC_ShutterOpen" },
-  { 0xeec5d9c7u, "HavePlayedEvent.Npc_Hylia_010_Adult_C2_GT" },
-  { 0xeecaa92au, "KakarikoVillage_DeleteDummyLadder" },
-  { 0xeed41ed4u, "HavePlayedEvent.Npc_Hylia_005_Child_C0_GN" },
-  { 0xeed90a6fu, "ForestTemple_NaviHelp_17_04" },
-  { 0xeedf5446u, "HavePlayedEvent.Npc_Goron_005_Child_C0_T" },
-  { 0xeefa607eu, "Npc_Zora_004_isInKingRoom" },
-  { 0xef099ff5u, "HaveTalked_Special.Npc_Hylia_Soldier_005_Child_NormalTalk_Event26" },
-  { 0xef0f994du, "HavePlayedEvent.Npc_Goron_011_Shop_Child_C4_T" },
-  { 0xef23f4c9u, "Appear_SCARECROW_DEATH_MOUNTAIN_CRATER_02" },
-  { 0xef3af41eu, "HavePlayedEvent.Get_StoneOfForest_GetSword" },
-  { 0xef3e4e35u, "DodongoCavern_AmosStatue_03" },
-  { 0xef45ea4du, "SpiritTemple_Room22_BeamosDead" },
-  { 0xef4e03cau, "HavePlayedEvent.Npc_Zora_005_Adult_D_T" },
-  { 0xef559f85u, "BottomOfTheWell_Level_Room_02_BurnedAny" },
-  { 0xef587ac1u, "HavePlayedEvent.Npc_Hylia_010_Adult_C3_T" },
-  { 0xef620ebbu, "HavePlayedEvent.Navi_EnemyHint_FlareDancer_FireBody" },
-  { 0xef6ebecfu, "HavePlayedEvent.Dm_Gerudo_0021" },
-  { 0xef79432du, "HaveTalked_Special.Npc_Hylia_059_Child_GetStones_Talk_Event19" },
-  { 0xef7b5505u, "HavePlayedGetEvent.Item_Melody_LightPrelude" },
-  { 0xef8de0e5u, "GerudoTrainingGround_Dungeon_Room03_InSecretRoom" },
-  { 0xef98d829u, "HavePlayedEvent.KokiriForest_Meet_DekuTree_MeetDekuTree_01" },
-  { 0xef9c359du, "HavePlayedEvent.Get_Epona_HorseRidingPlaying_FallOffFromEpona" },
-  { 0xefa43a16u, "HavePlayedEvent.Dm_Awake_Forest_Get" },
-  { 0xefa71e2fu, "EscapeFromCrumblingGanonCastle_OpenLastGate" },
-  { 0xefc90911u, "Npc_Hylia_045_DivingChallenge_IsOncedTouchtheBottom_Child" },
-  { 0xefd34ff6u, "MiniGame_HorsebackArchery_NewScore" },
-  { 0xefdf00a1u, "SpiritTemple_Room19_LightSwitch_On_04" },
-  { 0xf004d4acu, "Dm_FireTemple_0000_EffectFlag" },
-  { 0xf00c3fd1u, "HavePlayedEvent.WaterTemple_WaterLevelChange01" },
-  { 0xf00ff1c7u, "HavePlayedEvent.Npc_Hylia_015_Adult_D_T" },
-  { 0xf01acf88u, "HavePlayedEvent.Npc_Hylia_030_Child_C0_T" },
-  { 0xf022578bu, "HavePlayedEvent.Dm_Title_0050" },
-  { 0xf0312188u, "MiniGame_IsTimerCounting" },
-  { 0xf0368aadu, "InsideTheDekuTree_RoomK_Failure" },
-  { 0xf036b3a1u, "InsideJabuJabuBelly_Room14_PlayedSwitchEvent_Upper" },
-  { 0xf044af4du, "HavePlayedEvent.Dm_Kokiri_0010" },
-  { 0xf046629eu, "PouchData.Armor_Child_Mask_Spooky.StockNum" },
-  { 0xf04678a7u, "FireTemple_ArrivePlayer_02" },
-  { 0xf05ed662u, "InsideJabuJabuBelly_DieCableTentacle_Green_01" },
-  { 0xf061f15cu, "DefeatedEnemyNum.Enemy_Skullwalltula" },
-  { 0xf06b666au, "HavePlayedEvent.ShadowTemple_01_BeakStatue_Clear" },
-  { 0xf07a3be3u, "HavePlayedEvent.Dm_HrlCastle_0030" },
-  { 0xf07bad26u, "ForestTemple_Level_Room_21_Clear" },
-  { 0xf0828cd0u, "PouchData.Item_NayruLove.StockNum" },
-  { 0xf08ba0d7u, "HavePlayedEvent.SpritTemple_Room12_OpenShutter" },
-  { 0xf09f37beu, "HavePlayedEvent.ShowSaw_Npc_Hylia_049_Adult" },
-  { 0xf0aad6fau, "mooona" },
-  { 0xf0ad6ebfu, "DefeatedEnemyNum.Enemy_Poe_Amy" },
-  { 0xf0adbc2eu, "ShadowTemple_Level_StartBossBattle" },
-  { 0xf0c9fb29u, "MiniGame_HitTarget_Kakariko_NewScore" },
-  { 0xf0fde374u, "KokiriForest_Npc_Kokiri_007_Child_Blocker" },
-  { 0xf100423fu, "HavePlayedEvent.GerudoTrainingGround_05_ShutterOpen" },
-  { 0xf11408aeu, "HavePlayedEvent.Obj_LakeHrl_StoneTablet_A_01" },
-  { 0xf1232980u, "IsGet.Item_Bottle_Milk" },
-  { 0xf130b01eu, "DeathMtCrater_IsFirstEntry" },
-  { 0xf139d8adu, "HavePlayedEvent.Npc_Hylia_052_Child_D_N" },
-  { 0xf13c8337u, "Insidejabujabu_Room7_01_Cleared" },
-  { 0xf13fb5a7u, "KakarikoVillage_GatheringTokenGold_CleanUp" },
-  { 0xf14a07c8u, "HavePlayedEvent.EscapeFromCrumblingGanonCastle_EndFireTrap_3F" },
-  { 0xf14a8758u, "BottomOfTheWell_Level_Room_06_A_Clear" },
-  { 0xf1550550u, "HavePlayedEvent.Npc_Hylia_030_Child_C1_CT" },
-  { 0xf16a3d82u, "Zorariver_TheWaterfallsplits" },
-  { 0xf1826d42u, "HavePlayedEvent.Dm_LonLon_0020" },
-  { 0xf184851eu, "HavePlayedEvent.GetArrowLight_OcarinaBackTimeTemple" },
-  { 0xf1891f6eu, "MiniGame_Fishing_GetHeartPiece" },
-  { 0xf19393b5u, "IsGet.Item_ZeldaLetter" },
-  { 0xf199d6e0u, "GerudoFortress_Npc_Hylia_013_Adult_Treaten" },
-  { 0xf1a4b112u, "HaveTalked_Special.MelodyGet_Sun_SubEvent_Sporn_MusicianBros_Sharp_Event88" },
-  { 0xf1c33e4bu, "HavePlayedEvent.FaroreWind" },
-  { 0xf1c45294u, "PouchData.Weapon_Sword_Master.StockNum" },
-  { 0xf1cfffc4u, "HaveTalked_Special.Npc_Kokiri_009_Child_BeforeDekuClear_Event35" },
-  { 0xf1d482c7u, "HavePlayedEvent.Animal_Cow_D_T" },
-  { 0xf1e5b48fu, "HavePlayedEvent.Dm_SY_LetterBottle" },
-  { 0xf1eb5977u, "GerudoFortress_IsAfterHelpCarpenter_Npc_Hylia_013_Adult" },
-  { 0xf1fa9e1eu, "HavePlayedEvent.InsideGanonCastle_Dungeon_EscapeGo" },
-  { 0xf1fbb523u, "SpiritTemple_Room25_PillarBroken_01" },
-  { 0xf1fe8edeu, "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_SharpTalk_Event21" },
-  { 0xf2001cfdu, "IsGet.Item_Bottle_Poe" },
-  { 0xf21b25e2u, "DefeatedEnemyNum.Enemy_Leever_Big" },
-  { 0xf22003c7u, "GossipStoneDisappear.GOSSIP_DODONGO_CAVERN_01" },
-  { 0xf23081f5u, "HavePlayedEvent.Npc_SkullKid_Child_DC0C1_NNN" },
-  { 0xf23dea14u, "HrlField_IsGetRupeeFromTree" },
-  { 0xf269338bu, "GoronCity_SwitchShutter_HavePlayedShutterDo" },
-  { 0xf28fd70du, "HavePlayedEvent.Step03_Npc_SkullKid_Child_Talk" },
-  { 0xf2a2e69au, "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_FlatTalk_Event206" },
-  { 0xf2a31a14u, "EscapeFromCrumblingGanonCastle_AfterStep05" },
-  { 0xf2a61eb8u, "SpiritTemple_Room03_BoardNet_On" },
-  { 0xf2a863c4u, "BottomOfTheWell_Level_Room_06_Boss_Defeat" },
-  { 0xf2b38f41u, "ShadowTemple_RoomB3FB4FE_Cleared_01" },
-  { 0xf2bad9e3u, "HavePlayedEvent.HrlField_Note_10_D_T" },
-  { 0xf2e2c412u, "GraveYard_Hylia_Dampe_001_IsAfterFirstExplain" },
-  { 0xf2ea8cf7u, "HavePlayedEvent.Npc_Hylia_064_Child_C2_N" },
-  { 0xf2fab510u, "SubEvent_FindRichard_GetHeartPiece" },
-  { 0xf2fd238cu, "InsideJabuJabuBelly_RutoReaction_25" },
-  { 0xf308f791u, "HavePlayedEvent.HrlCastle_CanbeStopped_Npc_Hylia_Soldier_027_01" },
-  { 0xf30b921du, "HavePlayedEvent.InsideGanonCastle_SilverToken_Appear_Room16" },
-  { 0xf30d9f54u, "PouchData.Item_DekuNut.StockNum" },
-  { 0xf30f4a87u, "HavePlayedEvent.Npc_Kokiri_Mido_Child_C5_N" },
-  { 0xf317e54bu, "HavePlayedEvent.Npc_Hylia_052_Adult_C1_N" },
-  { 0xf31d14b9u, "HavePlayedEvent.StoneOfWater_ElevatedFloor_NaviTalk" },
-  { 0xf32f735cu, "HavePlayedEvent.Npc_Hylia_Ingo_001_Child_C0_N" },
-  { 0xf346f407u, "HavePlayedEvent.SpiritTemple_Level_Room_10_SilverToken_Appear" },
-  { 0xf349fdbbu, "HavePlayedEvent.GerudoValley_Field_HorseJump_Return" },
-  { 0xf35d0b63u, "HavePlayedGetEvent.Item_BombBundle_Small" },
-  { 0xf3611fc0u, "HaveTalked_Special.Npc_Goron_003_Child_Get_StoneOfFire_IsCompleted_Exp_Talk_Event33" },
-  { 0xf368d2afu, "HavePlayedEvent.Gimmick_InsideJabujabu_GetoutRuto_03" },
-  { 0xf3776ce9u, "HavePlayedEvent.Npc_Kokiri_005_Adult_DC0C1_NNN" },
-  { 0xf37fa0b2u, "FireTemple_GetSmallKey_06" },
-  { 0xf3826fa9u, "HavePlayedEvent.Npc_Zora_009_D_T" },
-  { 0xf38be607u, "HavePlayedEvent.Dm_Kakariko_0000" },
-  { 0xf3aadbf7u, "GerudoTrainingGround_EnterThroughEntrance" },
-  { 0xf3b10b92u, "HavePlayedEvent.Npc_Hylia_066_Child_C1_GT" },
-  { 0xf3b140dcu, "HavePlayedEvent.Npc_Goron_003_Adult_D_T" },
-  { 0xf3b14ce2u, "PouchData.Item_AgonyStone.StockNum" },
-  { 0xf3b9d4d8u, "HavePlayedEvent.Npc_Hylia_Malon_Child_C0_T" },
-  { 0xf3bdaf5du, "HavePlayedEvent.HrlField_Note_19_D_T" },
-  { 0xf3be0fa0u, "ForestTemple_Room23_GetBossKey" },
-  { 0xf3c1d7c5u, "HavePlayedEvent.Navi_EnemyHint_Tentacle_Green" },
-  { 0xf3c8403au, "HavePlayedEvent.SageOfWater_Arrival_WaterTemple" },
-  { 0xf3cc3759u, "ShadowTemple_Level_Room_22_Clear" },
-  { 0xf3ed0954u, "Npc_Zora_004_MoveToJabujabuMural" },
-  { 0xf3eda168u, "KokiriForest_Npc_Kokiri_Mido_Child_Talk_01" },
-  { 0xf3f2d189u, "HavePlayedEvent.Npc_Hylia_024_C0_T" },
-  { 0xf3ff605cu, "HavePlayedEvent.Dm_SY_BancChangeArrive" },
-  { 0xf42ca2a2u, "HavePlayedEvent.MountainTrail_ArriveFromDeathMountainCrater" },
-  { 0xf42d5e8eu, "HavePlayedEvent.Demo_SageOfWater_Arrive_WaterSerenade" },
-  { 0xf4381f3fu, "FireTemple_Room12_CloserFireOn" },
-  { 0xf43da9d6u, "NaviHelp_ShadowTemple_17_A_01" },
-  { 0xf44b79edu, "InsideJabuJabuBelly_Room14_PlayedSwitchEvent_Lower" },
-  { 0xf464e90fu, "HavePlayedEvent.Npc_Kokiri_Saria_Child_SacredForestMeadow_C0_N" },
-  { 0xf4735855u, "HaveTalked_Special.Npc_Goron_001_Adult_Talk_SageofFireCompleted_Event10" },
-  { 0xf48bb7bfu, "HaveTalked_Special.Npc_Hylia_041_Child_Talk_Event8" },
-  { 0xf495670cu, "GoronLargePot_isMoving" },
-  { 0xf49edec3u, "Hylia_Zelda_ThatsallTalk_Int" },
-  { 0xf4b5d6d2u, "MiniGame_Diving_Dead" },
-  { 0xf4bf994du, "HavePlayedEvent.ForestTemple_GetBow" },
-  { 0xf4e14ac4u, "HavePlayedGetEvent.Item_Melody_EponaSong" },
-  { 0xf4e41ea4u, "HavePlayedEvent.Npc_Gerudo_004_C3_T" },
-  { 0xf4e5e14fu, "HavePlayedEvent.Npc_Goron_005_Child_C3_N" },
-  { 0xf4f0fec4u, "HaveTalked_Special.Npc_Hylia_Zelda_Child_Talk_Event29" },
-  { 0xf4fd6419u, "HavePlayedEvent.Npc_Hylia_007_Child_C0_T" },
-  { 0xf500f47du, "HavePlayedEvent.Npc_Hylia_021_Shop_Child_NoFirearmsAllowed_Bomb_Talk" },
-  { 0xf50c6bf3u, "HavePlayedEvent.Npc_Hylia_009_Adult_D_T" },
-  { 0xf51711a7u, "FireTemple_Room08_TBox_isOpen" },
-  { 0xf51c3884u, "GetSwordBigGoron_CancelHandoverOddPowder_Hylian_012_beforeStep01" },
-  { 0xf522ece1u, "WaterTemple_Room08_RoomIn" },
-  { 0xf5383f6bu, "HavePlayedEvent.Npc_Gerudo_004_GerudoTrainingGround_FinishTalk_AfterWarp" },
-  { 0xf5687037u, "HavePlayedEvent.BancChangeGo_Market" },
-  { 0xf5894856u, "HavePlayedEvent.Navi_EnemyHint_Peahat" },
-  { 0xf58e0e2fu, "PouchData.Weapon_Shield_Mirror.StockNum" },
-  { 0xf5be8a94u, "Npc_Hylia_009_Child_IsStormSongPlayed" },
-  { 0xf5e647dau, "PouchData.Armor_Child_Mask_Amiibo0.StockNum" },
-  { 0xf61420dbu, "KokiriForest_Npc_Kokiri_006_Child_TurnToPlayerGotSword" },
-  { 0xf629e871u, "GerudoTrainingGround_Room08_AllTBoxOpen" },
-  { 0xf62a54edu, "HavePlayedEvent.Npc_Hylia_030_Child_DC2_NN" },
-  { 0xf6301733u, "HavePlayedEvent.Npc_Hylia_065_Child_D_N" },
-  { 0xf641181fu, "DodongoCavern_NaviHelp_17_01" },
-  { 0xf6412c4bu, "InsideJabuJabuBelly_Room01_LiftMoveDown" },
-  { 0xf641b04au, "HavePlayedEvent.Npc_Zora_001_Adult_D_T" },
-  { 0xf64819cau, "HavePlayedEvent.Navi_EnemyHint_Gohma_Larva" },
-  { 0xf6544fd0u, "FireTemple_GetSmallKey_02" },
-  { 0xf6672cd0u, "HavePlayedEvent.DreamBossStage_Dictionary_Common_02" },
-  { 0xf66ceb94u, "HavePlayedEvent.Dm_Goron_0045" },
-  { 0xf675a0f2u, "MiniGame_FrogTenors_SariaSong" },
-  { 0xf67a316bu, "HavePlayedEvent.Npc_Kokiri_008_Child_DC0C1_NNN" },
-  { 0xf67e8928u, "HavePlayedEvent.HrlField_Note_15_D_T" },
-  { 0xf6a19c8bu, "InsideJabuJabuBelly_Room14_IsGetMap" },
-  { 0xf6a42479u, "HavePlayedEvent.Npc_Kokiri_011_Child_C0_T" },
-  { 0xf6b1c597u, "HaveTalked_Special.Npc_Zora_011_Shop_Child_Talk_Event20" },
-  { 0xf6b5b932u, "MiniGame_FrogTenors_OneSongClear" },
-  { 0xf6bbb871u, "DefeatedEnemyNum.Enemy_DungeonBoss_Volvagia" },
-  { 0xf6c3f8c5u, "InsideGanonCastle_Dungeon_Room24_BlackChairBroken" },
-  { 0xf6c62722u, "HavePlayedEvent.AppearPierre_ByScarecrowSong" },
-  { 0xf6c8ce56u, "HaveTalked_Special.MiniGame_DampeRace_Ready_Npc_Hylia_Dampe_002_Talk_Event58" },
-  { 0xf6d2d40bu, "MountainTrail_ArriveFromKakarikoVillage" },
-  { 0xf6d51355u, "HavePlayedEvent.Npc_Hylia_014_Child_DC0C1C2_NNNN" },
-  { 0xf6da57d6u, "MiniGame_HorsebackArchery_BestScore" },
-  { 0xf6e99816u, "Step_MiniGame_Fishing" },
-  { 0xf6eb24c2u, "HavePlayedEvent.Getout_JabJab" },
-  { 0xf6eb33a1u, "Step_SubEvent_RunningRace" },
-  { 0xf6f94cb8u, "HavePlayedEvent.OutOfNoEscapeArea" },
-  { 0xf6f9b313u, "HavePlayedEvent.MiniGame_HitTarget_Ready_Npc_Hylia_019_Shop_Child_Talk_SubFlow" },
-  { 0xf6fedf9du, "HaveTalked_Special.Npc_Goron_Darunia_Child_Talk_Event6" },
-  { 0xf7004d0eu, "HavePlayedEvent.SpiritTemple_Level_Room_08_Ocarina" },
-  { 0xf7009bb7u, "HavePlayedEvent.Npc_Goron_003_Adult_C0_T" },
-  { 0xf70b83b6u, "HaveTalked_Special.Get_Epona_Sub_Get_Epona_GambleRaceAfter_Event103" },
-  { 0xf7176a52u, "Step_SubEvent_GetIceArrow" },
-  { 0xf717e3dau, "GerudoFortress_IsAfterHelpCarpenter_Npc_Hylia_015_Adult" },
-  { 0xf744f50eu, "HavePlayedEvent.Dm_SY_BancChangeArrive_Market_01" },
-  { 0xf746692cu, "HavePlayedEvent.Npc_Hylia_006_Adult_D_T" },
-  { 0xf748b57au, "HavePlayedEvent.GraveYard_PoeAppear_Sharp" },
-  { 0xf764d7dau, "Gimmick_DefeatEnemy_Open_FireTemple_01" },
-  { 0xf7694365u, "HavePlayedEvent.InsideJabuJabuBellyRoom07StepSwitch02" },
-  { 0xf79b37ebu, "InsideJabuJabuBelly_Room07_StepSwitch_Clear_OnlyRuto" },
-  { 0xf7aa3cf3u, "HavePlayedEvent.SageRoom_MeetRauru" },
-  { 0xf7afc449u, "HavePlayedEvent.Market_CanbeStopped_Npc_Hylia_Soldier_005_01" },
-  { 0xf7b6831cu, "HavePlayedEvent.Npc_Hylia_020_Shop_Child_RestrictedDoor" },
-  { 0xf7cefbf2u, "DefeatedEnemyNum.Enemy_Beamos" },
-  { 0xf7d5bd9cu, "IsGet.Armor_Child_Mask_Truth" },
-  { 0xf7e49728u, "WaterTemple_Room14_00" },
-  { 0xf7fc262fu, "HavePlayedEvent.Npc_Goron_010_Child_C1_T" },
-  { 0xf800e596u, "IsNpc_Hylia_Malon_Child_Talk_00_Played" },
-  { 0xf80b24e9u, "HavePlayedEvent.Dm_SY_BancChangeArrive_KokiriForest_01" },
-  { 0xf8106300u, "Meet_GreatFairy_02" },
-  { 0xf8276a23u, "Minigame_Fishing_Tutorial_IsCaughtFishTalk" },
-  { 0xf83d71ecu, "MiniGame_Fishing_OnceUpdateRecord_Adult" },
-  { 0xf83e7315u, "HavePlayedEvent.Minigame_Fishing_SinkHat" },
-  { 0xf840a744u, "HavePlayedEvent.Dm_TimeTemple_0086" },
-  { 0xf84339cbu, "HavePlayedEvent.Dm_DeathMtCrater_0010" },
-  { 0xf853de9du, "FinalBattleField_ChangeENVForBeforeBattle" },
-  { 0xf8561347u, "WaterTemple_Room22_Cleared" },
-  { 0xf858be47u, "SpiritTemple_Room10_SilverTokenAppeared" },
-  { 0xf85a82a0u, "HaveTalked_Special.Npc_Hylia_Soldier_029_Child_Talk_Event6" },
-  { 0xf85ceb3fu, "InsideTheDekuTree_RoomH_Cleared" },
-  { 0xf86555dau, "HaveTalked_Special.Npc_Kokiri_012_Child_Get_StoneOfForest_IsCompleted_Talk_Event20" },
-  { 0xf86c0172u, "HavePlayedEvent.ValleyStopped02_Npc_Gerudo_002_Talk0" },
-  { 0xf87446e1u, "HavePlayedEvent.SpiritTemple_Level_Room_16_SilverToken_Appear" },
-  { 0xf875199au, "GerudoFortress_LinkIsInTheRoom" },
-  { 0xf8823cf0u, "HavePlayedEvent.KakarikoVillage_ClosedGateOpen" },
-  { 0xf88a5456u, "HavePlayedGetEvent.Armor_GlassTruth" },
-  { 0xf8af0af3u, "KokiriForest_Kokiri_011_NaviAttentionFirstZL" },
-  { 0xf8b1b0e3u, "HavePlayedEvent.Npc_Zora_007_ShowLetter" },
-  { 0xf8b39977u, "ShadowTemple_Level_Room_06_HasRead_Sign_01" },
-  { 0xf8bcca26u, "HaveTalked_Special.Npc_Goron_003_Child_Talk_Event37" },
-  { 0xf8bd5083u, "HavePlayedEvent.Dm_Awake_Spirit" },
-  { 0xf8dcc49du, "HaveTalked_Special.Npc_Kokiri_005_Child_GameStarted_Talk_Event54" },
-  { 0xf8ec801du, "HaveTalked_Special.Npc_Hylia_Zelda_Child_Talk_Event5" },
-  { 0xf8f0a74cu, "MountainTrail_Adult_DropFirstFallingRock" },
-  { 0xf9070a6fu, "InsideJabuJabuBelly_Room02_RemoveLightRig" },
-  { 0xf908f633u, "HavePlayedEvent.Npc_Hylia_001_Child_D_T" },
-  { 0xf910d29eu, "HavePlayedEvent.Dm_SageRoom_0000" },
-  { 0xf9211aedu, "WaterTemple_Room14_ClearSound" },
-  { 0xf923aee6u, "HavePlayedEvent.Npc_Gerudo_017_DC0_NN" },
-  { 0xf95029b3u, "HaveTalked_Special.Npc_Hylia_007_Adult_After_GetHookShot_Event48" },
-  { 0xf9523264u, "HavePlayedEvent.Dm_Kokiri_0012" },
-  { 0xf9759e26u, "HavePlayedEvent.GerudoTrainingGround_01_AppearTreasureBox_From00" },
-  { 0xf9835b8bu, "HavePlayedEvent.FireTemple_SwitchFireCamera_Room12" },
-  { 0xf99477eeu, "InsideJabuJabuBelly_Room09_TBoxNearRuto" },
-  { 0xf9a40a0au, "HavePlayedEvent.TreasureBoxAppear_Fall" },
-  { 0xf9b3cdd1u, "HavePlayedEvent.Npc_Zora_007_Adult_DC0_NN" },
-  { 0xf9c56051u, "HavePlayedEvent.Npc_Hylia_007_Adult_C7_GT" },
-  { 0xf9cb1cd4u, "KakarikoVillage_GatheringTokenGold_AfterHintTalk02" },
-  { 0xf9d736fbu, "HavePlayedEvent.GerudoFortress_Npc_Hylia_016_Adult_PlayersComeBack_Near" },
-  { 0xf9d7ba53u, "HaveTalked_Special.Obj_Kokiri_Signboard_GuideAction_A_02_RollAttack_Event21" },
-  { 0xf9ec2a28u, "HavePlayedGetEvent.Item_Melody_SariaSong" },
-  { 0xfa04e611u, "IsGet.Item_DinFire" },
-  { 0xfa19d17du, "MiniGame_Diving_Hard" },
-  { 0xfa2798b1u, "WaterTemple_Room23_LightSwitch" },
-  { 0xfa2c2aa3u, "HavePlayedEvent.GoronCity_Arrive" },
-  { 0xfa3b4accu, "ForestTemple_Room_12_AppearTreasureChest" },
-  { 0xfa3cc9bcu, "HavePlayedEvent.Npc_Hylia_012_Child_DC0C1_TTT" },
-  { 0xfa3e8797u, "Second_Daughter_Appears" },
-  { 0xfa646346u, "InsideJabuJabuBelly_RutoReaction_Executed_28" },
-  { 0xfa64f35au, "HavePlayedEvent.Obj_Kokiri_Signboard_GuideAction_A_05" },
-  { 0xfa79dcdfu, "Npc_Hylia_051_Adult_FirstTalk" },
-  { 0xfa83da6cu, "KokiriForest_Npc_Kokiri_Mido_Adult_FirstNear" },
-  { 0xfa859b8au, "HavePlayedEvent.Dm_WaterTemple_0020" },
-  { 0xfab6e23au, "HavePlayedEvent.Npc_Hylia_059_Child_D_GT" },
-  { 0xfad0bd50u, "HavePlayedEvent.Npc_Hylia_Soldier_001_D_T" },
-  { 0xfad74095u, "HavePlayedEvent.Dm_WaterTemple_0021" },
-  { 0xfadc6f48u, "SageOfSpirit_BossIn" },
-  { 0xfadf413fu, "KokiriForest_Kokiri_011_StopInFrontOfShop_00" },
-  { 0xfaf6d9cau, "HavePlayedEvent.Npc_Zora_Ruto_Child_001_DC0_TT" },
-  { 0xfafee1f9u, "HavePlayedEvent.Navi_EnemyHint_Biri" },
-  { 0xfb0176f7u, "HavePlayedGetEvent.Item_Bottle_Milk" },
-  { 0xfb09bb1au, "GraveYard_Field_Flat_Talked" },
-  { 0xfb0efb4au, "HavePlayedEvent.Npc_Kokiri_004_Child_C2_T" },
-  { 0xfb20ef16u, "HaveTalked_Special.Npc_Hylia_010_Adult_KakarikoFireBeforeHylia010Adult_Event63" },
-  { 0xfb22f3fau, "HavePlayedEvent.Animal_Frog_Blue_D_T" },
-  { 0xfb335d8au, "Insidejabujabu_Room8_Cleared" },
-  { 0xfb39c3e6u, "InsideTheDekuTree_Level_RoomH_ClearBlock" },
-  { 0xfb3d19ddu, "Npc_Kokiri_Saria_Child_OcarinaReactionStop" },
-  { 0xfb4442deu, "IsGet.Item_CojiroCucco" },
-  { 0xfb48c0a6u, "HavePlayedEvent.Npc_Gerudo_001_D_GT" },
-  { 0xfb659e47u, "HaveTalked_Special.Npc_Hylia_026_Talk_Event1" },
-  { 0xfb69fcaau, "HyruleCastle_KickOutAfterTalk" },
-  { 0xfb777163u, "IsGet.Item_DekuStickBundle_Small" },
-  { 0xfb7c9b2cu, "HavePlayedEvent.Get_StoneOfWater_JabuJabuEat" },
-  { 0xfb8ea8cau, "FireTemple_GetHammer" },
-  { 0xfb90804fu, "HavePlayedEvent.ForestTemple_SageOfForest_BlockerMove" },
-  { 0xfb961cb4u, "ShadowTemple_Level_Room_12_SilverToken_Appear" },
-  { 0xfb990981u, "ForestTemple_NaviHelp00_03" },
-  { 0xfba52697u, "Npc_Zora_004_isInEntrance" },
-  { 0xfbb6c06du, "ScrubForestStageManager_SelectEventTypeRegistration" },
-  { 0xfbd13f41u, "FireTemple_DropMovableBox_03" },
-  { 0xfbe01da1u, "PlayerStatus.MaxLife" },
-  { 0xfbee120au, "HavePlayedEvent.HrlField_Note_01_D_T" },
-  { 0xfbf79dbcu, "HavePlayedEvent.GerudoFortress_Npc_Hylia_014_Adult_PlayersComeBack_Near" },
-  { 0xfbf9d41fu, "GetSwordBigGoron_Step10_GiveUp" },
-  { 0xfbfd2cccu, "ForestTemple_Room18_GetSmallKey" },
-  { 0xfbfda62bu, "HavePlayedGetEvent.Item_NutBag_Small" },
-  { 0xfc049376u, "HountedWasteland_RestartedOnce" },
-  { 0xfc09191au, "InsideGanonCastle_Dungeon_Room02_CandleStick" },
-  { 0xfc28fb07u, "HavePlayedEvent.Npc_Hylia_016_Child_C2_T" },
-  { 0xfc508da7u, "PouchData.Armor_Child_Mask_Goron.StockNum" },
-  { 0xfc5a91b3u, "HavePlayedEvent.DodongoCavern_Gimmick_AppearLizalfos02_OnlyD" },
-  { 0xfc604309u, "IceCavern_Room07_CoverbeenDestoryed" },
-  { 0xfc6b6dc5u, "HavePlayedNaviBalloonMessage.type038" },
-  { 0xfc6c2932u, "Area_LookAroundDisplay_02" },
-  { 0xfc7d95ccu, "HavePlayedEvent.Navi_EnemyHint_Koume" },
-  { 0xfc82af6au, "InsideJabuJabuBelly_DieCableTentacle_Green_02" },
-  { 0xfc835fb0u, "HavePlayedEvent.Dm_TimeTemple_0090" },
-  { 0xfc8de335u, "MiniGame_Fishing_TalkedTutorial_Battle" },
-  { 0xfc9d15e8u, "HavePlayedEvent.Enemy_Wallmaster_ReturnToEntrance" },
-  { 0xfcb1b3cfu, "HavePlayedEvent.GerudoFortress_Npc_Hylia_016_Adult_PlayersMoveAway_Near" },
-  { 0xfcb3bc3bu, "HavePlayedEvent.PlayStormSong_Adult" },
-  { 0xfcb64c0au, "HavePlayedEvent.NaviTips_Gauntlet_00" },
-  { 0xfcb945b8u, "MiniGame_Unlock_HorseRace" },
-  { 0xfcbc28a9u, "HaveTalked_Special.Npc_Kokiri_Fado_Child_DekuTreeTalk_After_Event50" },
-  { 0xfcbd74e3u, "HavePlayedEvent.InsideTheDekuTree_Gimmick_RoomG_WaterLevelDrop" },
-  { 0xfcd114c3u, "MiniGame_TimerValueLimit" },
-  { 0xfcd8d653u, "IsGet.Item_Medal_Forest" },
-  { 0xfce4c1a4u, "HavePlayedNaviBalloonMessage.type242" },
-  { 0xfceda034u, "HavePlayedGetEvent.Weapon_Sword_BrokenGiant" },
-  { 0xfcedb6c4u, "HavePlayedEvent.SubEvent_GetSwordBigGoron_Step04" },
-  { 0xfcef1ccbu, "HavePlayedEvent.GerudoFortress_MiddleBossLose_04" },
-  { 0xfcf20912u, "HavePlayedEvent.Dm_InsideGanonCastle_0040" },
-  { 0xfd01d11cu, "HavePlayedEvent.Dm_DodongoCave_0020" },
-  { 0xfd131f4bu, "HavePlayedEvent.MiniGame_Fishing_GameOver_Adult" },
-  { 0xfd1a276au, "HavePlayedEvent.StoneOfWater_ElevatedFloor" },
-  { 0xfd1b310eu, "IsMalonAppear_HyruleCastleSecondTime" },
-  { 0xfd1bf2c6u, "HavePlayedEvent.SpiritTemple_Room19_SunSwitchShutterOpen" },
-  { 0xfd252ea6u, "HavePlayedEvent.ForestTemple_Room17_ShutterOpen" },
-  { 0xfd32df00u, "ShadowTemple_RoomB3FB4FJ_IsTowerBreak" },
-  { 0xfd4a30f5u, "HavePlayedEvent.Dm_InsideGanonCastle_0055" },
-  { 0xfd51f9f7u, "GoronCity_Candle01_ON" },
-  { 0xfd520941u, "HavePlayedEvent.SignboardCheck_OnlyFront_DodongoCavern" },
-  { 0xfd75c654u, "HavePlayedEvent.Npc_Hylia_015_Child_C2_GN" },
-  { 0xfd787ca6u, "HavePlayedEvent.Dm_InsideGanonCastle_0060" },
-  { 0xfd819eacu, "HavePlayedEvent.Npc_Hylia_003_Child_D_GN" },
-  { 0xfd8d1582u, "Npc_Zora_Ruto_StoneOfWaterClearedTalk" },
-  { 0xfd901498u, "LonLonRanch_IsNearBed" },
-  { 0xfd917186u, "HavePlayedEvent.SageRoom_Allsage_LastSage" },
-  { 0xfd925132u, "HavePlayedEvent.Dm_HrlCastle_0000" },
-  { 0xfdae7d4eu, "WaterTemple_Room00_00" },
-  { 0xfdd4db41u, "SpiritTemple_Adult_NaviGuideTimeTemple" },
-  { 0xfde7f2beu, "FireTemple_FireStair_First_WasOn" },
-  { 0xfdec26afu, "InsideJabuJabuBelly_Room09Door" },
-  { 0xfdf0f4b8u, "AskBonooru_listentothesong" },
-  { 0xfdf2e83eu, "DefeatedEnemyNum.Enemy_Gohma_Egg" },
-  { 0xfe00226fu, "HavePlayedEvent.HidingHoleCoverDisappearStrom_Disappear" },
-  { 0xfe0a5e58u, "HavePlayedEvent.Npc_Gerudo_010_D_N" },
-  { 0xfe0ed313u, "HavePlayedEvent.Npc_Hylia_Dampe_001_Child_CheckRestrictedDoor" },
-  { 0xfe1047b1u, "HaveTalked_Special.GossipStone_Talk_Event3" },
-  { 0xfe153e69u, "Minigame_SkullKidSession_CurrentRallyCount" },
-  { 0xfe1c21e9u, "HaveTalked_Special.Npc_Kokiri_008_Child_GameStarted_ChoiceTalk_Event89" },
-  { 0xfe25dff2u, "DefeatedEnemyNum.Enemy_Amos" },
-  { 0xfe39c09cu, "HavePlayedEvent.Dm_WaterTemple_BossIn" },
-  { 0xfe3d998cu, "GerudoTrainingGround_Dungeon_Room08_InSecretRoom" },
-  { 0xfe4a5f15u, "HavePlayedEvent.HrlField_Note_23_D_T" },
-  { 0xfe550c36u, "HavePlayedEvent.Npc_Hylia_005_Adult_C1_N" },
-  { 0xfe7df015u, "HaveTalked_Special.Npc_Kokiri_Fado_Adult_Talk_Event4" },
-  { 0xfe7e0070u, "Enemy_Scrub_Business_Secret_FirstTalkAdult" },
-  { 0xfe7f908bu, "HavePlayedEvent.Dm_ForestTemple_0022" },
-  { 0xfe8353afu, "DefeatedEnemyNum.Enemy_Dinolfos" },
-  { 0xfe9746b9u, "HavePlayedEvent.Npc_Hylia_019_Shop_Child_RestrictedDoor" },
-  { 0xfe9c2e47u, "HavePlayedEvent.Npc_Zora_KingZora_child_C0_T" },
-  { 0xfeb4d56bu, "PouchData.Item_Token_Gerudo.StockNum" },
-  { 0xfebfac16u, "IceCavern_Room01_BlueRupeePot_IsCrushed" },
-  { 0xfec0ff26u, "NaviHelp_SageOfForest_Step02_1" },
-  { 0xfec162ecu, "HavePlayedEvent.Npc_Hylia_020_Shop_Adult_RestrictedDoor" },
-  { 0xfec7e2c4u, "HavePlayedEvent.Diary_Hylia_Dampe_Adult_D_T" },
-  { 0xfed23f8bu, "Unlocked_ZoraDomain_01" },
-  { 0xfed460fau, "HaveTalked_Special.Npc_Gerudo_012_Makoto_Event21" },
-  { 0xff02c716u, "HavePlayedEvent.Npc_Hylia_012_Adult_C1_N" },
-  { 0xff05ecf0u, "KokiriForest_LinkHouseDoor_DoAction" },
-  { 0xff0af1e5u, "HavePlayedEvent.DreamBossStage_TimeCountStop_FlareDancer" },
-  { 0xff0de2d0u, "HavePlayedEvent.DmF_SY_GameOver" },
-  { 0xff2b3888u, "HavePlayedEvent.GraveYard_Field_Dont_Move_Tombstone_01" },
-  { 0xff44f722u, "HavePlayedEvent.Npc_Hylia_061_Child_C1_T" },
-  { 0xff51fd53u, "GerudoTrainingGround_Navi_LeaveDungeon_HasRead" },
-  { 0xff5d158cu, "HavePlayedEvent.HrlCastle_CanbeStopped_Npc_Hylia_Soldier_027_02" },
-  { 0xff6565aau, "InsideJabuJabuBelly_Room01_ClearSound" },
-  { 0xff70d8cbu, "HavePlayedEvent.DreamBossStage_TimeCountStop_BigOcto" },
-  { 0xff795385u, "Npc_Goron_002_Child_StoneOfFire_FirstTalk" },
-  { 0xff7f3b38u, "HavePlayedEvent.Npc_Goron_005_Child_C2_N" },
-  { 0xff98ed58u, "IsGet.Item_Hookshot" },
-  { 0xffa59212u, "Market_MiniGame_ChoiceTreasure_HowtoPlay" },
-  { 0xffabf058u, "IsGet.Item_FaroreWind" },
-  { 0xffb1fc13u, "ForestTemple_NaviHelp_14_01" },
-  { 0xffde6400u, "HavePlayedEvent.InsideTheDekuTree_BossArea_ShutIn" },
-  { 0xffe25805u, "IsGet.Item_Dungeon_Map" },
-  { 0xffe96ae3u, "HavePlayedEvent.GerudoFortress_OpenDoorChainLock_Npc_Hylia_014" },
-  { 0xfff1ad87u, "BottomOfTheWell_BubbleAppear" },
+  { 0x0012b8c0u, 1u },
+  { 0x003694b5u, 48u },
+  { 0x004f5535u, 61u },
+  { 0x006614d5u, 141u },
+  { 0x007d38a2u, 183u },
+  { 0x0081fc91u, 216u },
+  { 0x00894c33u, 267u },
+  { 0x008d7f0cu, 301u },
+  { 0x00a58feeu, 325u },
+  { 0x00b44241u, 359u },
+  { 0x00b7ee18u, 380u },
+  { 0x00c0a2f6u, 408u },
+  { 0x00c2ee37u, 439u },
+  { 0x00f5171fu, 458u },
+  { 0x0103a1e7u, 482u },
+  { 0x01048015u, 523u },
+  { 0x0119e2aeu, 578u },
+  { 0x01235452u, 612u },
+  { 0x012d40b9u, 641u },
+  { 0x0133c855u, 697u },
+  { 0x0138d8b4u, 740u },
+  { 0x0141cc76u, 785u },
+  { 0x0151a68fu, 826u },
+  { 0x01658fe5u, 862u },
+  { 0x0165e7cau, 914u },
+  { 0x01830532u, 950u },
+  { 0x0191ea27u, 1017u },
+  { 0x01a3e450u, 1067u },
+  { 0x01a718c3u, 1114u },
+  { 0x01c20002u, 1145u },
+  { 0x01d0a36bu, 1176u },
+  { 0x01fc0137u, 1211u },
+  { 0x01ffa99au, 1251u },
+  { 0x0202c8c8u, 1299u },
+  { 0x0212819au, 1335u },
+  { 0x02199010u, 1378u },
+  { 0x022fae3du, 1406u },
+  { 0x02385a5au, 1436u },
+  { 0x02395a22u, 1518u },
+  { 0x023cd09fu, 1564u },
+  { 0x023e190fu, 1606u },
+  { 0x024389adu, 1634u },
+  { 0x026cf794u, 1671u },
+  { 0x0275b7d3u, 1729u },
+  { 0x02a0e388u, 1766u },
+  { 0x02c4b734u, 1803u },
+  { 0x02ed661du, 1857u },
+  { 0x02f79644u, 1905u },
+  { 0x03061f09u, 1953u },
+  { 0x030f1cdfu, 1981u },
+  { 0x03299ca3u, 2028u },
+  { 0x03384d24u, 2084u },
+  { 0x033d1e68u, 2125u },
+  { 0x03463ab6u, 2182u },
+  { 0x03527af3u, 2207u },
+  { 0x035733c7u, 2280u },
+  { 0x035f129au, 2319u },
+  { 0x0361aae0u, 2363u },
+  { 0x0367810eu, 2418u },
+  { 0x0374071eu, 2474u },
+  { 0x03a355e5u, 2501u },
+  { 0x03a7fbd1u, 2553u },
+  { 0x03b3450eu, 2624u },
+  { 0x03b9689fu, 2651u },
+  { 0x03c232a6u, 2692u },
+  { 0x03f782d2u, 2747u },
+  { 0x03f7c58du, 2767u },
+  { 0x0401f599u, 2804u },
+  { 0x04020d45u, 2835u },
+  { 0x040a7d8bu, 2871u },
+  { 0x040b2fffu, 2911u },
+  { 0x040c62a5u, 2959u },
+  { 0x042c604bu, 3000u },
+  { 0x042cf78fu, 3031u },
+  { 0x045e0ed2u, 3074u },
+  { 0x0465de84u, 3125u },
+  { 0x046eefe7u, 3165u },
+  { 0x0470c37eu, 3207u },
+  { 0x0471783au, 3245u },
+  { 0x04735978u, 3302u },
+  { 0x047b201fu, 3337u },
+  { 0x0499a6b2u, 3387u },
+  { 0x04ae69ddu, 3424u },
+  { 0x04ba28aau, 3484u },
+  { 0x04bf3d6du, 3529u },
+  { 0x04c6a3e3u, 3561u },
+  { 0x04deb27eu, 3624u },
+  { 0x04df9a16u, 3663u },
+  { 0x04e5dca5u, 3702u },
+  { 0x04e7832du, 3747u },
+  { 0x04fe3a61u, 3780u },
+  { 0x050148f8u, 3815u },
+  { 0x0511b04fu, 3870u },
+  { 0x052ebf50u, 3908u },
+  { 0x0530d9e0u, 3949u },
+  { 0x053d1a2eu, 3989u },
+  { 0x0544bd4eu, 4020u },
+  { 0x054e9135u, 4053u },
+  { 0x05674f27u, 4095u },
+  { 0x0579c6acu, 4135u },
+  { 0x05c16e2eu, 4168u },
+  { 0x05c8434du, 4211u },
+  { 0x05e53507u, 4255u },
+  { 0x05ee2222u, 4307u },
+  { 0x05eef090u, 4343u },
+  { 0x05f23212u, 4380u },
+  { 0x05fc1b60u, 4418u },
+  { 0x05fc38ecu, 4456u },
+  { 0x06042b67u, 4488u },
+  { 0x0611667eu, 4517u },
+  { 0x062e637bu, 4570u },
+  { 0x06829388u, 4625u },
+  { 0x06908630u, 4656u },
+  { 0x0693a9eau, 4685u },
+  { 0x069775d4u, 4727u },
+  { 0x069c4cc7u, 4767u },
+  { 0x06a239b9u, 4800u },
+  { 0x06b8964du, 4851u },
+  { 0x06c2973au, 4893u },
+  { 0x06c3484au, 4932u },
+  { 0x06c69aedu, 4956u },
+  { 0x06ce9ff0u, 4996u },
+  { 0x06d7f245u, 5030u },
+  { 0x06d89928u, 5086u },
+  { 0x06f13bb2u, 5125u },
+  { 0x06f34642u, 5156u },
+  { 0x071aea02u, 5197u },
+  { 0x071ccd94u, 5224u },
+  { 0x073a5e85u, 5271u },
+  { 0x074b28d7u, 5300u },
+  { 0x074eb1a9u, 5339u },
+  { 0x077f2189u, 5383u },
+  { 0x078f9004u, 5420u },
+  { 0x0790101cu, 5465u },
+  { 0x0798b417u, 5517u },
+  { 0x079b10a1u, 5560u },
+  { 0x07ad4938u, 5596u },
+  { 0x07bac3ceu, 5638u },
+  { 0x07c55776u, 5667u },
+  { 0x07de3e6fu, 5700u },
+  { 0x07e6df1du, 5736u },
+  { 0x07f10aafu, 5773u },
+  { 0x07fb3cb1u, 5807u },
+  { 0x0801f5ceu, 5868u },
+  { 0x080c4764u, 5905u },
+  { 0x0817c135u, 5943u },
+  { 0x081de42bu, 5985u },
+  { 0x0824dc59u, 6045u },
+  { 0x08274826u, 6090u },
+  { 0x08387eb7u, 6150u },
+  { 0x08422501u, 6190u },
+  { 0x084655f8u, 6255u },
+  { 0x084da83fu, 6283u },
+  { 0x085081cau, 6313u },
+  { 0x085737cau, 6374u },
+  { 0x085b41e8u, 6424u },
+  { 0x08752219u, 6457u },
+  { 0x08795b06u, 6503u },
+  { 0x0882bcd0u, 6545u },
+  { 0x0882bfeeu, 6580u },
+  { 0x0890450fu, 6616u },
+  { 0x0895a9ffu, 6667u },
+  { 0x089d492du, 6696u },
+  { 0x08a53621u, 6746u },
+  { 0x08b2538au, 6781u },
+  { 0x08b45c5cu, 6835u },
+  { 0x08bc4cafu, 6868u },
+  { 0x08befd3au, 6923u },
+  { 0x08c9aff3u, 6963u },
+  { 0x08ddf067u, 7002u },
+  { 0x08f22138u, 7054u },
+  { 0x08f380c1u, 7090u },
+  { 0x08f8a8fcu, 7125u },
+  { 0x0918eaaeu, 7155u },
+  { 0x09233eb8u, 7222u },
+  { 0x092699ebu, 7267u },
+  { 0x092e63ccu, 7311u },
+  { 0x09354bdeu, 7356u },
+  { 0x0942ae9cu, 7392u },
+  { 0x09487ba2u, 7438u },
+  { 0x09548139u, 7480u },
+  { 0x0957fb8eu, 7526u },
+  { 0x0958c80fu, 7562u },
+  { 0x095c3470u, 7600u },
+  { 0x0963e8a1u, 7645u },
+  { 0x098213c6u, 7686u },
+  { 0x099bff21u, 7720u },
+  { 0x099e9fc1u, 7767u },
+  { 0x09b4c038u, 7879u },
+  { 0x09cb82bbu, 7910u },
+  { 0x09d50d72u, 7943u },
+  { 0x09df9d25u, 7983u },
+  { 0x09ed9480u, 8014u },
+  { 0x09efdbb8u, 8053u },
+  { 0x09f80812u, 8092u },
+  { 0x09f8c828u, 8137u },
+  { 0x0a26461au, 8170u },
+  { 0x0a2a607bu, 8206u },
+  { 0x0a3d6571u, 8236u },
+  { 0x0a5407aeu, 8259u },
+  { 0x0a550531u, 8295u },
+  { 0x0a618ac3u, 8319u },
+  { 0x0a789eadu, 8356u },
+  { 0x0a8079dbu, 8393u },
+  { 0x0aa068b6u, 8436u },
+  { 0x0ac03d05u, 8472u },
+  { 0x0ac4ec15u, 8539u },
+  { 0x0ac90fe9u, 8579u },
+  { 0x0acd9540u, 8632u },
+  { 0x0ad068f9u, 8667u },
+  { 0x0adfba29u, 8708u },
+  { 0x0af805beu, 8754u },
+  { 0x0b0eadb6u, 8786u },
+  { 0x0b1d0647u, 8827u },
+  { 0x0b1ff60du, 8874u },
+  { 0x0b325e64u, 8915u },
+  { 0x0b450ae4u, 8998u },
+  { 0x0b570ab2u, 9028u },
+  { 0x0b5b3b0cu, 9062u },
+  { 0x0b6b12d4u, 9094u },
+  { 0x0b89dd56u, 9130u },
+  { 0x0b8e56beu, 9167u },
+  { 0x0b94eab0u, 9203u },
+  { 0x0b9516a5u, 9245u },
+  { 0x0ba64d11u, 9281u },
+  { 0x0bb59c67u, 9358u },
+  { 0x0bc20d52u, 9402u },
+  { 0x0bc25f5du, 9456u },
+  { 0x0bc2dc95u, 9496u },
+  { 0x0bc9161fu, 9541u },
+  { 0x0bcc8d82u, 9572u },
+  { 0x0bf7ce9du, 9648u },
+  { 0x0c117e14u, 9700u },
+  { 0x0c143657u, 9753u },
+  { 0x0c196954u, 9788u },
+  { 0x0c2b6ec7u, 9830u },
+  { 0x0c45cfc5u, 9875u },
+  { 0x0c503535u, 9955u },
+  { 0x0c7a5fd0u, 9998u },
+  { 0x0c9371f9u, 10035u },
+  { 0x0cac9decu, 10079u },
+  { 0x0cae95ccu, 10139u },
+  { 0x0cafceaau, 10200u },
+  { 0x0cb4727cu, 10260u },
+  { 0x0cbbc286u, 10300u },
+  { 0x0ce90901u, 10334u },
+  { 0x0cee22d7u, 10380u },
+  { 0x0d2d1898u, 10400u },
+  { 0x0d333dbau, 10440u },
+  { 0x0d4ce67cu, 10466u },
+  { 0x0d6c1d3du, 10505u },
+  { 0x0d6d4bc6u, 10569u },
+  { 0x0d7b6abfu, 10611u },
+  { 0x0d8236c1u, 10653u },
+  { 0x0d873c8cu, 10686u },
+  { 0x0d917813u, 10758u },
+  { 0x0d93147au, 10788u },
+  { 0x0d94327fu, 10835u },
+  { 0x0db0556fu, 10863u },
+  { 0x0dc3c61fu, 10904u },
+  { 0x0dcdd8edu, 10962u },
+  { 0x0dd3a360u, 10997u },
+  { 0x0ddb38f0u, 11060u },
+  { 0x0dde6c11u, 11104u },
+  { 0x0defcde2u, 11137u },
+  { 0x0df85067u, 11190u },
+  { 0x0e05cff3u, 11247u },
+  { 0x0e0d71eau, 11308u },
+  { 0x0e0f988cu, 11359u },
+  { 0x0e16984au, 11395u },
+  { 0x0e18ee0du, 11433u },
+  { 0x0e370313u, 11471u },
+  { 0x0e3dad8au, 11499u },
+  { 0x0e4c2255u, 11557u },
+  { 0x0e4e61afu, 11599u },
+  { 0x0e57bc50u, 11669u },
+  { 0x0e6264c7u, 11697u },
+  { 0x0e7a03bdu, 11721u },
+  { 0x0e86f3dbu, 11754u },
+  { 0x0e94a8dfu, 11787u },
+  { 0x0ea52107u, 11830u },
+  { 0x0eb2beb3u, 11857u },
+  { 0x0ec037d6u, 11893u },
+  { 0x0ec22ee1u, 11937u },
+  { 0x0ec96f6du, 11966u },
+  { 0x0ecabb27u, 11997u },
+  { 0x0edf90c2u, 12057u },
+  { 0x0ee17bd7u, 12115u },
+  { 0x0f223686u, 12157u },
+  { 0x0f2590beu, 12195u },
+  { 0x0f315a59u, 12230u },
+  { 0x0f32dd3du, 12279u },
+  { 0x0f3a5f1fu, 12301u },
+  { 0x0f569a05u, 12359u },
+  { 0x0f7753b6u, 12400u },
+  { 0x0f7e42e7u, 12441u },
+  { 0x0f7fe0dbu, 12502u },
+  { 0x0f91b475u, 12554u },
+  { 0x0fa4811bu, 12592u },
+  { 0x0fb9db4du, 12613u },
+  { 0x0fba19e9u, 12653u },
+  { 0x0fd4f9c9u, 12686u },
+  { 0x0fdbbd43u, 12714u },
+  { 0x0ff656cdu, 12755u },
+  { 0x1001eb8du, 12824u },
+  { 0x1002b466u, 12897u },
+  { 0x101320a2u, 12918u },
+  { 0x101eb837u, 12964u },
+  { 0x1036e0dfu, 13005u },
+  { 0x103a0dc7u, 13041u },
+  { 0x103e9d5cu, 13063u },
+  { 0x103eb4f3u, 13133u },
+  { 0x106ae3f2u, 13179u },
+  { 0x1072644du, 13244u },
+  { 0x108140d4u, 13280u },
+  { 0x108591f8u, 13317u },
+  { 0x10895bb0u, 13364u },
+  { 0x108dfa5au, 13390u },
+  { 0x10bade42u, 13432u },
+  { 0x10c5b9bfu, 13516u },
+  { 0x10d47e08u, 13538u },
+  { 0x10ee3e50u, 13577u },
+  { 0x10f16021u, 13619u },
+  { 0x10fa2c66u, 13668u },
+  { 0x1106b082u, 13697u },
+  { 0x1109c920u, 13715u },
+  { 0x110b83ecu, 13743u },
+  { 0x110f26e4u, 13767u },
+  { 0x111201d5u, 13794u },
+  { 0x1115e278u, 13819u },
+  { 0x11164ddau, 13864u },
+  { 0x1124c7c7u, 13918u },
+  { 0x11309a46u, 13964u },
+  { 0x113a179eu, 14052u },
+  { 0x113a32efu, 14097u },
+  { 0x113dade5u, 14143u },
+  { 0x1157bd10u, 14191u },
+  { 0x118bc373u, 14255u },
+  { 0x118ff3f1u, 14309u },
+  { 0x119a544du, 14352u },
+  { 0x11be007eu, 14393u },
+  { 0x11d056b8u, 14433u },
+  { 0x11da8e78u, 14494u },
+  { 0x11dc3cc8u, 14546u },
+  { 0x11e69c9du, 14595u },
+  { 0x1203f6ffu, 14640u },
+  { 0x1208fb3eu, 14671u },
+  { 0x12133503u, 14695u },
+  { 0x1215a1d0u, 14736u },
+  { 0x1215cb4fu, 14774u },
+  { 0x121e13e2u, 14814u },
+  { 0x122414f6u, 14854u },
+  { 0x12295a45u, 14889u },
+  { 0x123c7e61u, 14909u },
+  { 0x1240044bu, 14957u },
+  { 0x124c4d3au, 14994u },
+  { 0x124d6c81u, 15018u },
+  { 0x125e6b4eu, 15069u },
+  { 0x127c57f8u, 15112u },
+  { 0x128250a4u, 15142u },
+  { 0x12959444u, 15169u },
+  { 0x12b17bfdu, 15211u },
+  { 0x12c1b1d7u, 15247u },
+  { 0x12d63a97u, 15285u },
+  { 0x12d63ac6u, 15304u },
+  { 0x12d7f8a6u, 15328u },
+  { 0x12e2d142u, 15412u },
+  { 0x12ed2abau, 15454u },
+  { 0x131029c2u, 15515u },
+  { 0x132e2546u, 15552u },
+  { 0x132f347cu, 15599u },
+  { 0x1330a253u, 15636u },
+  { 0x13327e34u, 15677u },
+  { 0x133620e3u, 15719u },
+  { 0x133d7c78u, 15765u },
+  { 0x1359bbc9u, 15825u },
+  { 0x136909afu, 15891u },
+  { 0x136a394bu, 15929u },
+  { 0x136b46beu, 15962u },
+  { 0x137df1acu, 15999u },
+  { 0x1381a973u, 16037u },
+  { 0x1395e845u, 16079u },
+  { 0x139e13beu, 16115u },
+  { 0x13a2cbc8u, 16148u },
+  { 0x13c41861u, 16183u },
+  { 0x13d8c890u, 16225u },
+  { 0x13e870d1u, 16267u },
+  { 0x13f0b53fu, 16308u },
+  { 0x13f3c149u, 16337u },
+  { 0x14024ac2u, 16370u },
+  { 0x143e1a54u, 16403u },
+  { 0x14424166u, 16448u },
+  { 0x144b2f73u, 16489u },
+  { 0x144d53e8u, 16523u },
+  { 0x1450c74fu, 16558u },
+  { 0x1469f0b5u, 16592u },
+  { 0x146d6db5u, 16637u },
+  { 0x1483932au, 16670u },
+  { 0x14909166u, 16711u },
+  { 0x149a9cd8u, 16733u },
+  { 0x149e4574u, 16777u },
+  { 0x14affc69u, 16823u },
+  { 0x14b2d7bcu, 16853u },
+  { 0x14d6db1eu, 16889u },
+  { 0x14d97873u, 16922u },
+  { 0x14e9f7f7u, 16982u },
+  { 0x14efbaf2u, 17020u },
+  { 0x14fcc563u, 17056u },
+  { 0x1500247bu, 17083u },
+  { 0x15010faau, 17128u },
+  { 0x150d5f39u, 17180u },
+  { 0x151ed981u, 17214u },
+  { 0x1526a508u, 17238u },
+  { 0x152c570cu, 17297u },
+  { 0x1531f896u, 17337u },
+  { 0x153926a8u, 17378u },
+  { 0x154ef247u, 17420u },
+  { 0x154ef588u, 17476u },
+  { 0x155006c6u, 17504u },
+  { 0x155085f2u, 17529u },
+  { 0x155f7111u, 17567u },
+  { 0x1581d060u, 17612u },
+  { 0x15840e89u, 17649u },
+  { 0x158553f0u, 17678u },
+  { 0x15a46c61u, 17729u },
+  { 0x15b67d0eu, 17786u },
+  { 0x15be81cdu, 17823u },
+  { 0x15c45ec4u, 17868u },
+  { 0x15d94b2bu, 17915u },
+  { 0x1603db4du, 17944u },
+  { 0x1622c90cu, 18021u },
+  { 0x16282cdbu, 18058u },
+  { 0x1632014bu, 18083u },
+  { 0x16451868u, 18128u },
+  { 0x1647edb4u, 18156u },
+  { 0x1657d7d8u, 18224u },
+  { 0x1659b7c4u, 18265u },
+  { 0x165dd1adu, 18339u },
+  { 0x168522b6u, 18365u },
+  { 0x168c801eu, 18395u },
+  { 0x16b094c2u, 18445u },
+  { 0x16be69ddu, 18471u },
+  { 0x16c98114u, 18514u },
+  { 0x16ca2911u, 18555u },
+  { 0x16db5187u, 18586u },
+  { 0x16e53bfcu, 18623u },
+  { 0x16ea5608u, 18672u },
+  { 0x16ef1e71u, 18725u },
+  { 0x16f23af6u, 18772u },
+  { 0x16f7f759u, 18808u },
+  { 0x16fa66f9u, 18841u },
+  { 0x17072dbcu, 18879u },
+  { 0x170b5df2u, 18916u },
+  { 0x170d5f03u, 18941u },
+  { 0x171ac7deu, 18976u },
+  { 0x171de71fu, 19029u },
+  { 0x172adc22u, 19055u },
+  { 0x173e38bfu, 19087u },
+  { 0x173fe02au, 19138u },
+  { 0x175c05cau, 19179u },
+  { 0x175d504cu, 19221u },
+  { 0x1768174au, 19274u },
+  { 0x176f57d5u, 19296u },
+  { 0x17750982u, 19338u },
+  { 0x1776df84u, 19383u },
+  { 0x177adc78u, 19412u },
+  { 0x177e99d4u, 19443u },
+  { 0x1781300au, 19485u },
+  { 0x17898320u, 19532u },
+  { 0x17a3e1b1u, 19564u },
+  { 0x17b38a50u, 19601u },
+  { 0x17ecc09bu, 19636u },
+  { 0x17ecec75u, 19682u },
+  { 0x180d4fadu, 19711u },
+  { 0x181f7ed6u, 19748u },
+  { 0x182d4fb4u, 19798u },
+  { 0x1844352bu, 19851u },
+  { 0x1856082bu, 19899u },
+  { 0x18591365u, 19946u },
+  { 0x18658b3au, 19996u },
+  { 0x186db6a6u, 20035u },
+  { 0x1876fff5u, 20085u },
+  { 0x1878f44eu, 20134u },
+  { 0x18964061u, 20169u },
+  { 0x18a36abfu, 20204u },
+  { 0x18a581f0u, 20244u },
+  { 0x18ba2894u, 20283u },
+  { 0x18c05d3cu, 20314u },
+  { 0x18d08485u, 20357u },
+  { 0x18ddd695u, 20394u },
+  { 0x18f2fd41u, 20422u },
+  { 0x18fd0712u, 20454u },
+  { 0x18fddef4u, 20484u },
+  { 0x1904b45du, 20524u },
+  { 0x191033f2u, 20586u },
+  { 0x1916894du, 20631u },
+  { 0x19189e9du, 20668u },
+  { 0x194685eau, 20686u },
+  { 0x195de3ffu, 20749u },
+  { 0x1960bfafu, 20786u },
+  { 0x196a1821u, 20823u },
+  { 0x197bfb2fu, 20854u },
+  { 0x197f3f55u, 20900u },
+  { 0x19898d14u, 20952u },
+  { 0x19984997u, 20983u },
+  { 0x19ad56a4u, 21018u },
+  { 0x19b065efu, 21055u },
+  { 0x19b1cd6au, 21102u },
+  { 0x19b25999u, 21139u },
+  { 0x19b706f1u, 21180u },
+  { 0x19b709edu, 21218u },
+  { 0x19b80dbcu, 21256u },
+  { 0x19d2473au, 21293u },
+  { 0x19dadb95u, 21334u },
+  { 0x19e418fbu, 21387u },
+  { 0x19e5a36bu, 21435u },
+  { 0x19fb711eu, 21474u },
+  { 0x1a07794eu, 21514u },
+  { 0x1a133034u, 21542u },
+  { 0x1a2d9b49u, 21584u },
+  { 0x1a508defu, 21626u },
+  { 0x1a599e81u, 21680u },
+  { 0x1a59a854u, 21702u },
+  { 0x1a5a6e02u, 21761u },
+  { 0x1a691b32u, 21796u },
+  { 0x1a8a19d9u, 21843u },
+  { 0x1a8bfbefu, 21886u },
+  { 0x1a9e9201u, 21916u },
+  { 0x1a9fd158u, 21957u },
+  { 0x1aafdb66u, 22002u },
+  { 0x1abdf177u, 22033u },
+  { 0x1ad07457u, 22093u },
+  { 0x1ad62a66u, 22135u },
+  { 0x1ae47b96u, 22175u },
+  { 0x1ae9099au, 22220u },
+  { 0x1aeb3fd0u, 22256u },
+  { 0x1af5aa9eu, 22309u },
+  { 0x1afd0ad0u, 22354u },
+  { 0x1afd41a5u, 22383u },
+  { 0x1b0ba32bu, 22423u },
+  { 0x1b1fbf28u, 22505u },
+  { 0x1b3b110cu, 22560u },
+  { 0x1b4e07c8u, 22613u },
+  { 0x1b5133cdu, 22674u },
+  { 0x1b7a6a8cu, 22720u },
+  { 0x1ba448b9u, 22751u },
+  { 0x1ba5c74du, 22795u },
+  { 0x1bb6b408u, 22828u },
+  { 0x1bbdbfd2u, 22873u },
+  { 0x1bc1f22cu, 22905u },
+  { 0x1bcb198fu, 22949u },
+  { 0x1bd817c8u, 22998u },
+  { 0x1be6e14au, 23047u },
+  { 0x1c0b4becu, 23091u },
+  { 0x1c13069fu, 23131u },
+  { 0x1c25364au, 23196u },
+  { 0x1c338ca9u, 23266u },
+  { 0x1c3ca514u, 23299u },
+  { 0x1c484a58u, 23331u },
+  { 0x1c594551u, 23390u },
+  { 0x1c75a859u, 23442u },
+  { 0x1c7725f8u, 23474u },
+  { 0x1c797129u, 23522u },
+  { 0x1c8634e4u, 23558u },
+  { 0x1c9972dbu, 23603u },
+  { 0x1ca1b8c9u, 23648u },
+  { 0x1cb23307u, 23700u },
+  { 0x1cc6f021u, 23747u },
+  { 0x1cc76ae2u, 23791u },
+  { 0x1cdf1892u, 23833u },
+  { 0x1cfe0321u, 23855u },
+  { 0x1d0175cbu, 23897u },
+  { 0x1d06392fu, 23934u },
+  { 0x1d10cbbcu, 23986u },
+  { 0x1d12d8d1u, 24034u },
+  { 0x1d1793e9u, 24064u },
+  { 0x1d1aed87u, 24094u },
+  { 0x1d245a40u, 24145u },
+  { 0x1d25bc6fu, 24190u },
+  { 0x1d283687u, 24234u },
+  { 0x1d3e2278u, 24276u },
+  { 0x1d493033u, 24318u },
+  { 0x1d5d75c3u, 24370u },
+  { 0x1d6189dau, 24398u },
+  { 0x1d6693c7u, 24419u },
+  { 0x1d74617eu, 24456u },
+  { 0x1d81c413u, 24493u },
+  { 0x1d91e111u, 24535u },
+  { 0x1da2c511u, 24581u },
+  { 0x1da458d0u, 24605u },
+  { 0x1db3a87eu, 24648u },
+  { 0x1db84159u, 24685u },
+  { 0x1dbc66d8u, 24727u },
+  { 0x1dcab553u, 24770u },
+  { 0x1dd7e0b7u, 24821u },
+  { 0x1ddb9201u, 24860u },
+  { 0x1dde40eau, 24895u },
+  { 0x1de8afdau, 24928u },
+  { 0x1dfa3bd1u, 24977u },
+  { 0x1e017847u, 25007u },
+  { 0x1e0ce831u, 25065u },
+  { 0x1e304367u, 25102u },
+  { 0x1e507a76u, 25161u },
+  { 0x1e7dffc4u, 25215u },
+  { 0x1e824efau, 25268u },
+  { 0x1e863180u, 25293u },
+  { 0x1e8990f0u, 25325u },
+  { 0x1e9a7a8du, 25364u },
+  { 0x1e9e1b91u, 25398u },
+  { 0x1eab83d1u, 25427u },
+  { 0x1eac1899u, 25467u },
+  { 0x1ec2cf04u, 25512u },
+  { 0x1ed6aa60u, 25556u },
+  { 0x1edd164au, 25643u },
+  { 0x1ee8e249u, 25701u },
+  { 0x1ef2f533u, 25742u },
+  { 0x1efa02f9u, 25792u },
+  { 0x1f0bb385u, 25833u },
+  { 0x1f1c15a2u, 25871u },
+  { 0x1f1ea94du, 25901u },
+  { 0x1f4810d0u, 25936u },
+  { 0x1f633f23u, 25983u },
+  { 0x1f6cc8ecu, 26029u },
+  { 0x1f7fd85bu, 26059u },
+  { 0x1f881ea5u, 26114u },
+  { 0x1f8f98bbu, 26166u },
+  { 0x1fa7c72cu, 26207u },
+  { 0x1fabab9du, 26248u },
+  { 0x1fb5294du, 26306u },
+  { 0x1fc83280u, 26340u },
+  { 0x20113cb0u, 26364u },
+  { 0x201694b5u, 26391u },
+  { 0x20181c8bu, 26429u },
+  { 0x20304482u, 26469u },
+  { 0x2048e781u, 26514u },
+  { 0x204d2063u, 26565u },
+  { 0x204fab01u, 26602u },
+  { 0x206b27d0u, 26661u },
+  { 0x2079723bu, 26725u },
+  { 0x20a557b1u, 26755u },
+  { 0x20b8878fu, 26801u },
+  { 0x20d19893u, 26842u },
+  { 0x20dc1f8au, 26879u },
+  { 0x20e97e83u, 26900u },
+  { 0x20f682b7u, 26942u },
+  { 0x20fdd9e1u, 26994u },
+  { 0x21058d8au, 27024u },
+  { 0x2109653fu, 27067u },
+  { 0x2121078bu, 27089u },
+  { 0x213cdef4u, 27134u },
+  { 0x216f0b09u, 27170u },
+  { 0x2184ffdcu, 27207u },
+  { 0x2190ae8eu, 27255u },
+  { 0x21985b09u, 27304u },
+  { 0x219c762du, 27328u },
+  { 0x219ef643u, 27370u },
+  { 0x21b0bd71u, 27397u },
+  { 0x21b8ff0eu, 27429u },
+  { 0x21c6aaffu, 27484u },
+  { 0x21cb4c92u, 27538u },
+  { 0x21d22409u, 27600u },
+  { 0x21d51fa6u, 27655u },
+  { 0x21d9112du, 27677u },
+  { 0x21e9f14eu, 27713u },
+  { 0x21ecbd19u, 27765u },
+  { 0x21f90ccdu, 27802u },
+  { 0x21fe9ffau, 27826u },
+  { 0x2206046fu, 27853u },
+  { 0x22076f57u, 27889u },
+  { 0x2239acb8u, 27952u },
+  { 0x223a2987u, 27975u },
+  { 0x225e98beu, 27994u },
+  { 0x22626a06u, 28034u },
+  { 0x228fa232u, 28082u },
+  { 0x22a41b70u, 28136u },
+  { 0x22c113afu, 28175u },
+  { 0x22d0b3a3u, 28218u },
+  { 0x22d6ff6fu, 28260u },
+  { 0x22e4ab2eu, 28297u },
+  { 0x22ea3ebfu, 28340u },
+  { 0x22f710a6u, 28427u },
+  { 0x2307603eu, 28458u },
+  { 0x2307d315u, 28520u },
+  { 0x230cf826u, 28581u },
+  { 0x230e11f0u, 28625u },
+  { 0x230e55c8u, 28656u },
+  { 0x2310970bu, 28703u },
+  { 0x2312e749u, 28739u },
+  { 0x23172233u, 28787u },
+  { 0x231f25c9u, 28828u },
+  { 0x231f663au, 28864u },
+  { 0x2321be56u, 28902u },
+  { 0x23263366u, 28949u },
+  { 0x232aefedu, 29000u },
+  { 0x2342b619u, 29036u },
+  { 0x2342fcacu, 29071u },
+  { 0x23477d9fu, 29115u },
+  { 0x234d84c4u, 29150u },
+  { 0x2359815du, 29194u },
+  { 0x235aaa7au, 29240u },
+  { 0x235c7d9au, 29287u },
+  { 0x236cee78u, 29323u },
+  { 0x2372b93cu, 29345u },
+  { 0x238a2857u, 29407u },
+  { 0x2391e5b0u, 29444u },
+  { 0x2396f837u, 29467u },
+  { 0x23a76e50u, 29507u },
+  { 0x23bc5749u, 29566u },
+  { 0x23be1d6bu, 29621u },
+  { 0x23cf0532u, 29655u },
+  { 0x23db3241u, 29693u },
+  { 0x23ded4d5u, 29734u },
+  { 0x23e7e426u, 29790u },
+  { 0x24029542u, 29835u },
+  { 0x2409dfc4u, 29877u },
+  { 0x241a50d8u, 29916u },
+  { 0x2430543eu, 29958u },
+  { 0x2437d17fu, 30011u },
+  { 0x2439521cu, 30045u },
+  { 0x24465762u, 30094u },
+  { 0x244cf50cu, 30124u },
+  { 0x24570b07u, 30166u },
+  { 0x24596e8eu, 30201u },
+  { 0x247bbec2u, 30234u },
+  { 0x247f38d2u, 30275u },
+  { 0x249e026eu, 30316u },
+  { 0x24af0e99u, 30353u },
+  { 0x24b9ab4cu, 30393u },
+  { 0x24c35501u, 30444u },
+  { 0x24c7f959u, 30487u },
+  { 0x24d15ea2u, 30528u },
+  { 0x24e06e44u, 30559u },
+  { 0x24ef10ffu, 30601u },
+  { 0x24fe3570u, 30627u },
+  { 0x24ff530bu, 30688u },
+  { 0x250b20d7u, 30745u },
+  { 0x25359a9eu, 30787u },
+  { 0x254c0940u, 30837u },
+  { 0x255acfbeu, 30891u },
+  { 0x256ed0bau, 30928u },
+  { 0x25928722u, 30973u },
+  { 0x25976291u, 31005u },
+  { 0x25980e44u, 31036u },
+  { 0x259900c1u, 31060u },
+  { 0x25a89768u, 31104u },
+  { 0x25c66b2bu, 31147u },
+  { 0x25c87853u, 31196u },
+  { 0x25c8922bu, 31256u },
+  { 0x25d342b9u, 31316u },
+  { 0x25d995f1u, 31363u },
+  { 0x25ebeb1fu, 31405u },
+  { 0x25eddcaau, 31459u },
+  { 0x2602c10fu, 31546u },
+  { 0x260417eau, 31582u },
+  { 0x2624324bu, 31624u },
+  { 0x26454f8du, 31676u },
+  { 0x2662855du, 31706u },
+  { 0x266d1d78u, 31742u },
+  { 0x267d62b9u, 31783u },
+  { 0x26844c2eu, 31822u },
+  { 0x2689e2ebu, 31874u },
+  { 0x269a4b46u, 31928u },
+  { 0x26a2e01cu, 31967u },
+  { 0x26b46dd1u, 31998u },
+  { 0x26c6448du, 32046u },
+  { 0x26d2802cu, 32077u },
+  { 0x26df01f8u, 32111u },
+  { 0x26ed67a1u, 32146u },
+  { 0x27033b45u, 32194u },
+  { 0x2705bc68u, 32257u },
+  { 0x272b4173u, 32294u },
+  { 0x2732072cu, 32339u },
+  { 0x2735d5fau, 32404u },
+  { 0x2739a26fu, 32461u },
+  { 0x273a73e9u, 32495u },
+  { 0x2748932fu, 32532u },
+  { 0x2751ac85u, 32578u },
+  { 0x275d6329u, 32622u },
+  { 0x275df401u, 32663u },
+  { 0x27711a8fu, 32704u },
+  { 0x27a6d5ceu, 32758u },
+  { 0x27bcb659u, 32803u },
+  { 0x27c09a4bu, 32857u },
+  { 0x27c32f2bu, 32908u },
+  { 0x27c52681u, 32961u },
+  { 0x27cb54c7u, 32996u },
+  { 0x27cc986du, 33038u },
+  { 0x27dcb700u, 33084u },
+  { 0x27dfe587u, 33108u },
+  { 0x27ef9770u, 33140u },
+  { 0x2802c038u, 33188u },
+  { 0x280c4c1au, 33221u },
+  { 0x280eb00eu, 33256u },
+  { 0x280f5e7bu, 33284u },
+  { 0x2814399eu, 33325u },
+  { 0x2815a352u, 33363u },
+  { 0x2815c82au, 33404u },
+  { 0x28650473u, 33440u },
+  { 0x288291b3u, 33491u },
+  { 0x2882ea2au, 33532u },
+  { 0x28923020u, 33569u },
+  { 0x28aa6045u, 33616u },
+  { 0x28ab34b4u, 33646u },
+  { 0x28b30cfdu, 33691u },
+  { 0x28b6b22cu, 33727u },
+  { 0x28b7cefeu, 33769u },
+  { 0x28ccbb02u, 33825u },
+  { 0x28d923cdu, 33881u },
+  { 0x28de52deu, 33928u },
+  { 0x28e0a732u, 33970u },
+  { 0x28edf069u, 34009u },
+  { 0x28f64834u, 34092u },
+  { 0x29031090u, 34135u },
+  { 0x29076b06u, 34176u },
+  { 0x290a6222u, 34213u },
+  { 0x2916884au, 34268u },
+  { 0x291f87b2u, 34305u },
+  { 0x2922a767u, 34326u },
+  { 0x29366ce6u, 34383u },
+  { 0x295ad2cau, 34420u },
+  { 0x295c09b9u, 34456u },
+  { 0x295d3490u, 34499u },
+  { 0x29888e1eu, 34554u },
+  { 0x2994db19u, 34574u },
+  { 0x29a8b765u, 34646u },
+  { 0x29a9d53au, 34680u },
+  { 0x29cab581u, 34723u },
+  { 0x29cb7e12u, 34758u },
+  { 0x29ea9a79u, 34810u },
+  { 0x2a00682au, 34837u },
+  { 0x2a020a15u, 34875u },
+  { 0x2a029cafu, 34906u },
+  { 0x2a0a95aeu, 34950u },
+  { 0x2a193398u, 34987u },
+  { 0x2a2b534eu, 35060u },
+  { 0x2a5ffc78u, 35109u },
+  { 0x2a6934feu, 35168u },
+  { 0x2a79c52cu, 35202u },
+  { 0x2a8640b7u, 35238u },
+  { 0x2a86b369u, 35269u },
+  { 0x2a908cd4u, 35321u },
+  { 0x2aaa0d03u, 35374u },
+  { 0x2ab1ffaeu, 35412u },
+  { 0x2ab51076u, 35474u },
+  { 0x2ab9875au, 35503u },
+  { 0x2ac489ccu, 35559u },
+  { 0x2ac69e28u, 35610u },
+  { 0x2ad60a3fu, 35660u },
+  { 0x2adb8615u, 35690u },
+  { 0x2adcc032u, 35723u },
+  { 0x2b12bf2fu, 35754u },
+  { 0x2b14eeccu, 35783u },
+  { 0x2b233863u, 35835u },
+  { 0x2b24842au, 35879u },
+  { 0x2b2ea471u, 35933u },
+  { 0x2b39dd4fu, 35995u },
+  { 0x2b425e89u, 36023u },
+  { 0x2b476343u, 36074u },
+  { 0x2b50c14au, 36118u },
+  { 0x2b722e36u, 36161u },
+  { 0x2b7f1efdu, 36192u },
+  { 0x2b824235u, 36241u },
+  { 0x2bad189au, 36278u },
+  { 0x2bb00768u, 36319u },
+  { 0x2bb74cc4u, 36335u },
+  { 0x2bc0a2deu, 36364u },
+  { 0x2bc2f7e6u, 36432u },
+  { 0x2bd3636fu, 36483u },
+  { 0x2be7fcf9u, 36529u },
+  { 0x2bedd82eu, 36568u },
+  { 0x2bf40c25u, 36592u },
+  { 0x2bf5d731u, 36627u },
+  { 0x2bfe5e03u, 36675u },
+  { 0x2c0072f2u, 36717u },
+  { 0x2c13505du, 36748u },
+  { 0x2c13577fu, 36787u },
+  { 0x2c209dbfu, 36829u },
+  { 0x2c3249c1u, 36867u },
+  { 0x2c351ba1u, 36916u },
+  { 0x2c39078eu, 36968u },
+  { 0x2c43649fu, 37012u },
+  { 0x2c74698au, 37059u },
+  { 0x2c7987f0u, 37094u },
+  { 0x2c7d67b7u, 37148u },
+  { 0x2c87da4eu, 37181u },
+  { 0x2c886dc8u, 37228u },
+  { 0x2c8b1725u, 37264u },
+  { 0x2c9a6d0du, 37308u },
+  { 0x2ca554fau, 37360u },
+  { 0x2cb3f551u, 37397u },
+  { 0x2cc21916u, 37442u },
+  { 0x2cc25091u, 37473u },
+  { 0x2cc3b4e2u, 37522u },
+  { 0x2cd4ff5bu, 37562u },
+  { 0x2cd669e8u, 37626u },
+  { 0x2cdb4d10u, 37661u },
+  { 0x2cdda15eu, 37714u },
+  { 0x2ce0fe8bu, 37751u },
+  { 0x2ce5beeeu, 37806u },
+  { 0x2d0cdae9u, 37837u },
+  { 0x2d0e0145u, 37877u },
+  { 0x2d11dc8bu, 37932u },
+  { 0x2d15f47au, 37971u },
+  { 0x2d1c157cu, 38011u },
+  { 0x2d28deebu, 38047u },
+  { 0x2d2c874bu, 38128u },
+  { 0x2d34d295u, 38166u },
+  { 0x2d5347e7u, 38213u },
+  { 0x2d66b94du, 38261u },
+  { 0x2d748eb5u, 38289u },
+  { 0x2d768366u, 38318u },
+  { 0x2da08c13u, 38351u },
+  { 0x2db46763u, 38395u },
+  { 0x2db98239u, 38438u },
+  { 0x2dccf3a7u, 38489u },
+  { 0x2dd3c895u, 38536u },
+  { 0x2dd4220cu, 38568u },
+  { 0x2ddba7e5u, 38588u },
+  { 0x2df424b1u, 38625u },
+  { 0x2e290948u, 38659u },
+  { 0x2e43010du, 38689u },
+  { 0x2e43345cu, 38728u },
+  { 0x2e44e3e3u, 38776u },
+  { 0x2e4d3264u, 38817u },
+  { 0x2e6921c4u, 38859u },
+  { 0x2e7c6270u, 38874u },
+  { 0x2e7db943u, 38912u },
+  { 0x2e7e1465u, 38946u },
+  { 0x2e82c8feu, 38997u },
+  { 0x2e91309bu, 39034u },
+  { 0x2e9d02cau, 39069u },
+  { 0x2ea0d05du, 39093u },
+  { 0x2ea866dcu, 39122u },
+  { 0x2eb80116u, 39166u },
+  { 0x2edc90efu, 39195u },
+  { 0x2f0bb5f3u, 39240u },
+  { 0x2f1a27e3u, 39304u },
+  { 0x2f373f31u, 39367u },
+  { 0x2f3bb3deu, 39428u },
+  { 0x2f3fd2e8u, 39469u },
+  { 0x2f46882eu, 39499u },
+  { 0x2f5a72ebu, 39551u },
+  { 0x2f762c5eu, 39620u },
+  { 0x2f78f392u, 39655u },
+  { 0x2f7b8a92u, 39691u },
+  { 0x2f817d54u, 39722u },
+  { 0x2f8636c8u, 39749u },
+  { 0x2f8ecce9u, 39781u },
+  { 0x2f8ff7b9u, 39835u },
+  { 0x2fb759bfu, 39866u },
+  { 0x2fc3c354u, 39888u },
+  { 0x2fc43bc8u, 39924u },
+  { 0x2fd028ceu, 39976u },
+  { 0x2fd0a1e9u, 40019u },
+  { 0x2fdb1562u, 40061u },
+  { 0x2fe03182u, 40099u },
+  { 0x2fe4153bu, 40131u },
+  { 0x2fe6ab1au, 40184u },
+  { 0x2ffad4eeu, 40223u },
+  { 0x30071ce0u, 40269u },
+  { 0x3015c0b0u, 40306u },
+  { 0x301bf8e8u, 40369u },
+  { 0x302544e3u, 40399u },
+  { 0x30281353u, 40471u },
+  { 0x30319a76u, 40504u },
+  { 0x3031a3ccu, 40540u },
+  { 0x304c49c8u, 40603u },
+  { 0x3052d226u, 40627u },
+  { 0x3064fee2u, 40671u },
+  { 0x3092549du, 40749u },
+  { 0x309f0882u, 40786u },
+  { 0x30a17f3au, 40830u },
+  { 0x30a5eb7cu, 40870u },
+  { 0x30bec29fu, 40905u },
+  { 0x30e01d97u, 40956u },
+  { 0x30e9001eu, 41010u },
+  { 0x30f17671u, 41044u },
+  { 0x31054f63u, 41074u },
+  { 0x31060ce0u, 41110u },
+  { 0x310a8b85u, 41128u },
+  { 0x310edbf8u, 41163u },
+  { 0x31261063u, 41220u },
+  { 0x31274652u, 41283u },
+  { 0x31435312u, 41317u },
+  { 0x314dbfe5u, 41353u },
+  { 0x315da972u, 41409u },
+  { 0x316c53a3u, 41447u },
+  { 0x3179b9fbu, 41469u },
+  { 0x317b581eu, 41519u },
+  { 0x317d56a8u, 41603u },
+  { 0x317d9744u, 41633u },
+  { 0x319735eau, 41671u },
+  { 0x31a83410u, 41763u },
+  { 0x31ab5580u, 41785u },
+  { 0x31bd3106u, 41803u },
+  { 0x31dbc544u, 41854u },
+  { 0x31dcaac2u, 41895u },
+  { 0x31e63a07u, 41936u },
+  { 0x320efc3eu, 41987u },
+  { 0x3215216du, 42052u },
+  { 0x3216a3fdu, 42087u },
+  { 0x3236ac10u, 42174u },
+  { 0x32384106u, 42198u },
+  { 0x3238c43eu, 42238u },
+  { 0x32414b27u, 42271u },
+  { 0x32444c62u, 42302u },
+  { 0x324f8187u, 42335u },
+  { 0x3253ac59u, 42369u },
+  { 0x32571eceu, 42444u },
+  { 0x3258d00eu, 42507u },
+  { 0x32797f0cu, 42540u },
+  { 0x327dd434u, 42572u },
+  { 0x32bf2116u, 42654u },
+  { 0x32c50f9cu, 42691u },
+  { 0x32c88321u, 42728u },
+  { 0x32d41de0u, 42789u },
+  { 0x32da60e0u, 42850u },
+  { 0x32de6152u, 42902u },
+  { 0x32ed8067u, 42933u },
+  { 0x32eecceau, 42975u },
+  { 0x32ef6ec9u, 43008u },
+  { 0x32f319f0u, 43058u },
+  { 0x32f857c4u, 43105u },
+  { 0x32fc986du, 43151u },
+  { 0x332a79ecu, 43208u },
+  { 0x333968a0u, 43242u },
+  { 0x334431c2u, 43282u },
+  { 0x33466812u, 43322u },
+  { 0x3372689bu, 43350u },
+  { 0x33847c84u, 43369u },
+  { 0x3384ef00u, 43398u },
+  { 0x33950af3u, 43431u },
+  { 0x3397dfbdu, 43474u },
+  { 0x339f3933u, 43511u },
+  { 0x33bc6bcbu, 43558u },
+  { 0x33e20eb0u, 43593u },
+  { 0x33ea811au, 43634u },
+  { 0x340e1417u, 43661u },
+  { 0x3417126du, 43702u },
+  { 0x3419afe3u, 43736u },
+  { 0x3419ccb3u, 43771u },
+  { 0x3428fe40u, 43813u },
+  { 0x342c1141u, 43843u },
+  { 0x3446319bu, 43873u },
+  { 0x34525d96u, 43915u },
+  { 0x3452914au, 43961u },
+  { 0x345532bfu, 44000u },
+  { 0x3456cff4u, 44035u },
+  { 0x346ced53u, 44105u },
+  { 0x3473990eu, 44141u },
+  { 0x348ec6f4u, 44229u },
+  { 0x34a2ca26u, 44265u },
+  { 0x34b30714u, 44315u },
+  { 0x34b3abc9u, 44355u },
+  { 0x34b5b16eu, 44392u },
+  { 0x34b67525u, 44453u },
+  { 0x34c5c9dcu, 44495u },
+  { 0x34dbee90u, 44545u },
+  { 0x34f107efu, 44592u },
+  { 0x34f53922u, 44634u },
+  { 0x35004419u, 44663u },
+  { 0x3506a557u, 44715u },
+  { 0x35307febu, 44734u },
+  { 0x3536bf2au, 44769u },
+  { 0x353a1c95u, 44824u },
+  { 0x3540ff83u, 44864u },
+  { 0x354e208fu, 44901u },
+  { 0x3556f780u, 44943u },
+  { 0x355a7ab0u, 44986u },
+  { 0x355cae6eu, 45057u },
+  { 0x356bd37bu, 45107u },
+  { 0x35700106u, 45147u },
+  { 0x35925fb8u, 45191u },
+  { 0x359e8ab4u, 45224u },
+  { 0x35bbf6e7u, 45266u },
+  { 0x35c3de4cu, 45309u },
+  { 0x35c60e1du, 45363u },
+  { 0x35d4378fu, 45393u },
+  { 0x35e5c635u, 45428u },
+  { 0x360cbdfcu, 45454u },
+  { 0x361b83adu, 45491u },
+  { 0x3629fe33u, 45524u },
+  { 0x363c093eu, 45568u },
+  { 0x364ca911u, 45609u },
+  { 0x36541ceau, 45647u },
+  { 0x3656ef86u, 45674u },
+  { 0x365e1953u, 45716u },
+  { 0x36651e14u, 45774u },
+  { 0x3665a2fau, 45795u },
+  { 0x3669a382u, 45835u },
+  { 0x366e9dddu, 45882u },
+  { 0x36778630u, 45916u },
+  { 0x3690868du, 45942u },
+  { 0x36926085u, 45975u },
+  { 0x3697a4e2u, 46016u },
+  { 0x36a60d7du, 46079u },
+  { 0x36aadc2du, 46125u },
+  { 0x36be5700u, 46161u },
+  { 0x36c641beu, 46197u },
+  { 0x36d18504u, 46237u },
+  { 0x36d488d0u, 46280u },
+  { 0x36ff4d30u, 46333u },
+  { 0x3725522fu, 46360u },
+  { 0x3729476fu, 46392u },
+  { 0x3735940eu, 46430u },
+  { 0x37390549u, 46475u },
+  { 0x373bee4cu, 46514u },
+  { 0x375f49abu, 46536u },
+  { 0x375fd80eu, 46581u },
+  { 0x376d3f00u, 46615u },
+  { 0x37778bacu, 46692u },
+  { 0x3783d4a4u, 46734u },
+  { 0x37883dd4u, 46779u },
+  { 0x378913cau, 46852u },
+  { 0x378b8b02u, 46868u },
+  { 0x378ef9bbu, 46913u },
+  { 0x3792c1adu, 46956u },
+  { 0x379b5955u, 46990u },
+  { 0x37a68896u, 47025u },
+  { 0x37d08f3fu, 47091u },
+  { 0x37d8c29eu, 47114u },
+  { 0x37dc38e0u, 47167u },
+  { 0x37e2e1c9u, 47217u },
+  { 0x37f19369u, 47253u },
+  { 0x37fee36bu, 47305u },
+  { 0x380c82a3u, 47339u },
+  { 0x380d4337u, 47381u },
+  { 0x3822d87au, 47419u },
+  { 0x38289e10u, 47453u },
+  { 0x3831979du, 47505u },
+  { 0x38657010u, 47540u },
+  { 0x386ab930u, 47585u },
+  { 0x3874fcc4u, 47641u },
+  { 0x38788fadu, 47669u },
+  { 0x388503e5u, 47710u },
+  { 0x389f3a2cu, 47755u },
+  { 0x38acbf30u, 47795u },
+  { 0x38aea3bbu, 47825u },
+  { 0x38b6203fu, 47845u },
+  { 0x38bdf63du, 47881u },
+  { 0x38f16559u, 47928u },
+  { 0x39196d32u, 47959u },
+  { 0x391eccceu, 48042u },
+  { 0x392a228au, 48071u },
+  { 0x392b86fbu, 48113u },
+  { 0x392e5cd9u, 48149u },
+  { 0x393592a8u, 48177u },
+  { 0x393e177bu, 48232u },
+  { 0x394b5d80u, 48278u },
+  { 0x39538a88u, 48341u },
+  { 0x396a5c02u, 48375u },
+  { 0x396e7275u, 48413u },
+  { 0x397957cau, 48479u },
+  { 0x39885d67u, 48520u },
+  { 0x398a8d72u, 48544u },
+  { 0x398e5400u, 48585u },
+  { 0x39a6a3bbu, 48635u },
+  { 0x39c2f6dau, 48683u },
+  { 0x39d7877du, 48734u },
+  { 0x39dad76du, 48775u },
+  { 0x39de8f5fu, 48822u },
+  { 0x39e689c2u, 48858u },
+  { 0x39e71c85u, 48891u },
+  { 0x39e7fd18u, 48921u },
+  { 0x3a0de982u, 48949u },
+  { 0x3a196cefu, 48991u },
+  { 0x3a22a902u, 49031u },
+  { 0x3a28ff15u, 49072u },
+  { 0x3a301ad4u, 49148u },
+  { 0x3a33f18du, 49218u },
+  { 0x3a405277u, 49275u },
+  { 0x3a4126ecu, 49316u },
+  { 0x3a460ae7u, 49341u },
+  { 0x3a50888du, 49393u },
+  { 0x3a55a53au, 49448u },
+  { 0x3a69c3a4u, 49479u },
+  { 0x3a6a6d60u, 49522u },
+  { 0x3a75b898u, 49554u },
+  { 0x3a921f82u, 49614u },
+  { 0x3a936bc0u, 49655u },
+  { 0x3ab873e1u, 49699u },
+  { 0x3ad1fd51u, 49744u },
+  { 0x3ad4d4d3u, 49778u },
+  { 0x3adbd558u, 49845u },
+  { 0x3b01c70cu, 49892u },
+  { 0x3b071d8cu, 49949u },
+  { 0x3b1c719bu, 49985u },
+  { 0x3b320c55u, 50017u },
+  { 0x3b37943bu, 50060u },
+  { 0x3b539a95u, 50084u },
+  { 0x3b5ca6c2u, 50138u },
+  { 0x3b6d20c9u, 50169u },
+  { 0x3b9398e7u, 50218u },
+  { 0x3bb370e1u, 50253u },
+  { 0x3bbbecd1u, 50291u },
+  { 0x3bc72d9eu, 50332u },
+  { 0x3bdd8054u, 50378u },
+  { 0x3be817e9u, 50416u },
+  { 0x3beb5d70u, 50449u },
+  { 0x3bfbfd42u, 50482u },
+  { 0x3c0459a9u, 50528u },
+  { 0x3c06f5a0u, 50588u },
+  { 0x3c125eb1u, 50634u },
+  { 0x3c381950u, 50670u },
+  { 0x3c3eba24u, 50719u },
+  { 0x3c48183eu, 50756u },
+  { 0x3c6f5255u, 50791u },
+  { 0x3c74989bu, 50840u },
+  { 0x3c7b9388u, 50877u },
+  { 0x3c82a64du, 50910u },
+  { 0x3c858942u, 50960u },
+  { 0x3c8fd487u, 50988u },
+  { 0x3ca920a6u, 51022u },
+  { 0x3cc08f3cu, 51085u },
+  { 0x3cc970ffu, 51126u },
+  { 0x3ccbcd59u, 51166u },
+  { 0x3cd8135bu, 51198u },
+  { 0x3cd8eff5u, 51233u },
+  { 0x3cf55b36u, 51263u },
+  { 0x3d1102e5u, 51318u },
+  { 0x3d28fd44u, 51360u },
+  { 0x3d2b38d5u, 51398u },
+  { 0x3d392072u, 51455u },
+  { 0x3d5289eau, 51496u },
+  { 0x3d5c0badu, 51540u },
+  { 0x3d6caa5cu, 51566u },
+  { 0x3d8050d1u, 51597u },
+  { 0x3d871239u, 51643u },
+  { 0x3d8f5064u, 51683u },
+  { 0x3d950516u, 51727u },
+  { 0x3d95e055u, 51749u },
+  { 0x3db00e1cu, 51785u },
+  { 0x3dc2f9bfu, 51811u },
+  { 0x3dc9dc5eu, 51859u },
+  { 0x3dcc4837u, 51918u },
+  { 0x3dfbf016u, 51954u },
+  { 0x3e09e34cu, 51994u },
+  { 0x3e251e60u, 52045u },
+  { 0x3e2a059bu, 52085u },
+  { 0x3e408344u, 52146u },
+  { 0x3e6b3b2fu, 52179u },
+  { 0x3e78edd3u, 52264u },
+  { 0x3e7d10c0u, 52299u },
+  { 0x3e966ef9u, 52326u },
+  { 0x3e9fae66u, 52366u },
+  { 0x3eac8adau, 52392u },
+  { 0x3eb06b2bu, 52426u },
+  { 0x3eb4a8aeu, 52467u },
+  { 0x3eb54fadu, 52498u },
+  { 0x3eb7374eu, 52549u },
+  { 0x3ebcaeb2u, 52602u },
+  { 0x3ed21ed6u, 52648u },
+  { 0x3ef15ec4u, 52689u },
+  { 0x3ef77000u, 52721u },
+  { 0x3efe21f5u, 52758u },
+  { 0x3f0ed1feu, 52810u },
+  { 0x3f37f3e8u, 52846u },
+  { 0x3f3fb8bbu, 52896u },
+  { 0x3f43245bu, 52941u },
+  { 0x3f4c851bu, 52977u },
+  { 0x3f6b7636u, 53017u },
+  { 0x3f7b3440u, 53054u },
+  { 0x3f7d41d3u, 53088u },
+  { 0x3f7ecd36u, 53119u },
+  { 0x3f8745b0u, 53141u },
+  { 0x3fa18925u, 53199u },
+  { 0x3fa4fb51u, 53240u },
+  { 0x3fa63986u, 53286u },
+  { 0x3fc1ce29u, 53318u },
+  { 0x3fc5feacu, 53350u },
+  { 0x3fde3897u, 53399u },
+  { 0x3ff29ed3u, 53426u },
+  { 0x3ff7a89au, 53445u },
+  { 0x40079b26u, 53480u },
+  { 0x400e7348u, 53527u },
+  { 0x400ee935u, 53571u },
+  { 0x40160b26u, 53609u },
+  { 0x4030c370u, 53637u },
+  { 0x4031c443u, 53663u },
+  { 0x403407e5u, 53695u },
+  { 0x4037fff8u, 53720u },
+  { 0x403fee39u, 53764u },
+  { 0x4046633cu, 53807u },
+  { 0x4046d2ecu, 53840u },
+  { 0x405d8a0fu, 53884u },
+  { 0x40714f5eu, 53910u },
+  { 0x40729e40u, 53950u },
+  { 0x40735a8du, 53992u },
+  { 0x408244ecu, 54026u },
+  { 0x4088069au, 54066u },
+  { 0x4097ed9cu, 54096u },
+  { 0x409e515cu, 54142u },
+  { 0x40ae1183u, 54196u },
+  { 0x40c45083u, 54241u },
+  { 0x40c7c1feu, 54275u },
+  { 0x40cc8f08u, 54307u },
+  { 0x40d8f32fu, 54344u },
+  { 0x40e20d5fu, 54395u },
+  { 0x40eb6809u, 54431u },
+  { 0x41006963u, 54472u },
+  { 0x410cea72u, 54524u },
+  { 0x4113dad1u, 54578u },
+  { 0x411c8572u, 54615u },
+  { 0x4121e858u, 54648u },
+  { 0x412fae9du, 54691u },
+  { 0x413cf9aau, 54749u },
+  { 0x413dcc88u, 54810u },
+  { 0x4147bf54u, 54847u },
+  { 0x4158328du, 54882u },
+  { 0x4161c78fu, 54924u },
+  { 0x41670c47u, 54957u },
+  { 0x41794f6bu, 54998u },
+  { 0x41930590u, 55039u },
+  { 0x4193244du, 55075u },
+  { 0x41a05fb1u, 55122u },
+  { 0x41bbb29eu, 55163u },
+  { 0x41c0bd32u, 55219u },
+  { 0x41c3e765u, 55250u },
+  { 0x41c9b07bu, 55293u },
+  { 0x41d4bdadu, 55320u },
+  { 0x41db7ab5u, 55380u },
+  { 0x41df85bfu, 55420u },
+  { 0x42030623u, 55483u },
+  { 0x42101e19u, 55534u },
+  { 0x421f6b19u, 55574u },
+  { 0x42290e2bu, 55630u },
+  { 0x422b91d3u, 55670u },
+  { 0x423544fbu, 55714u },
+  { 0x4252558bu, 55762u },
+  { 0x425a85b1u, 55810u },
+  { 0x4266231eu, 55837u },
+  { 0x426980a6u, 55877u },
+  { 0x4269b3f2u, 55911u },
+  { 0x4274ab3du, 55937u },
+  { 0x42759eceu, 55981u },
+  { 0x42773288u, 56029u },
+  { 0x427a079fu, 56058u },
+  { 0x427dc620u, 56100u },
+  { 0x428b8251u, 56137u },
+  { 0x429126efu, 56172u },
+  { 0x42bafbb7u, 56233u },
+  { 0x42bd296fu, 56285u },
+  { 0x42bfcd10u, 56310u },
+  { 0x42d7e5f3u, 56346u },
+  { 0x42f2a2b5u, 56372u },
+  { 0x42f9f847u, 56407u },
+  { 0x42fa40c0u, 56446u },
+  { 0x43006350u, 56478u },
+  { 0x431db556u, 56502u },
+  { 0x432325deu, 56542u },
+  { 0x43233bcbu, 56580u },
+  { 0x4333ebd5u, 56639u },
+  { 0x43351858u, 56692u },
+  { 0x435380e7u, 56748u },
+  { 0x4358c335u, 56788u },
+  { 0x43625befu, 56826u },
+  { 0x437624edu, 56867u },
+  { 0x438a5e34u, 56910u },
+  { 0x43921d41u, 56949u },
+  { 0x4394bb06u, 56990u },
+  { 0x439b6efdu, 57043u },
+  { 0x439d9d91u, 57084u },
+  { 0x439e119bu, 57113u },
+  { 0x43abe297u, 57160u },
+  { 0x43b1c877u, 57201u },
+  { 0x43cedc39u, 57228u },
+  { 0x43eb4899u, 57269u },
+  { 0x43f51bd4u, 57305u },
+  { 0x43f76bcdu, 57364u },
+  { 0x4401697cu, 57406u },
+  { 0x44043942u, 57456u },
+  { 0x44057024u, 57496u },
+  { 0x4412760du, 57547u },
+  { 0x4424d481u, 57588u },
+  { 0x4431df32u, 57650u },
+  { 0x444057dau, 57683u },
+  { 0x44463d83u, 57707u },
+  { 0x444d4c74u, 57748u },
+  { 0x4453dfe2u, 57794u },
+  { 0x44662d7fu, 57835u },
+  { 0x44673a35u, 57875u },
+  { 0x44687068u, 57903u },
+  { 0x446acb38u, 57948u },
+  { 0x44a2330au, 58002u },
+  { 0x44ab1487u, 58050u },
+  { 0x44bd0cd7u, 58070u },
+  { 0x44c14aa9u, 58102u },
+  { 0x44ca113du, 58134u },
+  { 0x44cd1741u, 58169u },
+  { 0x44db9a38u, 58198u },
+  { 0x44e03b0du, 58237u },
+  { 0x44e23051u, 58271u },
+  { 0x44e804bfu, 58324u },
+  { 0x4504586au, 58368u },
+  { 0x453a0d7eu, 58417u },
+  { 0x453e571bu, 58438u },
+  { 0x455113adu, 58475u },
+  { 0x455ad970u, 58520u },
+  { 0x457fdd51u, 58562u },
+  { 0x458618d5u, 58583u },
+  { 0x459411ecu, 58615u },
+  { 0x45a02e11u, 58656u },
+  { 0x45a18f7eu, 58708u },
+  { 0x45a3549fu, 58735u },
+  { 0x45a48103u, 58783u },
+  { 0x45ca12c9u, 58815u },
+  { 0x45cfe370u, 58859u },
+  { 0x45ed38bbu, 58879u },
+  { 0x461327a8u, 58928u },
+  { 0x462881a9u, 58962u },
+  { 0x4631d402u, 58998u },
+  { 0x4641175cu, 59019u },
+  { 0x46510d31u, 59061u },
+  { 0x4661f050u, 59130u },
+  { 0x4671796eu, 59166u },
+  { 0x4675978du, 59204u },
+  { 0x46771d44u, 59236u },
+  { 0x46840379u, 59258u },
+  { 0x46892e3cu, 59310u },
+  { 0x468dc25bu, 59380u },
+  { 0x469334cau, 59429u },
+  { 0x4698fbe9u, 59494u },
+  { 0x469d27f2u, 59529u },
+  { 0x46a2cd10u, 59560u },
+  { 0x46a31a40u, 59601u },
+  { 0x46c97e5du, 59643u },
+  { 0x46e8fcf9u, 59674u },
+  { 0x4729d371u, 59713u },
+  { 0x4735ef69u, 59745u },
+  { 0x474f4ca5u, 59779u },
+  { 0x474f9eb9u, 59809u },
+  { 0x475cb1c9u, 59834u },
+  { 0x47603088u, 59862u },
+  { 0x47607f90u, 59893u },
+  { 0x476131f8u, 59948u },
+  { 0x476916a5u, 59993u },
+  { 0x47693791u, 60028u },
+  { 0x4777f331u, 60061u },
+  { 0x477f9555u, 60107u },
+  { 0x47823545u, 60132u },
+  { 0x4787baf4u, 60183u },
+  { 0x47b2d775u, 60231u },
+  { 0x47cb99a4u, 60273u },
+  { 0x47cc7758u, 60345u },
+  { 0x47d46265u, 60386u },
+  { 0x47d9968fu, 60428u },
+  { 0x47f0a38bu, 60484u },
+  { 0x47f2ca87u, 60525u },
+  { 0x47f76ba4u, 60560u },
+  { 0x480051feu, 60597u },
+  { 0x481b041cu, 60644u },
+  { 0x481d3ee2u, 60697u },
+  { 0x48297eaeu, 60744u },
+  { 0x482f8dd4u, 60794u },
+  { 0x483bf3c7u, 60833u },
+  { 0x483f6db0u, 60871u },
+  { 0x4856df54u, 60909u },
+  { 0x486c59a4u, 60940u },
+  { 0x48747c73u, 60984u },
+  { 0x48877951u, 61023u },
+  { 0x4888407bu, 61058u },
+  { 0x488ca1beu, 61103u },
+  { 0x489e9e56u, 61130u },
+  { 0x48b9b934u, 61162u },
+  { 0x48bc6334u, 61197u },
+  { 0x48bc9a17u, 61255u },
+  { 0x48d0a2b4u, 61279u },
+  { 0x48d854efu, 61329u },
+  { 0x48e04db3u, 61356u },
+  { 0x48e3cec0u, 61407u },
+  { 0x48e53698u, 61425u },
+  { 0x48e938a1u, 61464u },
+  { 0x49041ab9u, 61508u },
+  { 0x490def9eu, 61537u },
+  { 0x491243a3u, 61572u },
+  { 0x49197326u, 61601u },
+  { 0x49223dabu, 61650u },
+  { 0x49278189u, 61714u },
+  { 0x493701cdu, 61762u },
+  { 0x493997f2u, 61799u },
+  { 0x493c450fu, 61838u },
+  { 0x494c4c05u, 61897u },
+  { 0x494cf2acu, 61951u },
+  { 0x494fb35au, 61975u },
+  { 0x4951fbd0u, 62007u },
+  { 0x49626549u, 62043u },
+  { 0x49639f1au, 62083u },
+  { 0x49867d4au, 62138u },
+  { 0x4987d5efu, 62191u },
+  { 0x498844b8u, 62248u },
+  { 0x498a4cd5u, 62304u },
+  { 0x499e448bu, 62335u },
+  { 0x49ab049bu, 62363u },
+  { 0x49adba53u, 62404u },
+  { 0x49b2b9dbu, 62447u },
+  { 0x49d1c374u, 62482u },
+  { 0x49e6eeadu, 62518u },
+  { 0x49eb1639u, 62569u },
+  { 0x49ee141au, 62600u },
+  { 0x4a022de3u, 62626u },
+  { 0x4a0941eeu, 62662u },
+  { 0x4a155c46u, 62707u },
+  { 0x4a330ebeu, 62735u },
+  { 0x4a37fb5du, 62780u },
+  { 0x4a3ee571u, 62812u },
+  { 0x4a44dfecu, 62864u },
+  { 0x4a5d7a41u, 62906u },
+  { 0x4a677777u, 62959u },
+  { 0x4a700a2bu, 62998u },
+  { 0x4a7376bbu, 63055u },
+  { 0x4a81b768u, 63086u },
+  { 0x4a9f3392u, 63130u },
+  { 0x4ab5937au, 63174u },
+  { 0x4ab63b3du, 63222u },
+  { 0x4ac77991u, 63273u },
+  { 0x4accf534u, 63297u },
+  { 0x4ad13177u, 63332u },
+  { 0x4aeaef4fu, 63367u },
+  { 0x4aeb140au, 63413u },
+  { 0x4af39f4du, 63448u },
+  { 0x4af441a5u, 63508u },
+  { 0x4afeb128u, 63556u },
+  { 0x4b0b3c6cu, 63601u },
+  { 0x4b11b9c4u, 63637u },
+  { 0x4b1d3174u, 63670u },
+  { 0x4b2cbdbeu, 63756u },
+  { 0x4b415fbbu, 63789u },
+  { 0x4b53a4dbu, 63821u },
+  { 0x4b640f7eu, 63880u },
+  { 0x4b67dbc3u, 63913u },
+  { 0x4b7c3d29u, 63958u },
+  { 0x4b85c8c1u, 64017u },
+  { 0x4b8898e3u, 64071u },
+  { 0x4b8eb98au, 64112u },
+  { 0x4b9c4e36u, 64154u },
+  { 0x4ba23f0fu, 64181u },
+  { 0x4ba333a3u, 64222u },
+  { 0x4bafdf70u, 64284u },
+  { 0x4bc2a8a1u, 64325u },
+  { 0x4bc37654u, 64369u },
+  { 0x4bc97f65u, 64411u },
+  { 0x4bd524f4u, 64456u },
+  { 0x4be489eeu, 64491u },
+  { 0x4be5e959u, 64546u },
+  { 0x4bf0b092u, 64597u },
+  { 0x4bf0cb23u, 64627u },
+  { 0x4bf8ba8au, 64678u },
+  { 0x4c02da15u, 64710u },
+  { 0x4c27cd43u, 64751u },
+  { 0x4c487969u, 64802u },
+  { 0x4c657880u, 64851u },
+  { 0x4c69a9f9u, 64916u },
+  { 0x4c6d1bafu, 64957u },
+  { 0x4c6fb383u, 64980u },
+  { 0x4c71b9d9u, 65021u },
+  { 0x4c766e3cu, 65044u },
+  { 0x4c7f23c4u, 65098u },
+  { 0x4c85aed3u, 65155u },
+  { 0x4ca22b21u, 65191u },
+  { 0x4cb1661au, 65233u },
+  { 0x4cb4f6ceu, 65273u },
+  { 0x4cba7c8du, 65336u },
+  { 0x4cd73236u, 65388u },
+  { 0x4ce38750u, 65420u },
+  { 0x4cfd03deu, 65451u },
+  { 0x4d0152cfu, 65484u },
+  { 0x4d212b70u, 65546u },
+  { 0x4d302fccu, 65576u },
+  { 0x4d345bbeu, 65606u },
+  { 0x4d3e686fu, 65644u },
+  { 0x4d62de75u, 65681u },
+  { 0x4d80c496u, 65722u },
+  { 0x4d83d208u, 65783u },
+  { 0x4da1e16au, 65813u },
+  { 0x4db7eae0u, 65850u },
+  { 0x4dbbede5u, 65872u },
+  { 0x4dbf71e1u, 65925u },
+  { 0x4dcbababu, 65965u },
+  { 0x4df1d671u, 66052u },
+  { 0x4e26d0d9u, 66094u },
+  { 0x4e294123u, 66139u },
+  { 0x4e2c4df8u, 66178u },
+  { 0x4e4c04bbu, 66194u },
+  { 0x4e51f9c3u, 66217u },
+  { 0x4e5c7acau, 66259u },
+  { 0x4ea6dee6u, 66296u },
+  { 0x4eb66786u, 66336u },
+  { 0x4eba0225u, 66393u },
+  { 0x4ec7d1a3u, 66427u },
+  { 0x4ec8234cu, 66500u },
+  { 0x4ede1258u, 66553u },
+  { 0x4f0dadb0u, 66613u },
+  { 0x4f2a4c20u, 66666u },
+  { 0x4f344ba7u, 66702u },
+  { 0x4f437b74u, 66744u },
+  { 0x4f4c1315u, 66786u },
+  { 0x4f4eb2f1u, 66822u },
+  { 0x4f5a929cu, 66859u },
+  { 0x4f5d4f63u, 66882u },
+  { 0x4f6ad04eu, 66919u },
+  { 0x4f70c5fdu, 66964u },
+  { 0x4f8e502eu, 67015u },
+  { 0x4f8f02ebu, 67051u },
+  { 0x4f965b72u, 67091u },
+  { 0x4fb5bc83u, 67127u },
+  { 0x4fb6822du, 67158u },
+  { 0x4fc62c51u, 67217u },
+  { 0x4fd7baedu, 67247u },
+  { 0x4fdf144du, 67294u },
+  { 0x4fe05c3au, 67356u },
+  { 0x4ff00a5eu, 67391u },
+  { 0x4ff0794bu, 67426u },
+  { 0x4ff6a6e2u, 67462u },
+  { 0x4fff16c7u, 67503u },
+  { 0x4fff1a40u, 67553u },
+  { 0x50044004u, 67593u },
+  { 0x502f6ceau, 67627u },
+  { 0x503603e6u, 67670u },
+  { 0x503a54cfu, 67712u },
+  { 0x503e9482u, 67734u },
+  { 0x505bbf4cu, 67771u },
+  { 0x505e7c43u, 67807u },
+  { 0x506badceu, 67859u },
+  { 0x506c1e14u, 67914u },
+  { 0x5076ba5du, 67954u },
+  { 0x507ccf17u, 67994u },
+  { 0x507d99c9u, 68026u },
+  { 0x508b472du, 68069u },
+  { 0x508f6c28u, 68090u },
+  { 0x5093622fu, 68146u },
+  { 0x5097976fu, 68187u },
+  { 0x50cbaf1bu, 68246u },
+  { 0x50d27a0cu, 68305u },
+  { 0x50d8f356u, 68372u },
+  { 0x50f18601u, 68407u },
+  { 0x5100f0c4u, 68436u },
+  { 0x510ef34cu, 68476u },
+  { 0x51192d25u, 68508u },
+  { 0x512a6f59u, 68559u },
+  { 0x5144e088u, 68589u },
+  { 0x5146b8ebu, 68614u },
+  { 0x51472e27u, 68662u },
+  { 0x516c9174u, 68715u },
+  { 0x516ed011u, 68758u },
+  { 0x516ed4f9u, 68808u },
+  { 0x518ec74bu, 68856u },
+  { 0x519212b3u, 68893u },
+  { 0x519c9008u, 68935u },
+  { 0x51a29b94u, 68977u },
+  { 0x51b4ac2cu, 69017u },
+  { 0x51d2c7abu, 69054u },
+  { 0x51d89ef0u, 69108u },
+  { 0x51e47782u, 69144u },
+  { 0x51ec916au, 69177u },
+  { 0x520223e6u, 69211u },
+  { 0x520f5421u, 69263u },
+  { 0x5216114cu, 69292u },
+  { 0x5217da1eu, 69339u },
+  { 0x521e2ab9u, 69364u },
+  { 0x523dbb8au, 69413u },
+  { 0x524d2725u, 69450u },
+  { 0x524e5ee6u, 69493u },
+  { 0x524ed8e2u, 69526u },
+  { 0x52611e15u, 69586u },
+  { 0x526707d5u, 69623u },
+  { 0x527656c4u, 69675u },
+  { 0x52ad260au, 69706u },
+  { 0x52c31c3cu, 69748u },
+  { 0x52c99edcu, 69779u },
+  { 0x52e41686u, 69819u },
+  { 0x52e73097u, 69867u },
+  { 0x52f2baa9u, 69920u },
+  { 0x52fad03cu, 69993u },
+  { 0x53006090u, 70048u },
+  { 0x530501cfu, 70077u },
+  { 0x531d3358u, 70115u },
+  { 0x5343b3edu, 70162u },
+  { 0x53474f34u, 70204u },
+  { 0x5360a20au, 70243u },
+  { 0x538c3f43u, 70288u },
+  { 0x53a6cb87u, 70328u },
+  { 0x53a77875u, 70351u },
+  { 0x53b60e0fu, 70396u },
+  { 0x53b8e7d4u, 70455u },
+  { 0x53c5f0eau, 70495u },
+  { 0x53c8f3d4u, 70524u },
+  { 0x53ce6b39u, 70573u },
+  { 0x53d6140fu, 70616u },
+  { 0x53db16a6u, 70651u },
+  { 0x53efe6f6u, 70678u },
+  { 0x53f00df6u, 70711u },
+  { 0x53f8734bu, 70747u },
+  { 0x540686fau, 70801u },
+  { 0x5407c41du, 70848u },
+  { 0x54092118u, 70884u },
+  { 0x54184cc6u, 70921u },
+  { 0x5429fb14u, 70962u },
+  { 0x543721f7u, 71033u },
+  { 0x544da52bu, 71073u },
+  { 0x548128ddu, 71118u },
+  { 0x548ee734u, 71144u },
+  { 0x549d9ad1u, 71189u },
+  { 0x54a7f833u, 71235u },
+  { 0x54b3425cu, 71283u },
+  { 0x54b550c6u, 71320u },
+  { 0x54b613cfu, 71378u },
+  { 0x54be89c6u, 71411u },
+  { 0x54c3fcecu, 71458u },
+  { 0x54c6320cu, 71491u },
+  { 0x54df8b3fu, 71520u },
+  { 0x54e2a3d1u, 71554u },
+  { 0x5511b783u, 71591u },
+  { 0x551ea708u, 71634u },
+  { 0x552f90bau, 71669u },
+  { 0x55386840u, 71747u },
+  { 0x5542c509u, 71782u },
+  { 0x55462ec5u, 71856u },
+  { 0x554cf9d0u, 71903u },
+  { 0x5564f932u, 71995u },
+  { 0x55728c51u, 72031u },
+  { 0x5578306fu, 72067u },
+  { 0x5578b279u, 72103u },
+  { 0x557bc655u, 72144u },
+  { 0x5580869cu, 72205u },
+  { 0x5585abeau, 72253u },
+  { 0x559da429u, 72288u },
+  { 0x55c2b7cau, 72321u },
+  { 0x55c35e21u, 72360u },
+  { 0x55d0a7a2u, 72408u },
+  { 0x55d92739u, 72439u },
+  { 0x55e67ebau, 72478u },
+  { 0x55e804deu, 72511u },
+  { 0x55e84841u, 72546u },
+  { 0x55ea12d0u, 72570u },
+  { 0x5601772du, 72621u },
+  { 0x560a64afu, 72660u },
+  { 0x56134f9fu, 72677u },
+  { 0x56135e34u, 72714u },
+  { 0x56241bd7u, 72762u },
+  { 0x56248846u, 72851u },
+  { 0x5628079au, 72896u },
+  { 0x56383ea6u, 72932u },
+  { 0x564175d1u, 72971u },
+  { 0x56417b6bu, 73032u },
+  { 0x56432857u, 73070u },
+  { 0x56504cb1u, 73125u },
+  { 0x5650d99fu, 73183u },
+  { 0x569ef72au, 73227u },
+  { 0x56aa5977u, 73282u },
+  { 0x56bb0a9du, 73314u },
+  { 0x56d16068u, 73336u },
+  { 0x56ecb931u, 73380u },
+  { 0x56f22bebu, 73448u },
+  { 0x56f40096u, 73489u },
+  { 0x56f81a51u, 73516u },
+  { 0x570522b0u, 73573u },
+  { 0x5707a8e6u, 73615u },
+  { 0x572701eau, 73642u },
+  { 0x573344c1u, 73666u },
+  { 0x573ff74au, 73746u },
+  { 0x574cadb3u, 73800u },
+  { 0x5753059fu, 73843u },
+  { 0x576f4e35u, 73892u },
+  { 0x57771bbdu, 73928u },
+  { 0x5780294bu, 73954u },
+  { 0x57815346u, 73978u },
+  { 0x5795bed8u, 74020u },
+  { 0x579abcd9u, 74062u },
+  { 0x57b15cd6u, 74096u },
+  { 0x57bc0b29u, 74143u },
+  { 0x57c02e46u, 74186u },
+  { 0x5803d74du, 74226u },
+  { 0x581681dcu, 74281u },
+  { 0x5820cdc8u, 74310u },
+  { 0x5842028du, 74341u },
+  { 0x584e23f5u, 74402u },
+  { 0x585a20f3u, 74451u },
+  { 0x58664318u, 74500u },
+  { 0x587591deu, 74534u },
+  { 0x587e4130u, 74580u },
+  { 0x587f8ff8u, 74610u },
+  { 0x587fc7c4u, 74651u },
+  { 0x5882768cu, 74710u },
+  { 0x5882c2e3u, 74742u },
+  { 0x5886444cu, 74782u },
+  { 0x588ab25fu, 74817u },
+  { 0x588e48d7u, 74848u },
+  { 0x589e8291u, 74882u },
+  { 0x58a46b15u, 74924u },
+  { 0x58ab40bbu, 74966u },
+  { 0x58b5a698u, 75018u },
+  { 0x58b66e09u, 75049u },
+  { 0x58bc20c6u, 75092u },
+  { 0x58c9bc78u, 75145u },
+  { 0x58d78592u, 75179u },
+  { 0x58e02405u, 75233u },
+  { 0x58e3a044u, 75259u },
+  { 0x58e48d94u, 75289u },
+  { 0x58e843ebu, 75350u },
+  { 0x58fd8291u, 75391u },
+  { 0x590d8741u, 75432u },
+  { 0x591e0843u, 75468u },
+  { 0x593b49f2u, 75509u },
+  { 0x593f0cecu, 75547u },
+  { 0x593f2155u, 75583u },
+  { 0x59437954u, 75618u },
+  { 0x5950fffcu, 75660u },
+  { 0x595fe737u, 75726u },
+  { 0x596dfd25u, 75766u },
+  { 0x5971bd91u, 75807u },
+  { 0x5984f34cu, 75837u },
+  { 0x59906535u, 75858u },
+  { 0x59b90c86u, 75897u },
+  { 0x59d7bb6eu, 75933u },
+  { 0x59d9c598u, 75978u },
+  { 0x59e0b2cfu, 76012u },
+  { 0x5a136452u, 76055u },
+  { 0x5a2087f1u, 76086u },
+  { 0x5a25d660u, 76138u },
+  { 0x5a2e66eau, 76174u },
+  { 0x5a330847u, 76211u },
+  { 0x5a339e31u, 76272u },
+  { 0x5a371d47u, 76303u },
+  { 0x5a3741d5u, 76358u },
+  { 0x5a4adf3fu, 76393u },
+  { 0x5a52cb64u, 76429u },
+  { 0x5a66513cu, 76457u },
+  { 0x5a684cc8u, 76492u },
+  { 0x5a6c8704u, 76509u },
+  { 0x5a9f90e7u, 76538u },
+  { 0x5ab49c8eu, 76577u },
+  { 0x5ab867ffu, 76596u },
+  { 0x5acf6a1bu, 76627u },
+  { 0x5ad11022u, 76654u },
+  { 0x5b0e1194u, 76676u },
+  { 0x5b0e9a6bu, 76736u },
+  { 0x5b1d3310u, 76798u },
+  { 0x5b20e894u, 76851u },
+  { 0x5b2614b1u, 76888u },
+  { 0x5b3ac0bau, 76940u },
+  { 0x5b44537fu, 76972u },
+  { 0x5b45a3a1u, 77015u },
+  { 0x5b4cb5e7u, 77044u },
+  { 0x5b5a6e91u, 77085u },
+  { 0x5b60a30au, 77103u },
+  { 0x5b6f85f1u, 77145u },
+  { 0x5b729c7eu, 77207u },
+  { 0x5b8c1974u, 77244u },
+  { 0x5b8d63b9u, 77285u },
+  { 0x5ba9783eu, 77332u },
+  { 0x5bbda299u, 77369u },
+  { 0x5bc2247cu, 77401u },
+  { 0x5bca02a6u, 77441u },
+  { 0x5be141f0u, 77463u },
+  { 0x5be5ac4du, 77505u },
+  { 0x5becbb55u, 77550u },
+  { 0x5bffe95eu, 77579u },
+  { 0x5c073dd0u, 77622u },
+  { 0x5c347858u, 77662u },
+  { 0x5c38d9fcu, 77701u },
+  { 0x5c3b0ed7u, 77747u },
+  { 0x5c3c71cdu, 77783u },
+  { 0x5c3d744eu, 77820u },
+  { 0x5c3de79fu, 77862u },
+  { 0x5c3e8df8u, 77905u },
+  { 0x5c3f3ae9u, 77948u },
+  { 0x5c41a6b1u, 77991u },
+  { 0x5c591b57u, 78023u },
+  { 0x5c803937u, 78098u },
+  { 0x5c8f3099u, 78134u },
+  { 0x5c927174u, 78155u },
+  { 0x5cb887dcu, 78188u },
+  { 0x5cc22944u, 78220u },
+  { 0x5cc4c6d8u, 78262u },
+  { 0x5cd0fa18u, 78295u },
+  { 0x5ce254a6u, 78339u },
+  { 0x5cea2a6fu, 78374u },
+  { 0x5cf76a5du, 78444u },
+  { 0x5cfbd775u, 78473u },
+  { 0x5d13755cu, 78527u },
+  { 0x5d2c06a3u, 78610u },
+  { 0x5d2edf93u, 78656u },
+  { 0x5d3da6d6u, 78716u },
+  { 0x5d3e64cau, 78746u },
+  { 0x5d3edb04u, 78777u },
+  { 0x5d612752u, 78817u },
+  { 0x5d6b1c5eu, 78875u },
+  { 0x5d6c15dfu, 78916u },
+  { 0x5d8401beu, 78943u },
+  { 0x5d840f9eu, 78984u },
+  { 0x5d8bd9e6u, 79025u },
+  { 0x5d92cca1u, 79096u },
+  { 0x5d9d05e9u, 79152u },
+  { 0x5da9b3b5u, 79194u },
+  { 0x5db0e8edu, 79231u },
+  { 0x5db588a6u, 79280u },
+  { 0x5dbb7776u, 79324u },
+  { 0x5dbd6387u, 79367u },
+  { 0x5dc57ebdu, 79410u },
+  { 0x5dc5fcdeu, 79485u },
+  { 0x5dc62b78u, 79519u },
+  { 0x5dd16bbeu, 79548u },
+  { 0x5decd590u, 79583u },
+  { 0x5df59277u, 79658u },
+  { 0x5dffca48u, 79706u },
+  { 0x5e1801c3u, 79747u },
+  { 0x5e2ba9e9u, 79779u },
+  { 0x5e40b3fbu, 79819u },
+  { 0x5e529ab9u, 79849u },
+  { 0x5e671d92u, 79884u },
+  { 0x5e72e767u, 79922u },
+  { 0x5e784b3bu, 79953u },
+  { 0x5e838e7du, 79991u },
+  { 0x5e86fb4du, 80022u },
+  { 0x5e96ec14u, 80054u },
+  { 0x5eb654bdu, 80079u },
+  { 0x5ecb991cu, 80111u },
+  { 0x5ed43c81u, 80139u },
+  { 0x5ed9d3a0u, 80174u },
+  { 0x5ede745du, 80204u },
+  { 0x5edf015au, 80246u },
+  { 0x5ee76c10u, 80287u },
+  { 0x5ef24799u, 80363u },
+  { 0x5ef2693au, 80410u },
+  { 0x5efb5851u, 80443u },
+  { 0x5f003461u, 80489u },
+  { 0x5f043856u, 80519u },
+  { 0x5f30cdcau, 80563u },
+  { 0x5f3ee76au, 80603u },
+  { 0x5f45ca91u, 80629u },
+  { 0x5f53b0b0u, 80659u },
+  { 0x5f586cb3u, 80699u },
+  { 0x5f670179u, 80747u },
+  { 0x5f6cc5c9u, 80787u },
+  { 0x5f71843du, 80817u },
+  { 0x5f743facu, 80837u },
+  { 0x5f810ebbu, 80873u },
+  { 0x5f830fa9u, 80914u },
+  { 0x5f83b924u, 80977u },
+  { 0x5f959a6du, 81032u },
+  { 0x5f997417u, 81079u },
+  { 0x5fa190e6u, 81128u },
+  { 0x5fa86491u, 81156u },
+  { 0x5fadf7fcu, 81189u },
+  { 0x5fb11d29u, 81222u },
+  { 0x5fd660aau, 81270u },
+  { 0x5fd8490eu, 81312u },
+  { 0x5ff7aa30u, 81351u },
+  { 0x600e29ebu, 81386u },
+  { 0x6014396au, 81428u },
+  { 0x602c5709u, 81476u },
+  { 0x60342ad7u, 81534u },
+  { 0x603cc0d0u, 81576u },
+  { 0x6067ac7du, 81614u },
+  { 0x607500aau, 81653u },
+  { 0x6084fa6au, 81684u },
+  { 0x608908f6u, 81743u },
+  { 0x6090cf95u, 81804u },
+  { 0x6093656fu, 81857u },
+  { 0x60992704u, 81895u },
+  { 0x60a880b7u, 81928u },
+  { 0x60ad7b07u, 81986u },
+  { 0x60c22ed7u, 82046u },
+  { 0x60e9c6e3u, 82098u },
+  { 0x60f0c31au, 82146u },
+  { 0x6127c9cfu, 82193u },
+  { 0x61305ed4u, 82234u },
+  { 0x613a8003u, 82262u },
+  { 0x61441833u, 82304u },
+  { 0x614d77ebu, 82341u },
+  { 0x6156aa79u, 82378u },
+  { 0x615eeb72u, 82422u },
+  { 0x616b6ebcu, 82464u },
+  { 0x617bc338u, 82506u },
+  { 0x61816515u, 82542u },
+  { 0x618664d5u, 82607u },
+  { 0x61960b30u, 82651u },
+  { 0x61b0fc48u, 82704u },
+  { 0x61b1a755u, 82759u },
+  { 0x61b1d5c1u, 82787u },
+  { 0x61b94293u, 82813u },
+  { 0x61cafbaau, 82866u },
+  { 0x61cc560au, 82919u },
+  { 0x61ce13a3u, 82972u },
+  { 0x61cf7ba1u, 83004u },
+  { 0x61e7a1dbu, 83043u },
+  { 0x61efdb26u, 83088u },
+  { 0x61f46481u, 83132u },
+  { 0x6203007au, 83180u },
+  { 0x62281511u, 83207u },
+  { 0x62321760u, 83256u },
+  { 0x6240e02cu, 83276u },
+  { 0x62430081u, 83310u },
+  { 0x624772deu, 83357u },
+  { 0x6254f741u, 83412u },
+  { 0x626ba2f4u, 83452u },
+  { 0x626f6db7u, 83493u },
+  { 0x628be485u, 83534u },
+  { 0x628e6ba1u, 83575u },
+  { 0x629b373bu, 83627u },
+  { 0x62b873a9u, 83679u },
+  { 0x62d15d7bu, 83723u },
+  { 0x62e6144cu, 83778u },
+  { 0x62f753bcu, 83833u },
+  { 0x632b5c29u, 83883u },
+  { 0x6334de5eu, 83923u },
+  { 0x633cfe60u, 83961u },
+  { 0x6352c527u, 84019u },
+  { 0x6359aec6u, 84060u },
+  { 0x636495b3u, 84094u },
+  { 0x636f7416u, 84145u },
+  { 0x63782af6u, 84215u },
+  { 0x63b24c04u, 84262u },
+  { 0x63bb68b9u, 84325u },
+  { 0x63cb5e8cu, 84356u },
+  { 0x63ccae30u, 84396u },
+  { 0x63cf2999u, 84419u },
+  { 0x63e2897cu, 84449u },
+  { 0x63fd85fbu, 84488u },
+  { 0x641599bau, 84541u },
+  { 0x64370f66u, 84584u },
+  { 0x64513208u, 84632u },
+  { 0x645219cau, 84662u },
+  { 0x6457d60bu, 84698u },
+  { 0x645a8175u, 84735u },
+  { 0x645bf023u, 84758u },
+  { 0x6497bf8eu, 84790u },
+  { 0x649e2e6du, 84830u },
+  { 0x64a8681cu, 84884u },
+  { 0x64baa96eu, 84915u },
+  { 0x64c6aee7u, 84969u },
+  { 0x64cdfd43u, 85011u },
+  { 0x64d0868au, 85040u },
+  { 0x64d3877fu, 85075u },
+  { 0x64dc5440u, 85117u },
+  { 0x64eabea6u, 85151u },
+  { 0x64edd2f3u, 85191u },
+  { 0x64ee3ce8u, 85223u },
+  { 0x64f2c9beu, 85270u },
+  { 0x64f63a27u, 85311u },
+  { 0x6506b01eu, 85334u },
+  { 0x65135953u, 85395u },
+  { 0x651afaa2u, 85430u },
+  { 0x652d2af1u, 85488u },
+  { 0x6536c5f5u, 85527u },
+  { 0x655142f5u, 85549u },
+  { 0x65528db4u, 85591u },
+  { 0x655d0f9cu, 85642u },
+  { 0x65796826u, 85658u },
+  { 0x657d4948u, 85695u },
+  { 0x657e222au, 85737u },
+  { 0x657eafb8u, 85777u },
+  { 0x658117cbu, 85807u },
+  { 0x658877c8u, 85876u },
+  { 0x6591c2cau, 85903u },
+  { 0x659ddb01u, 85930u },
+  { 0x65aebe17u, 85991u },
+  { 0x65b2f8b7u, 86020u },
+  { 0x65b693dau, 86056u },
+  { 0x65b799f8u, 86084u },
+  { 0x65c93e0du, 86120u },
+  { 0x65d206dbu, 86159u },
+  { 0x65edac22u, 86197u },
+  { 0x65f31aeeu, 86234u },
+  { 0x65f35b7eu, 86282u },
+  { 0x65f3ba2eu, 86329u },
+  { 0x65f404d8u, 86368u },
+  { 0x65f41de5u, 86430u },
+  { 0x66180d0cu, 86476u },
+  { 0x66197039u, 86509u },
+  { 0x6626a423u, 86557u },
+  { 0x662a2905u, 86622u },
+  { 0x662fa62fu, 86662u },
+  { 0x6631263du, 86692u },
+  { 0x6635adbeu, 86726u },
+  { 0x6644bd9du, 86777u },
+  { 0x6669c4ebu, 86826u },
+  { 0x666bccbfu, 86852u },
+  { 0x668c0f45u, 86888u },
+  { 0x668de3c8u, 86922u },
+  { 0x66902337u, 86946u },
+  { 0x6692145eu, 86989u },
+  { 0x66a3132au, 87029u },
+  { 0x66b75176u, 87066u },
+  { 0x66b97a4au, 87110u },
+  { 0x66d9571fu, 87158u },
+  { 0x66e6fe0eu, 87208u },
+  { 0x66f8c7f6u, 87254u },
+  { 0x66fbc0e3u, 87279u },
+  { 0x67088a82u, 87338u },
+  { 0x670a179cu, 87388u },
+  { 0x670f845eu, 87422u },
+  { 0x673fc08au, 87475u },
+  { 0x674765c1u, 87500u },
+  { 0x675b13b6u, 87576u },
+  { 0x675c4aa6u, 87616u },
+  { 0x6761fd94u, 87646u },
+  { 0x6768c297u, 87673u },
+  { 0x676f22bdu, 87711u },
+  { 0x677ce19cu, 87764u },
+  { 0x678f7db9u, 87823u },
+  { 0x67900472u, 87861u },
+  { 0x67a9036cu, 87906u },
+  { 0x67b834a5u, 87943u },
+  { 0x67ed0f46u, 87969u },
+  { 0x67f2941fu, 88015u },
+  { 0x6815384fu, 88048u },
+  { 0x682d1169u, 88079u },
+  { 0x6840e510u, 88100u },
+  { 0x6853fe40u, 88136u },
+  { 0x687768cbu, 88176u },
+  { 0x68898fa0u, 88220u },
+  { 0x6895d2cfu, 88246u },
+  { 0x68ace199u, 88287u },
+  { 0x68afe3f1u, 88334u },
+  { 0x68b4ecbau, 88374u },
+  { 0x68c09e95u, 88428u },
+  { 0x68d68547u, 88458u },
+  { 0x68e613d6u, 88520u },
+  { 0x68f75cd2u, 88554u },
+  { 0x68fb23b1u, 88605u },
+  { 0x6913b72au, 88636u },
+  { 0x69156e2cu, 88676u },
+  { 0x692d57cbu, 88703u },
+  { 0x693daff0u, 88740u },
+  { 0x6944849au, 88771u },
+  { 0x6948b592u, 88817u },
+  { 0x6953c765u, 88845u },
+  { 0x695a1137u, 88893u },
+  { 0x697507aau, 88922u },
+  { 0x699df6b8u, 88946u },
+  { 0x69a2fd96u, 88973u },
+  { 0x69aeba66u, 89025u },
+  { 0x69c84696u, 89053u },
+  { 0x69cc65aeu, 89096u },
+  { 0x69d1b044u, 89137u },
+  { 0x69ec28beu, 89172u },
+  { 0x6a0d7fb2u, 89195u },
+  { 0x6a0df9b3u, 89246u },
+  { 0x6a38e2acu, 89283u },
+  { 0x6a466d6bu, 89320u },
+  { 0x6a5ca156u, 89378u },
+  { 0x6a6486ebu, 89429u },
+  { 0x6a65141du, 89458u },
+  { 0x6a6a2d8au, 89498u },
+  { 0x6a7c6c29u, 89540u },
+  { 0x6a80a62du, 89576u },
+  { 0x6a848145u, 89628u },
+  { 0x6a9224a0u, 89686u },
+  { 0x6a9b5cafu, 89745u },
+  { 0x6aa2f9cfu, 89790u },
+  { 0x6aa99461u, 89832u },
+  { 0x6aaa2fa2u, 89875u },
+  { 0x6aaaf7d2u, 89918u },
+  { 0x6ab6fbb5u, 89952u },
+  { 0x6ac27606u, 90022u },
+  { 0x6adecc9du, 90049u },
+  { 0x6afb11d3u, 90106u },
+  { 0x6b06f92bu, 90142u },
+  { 0x6b0720aau, 90185u },
+  { 0x6b093b51u, 90220u },
+  { 0x6b1c5326u, 90237u },
+  { 0x6b650090u, 90317u },
+  { 0x6b6e7182u, 90358u },
+  { 0x6b71524bu, 90411u },
+  { 0x6b7b1515u, 90447u },
+  { 0x6b8acce1u, 90477u },
+  { 0x6b8cabadu, 90504u },
+  { 0x6b8fc751u, 90567u },
+  { 0x6b97ef49u, 90616u },
+  { 0x6b99e27cu, 90683u },
+  { 0x6b9deebdu, 90727u },
+  { 0x6ba394feu, 90783u },
+  { 0x6bc5c56du, 90805u },
+  { 0x6be5c3b0u, 90878u },
+  { 0x6be780c9u, 90914u },
+  { 0x6bf3bd02u, 90944u },
+  { 0x6bffe05fu, 90980u },
+  { 0x6c0072a6u, 91030u },
+  { 0x6c031103u, 91066u },
+  { 0x6c054b8eu, 91103u },
+  { 0x6c25dcd9u, 91136u },
+  { 0x6c2634e1u, 91167u },
+  { 0x6c3100bfu, 91205u },
+  { 0x6c35d247u, 91258u },
+  { 0x6c4510e1u, 91288u },
+  { 0x6c4c8438u, 91327u },
+  { 0x6c52e546u, 91358u },
+  { 0x6c54ca68u, 91409u },
+  { 0x6c650fdeu, 91450u },
+  { 0x6c679d7fu, 91514u },
+  { 0x6c7286eeu, 91547u },
+  { 0x6c763708u, 91594u },
+  { 0x6c9ef1acu, 91629u },
+  { 0x6ca1685eu, 91672u },
+  { 0x6ca1922du, 91714u },
+  { 0x6cb0cc5cu, 91730u },
+  { 0x6cb5c790u, 91782u },
+  { 0x6cf10477u, 91815u },
+  { 0x6cf200d1u, 91862u },
+  { 0x6cf26b75u, 91904u },
+  { 0x6cfebc1du, 91946u },
+  { 0x6d033b74u, 91987u },
+  { 0x6d0523e3u, 92024u },
+  { 0x6d1c0287u, 92061u },
+  { 0x6d39c600u, 92123u },
+  { 0x6d55c0aeu, 92144u },
+  { 0x6d6ac34cu, 92194u },
+  { 0x6d6f6b98u, 92236u },
+  { 0x6d834709u, 92266u },
+  { 0x6d93841du, 92307u },
+  { 0x6da58703u, 92343u },
+  { 0x6db9dafeu, 92380u },
+  { 0x6dc517d4u, 92439u },
+  { 0x6dde323fu, 92473u },
+  { 0x6de675ebu, 92510u },
+  { 0x6e021914u, 92551u },
+  { 0x6e0c6821u, 92587u },
+  { 0x6e2b841au, 92622u },
+  { 0x6e38275au, 92674u },
+  { 0x6e3948e7u, 92700u },
+  { 0x6e3a2d03u, 92733u },
+  { 0x6e506199u, 92784u },
+  { 0x6e5e1436u, 92812u },
+  { 0x6e5f3718u, 92883u },
+  { 0x6e783e13u, 92916u },
+  { 0x6e870528u, 92958u },
+  { 0x6e9b2539u, 93000u },
+  { 0x6e9dcb0fu, 93024u },
+  { 0x6ea3eb26u, 93068u },
+  { 0x6ebe9c06u, 93113u },
+  { 0x6ecc6b6bu, 93168u },
+  { 0x6eccf4adu, 93213u },
+  { 0x6ed2dc56u, 93266u },
+  { 0x6eded0aau, 93288u },
+  { 0x6ee00820u, 93327u },
+  { 0x6eef10c6u, 93367u },
+  { 0x6efc282au, 93412u },
+  { 0x6f0799ddu, 93492u },
+  { 0x6f0e7935u, 93526u },
+  { 0x6f2aac8fu, 93556u },
+  { 0x6f631388u, 93597u },
+  { 0x6f6ba9d5u, 93635u },
+  { 0x6f7ed3c4u, 93695u },
+  { 0x6f8c3f4du, 93742u },
+  { 0x6f951499u, 93779u },
+  { 0x6fa01003u, 93808u },
+  { 0x6fa10819u, 93863u },
+  { 0x6fa58c76u, 93904u },
+  { 0x6fb4f455u, 93938u },
+  { 0x6fbf19c0u, 93979u },
+  { 0x6fcc26a4u, 94025u },
+  { 0x6fd2e588u, 94100u },
+  { 0x6fd3dd83u, 94141u },
+  { 0x6fda3c3du, 94187u },
+  { 0x6fdf77b4u, 94231u },
+  { 0x6fe1dbc1u, 94259u },
+  { 0x6fe25425u, 94305u },
+  { 0x7007b925u, 94328u },
+  { 0x7049076au, 94370u },
+  { 0x706c7e8eu, 94409u },
+  { 0x70715a25u, 94453u },
+  { 0x708f4946u, 94513u },
+  { 0x70a54b68u, 94542u },
+  { 0x70af8a61u, 94593u },
+  { 0x70c75dc4u, 94656u },
+  { 0x70c89450u, 94705u },
+  { 0x710e8a8bu, 94794u },
+  { 0x7116768au, 94834u },
+  { 0x711d0555u, 94886u },
+  { 0x7126a506u, 94916u },
+  { 0x712c9a4du, 94960u },
+  { 0x712fffd5u, 95006u },
+  { 0x713abc8fu, 95040u },
+  { 0x71530469u, 95085u },
+  { 0x71551c24u, 95126u },
+  { 0x71583e8au, 95148u },
+  { 0x71836989u, 95197u },
+  { 0x719de7edu, 95226u },
+  { 0x71a5455du, 95260u },
+  { 0x71ac9d84u, 95296u },
+  { 0x71b5bd1bu, 95320u },
+  { 0x71b8ef80u, 95350u },
+  { 0x71cb0e8eu, 95383u },
+  { 0x71cc43f0u, 95412u },
+  { 0x71d915a5u, 95455u },
+  { 0x71e13575u, 95503u },
+  { 0x71e7f89au, 95545u },
+  { 0x71fb94e3u, 95610u },
+  { 0x7207ede9u, 95642u },
+  { 0x720d1628u, 95692u },
+  { 0x720df203u, 95750u },
+  { 0x7215060cu, 95781u },
+  { 0x7217d317u, 95803u },
+  { 0x7227efd8u, 95839u },
+  { 0x7233d268u, 95857u },
+  { 0x7238c299u, 95897u },
+  { 0x723c2fafu, 95972u },
+  { 0x724542deu, 96005u },
+  { 0x7252b434u, 96028u },
+  { 0x725379e3u, 96063u },
+  { 0x725568e7u, 96107u },
+  { 0x72665056u, 96152u },
+  { 0x7268e2a3u, 96198u },
+  { 0x726d5ebfu, 96263u },
+  { 0x7275f781u, 96295u },
+  { 0x727a8d1fu, 96332u },
+  { 0x727c2cbdu, 96370u },
+  { 0x729215beu, 96405u },
+  { 0x72925bafu, 96457u },
+  { 0x729538d3u, 96499u },
+  { 0x72984c4fu, 96540u },
+  { 0x72a9af3eu, 96571u },
+  { 0x72aad38au, 96615u },
+  { 0x72b12383u, 96667u },
+  { 0x72b5d629u, 96704u },
+  { 0x72bb19f5u, 96727u },
+  { 0x72bcbfe0u, 96762u },
+  { 0x72be3d53u, 96780u },
+  { 0x72e4d463u, 96841u },
+  { 0x72e4dcccu, 96901u },
+  { 0x72f5524au, 96944u },
+  { 0x72f85869u, 96975u },
+  { 0x72ff8447u, 97024u },
+  { 0x73134db2u, 97052u },
+  { 0x732acbf1u, 97133u },
+  { 0x732f416cu, 97152u },
+  { 0x73362301u, 97202u },
+  { 0x7339a694u, 97244u },
+  { 0x733e1955u, 97286u },
+  { 0x73441a0cu, 97327u },
+  { 0x7358886eu, 97387u },
+  { 0x735d732fu, 97429u },
+  { 0x73725463u, 97466u },
+  { 0x73794a2cu, 97510u },
+  { 0x7390e3bau, 97551u },
+  { 0x739468f1u, 97596u },
+  { 0x73976638u, 97644u },
+  { 0x73a1a516u, 97684u },
+  { 0x73a3875au, 97712u },
+  { 0x73a79a96u, 97750u },
+  { 0x73b398dbu, 97792u },
+  { 0x73b41ee9u, 97835u },
+  { 0x73beff33u, 97865u },
+  { 0x73ce3feau, 97902u },
+  { 0x73dce2fau, 97952u },
+  { 0x73e09d83u, 98008u },
+  { 0x73f50530u, 98057u },
+  { 0x740c06b8u, 98144u },
+  { 0x7416e5c6u, 98188u },
+  { 0x74223e63u, 98233u },
+  { 0x742cd454u, 98278u },
+  { 0x743c8a74u, 98315u },
+  { 0x743cc9b0u, 98352u },
+  { 0x7449eed0u, 98406u },
+  { 0x74514162u, 98448u },
+  { 0x745ca712u, 98501u },
+  { 0x7464d603u, 98560u },
+  { 0x746712deu, 98594u },
+  { 0x746f47c0u, 98644u },
+  { 0x7470806bu, 98662u },
+  { 0x74791bdau, 98705u },
+  { 0x747c0c0cu, 98750u },
+  { 0x748837a7u, 98802u },
+  { 0x7497679du, 98857u },
+  { 0x74a60568u, 98893u },
+  { 0x74a6ed27u, 98946u },
+  { 0x74b2b996u, 98981u },
+  { 0x74b56824u, 99032u },
+  { 0x74c142c9u, 99072u },
+  { 0x74f0b017u, 99120u },
+  { 0x74f1c4eau, 99144u },
+  { 0x74f4bd7cu, 99186u },
+  { 0x7518bf8bu, 99229u },
+  { 0x75214f38u, 99313u },
+  { 0x75220235u, 99354u },
+  { 0x752828c0u, 99411u },
+  { 0x752b8125u, 99455u },
+  { 0x752f8b38u, 99519u },
+  { 0x7535d9c9u, 99551u },
+  { 0x754623edu, 99594u },
+  { 0x754e0e56u, 99633u },
+  { 0x754f6228u, 99678u },
+  { 0x755f63e8u, 99724u },
+  { 0x7567d9ddu, 99777u },
+  { 0x75689655u, 99820u },
+  { 0x75809fecu, 99848u },
+  { 0x758ac715u, 99883u },
+  { 0x7594791bu, 99929u },
+  { 0x75a40d84u, 99934u },
+  { 0x75a6e0ecu, 99986u },
+  { 0x75abc14bu, 100041u },
+  { 0x75b566d8u, 100071u },
+  { 0x75b6f007u, 100109u },
+  { 0x75d64853u, 100148u },
+  { 0x75e94e42u, 100186u },
+  { 0x75ead86fu, 100213u },
+  { 0x75f18c8fu, 100248u },
+  { 0x75f20364u, 100286u },
+  { 0x7607c748u, 100337u },
+  { 0x760d7d87u, 100376u },
+  { 0x76198bc6u, 100420u },
+  { 0x7620b478u, 100461u },
+  { 0x7620eaf1u, 100481u },
+  { 0x7627aabbu, 100501u },
+  { 0x762c665au, 100530u },
+  { 0x763a4ec8u, 100582u },
+  { 0x76405ebeu, 100617u },
+  { 0x764458d5u, 100659u },
+  { 0x764860d9u, 100698u },
+  { 0x764b65d6u, 100742u },
+  { 0x7653b7e0u, 100781u },
+  { 0x7658711bu, 100824u },
+  { 0x765f0676u, 100853u },
+  { 0x7662e6d4u, 100906u },
+  { 0x7662ed69u, 100951u },
+  { 0x7675bcdeu, 101008u },
+  { 0x7685ad73u, 101036u },
+  { 0x769972b6u, 101056u },
+  { 0x76b18200u, 101114u },
+  { 0x76ce6552u, 101130u },
+  { 0x76d22e45u, 101176u },
+  { 0x76d5f566u, 101211u },
+  { 0x76db97abu, 101253u },
+  { 0x76e6a00eu, 101286u },
+  { 0x76eb9d9eu, 101330u },
+  { 0x76f0fbbfu, 101374u },
+  { 0x76f26ef4u, 101443u },
+  { 0x77279a83u, 101473u },
+  { 0x77386a4cu, 101505u },
+  { 0x7742091fu, 101540u },
+  { 0x774bd9fdu, 101622u },
+  { 0x77742eb5u, 101667u },
+  { 0x778a19e4u, 101705u },
+  { 0x77964795u, 101736u },
+  { 0x77a28a9eu, 101778u },
+  { 0x77a2b4c5u, 101809u },
+  { 0x77a4d6aeu, 101850u },
+  { 0x77cfc977u, 101887u },
+  { 0x77dc0488u, 101939u },
+  { 0x77e573a4u, 101970u },
+  { 0x77ec14edu, 102000u },
+  { 0x77f23401u, 102031u },
+  { 0x780f08e8u, 102070u },
+  { 0x7814dd3du, 102110u },
+  { 0x782ca4e7u, 102161u },
+  { 0x783f6009u, 102191u },
+  { 0x784f4010u, 102213u },
+  { 0x78525c68u, 102263u },
+  { 0x78665409u, 102294u },
+  { 0x78681cddu, 102328u },
+  { 0x786abe44u, 102369u },
+  { 0x786b7095u, 102410u },
+  { 0x787b729fu, 102445u },
+  { 0x788194a4u, 102474u },
+  { 0x788b4c93u, 102516u },
+  { 0x7897d233u, 102579u },
+  { 0x78a420f6u, 102617u },
+  { 0x78a55e24u, 102673u },
+  { 0x78b2834du, 102709u },
+  { 0x78c64043u, 102766u },
+  { 0x78d5ed00u, 102825u },
+  { 0x78daa8fdu, 102867u },
+  { 0x78dfa44au, 102912u },
+  { 0x78ec02a4u, 102962u },
+  { 0x78ed2277u, 103003u },
+  { 0x7901e3b1u, 103044u },
+  { 0x790b233bu, 103092u },
+  { 0x79155dc5u, 103112u },
+  { 0x79204fdau, 103144u },
+  { 0x79289bdbu, 103166u },
+  { 0x7939a660u, 103205u },
+  { 0x794ddbfbu, 103247u },
+  { 0x794fc7a9u, 103292u },
+  { 0x795dcd13u, 103336u },
+  { 0x79662263u, 103382u },
+  { 0x79695004u, 103425u },
+  { 0x7972ca99u, 103467u },
+  { 0x7978ff3cu, 103509u },
+  { 0x797c5b4du, 103544u },
+  { 0x79843ac9u, 103575u },
+  { 0x798d8374u, 103614u },
+  { 0x79a9caa6u, 103668u },
+  { 0x79acd153u, 103720u },
+  { 0x79c94a4fu, 103757u },
+  { 0x79d251c2u, 103802u },
+  { 0x7a02a81eu, 103830u },
+  { 0x7a0c1b03u, 103866u },
+  { 0x7a0dfb05u, 103914u },
+  { 0x7a1c3e8cu, 103955u },
+  { 0x7a2bd9c5u, 104007u },
+  { 0x7a390c67u, 104062u },
+  { 0x7a3c747fu, 104113u },
+  { 0x7a447d5eu, 104161u },
+  { 0x7a44af84u, 104206u },
+  { 0x7a47ba31u, 104277u },
+  { 0x7a50372au, 104316u },
+  { 0x7a5b9537u, 104377u },
+  { 0x7a61a9feu, 104404u },
+  { 0x7a6a311bu, 104435u },
+  { 0x7a6d0096u, 104483u },
+  { 0x7a71e919u, 104512u },
+  { 0x7a754164u, 104539u },
+  { 0x7a7961c3u, 104582u },
+  { 0x7a88c876u, 104614u },
+  { 0x7a8ac442u, 104709u },
+  { 0x7a91dbd5u, 104746u },
+  { 0x7a946f4bu, 104764u },
+  { 0x7a96dca6u, 104808u },
+  { 0x7aa5d6b6u, 104848u },
+  { 0x7ae38e5bu, 104883u },
+  { 0x7ae9c652u, 104909u },
+  { 0x7aeb091fu, 104937u },
+  { 0x7af49f29u, 105026u },
+  { 0x7aff713bu, 105060u },
+  { 0x7b118b57u, 105091u },
+  { 0x7b28d78au, 105119u },
+  { 0x7b320777u, 105152u },
+  { 0x7b4b6a58u, 105194u },
+  { 0x7b874f02u, 105231u },
+  { 0x7b9673f5u, 105268u },
+  { 0x7ba3c368u, 105308u },
+  { 0x7ba5a2e6u, 105334u },
+  { 0x7bab452fu, 105398u },
+  { 0x7bc90838u, 105451u },
+  { 0x7be282fbu, 105500u },
+  { 0x7c07379bu, 105530u },
+  { 0x7c087199u, 105565u },
+  { 0x7c1788a7u, 105603u },
+  { 0x7c18d73eu, 105644u },
+  { 0x7c26bd82u, 105693u },
+  { 0x7c294beeu, 105734u },
+  { 0x7c415fc9u, 105772u },
+  { 0x7c4af08fu, 105809u },
+  { 0x7c5d6ee1u, 105852u },
+  { 0x7c5e20f6u, 105886u },
+  { 0x7c6a945fu, 105930u },
+  { 0x7c6e3b6bu, 105951u },
+  { 0x7ca411a8u, 105988u },
+  { 0x7ca64f23u, 106025u },
+  { 0x7cbf9b45u, 106063u },
+  { 0x7cc847cfu, 106107u },
+  { 0x7cd1ed37u, 106153u },
+  { 0x7cf4d281u, 106184u },
+  { 0x7d010dc8u, 106230u },
+  { 0x7d0ec8deu, 106267u },
+  { 0x7d19aa98u, 106328u },
+  { 0x7d1f6539u, 106398u },
+  { 0x7d31770du, 106435u },
+  { 0x7d394199u, 106484u },
+  { 0x7d3acd77u, 106531u },
+  { 0x7d3ba2d8u, 106554u },
+  { 0x7d48df76u, 106600u },
+  { 0x7d4c11c8u, 106658u },
+  { 0x7d51f8ebu, 106698u },
+  { 0x7d69ad47u, 106737u },
+  { 0x7d776b61u, 106772u },
+  { 0x7d8685ceu, 106795u },
+  { 0x7da2c34bu, 106840u },
+  { 0x7dae60eeu, 106874u },
+  { 0x7dd06da7u, 106925u },
+  { 0x7dd185eau, 106968u },
+  { 0x7deca5b5u, 107006u },
+  { 0x7defc137u, 107047u },
+  { 0x7e05d77eu, 107068u },
+  { 0x7e07f076u, 107113u },
+  { 0x7e14d569u, 107154u },
+  { 0x7e2f7c5eu, 107200u },
+  { 0x7e33fedfu, 107282u },
+  { 0x7e387f72u, 107321u },
+  { 0x7e51b9efu, 107363u },
+  { 0x7e607033u, 107410u },
+  { 0x7e630d00u, 107452u },
+  { 0x7e729c22u, 107492u },
+  { 0x7e8931c6u, 107536u },
+  { 0x7e9bc6c5u, 107578u },
+  { 0x7ea7424du, 107604u },
+  { 0x7ef9c2afu, 107633u },
+  { 0x7efdb0d4u, 107684u },
+  { 0x7f08acdbu, 107737u },
+  { 0x7f20cbb7u, 107766u },
+  { 0x7f4c20c5u, 107807u },
+  { 0x7f4ce38du, 107879u },
+  { 0x7f4e8002u, 107900u },
+  { 0x7f5105afu, 107920u },
+  { 0x7f63e6cdu, 107962u },
+  { 0x7f65cfe4u, 107998u },
+  { 0x7f66b73au, 108035u },
+  { 0x7f995ce8u, 108083u },
+  { 0x7fa0d226u, 108133u },
+  { 0x7fa71be2u, 108168u },
+  { 0x7fa8ce6eu, 108201u },
+  { 0x7fd396d2u, 108237u },
+  { 0x7fe0addfu, 108266u },
+  { 0x7fe2a5b2u, 108293u },
+  { 0x7fe995d1u, 108316u },
+  { 0x7ff6d358u, 108351u },
+  { 0x800a05adu, 108402u },
+  { 0x8028323fu, 108444u },
+  { 0x802a36a8u, 108487u },
+  { 0x80443371u, 108519u },
+  { 0x8046b089u, 108553u },
+  { 0x804893a5u, 108584u },
+  { 0x804aec99u, 108641u },
+  { 0x804e1103u, 108668u },
+  { 0x8058d89du, 108716u },
+  { 0x805f7e36u, 108760u },
+  { 0x8061d79au, 108803u },
+  { 0x806c694eu, 108841u },
+  { 0x806d2c09u, 108893u },
+  { 0x807390fbu, 108929u },
+  { 0x80760646u, 108975u },
+  { 0x808384ebu, 109011u },
+  { 0x809787e7u, 109060u },
+  { 0x80a557d9u, 109091u },
+  { 0x80a8f75au, 109138u },
+  { 0x80badae4u, 109179u },
+  { 0x80d34ce9u, 109215u },
+  { 0x80d55d7fu, 109257u },
+  { 0x80dffa7du, 109299u },
+  { 0x80e73f6du, 109323u },
+  { 0x80f73122u, 109364u },
+  { 0x810b2de5u, 109389u },
+  { 0x81140abau, 109445u },
+  { 0x8115f614u, 109482u },
+  { 0x81351b39u, 109531u },
+  { 0x814d942du, 109562u },
+  { 0x816983e3u, 109610u },
+  { 0x816f3616u, 109641u },
+  { 0x816faf9fu, 109682u },
+  { 0x8175dcbau, 109738u },
+  { 0x818d79ccu, 109784u },
+  { 0x8191398du, 109835u },
+  { 0x81924fa3u, 109872u },
+  { 0x8197534fu, 109904u },
+  { 0x8199eea2u, 109958u },
+  { 0x81ba332cu, 109984u },
+  { 0x81cd17eau, 110038u },
+  { 0x81d8432au, 110079u },
+  { 0x81e202c5u, 110121u },
+  { 0x81f4c6b5u, 110170u },
+  { 0x8203ac5au, 110202u },
+  { 0x82175b29u, 110245u },
+  { 0x823a0921u, 110277u },
+  { 0x824c1f3au, 110313u },
+  { 0x82654268u, 110371u },
+  { 0x826db2f9u, 110415u },
+  { 0x82727a1du, 110420u },
+  { 0x827f6891u, 110467u },
+  { 0x8286c23fu, 110509u },
+  { 0x82935a4bu, 110537u },
+  { 0x8294379eu, 110566u },
+  { 0x82993d8cu, 110643u },
+  { 0x829e757bu, 110697u },
+  { 0x82a3b6e7u, 110789u },
+  { 0x82a47cc1u, 110817u },
+  { 0x82ae3628u, 110873u },
+  { 0x82bf2ca1u, 110907u },
+  { 0x82c7c17fu, 110951u },
+  { 0x82cce1c8u, 110985u },
+  { 0x82d9b472u, 111012u },
+  { 0x82daaab7u, 111049u },
+  { 0x82f96c80u, 111053u },
+  { 0x833295b6u, 111091u },
+  { 0x833e9356u, 111126u },
+  { 0x8341428au, 111132u },
+  { 0x834c77fau, 111159u },
+  { 0x835109e9u, 111188u },
+  { 0x838fb4e1u, 111277u },
+  { 0x83aeb8e1u, 111317u },
+  { 0x83c2b8e0u, 111382u },
+  { 0x83cf2548u, 111422u },
+  { 0x83d14598u, 111462u },
+  { 0x83da2e73u, 111505u },
+  { 0x83eb1477u, 111534u },
+  { 0x83fadd2bu, 111585u },
+  { 0x83fd30dcu, 111633u },
+  { 0x8403e645u, 111667u },
+  { 0x8407216eu, 111727u },
+  { 0x841c3d99u, 111765u },
+  { 0x84264871u, 111830u },
+  { 0x8427a5a1u, 111866u },
+  { 0x842b422du, 111911u },
+  { 0x843302adu, 111950u },
+  { 0x843a7bc0u, 111997u },
+  { 0x843cd1adu, 112029u },
+  { 0x843da2aau, 112083u },
+  { 0x843ee5d3u, 112114u },
+  { 0x84409a80u, 112143u },
+  { 0x8455b777u, 112184u },
+  { 0x8474fe3du, 112212u },
+  { 0x847f10a8u, 112265u },
+  { 0x848a7839u, 112300u },
+  { 0x8499ea34u, 112342u },
+  { 0x849f96bdu, 112375u },
+  { 0x84e72479u, 112417u },
+  { 0x84ea4493u, 112460u },
+  { 0x84eadd17u, 112513u },
+  { 0x84fb89f9u, 112552u },
+  { 0x84fca61fu, 112591u },
+  { 0x850380fau, 112618u },
+  { 0x85114ae5u, 112651u },
+  { 0x851a3c2cu, 112680u },
+  { 0x85219486u, 112702u },
+  { 0x855bff7fu, 112758u },
+  { 0x8573d2cdu, 112799u },
+  { 0x857602f4u, 112832u },
+  { 0x8592aa82u, 112880u },
+  { 0x85ba289bu, 112915u },
+  { 0x85c73ca9u, 112955u },
+  { 0x85d8113au, 113009u },
+  { 0x85e1e9bcu, 113051u },
+  { 0x85ec522fu, 113071u },
+  { 0x85f48d04u, 113119u },
+  { 0x85fcdab4u, 113189u },
+  { 0x8637bab4u, 113246u },
+  { 0x864da3e3u, 113269u },
+  { 0x86502ca8u, 113304u },
+  { 0x8665d8cau, 113339u },
+  { 0x867cc329u, 113402u },
+  { 0x868427ebu, 113455u },
+  { 0x8689ff41u, 113521u },
+  { 0x868cad60u, 113571u },
+  { 0x8697751cu, 113611u },
+  { 0x86a82742u, 113657u },
+  { 0x86aed3cau, 113696u },
+  { 0x86b1599cu, 113741u },
+  { 0x86e8fe77u, 113780u },
+  { 0x86f8511au, 113822u },
+  { 0x86ff3ac6u, 113857u },
+  { 0x87043b50u, 113897u },
+  { 0x871d568eu, 113934u },
+  { 0x8722bb02u, 113985u },
+  { 0x8729c180u, 114026u },
+  { 0x872eb46du, 114066u },
+  { 0x87363586u, 114102u },
+  { 0x87382157u, 114159u },
+  { 0x874360e7u, 114193u },
+  { 0x874c0e3eu, 114238u },
+  { 0x8763293cu, 114277u },
+  { 0x87638ceau, 114318u },
+  { 0x8778b948u, 114363u },
+  { 0x87851533u, 114408u },
+  { 0x87917159u, 114455u },
+  { 0x87960b0fu, 114479u },
+  { 0x87af57b7u, 114521u },
+  { 0x87ca4826u, 114565u },
+  { 0x87ccf73fu, 114596u },
+  { 0x87e4f819u, 114636u },
+  { 0x87e58de3u, 114669u },
+  { 0x87e91260u, 114703u },
+  { 0x87e9149du, 114745u },
+  { 0x87f5240bu, 114786u },
+  { 0x87fb0ec1u, 114825u },
+  { 0x880a2efau, 114881u },
+  { 0x880b83a3u, 114917u },
+  { 0x8811e37du, 114958u },
+  { 0x88163dffu, 114996u },
+  { 0x8829b312u, 115027u },
+  { 0x882ec9b8u, 115073u },
+  { 0x883165d1u, 115106u },
+  { 0x88461890u, 115130u },
+  { 0x8848b5ffu, 115172u },
+  { 0x884983fbu, 115223u },
+  { 0x88650597u, 115270u },
+  { 0x88684a16u, 115302u },
+  { 0x888a8e54u, 115344u },
+  { 0x888d5059u, 115377u },
+  { 0x889295dcu, 115399u },
+  { 0x88a82d65u, 115457u },
+  { 0x88ab55edu, 115499u },
+  { 0x88aca6cau, 115547u },
+  { 0x88b1b922u, 115598u },
+  { 0x88b7b45bu, 115642u },
+  { 0x88bb5813u, 115675u },
+  { 0x88c51151u, 115729u },
+  { 0x88cc699cu, 115767u },
+  { 0x88cf23b9u, 115815u },
+  { 0x88dd77f7u, 115884u },
+  { 0x88e31198u, 115923u },
+  { 0x88e7338cu, 115964u },
+  { 0x8908d6adu, 116005u },
+  { 0x890ce3e0u, 116027u },
+  { 0x891b65e7u, 116069u },
+  { 0x8921e736u, 116104u },
+  { 0x892a4a5bu, 116144u },
+  { 0x892d68deu, 116175u },
+  { 0x8931291fu, 116218u },
+  { 0x8936bccau, 116247u },
+  { 0x893fa7cbu, 116290u },
+  { 0x896f8183u, 116331u },
+  { 0x89758470u, 116370u },
+  { 0x897cf7ebu, 116412u },
+  { 0x89876d92u, 116449u },
+  { 0x898ca51au, 116505u },
+  { 0x898e5186u, 116545u },
+  { 0x899664d5u, 116593u },
+  { 0x89c70062u, 116639u },
+  { 0x89c7a38bu, 116677u },
+  { 0x89ea895fu, 116713u },
+  { 0x89f4bbd4u, 116737u },
+  { 0x89fc39f9u, 116777u },
+  { 0x8a042314u, 116813u },
+  { 0x8a06dc6bu, 116854u },
+  { 0x8a2db58du, 116899u },
+  { 0x8a3e5a4cu, 116970u },
+  { 0x8a430074u, 117006u },
+  { 0x8a46f40eu, 117032u },
+  { 0x8a495a22u, 117061u },
+  { 0x8a4a7c80u, 117096u },
+  { 0x8a54d707u, 117173u },
+  { 0x8a5eeacfu, 117211u },
+  { 0x8a69733fu, 117235u },
+  { 0x8a6d4e23u, 117264u },
+  { 0x8a8ccffau, 117312u },
+  { 0x8a987fe3u, 117360u },
+  { 0x8a9bccc0u, 117409u },
+  { 0x8aa07bd3u, 117451u },
+  { 0x8aa0ccd0u, 117488u },
+  { 0x8aa5250du, 117523u },
+  { 0x8ab78984u, 117556u },
+  { 0x8acf34aeu, 117586u },
+  { 0x8ad33d7fu, 117631u },
+  { 0x8ad4b333u, 117674u },
+  { 0x8ad4dbc3u, 117757u },
+  { 0x8aefe6e9u, 117790u },
+  { 0x8af106ceu, 117835u },
+  { 0x8af89faau, 117891u },
+  { 0x8b063687u, 117922u },
+  { 0x8b0a9913u, 117945u },
+  { 0x8b2c6553u, 117982u },
+  { 0x8b2e3074u, 118035u },
+  { 0x8b3d9f3cu, 118090u },
+  { 0x8b54e680u, 118117u },
+  { 0x8b591e04u, 118139u },
+  { 0x8b5b9983u, 118174u },
+  { 0x8b637637u, 118210u },
+  { 0x8b6e9252u, 118259u },
+  { 0x8b71029au, 118310u },
+  { 0x8b842556u, 118355u },
+  { 0x8b864fb4u, 118398u },
+  { 0x8b8f3a34u, 118440u },
+  { 0x8b90e814u, 118464u },
+  { 0x8b90f757u, 118486u },
+  { 0x8b93edf9u, 118526u },
+  { 0x8ba87bacu, 118565u },
+  { 0x8bb76427u, 118599u },
+  { 0x8bb7f3ceu, 118630u },
+  { 0x8bc4b8c0u, 118669u },
+  { 0x8be51e52u, 118728u },
+  { 0x8bf6f843u, 118770u },
+  { 0x8c072678u, 118830u },
+  { 0x8c0fb0a8u, 118864u },
+  { 0x8c12f7b8u, 118899u },
+  { 0x8c1da521u, 118957u },
+  { 0x8c3b531fu, 118983u },
+  { 0x8c5e9f84u, 119029u },
+  { 0x8c7194d6u, 119053u },
+  { 0x8c93d8ecu, 119116u },
+  { 0x8c94db0bu, 119151u },
+  { 0x8c98cf5au, 119196u },
+  { 0x8c9a392fu, 119244u },
+  { 0x8cad46ffu, 119277u },
+  { 0x8cb3fdb7u, 119326u },
+  { 0x8cbb6633u, 119364u },
+  { 0x8ccda050u, 119398u },
+  { 0x8cd0e403u, 119439u },
+  { 0x8cdbc1bau, 119480u },
+  { 0x8ce71bc2u, 119536u },
+  { 0x8cee97a2u, 119594u },
+  { 0x8cfd6efcu, 119637u },
+  { 0x8d02f5eau, 119680u },
+  { 0x8d068302u, 119724u },
+  { 0x8d2797c7u, 119754u },
+  { 0x8d2b85efu, 119796u },
+  { 0x8d3d7ceau, 119831u },
+  { 0x8d4dff66u, 119868u },
+  { 0x8d516eb9u, 119905u },
+  { 0x8d588db3u, 119950u },
+  { 0x8d604980u, 119984u },
+  { 0x8d6783cdu, 120021u },
+  { 0x8d8764b0u, 120051u },
+  { 0x8d8bec40u, 120078u },
+  { 0x8d91a82eu, 120138u },
+  { 0x8da05c44u, 120182u },
+  { 0x8da37163u, 120216u },
+  { 0x8dae8241u, 120264u },
+  { 0x8db0a167u, 120299u },
+  { 0x8dbcd83bu, 120331u },
+  { 0x8dc37ac6u, 120368u },
+  { 0x8dcdac3bu, 120415u },
+  { 0x8dcf1c99u, 120458u },
+  { 0x8de12de6u, 120501u },
+  { 0x8df488c8u, 120576u },
+  { 0x8df9cc1cu, 120617u },
+  { 0x8dffcfddu, 120664u },
+  { 0x8e02d1cau, 120708u },
+  { 0x8e0bc964u, 120731u },
+  { 0x8e15ffd6u, 120774u },
+  { 0x8e34aee2u, 120808u },
+  { 0x8e4a9bd9u, 120848u },
+  { 0x8e56ead4u, 120878u },
+  { 0x8e57d527u, 120923u },
+  { 0x8e617d4du, 120950u },
+  { 0x8e62e29cu, 120999u },
+  { 0x8e66ebc2u, 121051u },
+  { 0x8e7fa890u, 121094u },
+  { 0x8e883681u, 121124u },
+  { 0x8e8f3ae5u, 121175u },
+  { 0x8e9816feu, 121199u },
+  { 0x8e996150u, 121271u },
+  { 0x8ea46145u, 121319u },
+  { 0x8eabe2a4u, 121366u },
+  { 0x8ee18c8au, 121412u },
+  { 0x8eea0cd9u, 121453u },
+  { 0x8f02a43bu, 121483u },
+  { 0x8f057b4du, 121514u },
+  { 0x8f062998u, 121539u },
+  { 0x8f1208d9u, 121572u },
+  { 0x8f2deef4u, 121608u },
+  { 0x8f360c8cu, 121649u },
+  { 0x8f62d9dcu, 121690u },
+  { 0x8f7048d1u, 121717u },
+  { 0x8f83a5b8u, 121749u },
+  { 0x8f895a5cu, 121796u },
+  { 0x8f8af32eu, 121823u },
+  { 0x8fa2608eu, 121852u },
+  { 0x8fb9dce1u, 121891u },
+  { 0x8fcab8e5u, 121933u },
+  { 0x8ffec767u, 121968u },
+  { 0x9008f1ffu, 122004u },
+  { 0x900ea997u, 122057u },
+  { 0x901a63b4u, 122087u },
+  { 0x9020433du, 122117u },
+  { 0x9026c187u, 122159u },
+  { 0x902d823du, 122182u },
+  { 0x902e7bd9u, 122244u },
+  { 0x90428ea7u, 122281u },
+  { 0x90505106u, 122332u },
+  { 0x90613487u, 122375u },
+  { 0x90629ec0u, 122443u },
+  { 0x9063f385u, 122477u },
+  { 0x9067d036u, 122528u },
+  { 0x9080f0aau, 122554u },
+  { 0x90842d14u, 122589u },
+  { 0x9086a22eu, 122633u },
+  { 0x9099231du, 122680u },
+  { 0x909e9e58u, 122729u },
+  { 0x90b73017u, 122768u },
+  { 0x90bd66ebu, 122822u },
+  { 0x90c41a9cu, 122860u },
+  { 0x90e47d13u, 122897u },
+  { 0x90f6022du, 122939u },
+  { 0x90f8892du, 123001u },
+  { 0x90fc9481u, 123046u },
+  { 0x90fea9a0u, 123093u },
+  { 0x910bdf78u, 123130u },
+  { 0x9121e5bau, 123161u },
+  { 0x912902abu, 123206u },
+  { 0x912955f1u, 123242u },
+  { 0x91340399u, 123275u },
+  { 0x9136751cu, 123311u },
+  { 0x914826f3u, 123358u },
+  { 0x918ed889u, 123398u },
+  { 0x919b57d7u, 123430u },
+  { 0x919ea324u, 123481u },
+  { 0x91a85f1cu, 123517u },
+  { 0x91aed874u, 123557u },
+  { 0x91aee58du, 123591u },
+  { 0x91d75f8bu, 123617u },
+  { 0x91d9c5bcu, 123646u },
+  { 0x91f15060u, 123683u },
+  { 0x91ff8bdcu, 123722u },
+  { 0x920429acu, 123763u },
+  { 0x920aa449u, 123792u },
+  { 0x920e6097u, 123835u },
+  { 0x921bbf4cu, 123877u },
+  { 0x9222392cu, 123904u },
+  { 0x92260dfbu, 123926u },
+  { 0x92279b91u, 123972u },
+  { 0x92296e34u, 124027u },
+  { 0x923dd3b9u, 124062u },
+  { 0x9241b1dau, 124111u },
+  { 0x92431c55u, 124143u },
+  { 0x92451bc2u, 124158u },
+  { 0x924bc345u, 124245u },
+  { 0x924be7f0u, 124277u },
+  { 0x924e9a46u, 124327u },
+  { 0x925eb306u, 124368u },
+  { 0x926789dau, 124416u },
+  { 0x927794a5u, 124457u },
+  { 0x9287de06u, 124517u },
+  { 0x929de19bu, 124549u },
+  { 0x92a91880u, 124590u },
+  { 0x92ac81e8u, 124631u },
+  { 0x92b110e6u, 124664u },
+  { 0x92cb9a2fu, 124693u },
+  { 0x92f0d15bu, 124721u },
+  { 0x92fa4e64u, 124763u },
+  { 0x930b0fdcu, 124791u },
+  { 0x9312137cu, 124826u },
+  { 0x932a974eu, 124857u },
+  { 0x9350b37eu, 124898u },
+  { 0x935ef102u, 124944u },
+  { 0x936ece65u, 124984u },
+  { 0x936fce7bu, 125048u },
+  { 0x93765e85u, 125089u },
+  { 0x93824279u, 125138u },
+  { 0x938d56bfu, 125179u },
+  { 0x9393e906u, 125215u },
+  { 0x939d38e9u, 125259u },
+  { 0x93ac8a38u, 125301u },
+  { 0x93c819afu, 125324u },
+  { 0x93e3da07u, 125383u },
+  { 0x93e84ee3u, 125412u },
+  { 0x93fe99e0u, 125438u },
+  { 0x940421fau, 125463u },
+  { 0x940530abu, 125492u },
+  { 0x9406c3b4u, 125524u },
+  { 0x941d6ef9u, 125562u },
+  { 0x941d9453u, 125625u },
+  { 0x941ff1f3u, 125677u },
+  { 0x9432a5efu, 125713u },
+  { 0x943e055du, 125752u },
+  { 0x944b78beu, 125801u },
+  { 0x9452179cu, 125837u },
+  { 0x9468bf7au, 125873u },
+  { 0x9472302bu, 125921u },
+  { 0x948b0322u, 125948u },
+  { 0x948d6a84u, 126006u },
+  { 0x94997550u, 126068u },
+  { 0x94a743fbu, 126105u },
+  { 0x94c34d97u, 126134u },
+  { 0x94d17e40u, 126179u },
+  { 0x94e7ae3au, 126216u },
+  { 0x94ec5a67u, 126272u },
+  { 0x94fcf42fu, 126305u },
+  { 0x9501cf99u, 126343u },
+  { 0x95058bc6u, 126384u },
+  { 0x950b6334u, 126428u },
+  { 0x950d163cu, 126467u },
+  { 0x950e3349u, 126506u },
+  { 0x950e9f59u, 126548u },
+  { 0x95139f89u, 126592u },
+  { 0x95228e5au, 126664u },
+  { 0x9525f993u, 126700u },
+  { 0x9526b46bu, 126739u },
+  { 0x95276133u, 126804u },
+  { 0x9552382eu, 126834u },
+  { 0x95565551u, 126878u },
+  { 0x9573135du, 126920u },
+  { 0x9579573cu, 126948u },
+  { 0x957d29a5u, 126995u },
+  { 0x958b1abbu, 127031u },
+  { 0x958feb41u, 127080u },
+  { 0x95b24e80u, 127116u },
+  { 0x95c8dea4u, 127161u },
+  { 0x95cc7668u, 127202u },
+  { 0x95d04a67u, 127277u },
+  { 0x95f0e520u, 127306u },
+  { 0x960820dbu, 127352u },
+  { 0x961f8f59u, 127377u },
+  { 0x962e0f39u, 127406u },
+  { 0x96383687u, 127445u },
+  { 0x963cce38u, 127499u },
+  { 0x96459cd3u, 127520u },
+  { 0x9647f0c7u, 127562u },
+  { 0x96493d6bu, 127606u },
+  { 0x966363e7u, 127638u },
+  { 0x966b5e4du, 127691u },
+  { 0x966c3306u, 127723u },
+  { 0x966c4f49u, 127760u },
+  { 0x96751a0du, 127796u },
+  { 0x968a5a79u, 127828u },
+  { 0x9692275bu, 127853u },
+  { 0x96a6bfd7u, 127895u },
+  { 0x96a910e9u, 127946u },
+  { 0x96d9dcf7u, 127996u },
+  { 0x96df27f9u, 128032u },
+  { 0x96ead4b6u, 128065u },
+  { 0x96f0dbb3u, 128105u },
+  { 0x97137664u, 128167u },
+  { 0x9715c224u, 128198u },
+  { 0x9735be53u, 128243u },
+  { 0x97544956u, 128300u },
+  { 0x9770d95du, 128327u },
+  { 0x9789a176u, 128380u },
+  { 0x9792d3d1u, 128419u },
+  { 0x979c5175u, 128466u },
+  { 0x97b87382u, 128523u },
+  { 0x97ba02a9u, 128557u },
+  { 0x97cda54bu, 128593u },
+  { 0x97d2da7eu, 128633u },
+  { 0x97d55535u, 128676u },
+  { 0x97e40991u, 128728u },
+  { 0x97f05a57u, 128789u },
+  { 0x97f7fda2u, 128829u },
+  { 0x97fa6d5fu, 128878u },
+  { 0x97ffb733u, 128924u },
+  { 0x9805c9d1u, 128978u },
+  { 0x983bd784u, 129017u },
+  { 0x9850165eu, 129058u },
+  { 0x985d21fdu, 129095u },
+  { 0x987521b4u, 129128u },
+  { 0x9880707eu, 129168u },
+  { 0x98934ca7u, 129201u },
+  { 0x989d3940u, 129233u },
+  { 0x98a32ef7u, 129264u },
+  { 0x98ae94b6u, 129305u },
+  { 0x98bdf026u, 129355u },
+  { 0x98bf10c1u, 129410u },
+  { 0x98c5e49du, 129464u },
+  { 0x98c8a47bu, 129511u },
+  { 0x98ca7aabu, 129590u },
+  { 0x98cff426u, 129633u },
+  { 0x991cbcdeu, 129675u },
+  { 0x992c9bc4u, 129718u },
+  { 0x992fb436u, 129762u },
+  { 0x99357d5du, 129824u },
+  { 0x99394e23u, 129861u },
+  { 0x994197b0u, 129896u },
+  { 0x9941be6eu, 129937u },
+  { 0x99468bc9u, 129974u },
+  { 0x99474a0fu, 130030u },
+  { 0x994bd39au, 130071u },
+  { 0x99581ec6u, 130116u },
+  { 0x995cc64eu, 130164u },
+  { 0x9961be86u, 130207u },
+  { 0x998cc5a7u, 130254u },
+  { 0x9990727fu, 130307u },
+  { 0x9998a504u, 130360u },
+  { 0x999bc202u, 130410u },
+  { 0x999c4244u, 130447u },
+  { 0x99a0abbdu, 130483u },
+  { 0x99c14e74u, 130525u },
+  { 0x99cc3a0au, 130565u },
+  { 0x99d6247au, 130621u },
+  { 0x99d6bb15u, 130660u },
+  { 0x99d75e59u, 130707u },
+  { 0x99da5f45u, 130745u },
+  { 0x99df827bu, 130791u },
+  { 0x99e3b75eu, 130833u },
+  { 0x99ec6052u, 130879u },
+  { 0x99ede041u, 130919u },
+  { 0x9a103d4du, 130959u },
+  { 0x9a10d699u, 131000u },
+  { 0x9a30a9e5u, 131068u },
+  { 0x9a32a93au, 131109u },
+  { 0x9a396ab6u, 131171u },
+  { 0x9a400d41u, 131263u },
+  { 0x9a483cf7u, 131297u },
+  { 0x9a4dd779u, 131324u },
+  { 0x9a518377u, 131353u },
+  { 0x9a530ad4u, 131385u },
+  { 0x9a54fd89u, 131414u },
+  { 0x9a5db0b6u, 131456u },
+  { 0x9a5db828u, 131480u },
+  { 0x9a60a460u, 131524u },
+  { 0x9a60c1c5u, 131569u },
+  { 0x9a66bde3u, 131621u },
+  { 0x9a826fabu, 131654u },
+  { 0x9a88d2cbu, 131703u },
+  { 0x9a8b7436u, 131737u },
+  { 0x9a8c2af8u, 131772u },
+  { 0x9aa4b2c5u, 131801u },
+  { 0x9abcaa22u, 131850u },
+  { 0x9ac628c5u, 131890u },
+  { 0x9ac811adu, 131929u },
+  { 0x9acd2b87u, 131987u },
+  { 0x9ad0ade2u, 132030u },
+  { 0x9ad84f87u, 132075u },
+  { 0x9aed592au, 132116u },
+  { 0x9b180729u, 132154u },
+  { 0x9b18ec95u, 132183u },
+  { 0x9b1b27d2u, 132230u },
+  { 0x9b29143eu, 132262u },
+  { 0x9b2b9d15u, 132306u },
+  { 0x9b4f47dcu, 132358u },
+  { 0x9b51ec16u, 132412u },
+  { 0x9b529f63u, 132504u },
+  { 0x9b5bf9a1u, 132516u },
+  { 0x9b63bc70u, 132579u },
+  { 0x9b6b4b33u, 132604u },
+  { 0x9b7ffd8fu, 132639u },
+  { 0x9ba885bdu, 132674u },
+  { 0x9bb88cddu, 132713u },
+  { 0x9bc2e05eu, 132785u },
+  { 0x9bcaa414u, 132833u },
+  { 0x9bd7550eu, 132880u },
+  { 0x9bf06867u, 132920u },
+  { 0x9c0a16fdu, 132956u },
+  { 0x9c0c8f88u, 133012u },
+  { 0x9c0fb1c6u, 133058u },
+  { 0x9c1a3136u, 133119u },
+  { 0x9c48ad56u, 133165u },
+  { 0x9c48fb26u, 133192u },
+  { 0x9c4c030au, 133232u },
+  { 0x9c4f8c24u, 133325u },
+  { 0x9c758b9au, 133358u },
+  { 0x9c7b586eu, 133387u },
+  { 0x9c81ee22u, 133436u },
+  { 0x9c85ea49u, 133485u },
+  { 0x9ca3e404u, 133540u },
+  { 0x9ca61e82u, 133593u },
+  { 0x9cc43276u, 133647u },
+  { 0x9cc79431u, 133701u },
+  { 0x9cc8bf69u, 133746u },
+  { 0x9cc98b79u, 133795u },
+  { 0x9cde739fu, 133828u },
+  { 0x9cfe9836u, 133869u },
+  { 0x9d07e3efu, 133888u },
+  { 0x9d08d744u, 133948u },
+  { 0x9d2b450eu, 134002u },
+  { 0x9d350590u, 134044u },
+  { 0x9d3744d0u, 134064u },
+  { 0x9d438fa3u, 134120u },
+  { 0x9d5bf985u, 134159u },
+  { 0x9d5dc65eu, 134192u },
+  { 0x9d872202u, 134257u },
+  { 0x9d969709u, 134282u },
+  { 0x9daa6ebdu, 134327u },
+  { 0x9dae4eb7u, 134360u },
+  { 0x9db746c7u, 134394u },
+  { 0x9ddf88f4u, 134429u },
+  { 0x9dea6c60u, 134460u },
+  { 0x9dfb0473u, 134483u },
+  { 0x9dfdf43cu, 134517u },
+  { 0x9e05a50du, 134560u },
+  { 0x9e06ed48u, 134594u },
+  { 0x9e1278d5u, 134631u },
+  { 0x9e17204fu, 134666u },
+  { 0x9e1efba1u, 134716u },
+  { 0x9e24c682u, 134751u },
+  { 0x9e28ab19u, 134808u },
+  { 0x9e2ebd83u, 134862u },
+  { 0x9e45fed7u, 134916u },
+  { 0x9e6784e5u, 134955u },
+  { 0x9e6e284fu, 134989u },
+  { 0x9e78ec13u, 135026u },
+  { 0x9e8f765eu, 135062u },
+  { 0x9e937005u, 135095u },
+  { 0x9ebcca28u, 135142u },
+  { 0x9ebf66edu, 135195u },
+  { 0x9ec4bebdu, 135234u },
+  { 0x9ec51bb7u, 135289u },
+  { 0x9ec606f5u, 135323u },
+  { 0x9edd3839u, 135354u },
+  { 0x9ee3e468u, 135392u },
+  { 0x9ee9a7d5u, 135425u },
+  { 0x9ef58bd8u, 135467u },
+  { 0x9f078a07u, 135501u },
+  { 0x9f08d0b7u, 135540u },
+  { 0x9f0cff80u, 135583u },
+  { 0x9f13b0a1u, 135620u },
+  { 0x9f266894u, 135658u },
+  { 0x9f3d8b0cu, 135717u },
+  { 0x9f42e2d7u, 135770u },
+  { 0x9f639ddau, 135815u },
+  { 0x9f6dc139u, 135845u },
+  { 0x9f74882du, 135925u },
+  { 0x9f7690f3u, 135960u },
+  { 0x9f7b03d2u, 135973u },
+  { 0x9f8282a2u, 136033u },
+  { 0x9f8a2f7eu, 136078u },
+  { 0x9fa20f98u, 136137u },
+  { 0x9fb0a2d7u, 136181u },
+  { 0x9fb6dc53u, 136222u },
+  { 0x9fba5e7eu, 136262u },
+  { 0x9fd8ebfau, 136313u },
+  { 0x9fe47409u, 136339u },
+  { 0x9fe571b5u, 136385u },
+  { 0x9fe5b259u, 136430u },
+  { 0x9fe98774u, 136506u },
+  { 0x9feb305au, 136548u },
+  { 0xa00f7b43u, 136600u },
+  { 0xa012b350u, 136650u },
+  { 0xa017cc88u, 136704u },
+  { 0xa033d7a1u, 136753u },
+  { 0xa03ca29bu, 136793u },
+  { 0xa04ca9b6u, 136834u },
+  { 0xa04f30a7u, 136865u },
+  { 0xa08ebbb9u, 136910u },
+  { 0xa0954c30u, 136955u },
+  { 0xa0b91e51u, 137026u },
+  { 0xa0ba5e8au, 137065u },
+  { 0xa0c0e173u, 137105u },
+  { 0xa0c5b16eu, 137132u },
+  { 0xa0c96073u, 137179u },
+  { 0xa0d3ed87u, 137215u },
+  { 0xa0df2650u, 137249u },
+  { 0xa0e47874u, 137289u },
+  { 0xa0fc7b97u, 137329u },
+  { 0xa106468au, 137371u },
+  { 0xa10f2dcfu, 137416u },
+  { 0xa113b2d2u, 137442u },
+  { 0xa113c16cu, 137483u },
+  { 0xa1194afbu, 137525u },
+  { 0xa130b479u, 137552u },
+  { 0xa1402ca9u, 137589u },
+  { 0xa140e4a4u, 137633u },
+  { 0xa1520b5du, 137674u },
+  { 0xa163b129u, 137720u },
+  { 0xa16d839cu, 137762u },
+  { 0xa16f6696u, 137796u },
+  { 0xa1742a8du, 137827u },
+  { 0xa1897c1cu, 137892u },
+  { 0xa198fa2cu, 137937u },
+  { 0xa1adc381u, 137996u },
+  { 0xa1d2b89au, 138051u },
+  { 0xa1d6d31fu, 138110u },
+  { 0xa1d76d31u, 138123u },
+  { 0xa1d82e4fu, 138157u },
+  { 0xa1dcea9eu, 138190u },
+  { 0xa1de3067u, 138230u },
+  { 0xa1eb22e6u, 138273u },
+  { 0xa1ebf96fu, 138301u },
+  { 0xa1f553deu, 138342u },
+  { 0xa1f7ee2bu, 138376u },
+  { 0xa20f6950u, 138411u },
+  { 0xa21e67a2u, 138456u },
+  { 0xa2252cd8u, 138486u },
+  { 0xa24029a4u, 138536u },
+  { 0xa240fac4u, 138588u },
+  { 0xa242ccc2u, 138630u },
+  { 0xa25d5a45u, 138661u },
+  { 0xa264f7beu, 138713u },
+  { 0xa273ee4du, 138775u },
+  { 0xa278706au, 138816u },
+  { 0xa288acb6u, 138868u },
+  { 0xa29946e2u, 138936u },
+  { 0xa29b6b15u, 138980u },
+  { 0xa2a85152u, 139032u },
+  { 0xa2acd584u, 139077u },
+  { 0xa2befb49u, 139107u },
+  { 0xa2c78425u, 139148u },
+  { 0xa2c8ab2au, 139172u },
+  { 0xa2ce76b4u, 139220u },
+  { 0xa2d53b0du, 139253u },
+  { 0xa2d60faau, 139288u },
+  { 0xa2d7ac92u, 139328u },
+  { 0xa2ec3d6fu, 139359u },
+  { 0xa2f86155u, 139393u },
+  { 0xa2fb0d44u, 139415u },
+  { 0xa3003ce0u, 139465u },
+  { 0xa31db95bu, 139503u },
+  { 0xa31de6cau, 139535u },
+  { 0xa32a1bd0u, 139574u },
+  { 0xa3404532u, 139606u },
+  { 0xa3490368u, 139630u },
+  { 0xa34c6b96u, 139684u },
+  { 0xa34ee4afu, 139729u },
+  { 0xa356fb4cu, 139767u },
+  { 0xa35a1ae0u, 139799u },
+  { 0xa366d61au, 139839u },
+  { 0xa372cb8bu, 139882u },
+  { 0xa385357fu, 139923u },
+  { 0xa38a80ecu, 139963u },
+  { 0xa3a364bdu, 140005u },
+  { 0xa3b2eb1cu, 140030u },
+  { 0xa3c14b07u, 140068u },
+  { 0xa3c2e41du, 140115u },
+  { 0xa3ce0ee4u, 140151u },
+  { 0xa3d05770u, 140191u },
+  { 0xa3d53b05u, 140237u },
+  { 0xa3f0a3c6u, 140304u },
+  { 0xa3f8e754u, 140335u },
+  { 0xa40f0d64u, 140411u },
+  { 0xa41aa908u, 140459u },
+  { 0xa421f055u, 140495u },
+  { 0xa426db4bu, 140537u },
+  { 0xa4456820u, 140572u },
+  { 0xa44793b3u, 140603u },
+  { 0xa47033f0u, 140637u },
+  { 0xa49cb68cu, 140693u },
+  { 0xa4aee8cdu, 140711u },
+  { 0xa4b1efb9u, 140730u },
+  { 0xa4c6928eu, 140768u },
+  { 0xa4cead89u, 140798u },
+  { 0xa4dc2337u, 140823u },
+  { 0xa4dc2d76u, 140864u },
+  { 0xa4dd105eu, 140911u },
+  { 0xa4e7353fu, 140942u },
+  { 0xa4eb056bu, 140980u },
+  { 0xa4ed3902u, 141049u },
+  { 0xa4f02c90u, 141070u },
+  { 0xa5041641u, 141103u },
+  { 0xa51344fdu, 141147u },
+  { 0xa5207b77u, 141188u },
+  { 0xa54698c9u, 141209u },
+  { 0xa549847cu, 141242u },
+  { 0xa54c7399u, 141306u },
+  { 0xa58bce59u, 141336u },
+  { 0xa5902f61u, 141371u },
+  { 0xa59e52afu, 141418u },
+  { 0xa5a4441du, 141452u },
+  { 0xa5ab44c1u, 141475u },
+  { 0xa5c26a76u, 141529u },
+  { 0xa5c6be9bu, 141568u },
+  { 0xa5c7aebfu, 141598u },
+  { 0xa5c9012au, 141624u },
+  { 0xa5d8b51du, 141651u },
+  { 0xa5e7a3ddu, 141682u },
+  { 0xa5eba926u, 141734u },
+  { 0xa61c116du, 141781u },
+  { 0xa63f1e2du, 141816u },
+  { 0xa6432ba4u, 141841u },
+  { 0xa643c625u, 141887u },
+  { 0xa64aa110u, 141923u },
+  { 0xa65e9c20u, 141968u },
+  { 0xa666baa8u, 142009u },
+  { 0xa66e1d49u, 142039u },
+  { 0xa6829aafu, 142070u },
+  { 0xa690f73du, 142106u },
+  { 0xa6a61126u, 142148u },
+  { 0xa6b0c301u, 142181u },
+  { 0xa6b44695u, 142214u },
+  { 0xa6ba5eeeu, 142262u },
+  { 0xa6c5f059u, 142317u },
+  { 0xa6caf322u, 142368u },
+  { 0xa6cb460au, 142402u },
+  { 0xa6cd88e5u, 142449u },
+  { 0xa6ce17f2u, 142481u },
+  { 0xa6d18bbfu, 142512u },
+  { 0xa6dce725u, 142553u },
+  { 0xa6e896e2u, 142607u },
+  { 0xa6f0666au, 142657u },
+  { 0xa6f0b35fu, 142692u },
+  { 0xa7017238u, 142772u },
+  { 0xa713b781u, 142807u },
+  { 0xa71c3b24u, 142841u },
+  { 0xa7241bb2u, 142899u },
+  { 0xa73b4482u, 142932u },
+  { 0xa7556466u, 142981u },
+  { 0xa766d3f7u, 143021u },
+  { 0xa7676483u, 143094u },
+  { 0xa77921d7u, 143139u },
+  { 0xa77c636fu, 143165u },
+  { 0xa795bc63u, 143207u },
+  { 0xa7a2c492u, 143236u },
+  { 0xa7bb21fbu, 143268u },
+  { 0xa7c0c26du, 143304u },
+  { 0xa7e3faf1u, 143345u },
+  { 0xa7ebd8dau, 143402u },
+  { 0xa805abd5u, 143442u },
+  { 0xa8090fdau, 143493u },
+  { 0xa818a969u, 143531u },
+  { 0xa824d99fu, 143576u },
+  { 0xa8263d13u, 143617u },
+  { 0xa82cc7a2u, 143672u },
+  { 0xa8331f21u, 143729u },
+  { 0xa839c6a9u, 143768u },
+  { 0xa84396fdu, 143801u },
+  { 0xa84fecf7u, 143864u },
+  { 0xa850b5e8u, 143900u },
+  { 0xa8590b10u, 143946u },
+  { 0xa859e642u, 143999u },
+  { 0xa85ba4ebu, 144029u },
+  { 0xa862d276u, 144108u },
+  { 0xa8663057u, 144143u },
+  { 0xa8679395u, 144161u },
+  { 0xa86c7201u, 144198u },
+  { 0xa86ced5eu, 144240u },
+  { 0xa86ea3cbu, 144271u },
+  { 0xa872a6b5u, 144307u },
+  { 0xa879791fu, 144371u },
+  { 0xa87d3316u, 144412u },
+  { 0xa87f8f7eu, 144472u },
+  { 0xa895b7d8u, 144522u },
+  { 0xa898ff30u, 144566u },
+  { 0xa89df0afu, 144602u },
+  { 0xa8a540ceu, 144645u },
+  { 0xa8acd7ebu, 144694u },
+  { 0xa8b4de2cu, 144735u },
+  { 0xa8bf4fddu, 144772u },
+  { 0xa8c3e1fbu, 144806u },
+  { 0xa8d5a35cu, 144843u },
+  { 0xa8e82129u, 144880u },
+  { 0xa8ec1b45u, 144946u },
+  { 0xa8f8056fu, 144994u },
+  { 0xa8f92270u, 145041u },
+  { 0xa91bc407u, 145078u },
+  { 0xa9335f58u, 145128u },
+  { 0xa93ddb44u, 145163u },
+  { 0xa9413095u, 145207u },
+  { 0xa94159e5u, 145243u },
+  { 0xa94292f5u, 145289u },
+  { 0xa9563368u, 145350u },
+  { 0xa95a3521u, 145385u },
+  { 0xa95bd438u, 145410u },
+  { 0xa9625065u, 145454u },
+  { 0xa9632ccau, 145486u },
+  { 0xa9661432u, 145504u },
+  { 0xa969b54du, 145530u },
+  { 0xa97f9dc4u, 145576u },
+  { 0xa985764eu, 145618u },
+  { 0xa9982d36u, 145654u },
+  { 0xa998c8ddu, 145699u },
+  { 0xa9dcf98du, 145764u },
+  { 0xa9f120aeu, 145807u },
+  { 0xaa181c8eu, 145841u },
+  { 0xaa208069u, 145883u },
+  { 0xaa20f42fu, 145934u },
+  { 0xaa2270f3u, 146004u },
+  { 0xaa2d93e3u, 146032u },
+  { 0xaa2d97aeu, 146071u },
+  { 0xaa4297a1u, 146107u },
+  { 0xaa5f401au, 146155u },
+  { 0xaa70c440u, 146189u },
+  { 0xaa791742u, 146220u },
+  { 0xaa9dc048u, 146261u },
+  { 0xaab6c2bdu, 146291u },
+  { 0xaaceb791u, 146344u },
+  { 0xaad5a19eu, 146418u },
+  { 0xab0e5f86u, 146466u },
+  { 0xab1a3530u, 146503u },
+  { 0xab2a3429u, 146557u },
+  { 0xab32ce84u, 146598u },
+  { 0xab3745e3u, 146638u },
+  { 0xab3c62feu, 146679u },
+  { 0xab444f89u, 146709u },
+  { 0xab5f5356u, 146746u },
+  { 0xab682d6du, 146770u },
+  { 0xab6fe0d2u, 146816u },
+  { 0xab74fd3cu, 146848u },
+  { 0xab88c470u, 146875u },
+  { 0xaba34264u, 146912u },
+  { 0xabb13cc8u, 146966u },
+  { 0xabbc4972u, 146997u },
+  { 0xabd74cf1u, 147030u },
+  { 0xabdc7b6fu, 147059u },
+  { 0xabe09c14u, 147117u },
+  { 0xabefb0d8u, 147154u },
+  { 0xabf30b83u, 147189u },
+  { 0xabfdbda6u, 147224u },
+  { 0xac27a6ffu, 147284u },
+  { 0xac382ceeu, 147330u },
+  { 0xac4252bdu, 147361u },
+  { 0xac49eddfu, 147404u },
+  { 0xac5d3561u, 147432u },
+  { 0xac6a85e3u, 147467u },
+  { 0xac7347feu, 147504u },
+  { 0xac8080fbu, 147544u },
+  { 0xac8176c5u, 147599u },
+  { 0xac8c0d96u, 147634u },
+  { 0xac8c4c8au, 147685u },
+  { 0xac92b126u, 147716u },
+  { 0xac9b97b2u, 147739u },
+  { 0xac9e74bbu, 147772u },
+  { 0xacbae45fu, 147819u },
+  { 0xacde70fdu, 147849u },
+  { 0xacdfefefu, 147903u },
+  { 0xace2d059u, 147932u },
+  { 0xace7885fu, 147962u },
+  { 0xacf681f7u, 147997u },
+  { 0xad0c0b76u, 148051u },
+  { 0xad2091c1u, 148086u },
+  { 0xad20b37cu, 148125u },
+  { 0xad234438u, 148161u },
+  { 0xad248b04u, 148200u },
+  { 0xad26d87au, 148243u },
+  { 0xad31cbffu, 148282u },
+  { 0xad33abffu, 148327u },
+  { 0xad34ef9fu, 148360u },
+  { 0xad5ad384u, 148401u },
+  { 0xad5f45ffu, 148447u },
+  { 0xad64daa3u, 148484u },
+  { 0xad76b5ebu, 148547u },
+  { 0xad7a21ceu, 148587u },
+  { 0xad89f015u, 148610u },
+  { 0xad8aad2fu, 148645u },
+  { 0xad8c28bfu, 148703u },
+  { 0xad99799au, 148745u },
+  { 0xadb5ba71u, 148785u },
+  { 0xadbd4956u, 148860u },
+  { 0xadbfc26au, 148939u },
+  { 0xadc31692u, 148973u },
+  { 0xadc6f64au, 149004u },
+  { 0xadcbe969u, 149033u },
+  { 0xadd2fe0bu, 149074u },
+  { 0xadd8e494u, 149119u },
+  { 0xadfccd91u, 149156u },
+  { 0xadfeed5du, 149185u },
+  { 0xae14b064u, 149222u },
+  { 0xae1d2ceeu, 149264u },
+  { 0xae291698u, 149322u },
+  { 0xae32a172u, 149367u },
+  { 0xae35e70eu, 149428u },
+  { 0xae3ddb40u, 149500u },
+  { 0xae5611afu, 149534u },
+  { 0xae5a66f7u, 149558u },
+  { 0xae65c8f6u, 149600u },
+  { 0xae67f802u, 149639u },
+  { 0xae73fe3bu, 149672u },
+  { 0xaeac59d4u, 149725u },
+  { 0xaeb9128du, 149757u },
+  { 0xaebcbadcu, 149811u },
+  { 0xaec198f9u, 149856u },
+  { 0xaec3a41fu, 149916u },
+  { 0xaf08e9c4u, 149941u },
+  { 0xaf0ceb1au, 149983u },
+  { 0xaf14ce60u, 150028u },
+  { 0xaf176ab2u, 150072u },
+  { 0xaf24307bu, 150104u },
+  { 0xaf3028e2u, 150136u },
+  { 0xaf3c0742u, 150212u },
+  { 0xaf65343bu, 150248u },
+  { 0xaf7612adu, 150268u },
+  { 0xaf78f27cu, 150292u },
+  { 0xaf7d9f28u, 150320u },
+  { 0xaf851861u, 150360u },
+  { 0xaf8ee74bu, 150417u },
+  { 0xaf902eaeu, 150494u },
+  { 0xaf91e6ceu, 150533u },
+  { 0xafa4bb52u, 150565u },
+  { 0xafb39e66u, 150602u },
+  { 0xafd70dc0u, 150655u },
+  { 0xafd95a4au, 150682u },
+  { 0xafdacd51u, 150723u },
+  { 0xafe50c4bu, 150789u },
+  { 0xaff55171u, 150815u },
+  { 0xaffd866cu, 150873u },
+  { 0xb00077a3u, 150913u },
+  { 0xb003124du, 150962u },
+  { 0xb0074082u, 150996u },
+  { 0xb00def69u, 151022u },
+  { 0xb010d729u, 151051u },
+  { 0xb01926d3u, 151100u },
+  { 0xb02c1220u, 151177u },
+  { 0xb038a588u, 151230u },
+  { 0xb041ae87u, 151270u },
+  { 0xb07fdd0eu, 151301u },
+  { 0xb08889a4u, 151334u },
+  { 0xb08a5f40u, 151388u },
+  { 0xb0a1bf51u, 151449u },
+  { 0xb0b3e399u, 151487u },
+  { 0xb0d64502u, 151528u },
+  { 0xb0d7a300u, 151566u },
+  { 0xb0e23092u, 151596u },
+  { 0xb0e8bd12u, 151640u },
+  { 0xb0edb11fu, 151670u },
+  { 0xb103be67u, 151720u },
+  { 0xb106b1fcu, 151757u },
+  { 0xb10b5dc1u, 151809u },
+  { 0xb1167848u, 151845u },
+  { 0xb1309073u, 151890u },
+  { 0xb13822d2u, 151915u },
+  { 0xb1452f16u, 151959u },
+  { 0xb14626bfu, 152008u },
+  { 0xb15e6906u, 152035u },
+  { 0xb1795bb8u, 152084u },
+  { 0xb1804ef0u, 152124u },
+  { 0xb187ef8du, 152159u },
+  { 0xb18859afu, 152203u },
+  { 0xb18c7e94u, 152246u },
+  { 0xb1950b93u, 152274u },
+  { 0xb1b64ed6u, 152315u },
+  { 0xb1c575c1u, 152377u },
+  { 0xb1c65019u, 152416u },
+  { 0xb1cb54d0u, 152447u },
+  { 0xb1ee4925u, 152491u },
+  { 0xb1fc4c1du, 152531u },
+  { 0xb206d5c9u, 152561u },
+  { 0xb20d85ddu, 152600u },
+  { 0xb21f9819u, 152640u },
+  { 0xb2268e4au, 152666u },
+  { 0xb24b1dfcu, 152700u },
+  { 0xb24c3bcfu, 152728u },
+  { 0xb24e6567u, 152759u },
+  { 0xb24fe646u, 152791u },
+  { 0xb2793eebu, 152837u },
+  { 0xb2899c99u, 152931u },
+  { 0xb29a9978u, 152965u },
+  { 0xb29e86b9u, 153010u },
+  { 0xb2a01e24u, 153040u },
+  { 0xb2a71962u, 153082u },
+  { 0xb2bf4b01u, 153125u },
+  { 0xb2c478dau, 153164u },
+  { 0xb3032764u, 153190u },
+  { 0xb305940eu, 153221u },
+  { 0xb307eda1u, 153257u },
+  { 0xb3237832u, 153289u },
+  { 0xb33e6fa7u, 153357u },
+  { 0xb3469c4eu, 153397u },
+  { 0xb3585160u, 153434u },
+  { 0xb364ce13u, 153465u },
+  { 0xb36c50c8u, 153517u },
+  { 0xb37a2ee2u, 153550u },
+  { 0xb38319abu, 153604u },
+  { 0xb393b526u, 153641u },
+  { 0xb39575eeu, 153672u },
+  { 0xb3a4fe84u, 153705u },
+  { 0xb3b89a66u, 153761u },
+  { 0xb3c8c24au, 153815u },
+  { 0xb3cc3d97u, 153857u },
+  { 0xb3d03886u, 153886u },
+  { 0xb3d6b38fu, 153926u },
+  { 0xb3da5495u, 153976u },
+  { 0xb3dcce20u, 154025u },
+  { 0xb3f671d9u, 154062u },
+  { 0xb3fdd975u, 154108u },
+  { 0xb40d19d0u, 154154u },
+  { 0xb416bd13u, 154190u },
+  { 0xb4245ab2u, 154252u },
+  { 0xb42e40dbu, 154294u },
+  { 0xb43290f9u, 154299u },
+  { 0xb4339d09u, 154332u },
+  { 0xb4396bb4u, 154380u },
+  { 0xb43c80a1u, 154426u },
+  { 0xb43df1a5u, 154466u },
+  { 0xb44a54a8u, 154493u },
+  { 0xb45391f8u, 154531u },
+  { 0xb46a0394u, 154573u },
+  { 0xb492ac33u, 154596u },
+  { 0xb4c03972u, 154624u },
+  { 0xb4ca4938u, 154653u },
+  { 0xb4cd5bf3u, 154691u },
+  { 0xb4efc381u, 154716u },
+  { 0xb4fc61d8u, 154747u },
+  { 0xb4fcb8e4u, 154779u },
+  { 0xb4ff17a3u, 154824u },
+  { 0xb5031190u, 154872u },
+  { 0xb5127e75u, 154896u },
+  { 0xb51a5bdbu, 154938u },
+  { 0xb52088abu, 154984u },
+  { 0xb53851e0u, 155025u },
+  { 0xb538572cu, 155070u },
+  { 0xb55e263bu, 155114u },
+  { 0xb561f527u, 155155u },
+  { 0xb56f6785u, 155192u },
+  { 0xb57344b9u, 155240u },
+  { 0xb5872e50u, 155283u },
+  { 0xb58a78d6u, 155318u },
+  { 0xb594e494u, 155362u },
+  { 0xb599aeedu, 155396u },
+  { 0xb5b1f93du, 155428u },
+  { 0xb5b9465du, 155492u },
+  { 0xb5be69c4u, 155529u },
+  { 0xb5c10899u, 155566u },
+  { 0xb5d12c73u, 155609u },
+  { 0xb5e31b96u, 155645u },
+  { 0xb5fbb015u, 155700u },
+  { 0xb62cf318u, 155747u },
+  { 0xb62ed4ecu, 155790u },
+  { 0xb636c576u, 155821u },
+  { 0xb63c6352u, 155878u },
+  { 0xb6490e24u, 155922u },
+  { 0xb649379fu, 155955u },
+  { 0xb65c3302u, 156001u },
+  { 0xb6649dc4u, 156030u },
+  { 0xb669f025u, 156072u },
+  { 0xb66ec399u, 156099u },
+  { 0xb673a56fu, 156139u },
+  { 0xb67d4ad3u, 156181u },
+  { 0xb67efd9du, 156223u },
+  { 0xb681d34du, 156258u },
+  { 0xb6879589u, 156300u },
+  { 0xb68eb220u, 156373u },
+  { 0xb6972d70u, 156406u },
+  { 0xb6b06bebu, 156438u },
+  { 0xb6b1a09bu, 156480u },
+  { 0xb6c1c7f8u, 156521u },
+  { 0xb6ca6093u, 156568u },
+  { 0xb6dc9843u, 156603u },
+  { 0xb6df0bf3u, 156673u },
+  { 0xb6e096aeu, 156704u },
+  { 0xb6e5a3a5u, 156726u },
+  { 0xb6f27e83u, 156750u },
+  { 0xb6f95bb7u, 156784u },
+  { 0xb70c3e4du, 156811u },
+  { 0xb72d73dfu, 156848u },
+  { 0xb7328753u, 156884u },
+  { 0xb73cf8d9u, 156928u },
+  { 0xb7494789u, 156969u },
+  { 0xb75acaadu, 157011u },
+  { 0xb7781b0bu, 157032u },
+  { 0xb77f4ceau, 157062u },
+  { 0xb796c16du, 157127u },
+  { 0xb7a6b302u, 157159u },
+  { 0xb7b11284u, 157214u },
+  { 0xb7b2bfc5u, 157266u },
+  { 0xb7bdd577u, 157302u },
+  { 0xb7bf9435u, 157321u },
+  { 0xb7c87e8au, 157360u },
+  { 0xb7df60f1u, 157402u },
+  { 0xb7f62f55u, 157440u },
+  { 0xb80c70a8u, 157478u },
+  { 0xb816af94u, 157536u },
+  { 0xb81f590cu, 157572u },
+  { 0xb8226750u, 157607u },
+  { 0xb83dfaceu, 157659u },
+  { 0xb847c984u, 157695u },
+  { 0xb85d902bu, 157748u },
+  { 0xb866340eu, 157781u },
+  { 0xb86b32f0u, 157825u },
+  { 0xb8720615u, 157852u },
+  { 0xb8888b26u, 157889u },
+  { 0xb89884a6u, 157931u },
+  { 0xb89d711au, 157983u },
+  { 0xb8a862fdu, 158035u },
+  { 0xb8b053dcu, 158083u },
+  { 0xb8b06348u, 158127u },
+  { 0xb8c0d92bu, 158172u },
+  { 0xb8cf4439u, 158219u },
+  { 0xb8d365e1u, 158250u },
+  { 0xb8d9ecd3u, 158291u },
+  { 0xb8daefc7u, 158333u },
+  { 0xb8e3bf45u, 158363u },
+  { 0xb8f1558bu, 158399u },
+  { 0xb900bd63u, 158441u },
+  { 0xb908017du, 158486u },
+  { 0xb9216a32u, 158528u },
+  { 0xb945e9fau, 158584u },
+  { 0xb9494411u, 158632u },
+  { 0xb9631147u, 158666u },
+  { 0xb963c3c0u, 158710u },
+  { 0xb9649882u, 158749u },
+  { 0xb970ac6du, 158790u },
+  { 0xb972f383u, 158851u },
+  { 0xb98b69dfu, 158888u },
+  { 0xb9932b24u, 158933u },
+  { 0xb9a226d3u, 158976u },
+  { 0xb9acac97u, 159028u },
+  { 0xb9b8392au, 159064u },
+  { 0xb9bb5595u, 159126u },
+  { 0xb9c78ad1u, 159165u },
+  { 0xb9cb67f3u, 159225u },
+  { 0xb9d7d709u, 159265u },
+  { 0xb9e1eb4eu, 159299u },
+  { 0xb9e2b313u, 159381u },
+  { 0xb9e644fbu, 159420u },
+  { 0xb9f81e33u, 159451u },
+  { 0xba0a7dbbu, 159482u },
+  { 0xba221642u, 159515u },
+  { 0xba23b4eeu, 159545u },
+  { 0xba2e06e0u, 159575u },
+  { 0xba3240ffu, 159622u },
+  { 0xba338dfau, 159669u },
+  { 0xba33ff96u, 159713u },
+  { 0xba42de09u, 159758u },
+  { 0xba64867bu, 159810u },
+  { 0xba6c00e0u, 159889u },
+  { 0xba84672cu, 159934u },
+  { 0xba8e2ebau, 159971u },
+  { 0xbabaa2d1u, 160009u },
+  { 0xbac22d94u, 160051u },
+  { 0xbac4d934u, 160100u },
+  { 0xbac58593u, 160136u },
+  { 0xbacf9e55u, 160168u },
+  { 0xbaf13261u, 160224u },
+  { 0xbb057ceau, 160271u },
+  { 0xbb0dac75u, 160313u },
+  { 0xbb33ed26u, 160394u },
+  { 0xbb44bb12u, 160439u },
+  { 0xbb6515fdu, 160470u },
+  { 0xbb6ebebbu, 160510u },
+  { 0xbb7314f0u, 160560u },
+  { 0xbb7912c6u, 160615u },
+  { 0xbb8ae460u, 160639u },
+  { 0xbba13e36u, 160703u },
+  { 0xbba3a1fcu, 160747u },
+  { 0xbba5040bu, 160803u },
+  { 0xbbc7b14eu, 160842u },
+  { 0xbbe146deu, 160868u },
+  { 0xbbf1d643u, 160920u },
+  { 0xbbf8e9e3u, 160953u },
+  { 0xbc09d193u, 160995u },
+  { 0xbc0e43ffu, 161040u },
+  { 0xbc1c4aedu, 161085u },
+  { 0xbc208974u, 161140u },
+  { 0xbc278e47u, 161174u },
+  { 0xbc3b3c70u, 161222u },
+  { 0xbc42404cu, 161265u },
+  { 0xbc4cf5a3u, 161294u },
+  { 0xbc662e40u, 161328u },
+  { 0xbc67d74eu, 161370u },
+  { 0xbc73271du, 161418u },
+  { 0xbc8d4ca2u, 161470u },
+  { 0xbc8e1794u, 161499u },
+  { 0xbc8e82a4u, 161504u },
+  { 0xbc8fd20du, 161547u },
+  { 0xbca3b267u, 161582u },
+  { 0xbca56ec1u, 161614u },
+  { 0xbca9167bu, 161665u },
+  { 0xbcaa9db1u, 161715u },
+  { 0xbcbee37eu, 161751u },
+  { 0xbcc6e7eeu, 161792u },
+  { 0xbce32391u, 161835u },
+  { 0xbce54e80u, 161889u },
+  { 0xbd081d54u, 161921u },
+  { 0xbd0958d7u, 161954u },
+  { 0xbd121691u, 161981u },
+  { 0xbd225a42u, 162017u },
+  { 0xbd3ca2c6u, 162049u },
+  { 0xbd969f52u, 162087u },
+  { 0xbda38904u, 162127u },
+  { 0xbda88571u, 162163u },
+  { 0xbda9fc0fu, 162201u },
+  { 0xbdabee1bu, 162223u },
+  { 0xbdb1737du, 162284u },
+  { 0xbdbf9ba5u, 162350u },
+  { 0xbdc98cbdu, 162392u },
+  { 0xbdcd4ae0u, 162427u },
+  { 0xbdd61a7bu, 162469u },
+  { 0xbdd77f41u, 162526u },
+  { 0xbdd9a5ebu, 162567u },
+  { 0xbded4a86u, 162607u },
+  { 0xbdf0fa40u, 162640u },
+  { 0xbdf672c2u, 162692u },
+  { 0xbdf7683fu, 162726u },
+  { 0xbe03367au, 162771u },
+  { 0xbe0be4f3u, 162834u },
+  { 0xbe19d91au, 162860u },
+  { 0xbe1ba489u, 162888u },
+  { 0xbe2563ddu, 162935u },
+  { 0xbe290062u, 162967u },
+  { 0xbe2b2f7du, 162995u },
+  { 0xbe3dd666u, 163046u },
+  { 0xbe4e744fu, 163107u },
+  { 0xbe56afc7u, 163147u },
+  { 0xbe5ecd23u, 163201u },
+  { 0xbe60f706u, 163293u },
+  { 0xbe74ac5cu, 163336u },
+  { 0xbe76c37bu, 163364u },
+  { 0xbe7d3ec7u, 163395u },
+  { 0xbe878637u, 163432u },
+  { 0xbe97f49du, 163451u },
+  { 0xbeb09982u, 163489u },
+  { 0xbee182adu, 163519u },
+  { 0xbee7359bu, 163569u },
+  { 0xbf0471e1u, 163602u },
+  { 0xbf091df9u, 163641u },
+  { 0xbf1caf5cu, 163682u },
+  { 0xbf32253fu, 163736u },
+  { 0xbf338cd1u, 163809u },
+  { 0xbf47198fu, 163844u },
+  { 0xbf5f0663u, 163882u },
+  { 0xbf5f1321u, 163934u },
+  { 0xbf806580u, 163957u },
+  { 0xbf8ab516u, 164033u },
+  { 0xbf8c2ea6u, 164073u },
+  { 0xbf8f71f8u, 164117u },
+  { 0xbf9dfc7eu, 164143u },
+  { 0xbfa3e9deu, 164172u },
+  { 0xbfb285c8u, 164201u },
+  { 0xbfc10905u, 164237u },
+  { 0xbfc19d6fu, 164275u },
+  { 0xbfc69399u, 164305u },
+  { 0xbfe33f2eu, 164360u },
+  { 0xbfe66553u, 164401u },
+  { 0xc01631d8u, 164435u },
+  { 0xc03c59cau, 164482u },
+  { 0xc03d8e4eu, 164522u },
+  { 0xc04e0d93u, 164559u },
+  { 0xc054bcf9u, 164601u },
+  { 0xc05b701fu, 164643u },
+  { 0xc06d528fu, 164680u },
+  { 0xc06dceb8u, 164726u },
+  { 0xc08a0bd6u, 164755u },
+  { 0xc0943a13u, 164790u },
+  { 0xc0a53372u, 164832u },
+  { 0xc0afb63du, 164873u },
+  { 0xc0b83f89u, 164906u },
+  { 0xc0cd8da8u, 164947u },
+  { 0xc0cf68a7u, 164981u },
+  { 0xc0d77191u, 165011u },
+  { 0xc0f104beu, 165101u },
+  { 0xc0f55710u, 165154u },
+  { 0xc102b496u, 165196u },
+  { 0xc1030e46u, 165227u },
+  { 0xc111708au, 165256u },
+  { 0xc11eb44fu, 165302u },
+  { 0xc148c5fbu, 165353u },
+  { 0xc14921bfu, 165378u },
+  { 0xc16816a0u, 165439u },
+  { 0xc180a4dfu, 165502u },
+  { 0xc18211c4u, 165535u },
+  { 0xc195f5ccu, 165572u },
+  { 0xc1a10705u, 165590u },
+  { 0xc1a282fdu, 165662u },
+  { 0xc1b29b0au, 165701u },
+  { 0xc1b79c02u, 165736u },
+  { 0xc1d72a56u, 165785u },
+  { 0xc1df671eu, 165860u },
+  { 0xc1ee1b39u, 165903u },
+  { 0xc20cefb8u, 165933u },
+  { 0xc2203906u, 165977u },
+  { 0xc23119abu, 165997u },
+  { 0xc24310bfu, 166051u },
+  { 0xc25ca6e0u, 166081u },
+  { 0xc263500cu, 166109u },
+  { 0xc2679294u, 166142u },
+  { 0xc27c80fbu, 166199u },
+  { 0xc290227au, 166230u },
+  { 0xc2a38cd0u, 166278u },
+  { 0xc2b153b9u, 166319u },
+  { 0xc2c54bd6u, 166361u },
+  { 0xc2cb9170u, 166405u },
+  { 0xc2df6894u, 166440u },
+  { 0xc2f17358u, 166477u },
+  { 0xc2f3ca95u, 166519u },
+  { 0xc2f52fafu, 166579u },
+  { 0xc2f609deu, 166623u },
+  { 0xc2fb95f4u, 166656u },
+  { 0xc3044084u, 166689u },
+  { 0xc304cacfu, 166726u },
+  { 0xc320be6cu, 166758u },
+  { 0xc334e2d4u, 166795u },
+  { 0xc33855f2u, 166860u },
+  { 0xc34d275cu, 166888u },
+  { 0xc35f1a11u, 166925u },
+  { 0xc363cce0u, 166962u },
+  { 0xc3664cdeu, 166994u },
+  { 0xc36f2f9cu, 167043u },
+  { 0xc38d63c7u, 167076u },
+  { 0xc39932a8u, 167114u },
+  { 0xc3a6eb79u, 167158u },
+  { 0xc3a7d1f6u, 167191u },
+  { 0xc3c1acd1u, 167226u },
+  { 0xc3ca3f84u, 167275u },
+  { 0xc3cc0e0eu, 167314u },
+  { 0xc3cee101u, 167345u },
+  { 0xc3cf4176u, 167390u },
+  { 0xc3d63fb0u, 167430u },
+  { 0xc3e66348u, 167486u },
+  { 0xc3f37b02u, 167543u },
+  { 0xc3fa534au, 167587u },
+  { 0xc3fdfee6u, 167621u },
+  { 0xc4066d8bu, 167656u },
+  { 0xc406d698u, 167697u },
+  { 0xc4167643u, 167737u },
+  { 0xc416e4ecu, 167772u },
+  { 0xc43030f1u, 167813u },
+  { 0xc441d73cu, 167849u },
+  { 0xc44d728au, 167905u },
+  { 0xc45fe450u, 167960u },
+  { 0xc48af490u, 168018u },
+  { 0xc48da7b4u, 168064u },
+  { 0xc490c1c2u, 168115u },
+  { 0xc491def2u, 168151u },
+  { 0xc4a269c4u, 168192u },
+  { 0xc4a6ba62u, 168237u },
+  { 0xc4b396cfu, 168289u },
+  { 0xc4bfcdceu, 168329u },
+  { 0xc4c0a1cfu, 168364u },
+  { 0xc4c18138u, 168404u },
+  { 0xc4cef662u, 168426u },
+  { 0xc4e21ac2u, 168460u },
+  { 0xc4e6b1acu, 168481u },
+  { 0xc4ecefdbu, 168524u },
+  { 0xc506c1afu, 168566u },
+  { 0xc5080130u, 168605u },
+  { 0xc517f1b5u, 168649u },
+  { 0xc51a0cd0u, 168689u },
+  { 0xc52abc4eu, 168744u },
+  { 0xc5466beau, 168769u },
+  { 0xc5577415u, 168804u },
+  { 0xc5600139u, 168858u },
+  { 0xc56265f6u, 168899u },
+  { 0xc56c6973u, 168930u },
+  { 0xc57acbf9u, 168973u },
+  { 0xc581853cu, 169017u },
+  { 0xc5a2fd38u, 169064u },
+  { 0xc5afa9f3u, 169119u },
+  { 0xc5c91c64u, 169162u },
+  { 0xc5d059d9u, 169201u },
+  { 0xc5fbbdaau, 169241u },
+  { 0xc60e1c93u, 169275u },
+  { 0xc60f4a40u, 169322u },
+  { 0xc61544edu, 169362u },
+  { 0xc620c6f7u, 169397u },
+  { 0xc63c59b3u, 169439u },
+  { 0xc64cba02u, 169476u },
+  { 0xc6614eb6u, 169516u },
+  { 0xc6668163u, 169563u },
+  { 0xc6724c2eu, 169608u },
+  { 0xc6767bd7u, 169640u },
+  { 0xc678aec8u, 169656u },
+  { 0xc67f2d81u, 169698u },
+  { 0xc69d8bbfu, 169761u },
+  { 0xc6a4aa65u, 169791u },
+  { 0xc6b5d271u, 169837u },
+  { 0xc7124be0u, 169877u },
+  { 0xc713df14u, 169903u },
+  { 0xc728900du, 169938u },
+  { 0xc728b4bfu, 169997u },
+  { 0xc75584b3u, 170055u },
+  { 0xc770f390u, 170101u },
+  { 0xc77b823cu, 170134u },
+  { 0xc788f756u, 170174u },
+  { 0xc78981e6u, 170211u },
+  { 0xc794c527u, 170253u },
+  { 0xc7987b5au, 170312u },
+  { 0xc7b3ab3bu, 170345u },
+  { 0xc7d1798eu, 170394u },
+  { 0xc7db1849u, 170436u },
+  { 0xc7ee3336u, 170487u },
+  { 0xc7fe9dd2u, 170531u },
+  { 0xc803c1ecu, 170570u },
+  { 0xc8180777u, 170604u },
+  { 0xc81caf72u, 170651u },
+  { 0xc81e6d8au, 170696u },
+  { 0xc83f6e66u, 170746u },
+  { 0xc8660894u, 170781u },
+  { 0xc8791bc8u, 170810u },
+  { 0xc880790du, 170845u },
+  { 0xc883a070u, 170868u },
+  { 0xc88633f0u, 170901u },
+  { 0xc8929a3fu, 170924u },
+  { 0xc8a3712eu, 170966u },
+  { 0xc8a48a0cu, 171018u },
+  { 0xc8c2a0a7u, 171042u },
+  { 0xc8c517fau, 171082u },
+  { 0xc8dec220u, 171133u },
+  { 0xc8e27e8au, 171179u },
+  { 0xc8e2e5beu, 171228u },
+  { 0xc8f54572u, 171270u },
+  { 0xc8f7268du, 171321u },
+  { 0xc8fa09bfu, 171373u },
+  { 0xc8fe36f7u, 171408u },
+  { 0xc90d4ed1u, 171451u },
+  { 0xc9175b2au, 171483u },
+  { 0xc91c833du, 171531u },
+  { 0xc9220366u, 171583u },
+  { 0xc930ec0eu, 171624u },
+  { 0xc93d4a76u, 171669u },
+  { 0xc955e971u, 171711u },
+  { 0xc96ddd27u, 171752u },
+  { 0xc98e3e04u, 171775u },
+  { 0xc992611eu, 171829u },
+  { 0xc9a9b801u, 171869u },
+  { 0xc9b50eb8u, 171911u },
+  { 0xc9c14324u, 171953u },
+  { 0xc9c90daeu, 172006u },
+  { 0xc9e03041u, 172042u },
+  { 0xc9fdd347u, 172086u },
+  { 0xca20713eu, 172121u },
+  { 0xca226ec4u, 172167u },
+  { 0xca2841c0u, 172197u },
+  { 0xca320c10u, 172285u },
+  { 0xca3c3857u, 172324u },
+  { 0xca40d92eu, 172361u },
+  { 0xca55fa8bu, 172401u },
+  { 0xca5e0460u, 172432u },
+  { 0xcaa2f59eu, 172491u },
+  { 0xcab5c068u, 172513u },
+  { 0xcac9a7f6u, 172563u },
+  { 0xcaca0b32u, 172613u },
+  { 0xcacbf4a4u, 172652u },
+  { 0xcaf7425eu, 172698u },
+  { 0xcb040a67u, 172740u },
+  { 0xcb0cbf33u, 172819u },
+  { 0xcb1450ddu, 172862u },
+  { 0xcb15ae61u, 172911u },
+  { 0xcb260fe8u, 172957u },
+  { 0xcb2e8559u, 173010u },
+  { 0xcb42dbfcu, 173041u },
+  { 0xcb5018c3u, 173101u },
+  { 0xcb7257b5u, 173135u },
+  { 0xcb7ab930u, 173183u },
+  { 0xcb8dc292u, 173229u },
+  { 0xcbac73c5u, 173283u },
+  { 0xcbb6bb5bu, 173318u },
+  { 0xcbcb98fcu, 173350u },
+  { 0xcbcbc9b8u, 173369u },
+  { 0xcbd1e58cu, 173402u },
+  { 0xcbd4a789u, 173439u },
+  { 0xcbd7852au, 173497u },
+  { 0xcbf00480u, 173520u },
+  { 0xcbf05552u, 173547u },
+  { 0xcc015bddu, 173604u },
+  { 0xcc0a877du, 173646u },
+  { 0xcc225a1eu, 173691u },
+  { 0xcc2d1524u, 173722u },
+  { 0xcc4181efu, 173759u },
+  { 0xcc4216b9u, 173803u },
+  { 0xcc4a8b9bu, 173832u },
+  { 0xcc53385fu, 173870u },
+  { 0xcc53d363u, 173916u },
+  { 0xcc53db18u, 173973u },
+  { 0xcc5eacd7u, 174022u },
+  { 0xcc66a0f5u, 174062u },
+  { 0xcc772029u, 174104u },
+  { 0xcc7d0a79u, 174175u },
+  { 0xcc920372u, 174230u },
+  { 0xcc946a0eu, 174271u },
+  { 0xcc9acfa9u, 174328u },
+  { 0xccafd812u, 174378u },
+  { 0xccb86260u, 174440u },
+  { 0xccbcb2dbu, 174468u },
+  { 0xccc17614u, 174515u },
+  { 0xccc1909au, 174540u },
+  { 0xccdeb2acu, 174562u },
+  { 0xcce349d2u, 174593u },
+  { 0xccf3e7a4u, 174632u },
+  { 0xccf631b5u, 174667u },
+  { 0xcd00a6deu, 174707u },
+  { 0xcd23fd74u, 174748u },
+  { 0xcd2e4eceu, 174817u },
+  { 0xcd3bcd0bu, 174862u },
+  { 0xcd448d26u, 174920u },
+  { 0xcd4678f5u, 174955u },
+  { 0xcd4ecb07u, 174992u },
+  { 0xcd5f784fu, 175050u },
+  { 0xcd6a8e3bu, 175083u },
+  { 0xcd7cd8eau, 175123u },
+  { 0xcd90611cu, 175168u },
+  { 0xcd948952u, 175219u },
+  { 0xcdad4064u, 175258u },
+  { 0xcdb26061u, 175319u },
+  { 0xcdc2a7c8u, 175359u },
+  { 0xcdcc9addu, 175437u },
+  { 0xcdd1c1ddu, 175484u },
+  { 0xcdd75f42u, 175524u },
+  { 0xcddc2909u, 175568u },
+  { 0xcddfeabbu, 175625u },
+  { 0xcdf86c43u, 175684u },
+  { 0xcdf89a33u, 175732u },
+  { 0xce055bfdu, 175771u },
+  { 0xce0a450du, 175812u },
+  { 0xce10e356u, 175854u },
+  { 0xce1478cbu, 175902u },
+  { 0xce1aa33du, 175944u },
+  { 0xce1c3155u, 175981u },
+  { 0xce354bfau, 176051u },
+  { 0xce689a86u, 176101u },
+  { 0xce759dddu, 176136u },
+  { 0xce91ac58u, 176173u },
+  { 0xce98af96u, 176218u },
+  { 0xcea220d3u, 176254u },
+  { 0xceb8b52eu, 176275u },
+  { 0xceda0836u, 176306u },
+  { 0xceda8fb1u, 176334u },
+  { 0xcededd98u, 176385u },
+  { 0xcee446fau, 176427u },
+  { 0xcf1bb1cbu, 176469u },
+  { 0xcf2d3db4u, 176505u },
+  { 0xcf4676bbu, 176527u },
+  { 0xcf4f16d6u, 176595u },
+  { 0xcf5a4c56u, 176640u },
+  { 0xcf5e43e4u, 176676u },
+  { 0xcf64e780u, 176704u },
+  { 0xcf6778bdu, 176727u },
+  { 0xcf7dad5cu, 176825u },
+  { 0xcf8246c8u, 176856u },
+  { 0xcf91c2dau, 176930u },
+  { 0xcfaeffe7u, 176975u },
+  { 0xcfbb16f6u, 177017u },
+  { 0xcfc0e03bu, 177046u },
+  { 0xcfd7982bu, 177069u },
+  { 0xcfe119c8u, 177116u },
+  { 0xcff5a7dfu, 177158u },
+  { 0xd0031567u, 177202u },
+  { 0xd0094fb1u, 177256u },
+  { 0xd013ac92u, 177317u },
+  { 0xd0224299u, 177356u },
+  { 0xd0241d5fu, 177402u },
+  { 0xd029599du, 177447u },
+  { 0xd02a08efu, 177486u },
+  { 0xd02ce38bu, 177539u },
+  { 0xd038aedbu, 177590u },
+  { 0xd0440e02u, 177630u },
+  { 0xd044d7f8u, 177671u },
+  { 0xd05ec60fu, 177724u },
+  { 0xd066c6c7u, 177755u },
+  { 0xd0716af3u, 177785u },
+  { 0xd074b917u, 177831u },
+  { 0xd09229cfu, 177901u },
+  { 0xd097482au, 177928u },
+  { 0xd0a07639u, 177957u },
+  { 0xd0c73a0cu, 178005u },
+  { 0xd0cc4702u, 178033u },
+  { 0xd0d8a271u, 178074u },
+  { 0xd0ec0781u, 178106u },
+  { 0xd0ff794eu, 178143u },
+  { 0xd103831fu, 178177u },
+  { 0xd10cc947u, 178218u },
+  { 0xd1130b6eu, 178246u },
+  { 0xd1151489u, 178280u },
+  { 0xd12bb3eeu, 178317u },
+  { 0xd1317941u, 178355u },
+  { 0xd1360de8u, 178401u },
+  { 0xd138576cu, 178426u },
+  { 0xd153bfefu, 178482u },
+  { 0xd155140eu, 178541u },
+  { 0xd1702413u, 178582u },
+  { 0xd171114au, 178627u },
+  { 0xd18848f6u, 178686u },
+  { 0xd18a4554u, 178724u },
+  { 0xd190a053u, 178770u },
+  { 0xd192f348u, 178806u },
+  { 0xd1b15a30u, 178836u },
+  { 0xd1b23551u, 178877u },
+  { 0xd1b8c5cdu, 178919u },
+  { 0xd1f0dcd3u, 178952u },
+  { 0xd21c4627u, 178992u },
+  { 0xd22634e6u, 179036u },
+  { 0xd229c5e1u, 179083u },
+  { 0xd22b689fu, 179130u },
+  { 0xd23f710du, 179169u },
+  { 0xd23fb33du, 179211u },
+  { 0xd242569fu, 179250u },
+  { 0xd26438b8u, 179304u },
+  { 0xd2760400u, 179344u },
+  { 0xd2826d60u, 179390u },
+  { 0xd28ead39u, 179419u },
+  { 0xd2a36b31u, 179475u },
+  { 0xd2bcb522u, 179518u },
+  { 0xd2bdc426u, 179539u },
+  { 0xd2bf8f6eu, 179575u },
+  { 0xd2dc9327u, 179610u },
+  { 0xd2e2adffu, 179665u },
+  { 0xd2f46f66u, 179688u },
+  { 0xd305d2a6u, 179720u },
+  { 0xd31e4102u, 179770u },
+  { 0xd331c7dau, 179822u },
+  { 0xd358e067u, 179859u },
+  { 0xd35d3f12u, 179910u },
+  { 0xd36250e1u, 179943u },
+  { 0xd3643df1u, 179987u },
+  { 0xd383e119u, 180017u },
+  { 0xd38deacfu, 180056u },
+  { 0xd3c68380u, 180106u },
+  { 0xd3cbed11u, 180153u },
+  { 0xd3dbf7f3u, 180182u },
+  { 0xd3e061dfu, 180238u },
+  { 0xd3f8bfccu, 180267u },
+  { 0xd40c23b9u, 180295u },
+  { 0xd40e0aa4u, 180353u },
+  { 0xd4140105u, 180391u },
+  { 0xd42d807du, 180418u },
+  { 0xd4314aaau, 180454u },
+  { 0xd446c038u, 180494u },
+  { 0xd45cb37du, 180531u },
+  { 0xd4747690u, 180600u },
+  { 0xd4797679u, 180649u },
+  { 0xd48ae7e8u, 180706u },
+  { 0xd492a7afu, 180740u },
+  { 0xd4aaebc5u, 180771u },
+  { 0xd4ad2489u, 180811u },
+  { 0xd4d86f12u, 180851u },
+  { 0xd4ef7853u, 180892u },
+  { 0xd4f83ffbu, 180925u },
+  { 0xd4fb9d9du, 180977u },
+  { 0xd502120eu, 181012u },
+  { 0xd526135au, 181064u },
+  { 0xd532e4d5u, 181108u },
+  { 0xd5400551u, 181150u },
+  { 0xd554ee72u, 181192u },
+  { 0xd55d4cbau, 181234u },
+  { 0xd55d9221u, 181269u },
+  { 0xd55e3a68u, 181298u },
+  { 0xd578df95u, 181341u },
+  { 0xd5861087u, 181371u },
+  { 0xd5883325u, 181414u },
+  { 0xd59aff69u, 181465u },
+  { 0xd5a4396bu, 181504u },
+  { 0xd5a5d75du, 181540u },
+  { 0xd5b49c29u, 181594u },
+  { 0xd5c0eafdu, 181634u },
+  { 0xd5c58514u, 181687u },
+  { 0xd5ce94f3u, 181732u },
+  { 0xd5f39978u, 181765u },
+  { 0xd601ee20u, 181801u },
+  { 0xd60293c6u, 181825u },
+  { 0xd60e4b23u, 181868u },
+  { 0xd6107075u, 181905u },
+  { 0xd6234acdu, 181936u },
+  { 0xd63175deu, 181976u },
+  { 0xd6320ba4u, 182051u },
+  { 0xd648d3b2u, 182082u },
+  { 0xd671dda5u, 182115u },
+  { 0xd674340au, 182188u },
+  { 0xd6747f3fu, 182241u },
+  { 0xd689c8b9u, 182301u },
+  { 0xd6986dbfu, 182342u },
+  { 0xd6991798u, 182371u },
+  { 0xd69ca842u, 182399u },
+  { 0xd6a7672bu, 182432u },
+  { 0xd6a8c454u, 182466u },
+  { 0xd6cea7a9u, 182494u },
+  { 0xd6dc2e45u, 182525u },
+  { 0xd6dcdb22u, 182552u },
+  { 0xd6e21722u, 182601u },
+  { 0xd6ed78c9u, 182630u },
+  { 0xd70016f1u, 182664u },
+  { 0xd701bad4u, 182702u },
+  { 0xd70383cbu, 182742u },
+  { 0xd711a296u, 182767u },
+  { 0xd7268bd1u, 182798u },
+  { 0xd738eea4u, 182847u },
+  { 0xd74884beu, 182881u },
+  { 0xd7549758u, 182905u },
+  { 0xd76c2b35u, 182970u },
+  { 0xd76f57b8u, 183012u },
+  { 0xd782ef35u, 183040u },
+  { 0xd78c408au, 183079u },
+  { 0xd78d5af7u, 183120u },
+  { 0xd793961bu, 183151u },
+  { 0xd79a0e24u, 183175u },
+  { 0xd7abf514u, 183221u },
+  { 0xd7ae0406u, 183243u },
+  { 0xd7beca06u, 183288u },
+  { 0xd7dba229u, 183318u },
+  { 0xd7de808cu, 183380u },
+  { 0xd7e3402du, 183432u },
+  { 0xd7e3a0f0u, 183490u },
+  { 0xd7fbfec9u, 183524u },
+  { 0xd80e47e5u, 183566u },
+  { 0xd81f129eu, 183602u },
+  { 0xd81f5c97u, 183636u },
+  { 0xd81fcc9cu, 183711u },
+  { 0xd84384d6u, 183796u },
+  { 0xd846488fu, 183843u },
+  { 0xd84ab9a9u, 183883u },
+  { 0xd84ca7d2u, 183904u },
+  { 0xd84ec01bu, 183932u },
+  { 0xd852fccdu, 183979u },
+  { 0xd865ecbbu, 184011u },
+  { 0xd869399au, 184049u },
+  { 0xd8b22cc7u, 184087u },
+  { 0xd8bd559fu, 184124u },
+  { 0xd8bd9906u, 184167u },
+  { 0xd8c79d57u, 184217u },
+  { 0xd8e6d2e9u, 184311u },
+  { 0xd8f1521eu, 184374u },
+  { 0xd8ffafd1u, 184398u },
+  { 0xd9050d8au, 184426u },
+  { 0xd90e5eaeu, 184468u },
+  { 0xd910e1e8u, 184520u },
+  { 0xd947f4dfu, 184552u },
+  { 0xd95d320eu, 184587u },
+  { 0xd965af99u, 184624u },
+  { 0xd98be854u, 184655u },
+  { 0xd9978ac6u, 184697u },
+  { 0xd99d3c91u, 184739u },
+  { 0xd99e718au, 184775u },
+  { 0xd99f6d6au, 184816u },
+  { 0xd9ae379bu, 184873u },
+  { 0xd9afaae4u, 184929u },
+  { 0xd9dee196u, 184969u },
+  { 0xd9df0a24u, 185040u },
+  { 0xda146de2u, 185088u },
+  { 0xda186a0eu, 185130u },
+  { 0xda2c0485u, 185156u },
+  { 0xda2e5dfcu, 185196u },
+  { 0xda300861u, 185229u },
+  { 0xda339559u, 185278u },
+  { 0xda45c70au, 185330u },
+  { 0xda505630u, 185390u },
+  { 0xda55b1edu, 185441u },
+  { 0xda566e07u, 185505u },
+  { 0xda65f1b5u, 185557u },
+  { 0xda72cc21u, 185605u },
+  { 0xda89f4d2u, 185639u },
+  { 0xda9a2a49u, 185677u },
+  { 0xdaa55aa9u, 185725u },
+  { 0xdaaffe64u, 185761u },
+  { 0xdabd7aa4u, 185821u },
+  { 0xdacbb8b3u, 185863u },
+  { 0xdadd55e0u, 185915u },
+  { 0xdadfce63u, 185960u },
+  { 0xdae7d9fcu, 185997u },
+  { 0xdaeed0ffu, 186067u },
+  { 0xdaf141e8u, 186100u },
+  { 0xdaf74d8cu, 186132u },
+  { 0xdb00f008u, 186182u },
+  { 0xdb08b7fdu, 186230u },
+  { 0xdb08f25du, 186277u },
+  { 0xdb1bcd4fu, 186304u },
+  { 0xdb1dfe91u, 186333u },
+  { 0xdb2570a9u, 186374u },
+  { 0xdb44111eu, 186424u },
+  { 0xdb47af35u, 186466u },
+  { 0xdb4e01cau, 186500u },
+  { 0xdb602157u, 186539u },
+  { 0xdb758eb5u, 186591u },
+  { 0xdb8433f7u, 186655u },
+  { 0xdb89c1a9u, 186690u },
+  { 0xdb9c41fbu, 186713u },
+  { 0xdb9db545u, 186762u },
+  { 0xdba3c3efu, 186799u },
+  { 0xdbb40c10u, 186839u },
+  { 0xdbb9ed91u, 186876u },
+  { 0xdbd27a57u, 186907u },
+  { 0xdbd56cd1u, 186956u },
+  { 0xdbff29b4u, 187007u },
+  { 0xdc0010f6u, 187040u },
+  { 0xdc03ec68u, 187081u },
+  { 0xdc0668ebu, 187116u },
+  { 0xdc0a0b54u, 187159u },
+  { 0xdc1bf81bu, 187190u },
+  { 0xdc1ce336u, 187238u },
+  { 0xdc2966d5u, 187281u },
+  { 0xdc2f51b1u, 187318u },
+  { 0xdc31af28u, 187349u },
+  { 0xdc52acafu, 187401u },
+  { 0xdc86aac2u, 187441u },
+  { 0xdc943ffau, 187524u },
+  { 0xdca137aau, 187553u },
+  { 0xdcb291f6u, 187606u },
+  { 0xdcb6862cu, 187652u },
+  { 0xdcb9f374u, 187696u },
+  { 0xdcca4695u, 187730u },
+  { 0xdcebdf1au, 187763u },
+  { 0xdcf49939u, 187806u },
+  { 0xdd06672bu, 187842u },
+  { 0xdd1296c0u, 187870u },
+  { 0xdd14d2acu, 187918u },
+  { 0xdd1c3197u, 187960u },
+  { 0xdd1ce944u, 188023u },
+  { 0xdd250a21u, 188075u },
+  { 0xdd251209u, 188111u },
+  { 0xdd27b9f8u, 188177u },
+  { 0xdd3306bfu, 188219u },
+  { 0xdd3e40d6u, 188255u },
+  { 0xdd49184au, 188295u },
+  { 0xdd4e1676u, 188321u },
+  { 0xdd587ed8u, 188367u },
+  { 0xdd7eb97eu, 188389u },
+  { 0xdd81967fu, 188433u },
+  { 0xdd85b926u, 188481u },
+  { 0xdd8ded5bu, 188519u },
+  { 0xdd99a745u, 188557u },
+  { 0xdd9e3b11u, 188615u },
+  { 0xdda8aaf7u, 188668u },
+  { 0xddba42b3u, 188707u },
+  { 0xdde4e2a0u, 188749u },
+  { 0xdde584fcu, 188778u },
+  { 0xddf45dbeu, 188820u },
+  { 0xde002422u, 188874u },
+  { 0xde03ff05u, 188917u },
+  { 0xde149a8fu, 188971u },
+  { 0xde2389d4u, 189010u },
+  { 0xde25100du, 189036u },
+  { 0xde2a123eu, 189056u },
+  { 0xde411236u, 189096u },
+  { 0xde46f01du, 189152u },
+  { 0xde513abdu, 189245u },
+  { 0xde51a121u, 189270u },
+  { 0xde6bacbeu, 189314u },
+  { 0xde74b5f2u, 189355u },
+  { 0xde7fc7c6u, 189404u },
+  { 0xde8666fau, 189448u },
+  { 0xde971aa8u, 189480u },
+  { 0xde9e2dc2u, 189507u },
+  { 0xded3da77u, 189551u },
+  { 0xded853d0u, 189588u },
+  { 0xded8e8d3u, 189638u },
+  { 0xdee66148u, 189673u },
+  { 0xdee97c7cu, 189701u },
+  { 0xdeeb7cf4u, 189728u },
+  { 0xdeec9a9eu, 189768u },
+  { 0xdef6e001u, 189830u },
+  { 0xdf4b4e49u, 189860u },
+  { 0xdf573479u, 189908u },
+  { 0xdf621964u, 189950u },
+  { 0xdf661337u, 190004u },
+  { 0xdf7c517au, 190048u },
+  { 0xdf877d0eu, 190080u },
+  { 0xdf9675f0u, 190127u },
+  { 0xdf98f8a5u, 190165u },
+  { 0xdfaa1543u, 190192u },
+  { 0xdfb139e9u, 190233u },
+  { 0xdfdb5954u, 190288u },
+  { 0xdfe6ba57u, 190341u },
+  { 0xdfe822a7u, 190378u },
+  { 0xdfebc28au, 190431u },
+  { 0xdfffe1b5u, 190472u },
+  { 0xe0103d5eu, 190535u },
+  { 0xe0109f06u, 190567u },
+  { 0xe01518e8u, 190608u },
+  { 0xe02a8dfbu, 190639u },
+  { 0xe03c60b6u, 190675u },
+  { 0xe044b44fu, 190714u },
+  { 0xe05bfab2u, 190732u },
+  { 0xe0666ed7u, 190778u },
+  { 0xe066a0a4u, 190807u },
+  { 0xe07c5a44u, 190853u },
+  { 0xe0866312u, 190895u },
+  { 0xe0871846u, 190944u },
+  { 0xe099da54u, 190979u },
+  { 0xe0c137adu, 191015u },
+  { 0xe0c2160cu, 191054u },
+  { 0xe0ee3cbfu, 191092u },
+  { 0xe0fc0275u, 191134u },
+  { 0xe1006e4cu, 191167u },
+  { 0xe100c961u, 191198u },
+  { 0xe10181d5u, 191240u },
+  { 0xe1033f3eu, 191280u },
+  { 0xe10601b6u, 191325u },
+  { 0xe1261548u, 191350u },
+  { 0xe138381cu, 191392u },
+  { 0xe1420c94u, 191446u },
+  { 0xe15c4814u, 191484u },
+  { 0xe1602368u, 191543u },
+  { 0xe16218f9u, 191570u },
+  { 0xe18e9f43u, 191617u },
+  { 0xe1b55a2eu, 191645u },
+  { 0xe1cce0edu, 191686u },
+  { 0xe1d07750u, 191731u },
+  { 0xe1efe0a1u, 191775u },
+  { 0xe2133f44u, 191827u },
+  { 0xe219100fu, 191862u },
+  { 0xe22e722fu, 191904u },
+  { 0xe22ff326u, 191946u },
+  { 0xe236a01fu, 191985u },
+  { 0xe269df38u, 192013u },
+  { 0xe27b79a0u, 192037u },
+  { 0xe28b6566u, 192074u },
+  { 0xe28f91eeu, 192101u },
+  { 0xe29e157eu, 192134u },
+  { 0xe2a3a8d5u, 192165u },
+  { 0xe2a54ee8u, 192211u },
+  { 0xe2af4392u, 192254u },
+  { 0xe2bdbcaeu, 192310u },
+  { 0xe2c6b142u, 192345u },
+  { 0xe2cba505u, 192378u },
+  { 0xe2d923c1u, 192438u },
+  { 0xe2e01efdu, 192492u },
+  { 0xe2febd24u, 192535u },
+  { 0xe3010ad5u, 192562u },
+  { 0xe331f321u, 192612u },
+  { 0xe332c887u, 192643u },
+  { 0xe3407ceeu, 192678u },
+  { 0xe349f29fu, 192698u },
+  { 0xe3507cb7u, 192743u },
+  { 0xe36744cfu, 192764u },
+  { 0xe371a1aeu, 192804u },
+  { 0xe372ff84u, 192840u },
+  { 0xe37b761bu, 192882u },
+  { 0xe389ac83u, 192927u },
+  { 0xe39a72dbu, 192990u },
+  { 0xe39cc81bu, 193025u },
+  { 0xe3a931bdu, 193081u },
+  { 0xe3c6e4a3u, 193106u },
+  { 0xe3c72ffeu, 193153u },
+  { 0xe3e7d5f2u, 193211u },
+  { 0xe4052ee8u, 193241u },
+  { 0xe4075522u, 193276u },
+  { 0xe41e1597u, 193282u },
+  { 0xe42ad2f5u, 193329u },
+  { 0xe43215dbu, 193383u },
+  { 0xe43786c7u, 193415u },
+  { 0xe44433dcu, 193469u },
+  { 0xe4747bbfu, 193503u },
+  { 0xe47ce994u, 193532u },
+  { 0xe483560eu, 193573u },
+  { 0xe48528d4u, 193616u },
+  { 0xe489eb00u, 193653u },
+  { 0xe4938d0eu, 193683u },
+  { 0xe498382cu, 193740u },
+  { 0xe4a3fea9u, 193780u },
+  { 0xe4a5157bu, 193820u },
+  { 0xe4c1b1fcu, 193861u },
+  { 0xe4e1e1a1u, 193919u },
+  { 0xe4eb2e0cu, 193951u },
+  { 0xe50a90b6u, 193992u },
+  { 0xe50e6e73u, 194040u },
+  { 0xe52c7c45u, 194081u },
+  { 0xe536d04du, 194113u },
+  { 0xe5395d99u, 194153u },
+  { 0xe53a435du, 194183u },
+  { 0xe53a50c5u, 194244u },
+  { 0xe54a2050u, 194280u },
+  { 0xe54e7505u, 194343u },
+  { 0xe55536a9u, 194380u },
+  { 0xe556510bu, 194414u },
+  { 0xe55976b9u, 194458u },
+  { 0xe562799au, 194497u },
+  { 0xe562bb03u, 194541u },
+  { 0xe563c15bu, 194568u },
+  { 0xe570a5f8u, 194601u },
+  { 0xe572e22au, 194636u },
+  { 0xe58132e3u, 194664u },
+  { 0xe585fd8cu, 194707u },
+  { 0xe586f66fu, 194750u },
+  { 0xe588f9dcu, 194797u },
+  { 0xe59115d5u, 194840u },
+  { 0xe59bc850u, 194895u },
+  { 0xe5a53c59u, 194940u },
+  { 0xe5a801ebu, 194979u },
+  { 0xe5b50472u, 195014u },
+  { 0xe5ba1fc5u, 195054u },
+  { 0xe5ba4101u, 195102u },
+  { 0xe5cb0fdeu, 195142u },
+  { 0xe5dc5674u, 195212u },
+  { 0xe5f517a2u, 195257u },
+  { 0xe5fca812u, 195309u },
+  { 0xe5fdeedbu, 195350u },
+  { 0xe5ff45aau, 195390u },
+  { 0xe608beedu, 195429u },
+  { 0xe60ecb10u, 195501u },
+  { 0xe618c0f1u, 195538u },
+  { 0xe62be826u, 195572u },
+  { 0xe631ad85u, 195605u },
+  { 0xe6326c91u, 195651u },
+  { 0xe63aed6du, 195724u },
+  { 0xe64f5131u, 195755u },
+  { 0xe657f5aau, 195791u },
+  { 0xe65c0824u, 195850u },
+  { 0xe6645a73u, 195892u },
+  { 0xe664d63cu, 195937u },
+  { 0xe675d8deu, 195986u },
+  { 0xe688b6eeu, 196003u },
+  { 0xe695a20eu, 196034u },
+  { 0xe69f1eb9u, 196077u },
+  { 0xe69faebbu, 196089u },
+  { 0xe6a9843du, 196125u },
+  { 0xe6cd55d2u, 196160u },
+  { 0xe6e280c1u, 196188u },
+  { 0xe6f268aau, 196224u },
+  { 0xe70edc59u, 196270u },
+  { 0xe72ee0c7u, 196335u },
+  { 0xe732addcu, 196365u },
+  { 0xe7330864u, 196408u },
+  { 0xe736af63u, 196430u },
+  { 0xe73daf62u, 196482u },
+  { 0xe73deaa8u, 196506u },
+  { 0xe7440d15u, 196542u },
+  { 0xe7470f91u, 196590u },
+  { 0xe76e7814u, 196632u },
+  { 0xe77ee8e9u, 196694u },
+  { 0xe7811d3cu, 196720u },
+  { 0xe7836d43u, 196764u },
+  { 0xe7922fedu, 196791u },
+  { 0xe79610e8u, 196828u },
+  { 0xe7a44f0du, 196871u },
+  { 0xe7af21e9u, 196913u },
+  { 0xe7bb4f81u, 196933u },
+  { 0xe7c63c37u, 197003u },
+  { 0xe7c97bbdu, 197043u },
+  { 0xe7cfb651u, 197084u },
+  { 0xe7e16f39u, 197116u },
+  { 0xe7e8f372u, 197146u },
+  { 0xe7efa293u, 197186u },
+  { 0xe7f5df69u, 197223u },
+  { 0xe7fee3dcu, 197265u },
+  { 0xe801c7edu, 197292u },
+  { 0xe8024aebu, 197340u },
+  { 0xe8099555u, 197386u },
+  { 0xe809a810u, 197431u },
+  { 0xe80d9510u, 197489u },
+  { 0xe819f010u, 197543u },
+  { 0xe82e262eu, 197580u },
+  { 0xe82e6413u, 197615u },
+  { 0xe82ff288u, 197638u },
+  { 0xe83d38fbu, 197680u },
+  { 0xe8603235u, 197764u },
+  { 0xe864a650u, 197797u },
+  { 0xe8677d00u, 197844u },
+  { 0xe88f00a1u, 197885u },
+  { 0xe88f015eu, 197932u },
+  { 0xe890fb5fu, 197962u },
+  { 0xe89627c7u, 197999u },
+  { 0xe8a30d2au, 198041u },
+  { 0xe8a869d0u, 198066u },
+  { 0xe8b8c4acu, 198102u },
+  { 0xe8ba47d7u, 198174u },
+  { 0xe8c2d942u, 198208u },
+  { 0xe8d8f752u, 198249u },
+  { 0xe8df33c1u, 198311u },
+  { 0xe8e18ba0u, 198373u },
+  { 0xe8e3372au, 198411u },
+  { 0xe8ec37e2u, 198447u },
+  { 0xe8f0bdc1u, 198510u },
+  { 0xe8fc0117u, 198549u },
+  { 0xe8fdf019u, 198576u },
+  { 0xe90af37bu, 198617u },
+  { 0xe9158036u, 198645u },
+  { 0xe9235fd3u, 198711u },
+  { 0xe923ffa9u, 198748u },
+  { 0xe926edb7u, 198793u },
+  { 0xe9379a16u, 198862u },
+  { 0xe93c9183u, 198903u },
+  { 0xe9547a14u, 198944u },
+  { 0xe954c65bu, 198992u },
+  { 0xe95567bbu, 199027u },
+  { 0xe95d2512u, 199074u },
+  { 0xe978541au, 199103u },
+  { 0xe9957967u, 199159u },
+  { 0xe9ae6072u, 199197u },
+  { 0xe9bffa9au, 199238u },
+  { 0xe9cbbba2u, 199274u },
+  { 0xe9d20afdu, 199315u },
+  { 0xe9f2539bu, 199360u },
+  { 0xe9faa655u, 199392u },
+  { 0xea010310u, 199423u },
+  { 0xea0510f1u, 199450u },
+  { 0xea06c0d0u, 199490u },
+  { 0xea0729feu, 199548u },
+  { 0xea129426u, 199577u },
+  { 0xea1ebf7du, 199611u },
+  { 0xea520731u, 199659u },
+  { 0xea758fecu, 199683u },
+  { 0xea7eee11u, 199724u },
+  { 0xea859e61u, 199761u },
+  { 0xea8761a0u, 199855u },
+  { 0xea8d5887u, 199907u },
+  { 0xea993739u, 199944u },
+  { 0xea9a4dd8u, 200016u },
+  { 0xea9d5f39u, 200081u },
+  { 0xeaa1785eu, 200125u },
+  { 0xeaa23cd1u, 200163u },
+  { 0xead25051u, 200192u },
+  { 0xeae90280u, 200233u },
+  { 0xeaed364cu, 200273u },
+  { 0xeb09c437u, 200304u },
+  { 0xeb383915u, 200345u },
+  { 0xeb6355a3u, 200378u },
+  { 0xeb6e7c9eu, 200439u },
+  { 0xeb7f0dd3u, 200466u },
+  { 0xeb9afdb3u, 200499u },
+  { 0xeba6545eu, 200521u },
+  { 0xeba9e2f0u, 200599u },
+  { 0xebaa6b63u, 200651u },
+  { 0xebaec07fu, 200707u },
+  { 0xebd0f400u, 200738u },
+  { 0xebe0a0cau, 200781u },
+  { 0xebeccc5bu, 200814u },
+  { 0xec175e00u, 200889u },
+  { 0xec2dba47u, 200960u },
+  { 0xec2eb8ffu, 200997u },
+  { 0xec49a3a3u, 201039u },
+  { 0xec653fa1u, 201118u },
+  { 0xec68ae57u, 201148u },
+  { 0xec8e66c5u, 201200u },
+  { 0xec94d43du, 201242u },
+  { 0xec9c3136u, 201305u },
+  { 0xeca31474u, 201326u },
+  { 0xeca7f942u, 201366u },
+  { 0xeca99f31u, 201402u },
+  { 0xecb241c6u, 201465u },
+  { 0xecd00feeu, 201525u },
+  { 0xecd616bcu, 201557u },
+  { 0xece20245u, 201629u },
+  { 0xece4e747u, 201699u },
+  { 0xece6c057u, 201735u },
+  { 0xecf930cfu, 201775u },
+  { 0xed0298a3u, 201841u },
+  { 0xed0d82c2u, 201883u },
+  { 0xed1a38adu, 201923u },
+  { 0xed32e617u, 201947u },
+  { 0xed3f328cu, 201991u },
+  { 0xed482220u, 202039u },
+  { 0xed4b80b5u, 202060u },
+  { 0xed5247fbu, 202086u },
+  { 0xed6d4462u, 202115u },
+  { 0xed6f23f4u, 202157u },
+  { 0xed8256f5u, 202201u },
+  { 0xeda74316u, 202242u },
+  { 0xedaf48acu, 202282u },
+  { 0xedb96a4cu, 202330u },
+  { 0xedce8948u, 202355u },
+  { 0xeddaa0bdu, 202391u },
+  { 0xede55a6du, 202421u },
+  { 0xedf218d1u, 202470u },
+  { 0xedfe9d87u, 202530u },
+  { 0xee0a514fu, 202584u },
+  { 0xee16d4a0u, 202625u },
+  { 0xee1fd8efu, 202667u },
+  { 0xee27bf71u, 202701u },
+  { 0xee2fe1f6u, 202727u },
+  { 0xee378b34u, 202788u },
+  { 0xee3c66d4u, 202848u },
+  { 0xee434c2fu, 202880u },
+  { 0xee44ce86u, 202928u },
+  { 0xee463235u, 203010u },
+  { 0xee47df95u, 203035u },
+  { 0xee4b8ffcu, 203069u },
+  { 0xee4df5c8u, 203119u },
+  { 0xee508f3eu, 203156u },
+  { 0xee50ecb3u, 203190u },
+  { 0xee540311u, 203224u },
+  { 0xee5e6b74u, 203319u },
+  { 0xee7649c4u, 203350u },
+  { 0xee842b73u, 203392u },
+  { 0xee850ad3u, 203423u },
+  { 0xeea74f29u, 203464u },
+  { 0xeea87aecu, 203482u },
+  { 0xeead6730u, 203498u },
+  { 0xeeb495b9u, 203527u },
+  { 0xeec1481du, 203566u },
+  { 0xeec383f5u, 203599u },
+  { 0xeec3e80du, 203622u },
+  { 0xeec5d9c7u, 203656u },
+  { 0xeecaa92au, 203698u },
+  { 0xeed41ed4u, 203732u },
+  { 0xeed90a6fu, 203774u },
+  { 0xeedf5446u, 203802u },
+  { 0xeefa607eu, 203843u },
+  { 0xef099ff5u, 203869u },
+  { 0xef0f994du, 203935u },
+  { 0xef23f4c9u, 203981u },
+  { 0xef3af41eu, 204023u },
+  { 0xef3e4e35u, 204066u },
+  { 0xef45ea4du, 204094u },
+  { 0xef4e03cau, 204125u },
+  { 0xef559f85u, 204164u },
+  { 0xef587ac1u, 204204u },
+  { 0xef620ebbu, 204245u },
+  { 0xef6ebecfu, 204297u },
+  { 0xef79432du, 204328u },
+  { 0xef7b5505u, 204390u },
+  { 0xef8de0e5u, 204434u },
+  { 0xef98d829u, 204483u },
+  { 0xef9c359du, 204542u },
+  { 0xefa43a16u, 204604u },
+  { 0xefa71e2fu, 204640u },
+  { 0xefc90911u, 204684u },
+  { 0xefd34ff6u, 204742u },
+  { 0xefdf00a1u, 204777u },
+  { 0xf004d4acu, 204815u },
+  { 0xf00c3fd1u, 204845u },
+  { 0xf00ff1c7u, 204892u },
+  { 0xf01acf88u, 204932u },
+  { 0xf022578bu, 204973u },
+  { 0xf0312188u, 205003u },
+  { 0xf0368aadu, 205028u },
+  { 0xf036b3a1u, 205060u },
+  { 0xf044af4du, 205111u },
+  { 0xf046629eu, 205142u },
+  { 0xf04678a7u, 205185u },
+  { 0xf05ed662u, 205212u },
+  { 0xf061f15cu, 205258u },
+  { 0xf06b666au, 205295u },
+  { 0xf07a3be3u, 205344u },
+  { 0xf07bad26u, 205378u },
+  { 0xf0828cd0u, 205411u },
+  { 0xf08ba0d7u, 205445u },
+  { 0xf09f37beu, 205492u },
+  { 0xf0aad6fau, 205536u },
+  { 0xf0ad6ebfu, 205543u },
+  { 0xf0adbc2eu, 205574u },
+  { 0xf0c9fb29u, 205609u },
+  { 0xf0fde374u, 205646u },
+  { 0xf100423fu, 205688u },
+  { 0xf11408aeu, 205740u },
+  { 0xf1232980u, 205785u },
+  { 0xf130b01eu, 205808u },
+  { 0xf139d8adu, 205835u },
+  { 0xf13c8337u, 205875u },
+  { 0xf13fb5a7u, 205907u },
+  { 0xf14a07c8u, 205950u },
+  { 0xf14a8758u, 206012u },
+  { 0xf1550550u, 206050u },
+  { 0xf16a3d82u, 206092u },
+  { 0xf1826d42u, 206121u },
+  { 0xf184851eu, 206152u },
+  { 0xf1891f6eu, 206204u },
+  { 0xf19393b5u, 206235u },
+  { 0xf199d6e0u, 206258u },
+  { 0xf1a4b112u, 206301u },
+  { 0xf1c33e4bu, 206376u },
+  { 0xf1c45294u, 206403u },
+  { 0xf1cfffc4u, 206442u },
+  { 0xf1d482c7u, 206506u },
+  { 0xf1e5b48fu, 206537u },
+  { 0xf1eb5977u, 206572u },
+  { 0xf1fa9e1eu, 206628u },
+  { 0xf1fbb523u, 206679u },
+  { 0xf1fe8edeu, 206715u },
+  { 0xf2001cfdu, 206784u },
+  { 0xf21b25e2u, 206806u },
+  { 0xf22003c7u, 206840u },
+  { 0xf23081f5u, 206886u },
+  { 0xf23dea14u, 206931u },
+  { 0xf269338bu, 206959u },
+  { 0xf28fd70du, 207003u },
+  { 0xf2a2e69au, 207050u },
+  { 0xf2a31a14u, 207119u },
+  { 0xf2a61eb8u, 207162u },
+  { 0xf2a863c4u, 207194u },
+  { 0xf2b38f41u, 207236u },
+  { 0xf2bad9e3u, 207272u },
+  { 0xf2e2c412u, 207309u },
+  { 0xf2ea8cf7u, 207355u },
+  { 0xf2fab510u, 207396u },
+  { 0xf2fd238cu, 207431u },
+  { 0xf308f791u, 207467u },
+  { 0xf30b921du, 207531u },
+  { 0xf30d9f54u, 207591u },
+  { 0xf30f4a87u, 207623u },
+  { 0xf317e54bu, 207666u },
+  { 0xf31d14b9u, 207707u },
+  { 0xf32f735cu, 207759u },
+  { 0xf346f407u, 207805u },
+  { 0xf349fdbbu, 207867u },
+  { 0xf35d0b63u, 207919u },
+  { 0xf3611fc0u, 207960u },
+  { 0xf368d2afu, 208044u },
+  { 0xf3776ce9u, 208097u },
+  { 0xf37fa0b2u, 208144u },
+  { 0xf3826fa9u, 208170u },
+  { 0xf38be607u, 208203u },
+  { 0xf3aadbf7u, 208236u },
+  { 0xf3b10b92u, 208278u },
+  { 0xf3b140dcu, 208320u },
+  { 0xf3b14ce2u, 208360u },
+  { 0xf3b9d4d8u, 208395u },
+  { 0xf3bdaf5du, 208438u },
+  { 0xf3be0fa0u, 208475u },
+  { 0xf3c1d7c5u, 208506u },
+  { 0xf3c8403au, 208552u },
+  { 0xf3cc3759u, 208600u },
+  { 0xf3ed0954u, 208633u },
+  { 0xf3eda168u, 208666u },
+  { 0xf3f2d189u, 208709u },
+  { 0xf3ff605cu, 208744u },
+  { 0xf42ca2a2u, 208783u },
+  { 0xf42d5e8eu, 208843u },
+  { 0xf4381f3fu, 208897u },
+  { 0xf43da9d6u, 208928u },
+  { 0xf44b79edu, 208958u },
+  { 0xf464e90fu, 209009u },
+  { 0xf4735855u, 209072u },
+  { 0xf48bb7bfu, 209144u },
+  { 0xf495670cu, 209195u },
+  { 0xf49edec3u, 209218u },
+  { 0xf4b5d6d2u, 209247u },
+  { 0xf4bf994du, 209268u },
+  { 0xf4e14ac4u, 209304u },
+  { 0xf4e41ea4u, 209345u },
+  { 0xf4e5e14fu, 209381u },
+  { 0xf4f0fec4u, 209422u },
+  { 0xf4fd6419u, 209476u },
+  { 0xf500f47du, 209517u },
+  { 0xf50c6bf3u, 209586u },
+  { 0xf51711a7u, 209626u },
+  { 0xf51c3884u, 209656u },
+  { 0xf522ece1u, 209721u },
+  { 0xf5383f6bu, 209747u },
+  { 0xf5687037u, 209820u },
+  { 0xf5894856u, 209856u },
+  { 0xf58e0e2fu, 209894u },
+  { 0xf5be8a94u, 209934u },
+  { 0xf5e647dau, 209972u },
+  { 0xf61420dbu, 210016u },
+  { 0xf629e871u, 210071u },
+  { 0xf62a54edu, 210111u },
+  { 0xf6301733u, 210154u },
+  { 0xf641181fu, 210194u },
+  { 0xf6412c4bu, 210223u },
+  { 0xf641b04au, 210263u },
+  { 0xf64819cau, 210302u },
+  { 0xf6544fd0u, 210345u },
+  { 0xf6672cd0u, 210371u },
+  { 0xf66ceb94u, 210423u },
+  { 0xf675a0f2u, 210453u },
+  { 0xf67a316bu, 210483u },
+  { 0xf67e8928u, 210530u },
+  { 0xf6a19c8bu, 210567u },
+  { 0xf6a42479u, 210603u },
+  { 0xf6b1c597u, 210645u },
+  { 0xf6b5b932u, 210701u },
+  { 0xf6bbb871u, 210734u },
+  { 0xf6c3f8c5u, 210778u },
+  { 0xf6c62722u, 210828u },
+  { 0xf6c8ce56u, 210873u },
+  { 0xf6d2d40bu, 210950u },
+  { 0xf6d51355u, 210990u },
+  { 0xf6da57d6u, 211039u },
+  { 0xf6e99816u, 211075u },
+  { 0xf6eb24c2u, 211097u },
+  { 0xf6eb33a1u, 211127u },
+  { 0xf6f94cb8u, 211153u },
+  { 0xf6f9b313u, 211187u },
+  { 0xf6fedf9du, 211266u },
+  { 0xf7004d0eu, 211321u },
+  { 0xf7009bb7u, 211372u },
+  { 0xf70b83b6u, 211413u },
+  { 0xf7176a52u, 211481u },
+  { 0xf717e3dau, 211507u },
+  { 0xf744f50eu, 211563u },
+  { 0xf746692cu, 211612u },
+  { 0xf748b57au, 211652u },
+  { 0xf764d7dau, 211694u },
+  { 0xf7694365u, 211733u },
+  { 0xf79b37ebu, 211787u },
+  { 0xf7aa3cf3u, 211840u },
+  { 0xf7afc449u, 211875u },
+  { 0xf7b6831cu, 211936u },
+  { 0xf7cefbf2u, 211992u },
+  { 0xf7d5bd9cu, 212022u },
+  { 0xf7e49728u, 212051u },
+  { 0xf7fc262fu, 212073u },
+  { 0xf800e596u, 212114u },
+  { 0xf80b24e9u, 212153u },
+  { 0xf8106300u, 212208u },
+  { 0xf8276a23u, 212227u },
+  { 0xf83d71ecu, 212270u },
+  { 0xf83e7315u, 212310u },
+  { 0xf840a744u, 212351u },
+  { 0xf84339cbu, 212386u },
+  { 0xf853de9du, 212424u },
+  { 0xf8561347u, 212466u },
+  { 0xf858be47u, 212493u },
+  { 0xf85a82a0u, 212533u },
+  { 0xf85ceb3fu, 212592u },
+  { 0xf86555dau, 212624u },
+  { 0xf86c0172u, 212707u },
+  { 0xf87446e1u, 212760u },
+  { 0xf875199au, 212822u },
+  { 0xf8823cf0u, 212853u },
+  { 0xf88a5456u, 212900u },
+  { 0xf8af0af3u, 212936u },
+  { 0xf8b1b0e3u, 212981u },
+  { 0xf8b39977u, 213021u },
+  { 0xf8bcca26u, 213064u },
+  { 0xf8bd5083u, 213116u },
+  { 0xf8dcc49du, 213148u },
+  { 0xf8ec801du, 213213u },
+  { 0xf8f0a74cu, 213266u },
+  { 0xf9070a6fu, 213307u },
+  { 0xf908f633u, 213349u },
+  { 0xf910d29eu, 213389u },
+  { 0xf9211aedu, 213422u },
+  { 0xf923aee6u, 213452u },
+  { 0xf95029b3u, 213490u },
+  { 0xf9523264u, 213555u },
+  { 0xf9759e26u, 213586u },
+  { 0xf9835b8bu, 213651u },
+  { 0xf99477eeu, 213702u },
+  { 0xf9a40a0au, 213742u },
+  { 0xf9b3cdd1u, 213781u },
+  { 0xf9c56051u, 213823u },
+  { 0xf9cb1cd4u, 213865u },
+  { 0xf9d736fbu, 213916u },
+  { 0xf9d7ba53u, 213988u },
+  { 0xf9ec2a28u, 214064u },
+  { 0xfa04e611u, 214105u },
+  { 0xfa19d17du, 214124u },
+  { 0xfa2798b1u, 214145u },
+  { 0xfa2c2aa3u, 214176u },
+  { 0xfa3b4accu, 214209u },
+  { 0xfa3cc9bcu, 214250u },
+  { 0xfa3e8797u, 214296u },
+  { 0xfa646346u, 214320u },
+  { 0xfa64f35au, 214365u },
+  { 0xfa79dcdfu, 214419u },
+  { 0xfa83da6cu, 214449u },
+  { 0xfa859b8au, 214494u },
+  { 0xfab6e23au, 214530u },
+  { 0xfad0bd50u, 214571u },
+  { 0xfad74095u, 214613u },
+  { 0xfadc6f48u, 214649u },
+  { 0xfadf413fu, 214669u },
+  { 0xfaf6d9cau, 214714u },
+  { 0xfafee1f9u, 214761u },
+  { 0xfb0176f7u, 214797u },
+  { 0xfb09bb1au, 214833u },
+  { 0xfb0efb4au, 214861u },
+  { 0xfb20ef16u, 214903u },
+  { 0xfb22f3fau, 214982u },
+  { 0xfb335d8au, 215019u },
+  { 0xfb39c3e6u, 215048u },
+  { 0xfb3d19ddu, 215089u },
+  { 0xfb4442deu, 215132u },
+  { 0xfb48c0a6u, 215155u },
+  { 0xfb659e47u, 215191u },
+  { 0xfb69fcaau, 215236u },
+  { 0xfb777163u, 215266u },
+  { 0xfb7c9b2cu, 215299u },
+  { 0xfb8ea8cau, 215344u },
+  { 0xfb90804fu, 215365u },
+  { 0xfb961cb4u, 215419u },
+  { 0xfb990981u, 215465u },
+  { 0xfba52697u, 215492u },
+  { 0xfbb6c06du, 215518u },
+  { 0xfbd13f41u, 215570u },
+  { 0xfbe01da1u, 215599u },
+  { 0xfbee120au, 215620u },
+  { 0xfbf79dbcu, 215657u },
+  { 0xfbf9d41fu, 215729u },
+  { 0xfbfd2cccu, 215760u },
+  { 0xfbfda62bu, 215792u },
+  { 0xfc049376u, 215829u },
+  { 0xfc09191au, 215860u },
+  { 0xfc28fb07u, 215905u },
+  { 0xfc508da7u, 215946u },
+  { 0xfc5a91b3u, 215988u },
+  { 0xfc604309u, 216049u },
+  { 0xfc6b6dc5u, 216085u },
+  { 0xfc6c2932u, 216122u },
+  { 0xfc7d95ccu, 216148u },
+  { 0xfc82af6au, 216185u },
+  { 0xfc835fb0u, 216231u },
+  { 0xfc8de335u, 216266u },
+  { 0xfc9d15e8u, 216305u },
+  { 0xfcb1b3cfu, 216355u },
+  { 0xfcb3bc3bu, 216427u },
+  { 0xfcb64c0au, 216463u },
+  { 0xfcb945b8u, 216500u },
+  { 0xfcbc28a9u, 216526u },
+  { 0xfcbd74e3u, 216594u },
+  { 0xfcd114c3u, 216657u },
+  { 0xfcd8d653u, 216682u },
+  { 0xfce4c1a4u, 216706u },
+  { 0xfceda034u, 216743u },
+  { 0xfcedb6c4u, 216787u },
+  { 0xfcef1ccbu, 216836u },
+  { 0xfcf20912u, 216885u },
+  { 0xfd01d11cu, 216927u },
+  { 0xfd131f4bu, 216963u },
+  { 0xfd1a276au, 217011u },
+  { 0xfd1b310eu, 217054u },
+  { 0xfd1bf2c6u, 217091u },
+  { 0xfd252ea6u, 217148u },
+  { 0xfd32df00u, 217196u },
+  { 0xfd4a30f5u, 217234u },
+  { 0xfd51f9f7u, 217276u },
+  { 0xfd520941u, 217298u },
+  { 0xfd75c654u, 217353u },
+  { 0xfd787ca6u, 217395u },
+  { 0xfd819eacu, 217437u },
+  { 0xfd8d1582u, 217478u },
+  { 0xfd901498u, 217516u },
+  { 0xfd917186u, 217538u },
+  { 0xfd925132u, 217580u },
+  { 0xfdae7d4eu, 217614u },
+  { 0xfdd4db41u, 217636u },
+  { 0xfde7f2beu, 217675u },
+  { 0xfdec26afu, 217708u },
+  { 0xfdf0f4b8u, 217739u },
+  { 0xfdf2e83eu, 217766u },
+  { 0xfe00226fu, 217799u },
+  { 0xfe0a5e58u, 217855u },
+  { 0xfe0ed313u, 217890u },
+  { 0xfe1047b1u, 217952u },
+  { 0xfe153e69u, 217995u },
+  { 0xfe1c21e9u, 218038u },
+  { 0xfe25dff2u, 218109u },
+  { 0xfe39c09cu, 218137u },
+  { 0xfe3d998cu, 218175u },
+  { 0xfe4a5f15u, 218224u },
+  { 0xfe550c36u, 218261u },
+  { 0xfe7df015u, 218302u },
+  { 0xfe7e0070u, 218355u },
+  { 0xfe7f908bu, 218398u },
+  { 0xfe8353afu, 218435u },
+  { 0xfe9746b9u, 218467u },
+  { 0xfe9c2e47u, 218523u },
+  { 0xfeb4d56bu, 218568u },
+  { 0xfebfac16u, 218605u },
+  { 0xfec0ff26u, 218645u },
+  { 0xfec162ecu, 218676u },
+  { 0xfec7e2c4u, 218732u },
+  { 0xfed23f8bu, 218776u },
+  { 0xfed460fau, 218799u },
+  { 0xff02c716u, 218848u },
+  { 0xff05ecf0u, 218889u },
+  { 0xff0af1e5u, 218925u },
+  { 0xff0de2d0u, 218982u },
+  { 0xff2b3888u, 219014u },
+  { 0xff44f722u, 219069u },
+  { 0xff51fd53u, 219110u },
+  { 0xff5d158cu, 219157u },
+  { 0xff6565aau, 219221u },
+  { 0xff70d8cbu, 219259u },
+  { 0xff795385u, 219312u },
+  { 0xff7f3b38u, 219354u },
+  { 0xff98ed58u, 219395u },
+  { 0xffa59212u, 219415u },
+  { 0xffabf058u, 219456u },
+  { 0xffb1fc13u, 219478u },
+  { 0xffde6400u, 219506u },
+  { 0xffe25805u, 219556u },
+  { 0xffe96ae3u, 219579u },
+  { 0xfff1ad87u, 219642u },
 };
 
 const int flagchoices_count = 429;
 const flagchoice_t flagchoices[] = {
-  { 0x003694b5u, 0x0d56921eu, "Step01_00" },
-  { 0x003694b5u, 0x0e5afad8u, "Step02" },
-  { 0x003694b5u, 0x17bfaa46u, "Ready" },
-  { 0x003694b5u, 0x2bde024du, "Step01_00_03" },
-  { 0x003694b5u, 0x4c0a63f4u, "Complete" },
-  { 0x003694b5u, 0x5448f7a0u, "Step01_00_02" },
-  { 0x003694b5u, 0x55ca3a61u, "Step01_02" },
-  { 0x003694b5u, 0x57b849f0u, "NotReady" },
-  { 0x003694b5u, 0x93e1d7d7u, "Step01_01" },
-  { 0x003694b5u, 0xaf77288bu, "Step01_00_01" },
-  { 0x003694b5u, 0xeb62add9u, "Step01" },
-  { 0x1002b466u, 0x17bfaa46u, "Ready" },
-  { 0x1002b466u, 0x19e79ac0u, "SariaMelodyGet" },
-  { 0x1002b466u, 0x1d5e4b01u, "DeathMtTrailIn" },
-  { 0x1002b466u, 0x1dfb4ab5u, "DodongoCavernOpne" },
-  { 0x1002b466u, 0x22a0fc04u, "DungeonStart" },
-  { 0x1002b466u, 0x3ecd8c01u, "EscapeDungeon" },
-  { 0x1002b466u, 0x4011c4aau, "KakarikoVillageNpc" },
-  { 0x1002b466u, 0x4968c687u, "GoronCityIn" },
-  { 0x1002b466u, 0x49a9bc8cu, "GoronCityDarniaroomNpcTalk01" },
-  { 0x1002b466u, 0x4c0a63f4u, "Complete" },
-  { 0x1002b466u, 0x4d329ec9u, "KakarikoVillageLetter" },
-  { 0x1002b466u, 0x57b849f0u, "NotReady" },
-  { 0x1002b466u, 0x70e44053u, "KokiriForestFire" },
-  { 0x1002b466u, 0xb83d269bu, "BossBattle" },
-  { 0x1002b466u, 0xc9879474u, "SariaMelodyPlay" },
-  { 0x1002b466u, 0xdf107a36u, "DarniaRoomKokiriTalk" },
-  { 0x1002b466u, 0xe4167a6au, "GoronCityDarniaroomOpen" },
-  { 0x1002b466u, 0xf05c8740u, "DeathMtTrailNpc" },
-  { 0x1002b466u, 0xf8649356u, "KokiriForestNPCTalk" },
-  { 0x1002b466u, 0xfa1d363au, "GoronCityDarniaTalk" },
-  { 0x1002b466u, 0xfef39213u, "KokiriForestIn" },
-  { 0x110f26e4u, 0x0e5afad8u, "Step02" },
-  { 0x110f26e4u, 0x17bfaa46u, "Ready" },
-  { 0x110f26e4u, 0x4c0a63f4u, "Complete" },
-  { 0x110f26e4u, 0x57b849f0u, "NotReady" },
-  { 0x110f26e4u, 0x6f917dfeu, "Step03" },
-  { 0x110f26e4u, 0xeb62add9u, "Step01" },
-  { 0x19189e9du, 0x0be69809u, "Step10" },
-  { 0x19189e9du, 0x0e5afad8u, "Step02" },
-  { 0x19189e9du, 0x1281a968u, "Step05_02" },
-  { 0x19189e9du, 0x17bfaa46u, "Ready" },
-  { 0x19189e9du, 0x21d6fa38u, "Step06" },
-  { 0x19189e9du, 0x27f660feu, "Step04" },
-  { 0x19189e9du, 0x3ef71c9du, "Step07_pre00" },
-  { 0x19189e9du, 0x4236a72eu, "Step05_03" },
-  { 0x19189e9du, 0x4c0a63f4u, "Complete" },
-  { 0x19189e9du, 0x57b849f0u, "NotReady" },
-  { 0x19189e9du, 0x5cde171fu, "Step05" },
-  { 0x19189e9du, 0x5daeca58u, "Step09" },
-  { 0x19189e9du, 0x6f917dfeu, "Step03" },
-  { 0x19189e9du, 0xa594ed54u, "Step08" },
-  { 0x19189e9du, 0xd2f8add5u, "Step09_01" },
-  { 0x19189e9du, 0xd677164bu, "Step08_01" },
-  { 0x19189e9du, 0xeb62add9u, "Step01" },
-  { 0x19189e9du, 0xec4c4a24u, "Step05_01" },
-  { 0x19189e9du, 0xee867c27u, "Step07" },
-  { 0x19189e9du, 0xfb707ef9u, "Step07_00" },
-  { 0x1edd164au, 0x02084f9eu, "Poe" },
-  { 0x1edd164au, 0x049d37c1u, "GreenPotion" },
-  { 0x1edd164au, 0x0f24e808u, "Letter" },
-  { 0x1edd164au, 0x1c293517u, "BlueFire" },
-  { 0x1edd164au, 0x1e834ef8u, "Fish" },
-  { 0x1edd164au, 0x6f49e357u, "Fairy" },
-  { 0x1edd164au, 0x73356827u, "MaxMilk" },
-  { 0x1edd164au, 0x74d62ecbu, "Bug" },
-  { 0x1edd164au, 0xbe69de49u, "Empty" },
-  { 0x1edd164au, 0xcdc21471u, "BigPoe" },
-  { 0x1edd164au, 0xeaba6067u, "RedPotion" },
-  { 0x1edd164au, 0xeef6e4b0u, "HalfMilk" },
-  { 0x1edd164au, 0xf383d6e5u, "BluePotion" },
-  { 0x26a2e01cu, 0x02428c32u, "Step11" },
-  { 0x26a2e01cu, 0x03c56929u, "Step06_03" },
-  { 0x26a2e01cu, 0x057ef5f8u, "Step03_03" },
-  { 0x26a2e01cu, 0x0be69809u, "Step10" },
-  { 0x26a2e01cu, 0x0e5afad8u, "Step02" },
-  { 0x26a2e01cu, 0x14376953u, "Step03_01" },
-  { 0x26a2e01cu, 0x17bfaa46u, "Ready" },
-  { 0x26a2e01cu, 0x21d6fa38u, "Step06" },
-  { 0x26a2e01cu, 0x27f660feu, "Step04" },
-  { 0x26a2e01cu, 0x3e6c49bcu, "EggHatched" },
-  { 0x26a2e01cu, 0x4c0a63f4u, "Complete" },
-  { 0x26a2e01cu, 0x57b849f0u, "NotReady" },
-  { 0x26a2e01cu, 0x5cde171fu, "Step05" },
-  { 0x26a2e01cu, 0x5daeca58u, "Step09" },
-  { 0x26a2e01cu, 0x6ef85d0fu, "Step06_02" },
-  { 0x26a2e01cu, 0x6f917dfeu, "Step03" },
-  { 0x26a2e01cu, 0x777ea18cu, "WaitEggHatch" },
-  { 0x26a2e01cu, 0x93e1d7d7u, "Step01_01" },
-  { 0x26a2e01cu, 0xa594ed54u, "Step08" },
-  { 0x26a2e01cu, 0xd157b76fu, "StartSubEvent" },
-  { 0x26a2e01cu, 0xd2f8add5u, "Step09_01" },
-  { 0x26a2e01cu, 0xd677164bu, "Step08_01" },
-  { 0x26a2e01cu, 0xd7a3defbu, "Step06_01" },
-  { 0x26a2e01cu, 0xd932a31cu, "Step03_02" },
-  { 0x26a2e01cu, 0xeb62add9u, "Step01" },
-  { 0x26a2e01cu, 0xec4c4a24u, "Step05_01" },
-  { 0x26a2e01cu, 0xee867c27u, "Step07" },
-  { 0x3372689bu, 0x0e5afad8u, "Step02" },
-  { 0x3372689bu, 0x17bfaa46u, "Ready" },
-  { 0x3372689bu, 0x4c0a63f4u, "Complete" },
-  { 0x3372689bu, 0x57b849f0u, "NotReady" },
-  { 0x3372689bu, 0x6f917dfeu, "Step03" },
-  { 0x3372689bu, 0xeb62add9u, "Step01" },
-  { 0x365e1953u, 0x02084f9eu, "Poe" },
-  { 0x365e1953u, 0x049d37c1u, "GreenPotion" },
-  { 0x365e1953u, 0x0f24e808u, "Letter" },
-  { 0x365e1953u, 0x1c293517u, "BlueFire" },
-  { 0x365e1953u, 0x1e834ef8u, "Fish" },
-  { 0x365e1953u, 0x6f49e357u, "Fairy" },
-  { 0x365e1953u, 0x73356827u, "MaxMilk" },
-  { 0x365e1953u, 0x74d62ecbu, "Bug" },
-  { 0x365e1953u, 0xbe69de49u, "Empty" },
-  { 0x365e1953u, 0xcdc21471u, "BigPoe" },
-  { 0x365e1953u, 0xeaba6067u, "RedPotion" },
-  { 0x365e1953u, 0xeef6e4b0u, "HalfMilk" },
-  { 0x365e1953u, 0xf383d6e5u, "BluePotion" },
-  { 0x378913cau, 0x0e5afad8u, "Step02" },
-  { 0x378913cau, 0x17bfaa46u, "Ready" },
-  { 0x378913cau, 0x21d6fa38u, "Step06" },
-  { 0x378913cau, 0x27f660feu, "Step04" },
-  { 0x378913cau, 0x38170256u, "Srep2_1_1" },
-  { 0x378913cau, 0x4c0a63f4u, "Complete" },
-  { 0x378913cau, 0x57b849f0u, "NotReady" },
-  { 0x378913cau, 0x5cde171fu, "Step05" },
-  { 0x378913cau, 0x6f917dfeu, "Step03" },
-  { 0x378913cau, 0xb5294bddu, "Step2_2" },
-  { 0x378913cau, 0xd984a45eu, "Step2_1" },
-  { 0x378913cau, 0xeb62add9u, "Step01" },
-  { 0x3e7d10c0u, 0x17bfaa46u, "Ready" },
-  { 0x3e7d10c0u, 0x2eeb8537u, "Finish" },
-  { 0x3e7d10c0u, 0x4c0a63f4u, "Complete" },
-  { 0x3e7d10c0u, 0x57b849f0u, "NotReady" },
-  { 0x3e7d10c0u, 0x8eefd14cu, "Retry" },
-  { 0x3e7d10c0u, 0x8f722a88u, "GetReady" },
-  { 0x3e7d10c0u, 0xffa8da63u, "Playing" },
-  { 0x4661f050u, 0x02428c32u, "Step11" },
-  { 0x4661f050u, 0x0be69809u, "Step10" },
-  { 0x4661f050u, 0x0e5afad8u, "Step02" },
-  { 0x4661f050u, 0x17bfaa46u, "Ready" },
-  { 0x4661f050u, 0x21d6fa38u, "Step06" },
-  { 0x4661f050u, 0x27f660feu, "Step04" },
-  { 0x4661f050u, 0x2f0ed242u, "Step13" },
-  { 0x4661f050u, 0x4c0a63f4u, "Complete" },
-  { 0x4661f050u, 0x57b849f0u, "NotReady" },
-  { 0x4661f050u, 0x58723ce1u, "Reset" },
-  { 0x4661f050u, 0x5cde171fu, "Step05" },
-  { 0x4661f050u, 0x5daeca58u, "Step09" },
-  { 0x4661f050u, 0x6f917dfeu, "Step03" },
-  { 0x4661f050u, 0xa594ed54u, "Step08" },
-  { 0x4661f050u, 0xc25a29d8u, "Step12" },
-  { 0x4661f050u, 0xeb62add9u, "Step01" },
-  { 0x4661f050u, 0xee867c27u, "Step07" },
-  { 0x474f4ca5u, 0x17bfaa46u, "Ready" },
-  { 0x474f4ca5u, 0x4c0a63f4u, "Complete" },
-  { 0x474f4ca5u, 0x57b849f0u, "NotReady" },
-  { 0x474f4ca5u, 0xffa8da63u, "Playing" },
-  { 0x560a64afu, 0x144bdea0u, "Step07_1_Safety" },
-  { 0x560a64afu, 0x17bfaa46u, "Ready" },
-  { 0x560a64afu, 0x21d6fa38u, "Step06" },
-  { 0x560a64afu, 0x23c23c52u, "Step07_1" },
-  { 0x560a64afu, 0x27f660feu, "Step04" },
-  { 0x560a64afu, 0x4c0a63f4u, "Complete" },
-  { 0x560a64afu, 0x57b849f0u, "NotReady" },
-  { 0x560a64afu, 0x5cde171fu, "Step05" },
-  { 0x560a64afu, 0x6f917dfeu, "Step03" },
-  { 0x560a64afu, 0x98635badu, "Step00" },
-  { 0x560a64afu, 0xa594ed54u, "Step08" },
-  { 0x560a64afu, 0xb6355e0cu, "Step07_2" },
-  { 0x560a64afu, 0xeb62add9u, "Step01" },
-  { 0x560a64afu, 0xee867c27u, "Step07" },
-  { 0x560a64afu, 0xfb707ef9u, "Step07_00" },
-  { 0x5bca02a6u, 0x02428c32u, "Step11" },
-  { 0x5bca02a6u, 0x0be69809u, "Step10" },
-  { 0x5bca02a6u, 0x0e5afad8u, "Step02" },
-  { 0x5bca02a6u, 0x17bfaa46u, "Ready" },
-  { 0x5bca02a6u, 0x21d6fa38u, "Step06" },
-  { 0x5bca02a6u, 0x27f660feu, "Step04" },
-  { 0x5bca02a6u, 0x2f0ed242u, "Step13" },
-  { 0x5bca02a6u, 0x4c0a63f4u, "Complete" },
-  { 0x5bca02a6u, 0x57b849f0u, "NotReady" },
-  { 0x5bca02a6u, 0x5cde171fu, "Step05" },
-  { 0x5bca02a6u, 0x5daeca58u, "Step09" },
-  { 0x5bca02a6u, 0x6f917dfeu, "Step03" },
-  { 0x5bca02a6u, 0x84be6ff1u, "Step14" },
-  { 0x5bca02a6u, 0x8b4b69e2u, "Step03_Impa" },
-  { 0x5bca02a6u, 0xa594ed54u, "Step08" },
-  { 0x5bca02a6u, 0xa6447454u, "Step13_01" },
-  { 0x5bca02a6u, 0xc25a29d8u, "Step12" },
-  { 0x5bca02a6u, 0xeb62add9u, "Step01" },
-  { 0x5bca02a6u, 0xec4c4a24u, "Step05_01" },
-  { 0x5bca02a6u, 0xee867c27u, "Step07" },
-  { 0x682d1169u, 0x17bfaa46u, "Ready" },
-  { 0x682d1169u, 0x4b5daa62u, "GetFairyBreath" },
-  { 0x682d1169u, 0x4c0a63f4u, "Complete" },
-  { 0x682d1169u, 0x57b849f0u, "NotReady" },
-  { 0x682d1169u, 0x880256bbu, "GoToHyruleCastle" },
-  { 0x682d1169u, 0xc09327b7u, "GoToTopOfMountain" },
-  { 0x682d1169u, 0xfc199032u, "GoToFountain" },
-  { 0x6e9b2539u, 0x17bfaa46u, "Ready" },
-  { 0x6e9b2539u, 0x4c0a63f4u, "Complete" },
-  { 0x6e9b2539u, 0x57b849f0u, "NotReady" },
-  { 0x6e9b2539u, 0xffa8da63u, "Playing" },
-  { 0x746f47c0u, 0x0e5afad8u, "Step02" },
-  { 0x746f47c0u, 0x17bfaa46u, "Ready" },
-  { 0x746f47c0u, 0x21d6fa38u, "Step06" },
-  { 0x746f47c0u, 0x27f660feu, "Step04" },
-  { 0x746f47c0u, 0x4c0a63f4u, "Complete" },
-  { 0x746f47c0u, 0x57b849f0u, "NotReady" },
-  { 0x746f47c0u, 0x5cde171fu, "Step05" },
-  { 0x746f47c0u, 0x5daeca58u, "Step09" },
-  { 0x746f47c0u, 0x6f917dfeu, "Step03" },
-  { 0x746f47c0u, 0xa594ed54u, "Step08" },
-  { 0x746f47c0u, 0xeb62add9u, "Step01" },
-  { 0x746f47c0u, 0xee867c27u, "Step07" },
-  { 0x7a5b9537u, 0x102f4382u, "step02" },
-  { 0x7a5b9537u, 0x17bfaa46u, "Ready" },
-  { 0x7a5b9537u, 0x4c0a63f4u, "Complete" },
-  { 0x7a5b9537u, 0x50d665b4u, "BeforeBossRoom" },
-  { 0x7a5b9537u, 0x5373e724u, "step05" },
-  { 0x7a5b9537u, 0x57b849f0u, "NotReady" },
-  { 0x7a5b9537u, 0x775f2cbau, "ReadyForGetStormSong" },
-  { 0x7a5b9537u, 0x9bddd011u, "step04" },
-  { 0x7a5b9537u, 0xc41e738fu, "step03" },
-  { 0x7a6d0096u, 0x17bfaa46u, "Ready" },
-  { 0x7a6d0096u, 0x2eeb8537u, "Finish" },
-  { 0x7a6d0096u, 0x4c0a63f4u, "Complete" },
-  { 0x7a6d0096u, 0x57b849f0u, "NotReady" },
-  { 0x7a6d0096u, 0x8eefd14cu, "Retry" },
-  { 0x7a6d0096u, 0xffa8da63u, "Playing" },
-  { 0x7a91dbd5u, 0x17bfaa46u, "Ready" },
-  { 0x7a91dbd5u, 0x4c0a63f4u, "Complete" },
-  { 0x7a91dbd5u, 0x50d665b4u, "BeforeBossRoom" },
-  { 0x7a91dbd5u, 0x576277fau, "DefeatBoss" },
-  { 0x7a91dbd5u, 0x57b849f0u, "NotReady" },
-  { 0x7a91dbd5u, 0x6a0e9e21u, "GotGlassTruth" },
-  { 0x7a91dbd5u, 0xc83991ecu, "GetGlassTruth" },
-  { 0x7a91dbd5u, 0xd52b1014u, "GoToWarpPoint" },
-  { 0x7a91dbd5u, 0xe5463507u, "BattleOnShip" },
-  { 0x7a91dbd5u, 0xebe0b5b7u, "MeetBoss" },
-  { 0x7a91dbd5u, 0xf3b75b4au, "GoToDungeon" },
-  { 0x7d48df76u, 0x02084f9eu, "Poe" },
-  { 0x7d48df76u, 0x049d37c1u, "GreenPotion" },
-  { 0x7d48df76u, 0x0f24e808u, "Letter" },
-  { 0x7d48df76u, 0x1c293517u, "BlueFire" },
-  { 0x7d48df76u, 0x1e834ef8u, "Fish" },
-  { 0x7d48df76u, 0x6f49e357u, "Fairy" },
-  { 0x7d48df76u, 0x73356827u, "MaxMilk" },
-  { 0x7d48df76u, 0x74d62ecbu, "Bug" },
-  { 0x7d48df76u, 0xbe69de49u, "Empty" },
-  { 0x7d48df76u, 0xcdc21471u, "BigPoe" },
-  { 0x7d48df76u, 0xeaba6067u, "RedPotion" },
-  { 0x7d48df76u, 0xeef6e4b0u, "HalfMilk" },
-  { 0x7d48df76u, 0xf383d6e5u, "BluePotion" },
-  { 0x7d776b61u, 0x17bfaa46u, "Ready" },
-  { 0x7d776b61u, 0x4c0a63f4u, "Complete" },
-  { 0x7d776b61u, 0x576277fau, "DefeatBoss" },
-  { 0x7d776b61u, 0x57b849f0u, "NotReady" },
-  { 0x7d776b61u, 0xb5df43cbu, "GoToBossRoom" },
-  { 0x7d776b61u, 0xd52b1014u, "GoToWarpPoint" },
-  { 0x7d776b61u, 0xd6266e42u, "GoInside" },
-  { 0x7d776b61u, 0xebe0b5b7u, "MeetBoss" },
-  { 0x8c5e9f84u, 0x17bfaa46u, "Ready" },
-  { 0x8c5e9f84u, 0x2eeb8537u, "Finish" },
-  { 0x8c5e9f84u, 0x4c0a63f4u, "Complete" },
-  { 0x8c5e9f84u, 0x57b849f0u, "NotReady" },
-  { 0x8c5e9f84u, 0x8d743bdcu, "CollectToken" },
-  { 0x92431c55u, 0x085d18f0u, "GambleRacePlaying" },
-  { 0x92431c55u, 0x17bfaa46u, "Ready" },
-  { 0x92431c55u, 0x43b92c8fu, "GuideToLonLonRanch" },
-  { 0x92431c55u, 0x4a78580eu, "ReadyForGambleRace" },
-  { 0x92431c55u, 0x4c0a63f4u, "Complete" },
-  { 0x92431c55u, 0x57b849f0u, "NotReady" },
-  { 0x92431c55u, 0x87c38b24u, "ReadyForGetEponaSong" },
-  { 0x92431c55u, 0x9c643d4au, "AfterTalkMalon" },
-  { 0x92431c55u, 0xcfbd3bf2u, "AfterGetEponaSong" },
-  { 0x92431c55u, 0xd512c4e6u, "GuideToLonLonRanchAdult" },
-  { 0x92431c55u, 0xdac3768fu, "AfterWonGambleRace" },
-  { 0x93e84ee3u, 0x17bfaa46u, "Ready" },
-  { 0x93e84ee3u, 0x4c0a63f4u, "Complete" },
-  { 0x93e84ee3u, 0x57b849f0u, "NotReady" },
-  { 0x93e84ee3u, 0xeb62add9u, "Step01" },
-  { 0x9472302bu, 0x093d3446u, "MeetBonooru" },
-  { 0x9472302bu, 0x17bfaa46u, "Ready" },
-  { 0x9472302bu, 0x1d5ffdb0u, "MeetPierre" },
-  { 0x9472302bu, 0x481353dfu, "IntoThePast" },
-  { 0x9472302bu, 0x48b1d388u, "IntoTheFuture" },
-  { 0x9472302bu, 0x4c0a63f4u, "Complete" },
-  { 0x9472302bu, 0x57b849f0u, "NotReady" },
-  { 0x9472302bu, 0x85bd4d84u, "PlayScarecrowSong" },
-  { 0xa3404532u, 0x17bfaa46u, "Ready" },
-  { 0xa3404532u, 0x2eeb8537u, "Finish" },
-  { 0xa3404532u, 0x4c0a63f4u, "Complete" },
-  { 0xa3404532u, 0x57b849f0u, "NotReady" },
-  { 0xa3404532u, 0x8eefd14cu, "Retry" },
-  { 0xa3404532u, 0xffa8da63u, "Playing" },
-  { 0xa3c2e41du, 0x070b2e51u, "OpenedRupee" },
-  { 0xa3c2e41du, 0x290632a8u, "OpenedHookShot" },
-  { 0xa3c2e41du, 0x2afe8e8au, "OpenedHeartPiece" },
-  { 0xa3c2e41du, 0x2ef3bdbbu, "AppearHookShot" },
-  { 0xa3c2e41du, 0x8cda7dc6u, "OpenedRupeeLow" },
-  { 0xa3c2e41du, 0xb4644630u, "AppearRupeeLow" },
-  { 0xa3c2e41du, 0xb6eede09u, "None" },
-  { 0xa3c2e41du, 0xbaec847eu, "AppearHeartPiece" },
-  { 0xa3c2e41du, 0xd0d608a9u, "AppearRupee" },
-  { 0xa4ed3902u, 0x0e5afad8u, "Step02" },
-  { 0xa4ed3902u, 0x17bfaa46u, "Ready" },
-  { 0xa4ed3902u, 0x4c0a63f4u, "Complete" },
-  { 0xa4ed3902u, 0x57b849f0u, "NotReady" },
-  { 0xa4ed3902u, 0x6f917dfeu, "Step03" },
-  { 0xa4ed3902u, 0xeb62add9u, "Step01" },
-  { 0xa9632ccau, 0x0e5afad8u, "Step02" },
-  { 0xa9632ccau, 0x17bfaa46u, "Ready" },
-  { 0xa9632ccau, 0x21d6fa38u, "Step06" },
-  { 0xa9632ccau, 0x277efd68u, "Step06_1_1" },
-  { 0xa9632ccau, 0x27f660feu, "Step04" },
-  { 0xa9632ccau, 0x40794ca8u, "Step06_1_0" },
-  { 0xa9632ccau, 0x4c0a63f4u, "Complete" },
-  { 0xa9632ccau, 0x57b849f0u, "NotReady" },
-  { 0xa9632ccau, 0x5cde171fu, "Step05" },
-  { 0xa9632ccau, 0x5daeca58u, "Step09" },
-  { 0xa9632ccau, 0x6f917dfeu, "Step03" },
-  { 0xa9632ccau, 0xa594ed54u, "Step08" },
-  { 0xa9632ccau, 0xe34876d6u, "Step06_1_2" },
-  { 0xa9632ccau, 0xeb62add9u, "Step01" },
-  { 0xa9632ccau, 0xee867c27u, "Step07" },
-  { 0xa9632ccau, 0xf03e3072u, "Step06_2" },
-  { 0xb80c70a8u, 0x02084f9eu, "Poe" },
-  { 0xb80c70a8u, 0x049d37c1u, "GreenPotion" },
-  { 0xb80c70a8u, 0x0f24e808u, "Letter" },
-  { 0xb80c70a8u, 0x1c293517u, "BlueFire" },
-  { 0xb80c70a8u, 0x1e834ef8u, "Fish" },
-  { 0xb80c70a8u, 0x6f49e357u, "Fairy" },
-  { 0xb80c70a8u, 0x73356827u, "MaxMilk" },
-  { 0xb80c70a8u, 0x74d62ecbu, "Bug" },
-  { 0xb80c70a8u, 0xbe69de49u, "Empty" },
-  { 0xb80c70a8u, 0xcdc21471u, "BigPoe" },
-  { 0xb80c70a8u, 0xeaba6067u, "RedPotion" },
-  { 0xb80c70a8u, 0xeef6e4b0u, "HalfMilk" },
-  { 0xb80c70a8u, 0xf383d6e5u, "BluePotion" },
-  { 0xbe19d91au, 0x17bfaa46u, "Ready" },
-  { 0xbe19d91au, 0x2eeb8537u, "Finish" },
-  { 0xbe19d91au, 0x4c0a63f4u, "Complete" },
-  { 0xbe19d91au, 0x57b849f0u, "NotReady" },
-  { 0xbe19d91au, 0x8eefd14cu, "Retry" },
-  { 0xbe19d91au, 0xffa8da63u, "Playing" },
-  { 0xd601ee20u, 0x17bfaa46u, "Ready" },
-  { 0xd601ee20u, 0x4c0a63f4u, "Complete" },
-  { 0xd601ee20u, 0x57b849f0u, "NotReady" },
-  { 0xd601ee20u, 0xffa8da63u, "Playing" },
-  { 0xdb89c1a9u, 0x0e5afad8u, "Step02" },
-  { 0xdb89c1a9u, 0x14376953u, "Step03_01" },
-  { 0xdb89c1a9u, 0x17bfaa46u, "Ready" },
-  { 0xdb89c1a9u, 0x27f660feu, "Step04" },
-  { 0xdb89c1a9u, 0x4c0a63f4u, "Complete" },
-  { 0xdb89c1a9u, 0x57b849f0u, "NotReady" },
-  { 0xdb89c1a9u, 0x608637dfu, "Step02_01" },
-  { 0xdb89c1a9u, 0x6f917dfeu, "Step03" },
-  { 0xdb89c1a9u, 0xd932a31cu, "Step03_02" },
-  { 0xdb89c1a9u, 0xeb62add9u, "Step01" },
-  { 0xe4c1b1fcu, 0x02084f9eu, "Poe" },
-  { 0xe4c1b1fcu, 0x049d37c1u, "GreenPotion" },
-  { 0xe4c1b1fcu, 0x0f24e808u, "Letter" },
-  { 0xe4c1b1fcu, 0x1c293517u, "BlueFire" },
-  { 0xe4c1b1fcu, 0x1e834ef8u, "Fish" },
-  { 0xe4c1b1fcu, 0x6f49e357u, "Fairy" },
-  { 0xe4c1b1fcu, 0x73356827u, "MaxMilk" },
-  { 0xe4c1b1fcu, 0x74d62ecbu, "Bug" },
-  { 0xe4c1b1fcu, 0xbe69de49u, "Empty" },
-  { 0xe4c1b1fcu, 0xcdc21471u, "BigPoe" },
-  { 0xe4c1b1fcu, 0xeaba6067u, "RedPotion" },
-  { 0xe4c1b1fcu, 0xeef6e4b0u, "HalfMilk" },
-  { 0xe4c1b1fcu, 0xf383d6e5u, "BluePotion" },
-  { 0xe73daf62u, 0x17bfaa46u, "Ready" },
-  { 0xe73daf62u, 0x2eeb8537u, "Finish" },
-  { 0xe73daf62u, 0x37187eeeu, "RetryCheck" },
-  { 0xe73daf62u, 0x4c0a63f4u, "Complete" },
-  { 0xe73daf62u, 0x57b849f0u, "NotReady" },
-  { 0xe73daf62u, 0x5b8a58e3u, "PlayingSecond" },
-  { 0xe73daf62u, 0x95c3fe14u, "Dropout" },
-  { 0xe73daf62u, 0xa0c02165u, "Courseout" },
-  { 0xe73daf62u, 0xb460dd75u, "FinishAfterTalk" },
-  { 0xe73daf62u, 0xffa8da63u, "Playing" },
-  { 0xea010310u, 0x08afca92u, "Step01_Hint" },
-  { 0xea010310u, 0x0b956482u, "Step05_Hint" },
-  { 0xea010310u, 0x0e5afad8u, "Step02" },
-  { 0xea010310u, 0x129d5e69u, "UntilRentMaskOfSkull" },
-  { 0xea010310u, 0x17bfaa46u, "Ready" },
-  { 0xea010310u, 0x21d6fa38u, "Step06" },
-  { 0xea010310u, 0x27f660feu, "Step04" },
-  { 0xea010310u, 0x4c0a63f4u, "Complete" },
-  { 0xea010310u, 0x57867810u, "UntilRentMaskOfBunny" },
-  { 0xea010310u, 0x57b849f0u, "NotReady" },
-  { 0xea010310u, 0x5cde171fu, "Step05" },
-  { 0xea010310u, 0x60c72303u, "UntilRentMaskOfKeaton" },
-  { 0xea010310u, 0x6f917dfeu, "Step03" },
-  { 0xea010310u, 0x93fac001u, "Step07_Hint" },
-  { 0xea010310u, 0x99929480u, "Step03_Hint" },
-  { 0xea010310u, 0xa594ed54u, "Step08" },
-  { 0xea010310u, 0xb2f4850cu, "UntilRentMaskOfSpooky" },
-  { 0xea010310u, 0xeb62add9u, "Step01" },
-  { 0xea010310u, 0xee867c27u, "Step07" },
-  { 0xeea87aecu, 0x0f0f0d43u, "GetBossKey" },
-  { 0xeea87aecu, 0x17bfaa46u, "Ready" },
-  { 0xeea87aecu, 0x2a0e89c3u, "EnterTemple" },
-  { 0xeea87aecu, 0x4c0a63f4u, "Complete" },
-  { 0xeea87aecu, 0x570698a8u, "TalkDaruniaJr" },
-  { 0xeea87aecu, 0x576277fau, "DefeatBoss" },
-  { 0xeea87aecu, 0x57b849f0u, "NotReady" },
-  { 0xeea87aecu, 0x76464840u, "EnterCrater" },
-  { 0xeea87aecu, 0x961c1579u, "MeetDarunia" },
-  { 0xeea87aecu, 0xa4c817b4u, "StopDaruniaJr" },
-  { 0xeea87aecu, 0xb489ca02u, "MoveStatue" },
-  { 0xeea87aecu, 0xd29ec1c0u, "MeetSheik" },
-  { 0xeea87aecu, 0xd52b1014u, "GoToWarpPoint" },
-  { 0xeea87aecu, 0xebe0b5b7u, "MeetBoss" },
-  { 0xf6e99816u, 0x17bfaa46u, "Ready" },
-  { 0xf6e99816u, 0x4c0a63f4u, "Complete" },
-  { 0xf6e99816u, 0x57b849f0u, "NotReady" },
-  { 0xf6e99816u, 0xeb62add9u, "Step01" },
-  { 0xf6eb33a1u, 0x17bfaa46u, "Ready" },
-  { 0xf6eb33a1u, 0x4c0a63f4u, "Complete" },
-  { 0xf6eb33a1u, 0x57b849f0u, "NotReady" },
-  { 0xf6eb33a1u, 0xffa8da63u, "Playing" },
-  { 0xf7176a52u, 0x17bfaa46u, "Ready" },
-  { 0xf7176a52u, 0x4c0a63f4u, "Complete" },
-  { 0xf7176a52u, 0x57b849f0u, "NotReady" },
-  { 0xf7176a52u, 0x98635badu, "Step00" },
-  { 0xf7176a52u, 0xeb62add9u, "Step01" },
+  { 0x003694b5u, 0x0d56921eu, 219671u },
+  { 0x003694b5u, 0x0e5afad8u, 219681u },
+  { 0x003694b5u, 0x17bfaa46u, 219688u },
+  { 0x003694b5u, 0x2bde024du, 219694u },
+  { 0x003694b5u, 0x4c0a63f4u, 219707u },
+  { 0x003694b5u, 0x5448f7a0u, 219716u },
+  { 0x003694b5u, 0x55ca3a61u, 219729u },
+  { 0x003694b5u, 0x57b849f0u, 219739u },
+  { 0x003694b5u, 0x93e1d7d7u, 219748u },
+  { 0x003694b5u, 0xaf77288bu, 219758u },
+  { 0x003694b5u, 0xeb62add9u, 219771u },
+  { 0x1002b466u, 0x17bfaa46u, 219688u },
+  { 0x1002b466u, 0x19e79ac0u, 219778u },
+  { 0x1002b466u, 0x1d5e4b01u, 219793u },
+  { 0x1002b466u, 0x1dfb4ab5u, 219808u },
+  { 0x1002b466u, 0x22a0fc04u, 219826u },
+  { 0x1002b466u, 0x3ecd8c01u, 219839u },
+  { 0x1002b466u, 0x4011c4aau, 219853u },
+  { 0x1002b466u, 0x4968c687u, 219872u },
+  { 0x1002b466u, 0x49a9bc8cu, 219884u },
+  { 0x1002b466u, 0x4c0a63f4u, 219707u },
+  { 0x1002b466u, 0x4d329ec9u, 219913u },
+  { 0x1002b466u, 0x57b849f0u, 219739u },
+  { 0x1002b466u, 0x70e44053u, 219935u },
+  { 0x1002b466u, 0xb83d269bu, 219952u },
+  { 0x1002b466u, 0xc9879474u, 219963u },
+  { 0x1002b466u, 0xdf107a36u, 219979u },
+  { 0x1002b466u, 0xe4167a6au, 220000u },
+  { 0x1002b466u, 0xf05c8740u, 220024u },
+  { 0x1002b466u, 0xf8649356u, 220040u },
+  { 0x1002b466u, 0xfa1d363au, 220060u },
+  { 0x1002b466u, 0xfef39213u, 220080u },
+  { 0x110f26e4u, 0x0e5afad8u, 219681u },
+  { 0x110f26e4u, 0x17bfaa46u, 219688u },
+  { 0x110f26e4u, 0x4c0a63f4u, 219707u },
+  { 0x110f26e4u, 0x57b849f0u, 219739u },
+  { 0x110f26e4u, 0x6f917dfeu, 220095u },
+  { 0x110f26e4u, 0xeb62add9u, 219771u },
+  { 0x19189e9du, 0x0be69809u, 220102u },
+  { 0x19189e9du, 0x0e5afad8u, 219681u },
+  { 0x19189e9du, 0x1281a968u, 220109u },
+  { 0x19189e9du, 0x17bfaa46u, 219688u },
+  { 0x19189e9du, 0x21d6fa38u, 220119u },
+  { 0x19189e9du, 0x27f660feu, 220126u },
+  { 0x19189e9du, 0x3ef71c9du, 220133u },
+  { 0x19189e9du, 0x4236a72eu, 220146u },
+  { 0x19189e9du, 0x4c0a63f4u, 219707u },
+  { 0x19189e9du, 0x57b849f0u, 219739u },
+  { 0x19189e9du, 0x5cde171fu, 220156u },
+  { 0x19189e9du, 0x5daeca58u, 220163u },
+  { 0x19189e9du, 0x6f917dfeu, 220095u },
+  { 0x19189e9du, 0xa594ed54u, 220170u },
+  { 0x19189e9du, 0xd2f8add5u, 220177u },
+  { 0x19189e9du, 0xd677164bu, 220187u },
+  { 0x19189e9du, 0xeb62add9u, 219771u },
+  { 0x19189e9du, 0xec4c4a24u, 220197u },
+  { 0x19189e9du, 0xee867c27u, 220207u },
+  { 0x19189e9du, 0xfb707ef9u, 220214u },
+  { 0x1edd164au, 0x02084f9eu, 220224u },
+  { 0x1edd164au, 0x049d37c1u, 220228u },
+  { 0x1edd164au, 0x0f24e808u, 220240u },
+  { 0x1edd164au, 0x1c293517u, 220247u },
+  { 0x1edd164au, 0x1e834ef8u, 220256u },
+  { 0x1edd164au, 0x6f49e357u, 220261u },
+  { 0x1edd164au, 0x73356827u, 220267u },
+  { 0x1edd164au, 0x74d62ecbu, 220275u },
+  { 0x1edd164au, 0xbe69de49u, 220279u },
+  { 0x1edd164au, 0xcdc21471u, 220285u },
+  { 0x1edd164au, 0xeaba6067u, 220292u },
+  { 0x1edd164au, 0xeef6e4b0u, 220302u },
+  { 0x1edd164au, 0xf383d6e5u, 220311u },
+  { 0x26a2e01cu, 0x02428c32u, 220322u },
+  { 0x26a2e01cu, 0x03c56929u, 220329u },
+  { 0x26a2e01cu, 0x057ef5f8u, 220339u },
+  { 0x26a2e01cu, 0x0be69809u, 220102u },
+  { 0x26a2e01cu, 0x0e5afad8u, 219681u },
+  { 0x26a2e01cu, 0x14376953u, 220349u },
+  { 0x26a2e01cu, 0x17bfaa46u, 219688u },
+  { 0x26a2e01cu, 0x21d6fa38u, 220119u },
+  { 0x26a2e01cu, 0x27f660feu, 220126u },
+  { 0x26a2e01cu, 0x3e6c49bcu, 220359u },
+  { 0x26a2e01cu, 0x4c0a63f4u, 219707u },
+  { 0x26a2e01cu, 0x57b849f0u, 219739u },
+  { 0x26a2e01cu, 0x5cde171fu, 220156u },
+  { 0x26a2e01cu, 0x5daeca58u, 220163u },
+  { 0x26a2e01cu, 0x6ef85d0fu, 220370u },
+  { 0x26a2e01cu, 0x6f917dfeu, 220095u },
+  { 0x26a2e01cu, 0x777ea18cu, 220380u },
+  { 0x26a2e01cu, 0x93e1d7d7u, 219748u },
+  { 0x26a2e01cu, 0xa594ed54u, 220170u },
+  { 0x26a2e01cu, 0xd157b76fu, 220393u },
+  { 0x26a2e01cu, 0xd2f8add5u, 220177u },
+  { 0x26a2e01cu, 0xd677164bu, 220187u },
+  { 0x26a2e01cu, 0xd7a3defbu, 220407u },
+  { 0x26a2e01cu, 0xd932a31cu, 220417u },
+  { 0x26a2e01cu, 0xeb62add9u, 219771u },
+  { 0x26a2e01cu, 0xec4c4a24u, 220197u },
+  { 0x26a2e01cu, 0xee867c27u, 220207u },
+  { 0x3372689bu, 0x0e5afad8u, 219681u },
+  { 0x3372689bu, 0x17bfaa46u, 219688u },
+  { 0x3372689bu, 0x4c0a63f4u, 219707u },
+  { 0x3372689bu, 0x57b849f0u, 219739u },
+  { 0x3372689bu, 0x6f917dfeu, 220095u },
+  { 0x3372689bu, 0xeb62add9u, 219771u },
+  { 0x365e1953u, 0x02084f9eu, 220224u },
+  { 0x365e1953u, 0x049d37c1u, 220228u },
+  { 0x365e1953u, 0x0f24e808u, 220240u },
+  { 0x365e1953u, 0x1c293517u, 220247u },
+  { 0x365e1953u, 0x1e834ef8u, 220256u },
+  { 0x365e1953u, 0x6f49e357u, 220261u },
+  { 0x365e1953u, 0x73356827u, 220267u },
+  { 0x365e1953u, 0x74d62ecbu, 220275u },
+  { 0x365e1953u, 0xbe69de49u, 220279u },
+  { 0x365e1953u, 0xcdc21471u, 220285u },
+  { 0x365e1953u, 0xeaba6067u, 220292u },
+  { 0x365e1953u, 0xeef6e4b0u, 220302u },
+  { 0x365e1953u, 0xf383d6e5u, 220311u },
+  { 0x378913cau, 0x0e5afad8u, 219681u },
+  { 0x378913cau, 0x17bfaa46u, 219688u },
+  { 0x378913cau, 0x21d6fa38u, 220119u },
+  { 0x378913cau, 0x27f660feu, 220126u },
+  { 0x378913cau, 0x38170256u, 220427u },
+  { 0x378913cau, 0x4c0a63f4u, 219707u },
+  { 0x378913cau, 0x57b849f0u, 219739u },
+  { 0x378913cau, 0x5cde171fu, 220156u },
+  { 0x378913cau, 0x6f917dfeu, 220095u },
+  { 0x378913cau, 0xb5294bddu, 220437u },
+  { 0x378913cau, 0xd984a45eu, 220445u },
+  { 0x378913cau, 0xeb62add9u, 219771u },
+  { 0x3e7d10c0u, 0x17bfaa46u, 219688u },
+  { 0x3e7d10c0u, 0x2eeb8537u, 220453u },
+  { 0x3e7d10c0u, 0x4c0a63f4u, 219707u },
+  { 0x3e7d10c0u, 0x57b849f0u, 219739u },
+  { 0x3e7d10c0u, 0x8eefd14cu, 220460u },
+  { 0x3e7d10c0u, 0x8f722a88u, 220466u },
+  { 0x3e7d10c0u, 0xffa8da63u, 220475u },
+  { 0x4661f050u, 0x02428c32u, 220322u },
+  { 0x4661f050u, 0x0be69809u, 220102u },
+  { 0x4661f050u, 0x0e5afad8u, 219681u },
+  { 0x4661f050u, 0x17bfaa46u, 219688u },
+  { 0x4661f050u, 0x21d6fa38u, 220119u },
+  { 0x4661f050u, 0x27f660feu, 220126u },
+  { 0x4661f050u, 0x2f0ed242u, 220483u },
+  { 0x4661f050u, 0x4c0a63f4u, 219707u },
+  { 0x4661f050u, 0x57b849f0u, 219739u },
+  { 0x4661f050u, 0x58723ce1u, 220490u },
+  { 0x4661f050u, 0x5cde171fu, 220156u },
+  { 0x4661f050u, 0x5daeca58u, 220163u },
+  { 0x4661f050u, 0x6f917dfeu, 220095u },
+  { 0x4661f050u, 0xa594ed54u, 220170u },
+  { 0x4661f050u, 0xc25a29d8u, 220496u },
+  { 0x4661f050u, 0xeb62add9u, 219771u },
+  { 0x4661f050u, 0xee867c27u, 220207u },
+  { 0x474f4ca5u, 0x17bfaa46u, 219688u },
+  { 0x474f4ca5u, 0x4c0a63f4u, 219707u },
+  { 0x474f4ca5u, 0x57b849f0u, 219739u },
+  { 0x474f4ca5u, 0xffa8da63u, 220475u },
+  { 0x560a64afu, 0x144bdea0u, 220503u },
+  { 0x560a64afu, 0x17bfaa46u, 219688u },
+  { 0x560a64afu, 0x21d6fa38u, 220119u },
+  { 0x560a64afu, 0x23c23c52u, 220519u },
+  { 0x560a64afu, 0x27f660feu, 220126u },
+  { 0x560a64afu, 0x4c0a63f4u, 219707u },
+  { 0x560a64afu, 0x57b849f0u, 219739u },
+  { 0x560a64afu, 0x5cde171fu, 220156u },
+  { 0x560a64afu, 0x6f917dfeu, 220095u },
+  { 0x560a64afu, 0x98635badu, 220528u },
+  { 0x560a64afu, 0xa594ed54u, 220170u },
+  { 0x560a64afu, 0xb6355e0cu, 220535u },
+  { 0x560a64afu, 0xeb62add9u, 219771u },
+  { 0x560a64afu, 0xee867c27u, 220207u },
+  { 0x560a64afu, 0xfb707ef9u, 220214u },
+  { 0x5bca02a6u, 0x02428c32u, 220322u },
+  { 0x5bca02a6u, 0x0be69809u, 220102u },
+  { 0x5bca02a6u, 0x0e5afad8u, 219681u },
+  { 0x5bca02a6u, 0x17bfaa46u, 219688u },
+  { 0x5bca02a6u, 0x21d6fa38u, 220119u },
+  { 0x5bca02a6u, 0x27f660feu, 220126u },
+  { 0x5bca02a6u, 0x2f0ed242u, 220483u },
+  { 0x5bca02a6u, 0x4c0a63f4u, 219707u },
+  { 0x5bca02a6u, 0x57b849f0u, 219739u },
+  { 0x5bca02a6u, 0x5cde171fu, 220156u },
+  { 0x5bca02a6u, 0x5daeca58u, 220163u },
+  { 0x5bca02a6u, 0x6f917dfeu, 220095u },
+  { 0x5bca02a6u, 0x84be6ff1u, 220544u },
+  { 0x5bca02a6u, 0x8b4b69e2u, 220551u },
+  { 0x5bca02a6u, 0xa594ed54u, 220170u },
+  { 0x5bca02a6u, 0xa6447454u, 220563u },
+  { 0x5bca02a6u, 0xc25a29d8u, 220496u },
+  { 0x5bca02a6u, 0xeb62add9u, 219771u },
+  { 0x5bca02a6u, 0xec4c4a24u, 220197u },
+  { 0x5bca02a6u, 0xee867c27u, 220207u },
+  { 0x682d1169u, 0x17bfaa46u, 219688u },
+  { 0x682d1169u, 0x4b5daa62u, 220573u },
+  { 0x682d1169u, 0x4c0a63f4u, 219707u },
+  { 0x682d1169u, 0x57b849f0u, 219739u },
+  { 0x682d1169u, 0x880256bbu, 220588u },
+  { 0x682d1169u, 0xc09327b7u, 220605u },
+  { 0x682d1169u, 0xfc199032u, 220623u },
+  { 0x6e9b2539u, 0x17bfaa46u, 219688u },
+  { 0x6e9b2539u, 0x4c0a63f4u, 219707u },
+  { 0x6e9b2539u, 0x57b849f0u, 219739u },
+  { 0x6e9b2539u, 0xffa8da63u, 220475u },
+  { 0x746f47c0u, 0x0e5afad8u, 219681u },
+  { 0x746f47c0u, 0x17bfaa46u, 219688u },
+  { 0x746f47c0u, 0x21d6fa38u, 220119u },
+  { 0x746f47c0u, 0x27f660feu, 220126u },
+  { 0x746f47c0u, 0x4c0a63f4u, 219707u },
+  { 0x746f47c0u, 0x57b849f0u, 219739u },
+  { 0x746f47c0u, 0x5cde171fu, 220156u },
+  { 0x746f47c0u, 0x5daeca58u, 220163u },
+  { 0x746f47c0u, 0x6f917dfeu, 220095u },
+  { 0x746f47c0u, 0xa594ed54u, 220170u },
+  { 0x746f47c0u, 0xeb62add9u, 219771u },
+  { 0x746f47c0u, 0xee867c27u, 220207u },
+  { 0x7a5b9537u, 0x102f4382u, 220636u },
+  { 0x7a5b9537u, 0x17bfaa46u, 219688u },
+  { 0x7a5b9537u, 0x4c0a63f4u, 219707u },
+  { 0x7a5b9537u, 0x50d665b4u, 220643u },
+  { 0x7a5b9537u, 0x5373e724u, 220658u },
+  { 0x7a5b9537u, 0x57b849f0u, 219739u },
+  { 0x7a5b9537u, 0x775f2cbau, 220665u },
+  { 0x7a5b9537u, 0x9bddd011u, 220686u },
+  { 0x7a5b9537u, 0xc41e738fu, 220693u },
+  { 0x7a6d0096u, 0x17bfaa46u, 219688u },
+  { 0x7a6d0096u, 0x2eeb8537u, 220453u },
+  { 0x7a6d0096u, 0x4c0a63f4u, 219707u },
+  { 0x7a6d0096u, 0x57b849f0u, 219739u },
+  { 0x7a6d0096u, 0x8eefd14cu, 220460u },
+  { 0x7a6d0096u, 0xffa8da63u, 220475u },
+  { 0x7a91dbd5u, 0x17bfaa46u, 219688u },
+  { 0x7a91dbd5u, 0x4c0a63f4u, 219707u },
+  { 0x7a91dbd5u, 0x50d665b4u, 220643u },
+  { 0x7a91dbd5u, 0x576277fau, 220700u },
+  { 0x7a91dbd5u, 0x57b849f0u, 219739u },
+  { 0x7a91dbd5u, 0x6a0e9e21u, 220711u },
+  { 0x7a91dbd5u, 0xc83991ecu, 220725u },
+  { 0x7a91dbd5u, 0xd52b1014u, 220739u },
+  { 0x7a91dbd5u, 0xe5463507u, 220753u },
+  { 0x7a91dbd5u, 0xebe0b5b7u, 220766u },
+  { 0x7a91dbd5u, 0xf3b75b4au, 220775u },
+  { 0x7d48df76u, 0x02084f9eu, 220224u },
+  { 0x7d48df76u, 0x049d37c1u, 220228u },
+  { 0x7d48df76u, 0x0f24e808u, 220240u },
+  { 0x7d48df76u, 0x1c293517u, 220247u },
+  { 0x7d48df76u, 0x1e834ef8u, 220256u },
+  { 0x7d48df76u, 0x6f49e357u, 220261u },
+  { 0x7d48df76u, 0x73356827u, 220267u },
+  { 0x7d48df76u, 0x74d62ecbu, 220275u },
+  { 0x7d48df76u, 0xbe69de49u, 220279u },
+  { 0x7d48df76u, 0xcdc21471u, 220285u },
+  { 0x7d48df76u, 0xeaba6067u, 220292u },
+  { 0x7d48df76u, 0xeef6e4b0u, 220302u },
+  { 0x7d48df76u, 0xf383d6e5u, 220311u },
+  { 0x7d776b61u, 0x17bfaa46u, 219688u },
+  { 0x7d776b61u, 0x4c0a63f4u, 219707u },
+  { 0x7d776b61u, 0x576277fau, 220700u },
+  { 0x7d776b61u, 0x57b849f0u, 219739u },
+  { 0x7d776b61u, 0xb5df43cbu, 220787u },
+  { 0x7d776b61u, 0xd52b1014u, 220739u },
+  { 0x7d776b61u, 0xd6266e42u, 220800u },
+  { 0x7d776b61u, 0xebe0b5b7u, 220766u },
+  { 0x8c5e9f84u, 0x17bfaa46u, 219688u },
+  { 0x8c5e9f84u, 0x2eeb8537u, 220453u },
+  { 0x8c5e9f84u, 0x4c0a63f4u, 219707u },
+  { 0x8c5e9f84u, 0x57b849f0u, 219739u },
+  { 0x8c5e9f84u, 0x8d743bdcu, 220809u },
+  { 0x92431c55u, 0x085d18f0u, 220822u },
+  { 0x92431c55u, 0x17bfaa46u, 219688u },
+  { 0x92431c55u, 0x43b92c8fu, 220840u },
+  { 0x92431c55u, 0x4a78580eu, 220859u },
+  { 0x92431c55u, 0x4c0a63f4u, 219707u },
+  { 0x92431c55u, 0x57b849f0u, 219739u },
+  { 0x92431c55u, 0x87c38b24u, 220878u },
+  { 0x92431c55u, 0x9c643d4au, 220899u },
+  { 0x92431c55u, 0xcfbd3bf2u, 220914u },
+  { 0x92431c55u, 0xd512c4e6u, 220932u },
+  { 0x92431c55u, 0xdac3768fu, 220956u },
+  { 0x93e84ee3u, 0x17bfaa46u, 219688u },
+  { 0x93e84ee3u, 0x4c0a63f4u, 219707u },
+  { 0x93e84ee3u, 0x57b849f0u, 219739u },
+  { 0x93e84ee3u, 0xeb62add9u, 219771u },
+  { 0x9472302bu, 0x093d3446u, 220975u },
+  { 0x9472302bu, 0x17bfaa46u, 219688u },
+  { 0x9472302bu, 0x1d5ffdb0u, 220987u },
+  { 0x9472302bu, 0x481353dfu, 220998u },
+  { 0x9472302bu, 0x48b1d388u, 221010u },
+  { 0x9472302bu, 0x4c0a63f4u, 219707u },
+  { 0x9472302bu, 0x57b849f0u, 219739u },
+  { 0x9472302bu, 0x85bd4d84u, 221024u },
+  { 0xa3404532u, 0x17bfaa46u, 219688u },
+  { 0xa3404532u, 0x2eeb8537u, 220453u },
+  { 0xa3404532u, 0x4c0a63f4u, 219707u },
+  { 0xa3404532u, 0x57b849f0u, 219739u },
+  { 0xa3404532u, 0x8eefd14cu, 220460u },
+  { 0xa3404532u, 0xffa8da63u, 220475u },
+  { 0xa3c2e41du, 0x070b2e51u, 221042u },
+  { 0xa3c2e41du, 0x290632a8u, 221054u },
+  { 0xa3c2e41du, 0x2afe8e8au, 221069u },
+  { 0xa3c2e41du, 0x2ef3bdbbu, 221086u },
+  { 0xa3c2e41du, 0x8cda7dc6u, 221101u },
+  { 0xa3c2e41du, 0xb4644630u, 221116u },
+  { 0xa3c2e41du, 0xb6eede09u, 221131u },
+  { 0xa3c2e41du, 0xbaec847eu, 221136u },
+  { 0xa3c2e41du, 0xd0d608a9u, 221153u },
+  { 0xa4ed3902u, 0x0e5afad8u, 219681u },
+  { 0xa4ed3902u, 0x17bfaa46u, 219688u },
+  { 0xa4ed3902u, 0x4c0a63f4u, 219707u },
+  { 0xa4ed3902u, 0x57b849f0u, 219739u },
+  { 0xa4ed3902u, 0x6f917dfeu, 220095u },
+  { 0xa4ed3902u, 0xeb62add9u, 219771u },
+  { 0xa9632ccau, 0x0e5afad8u, 219681u },
+  { 0xa9632ccau, 0x17bfaa46u, 219688u },
+  { 0xa9632ccau, 0x21d6fa38u, 220119u },
+  { 0xa9632ccau, 0x277efd68u, 221165u },
+  { 0xa9632ccau, 0x27f660feu, 220126u },
+  { 0xa9632ccau, 0x40794ca8u, 221176u },
+  { 0xa9632ccau, 0x4c0a63f4u, 219707u },
+  { 0xa9632ccau, 0x57b849f0u, 219739u },
+  { 0xa9632ccau, 0x5cde171fu, 220156u },
+  { 0xa9632ccau, 0x5daeca58u, 220163u },
+  { 0xa9632ccau, 0x6f917dfeu, 220095u },
+  { 0xa9632ccau, 0xa594ed54u, 220170u },
+  { 0xa9632ccau, 0xe34876d6u, 221187u },
+  { 0xa9632ccau, 0xeb62add9u, 219771u },
+  { 0xa9632ccau, 0xee867c27u, 220207u },
+  { 0xa9632ccau, 0xf03e3072u, 221198u },
+  { 0xb80c70a8u, 0x02084f9eu, 220224u },
+  { 0xb80c70a8u, 0x049d37c1u, 220228u },
+  { 0xb80c70a8u, 0x0f24e808u, 220240u },
+  { 0xb80c70a8u, 0x1c293517u, 220247u },
+  { 0xb80c70a8u, 0x1e834ef8u, 220256u },
+  { 0xb80c70a8u, 0x6f49e357u, 220261u },
+  { 0xb80c70a8u, 0x73356827u, 220267u },
+  { 0xb80c70a8u, 0x74d62ecbu, 220275u },
+  { 0xb80c70a8u, 0xbe69de49u, 220279u },
+  { 0xb80c70a8u, 0xcdc21471u, 220285u },
+  { 0xb80c70a8u, 0xeaba6067u, 220292u },
+  { 0xb80c70a8u, 0xeef6e4b0u, 220302u },
+  { 0xb80c70a8u, 0xf383d6e5u, 220311u },
+  { 0xbe19d91au, 0x17bfaa46u, 219688u },
+  { 0xbe19d91au, 0x2eeb8537u, 220453u },
+  { 0xbe19d91au, 0x4c0a63f4u, 219707u },
+  { 0xbe19d91au, 0x57b849f0u, 219739u },
+  { 0xbe19d91au, 0x8eefd14cu, 220460u },
+  { 0xbe19d91au, 0xffa8da63u, 220475u },
+  { 0xd601ee20u, 0x17bfaa46u, 219688u },
+  { 0xd601ee20u, 0x4c0a63f4u, 219707u },
+  { 0xd601ee20u, 0x57b849f0u, 219739u },
+  { 0xd601ee20u, 0xffa8da63u, 220475u },
+  { 0xdb89c1a9u, 0x0e5afad8u, 219681u },
+  { 0xdb89c1a9u, 0x14376953u, 220349u },
+  { 0xdb89c1a9u, 0x17bfaa46u, 219688u },
+  { 0xdb89c1a9u, 0x27f660feu, 220126u },
+  { 0xdb89c1a9u, 0x4c0a63f4u, 219707u },
+  { 0xdb89c1a9u, 0x57b849f0u, 219739u },
+  { 0xdb89c1a9u, 0x608637dfu, 221207u },
+  { 0xdb89c1a9u, 0x6f917dfeu, 220095u },
+  { 0xdb89c1a9u, 0xd932a31cu, 220417u },
+  { 0xdb89c1a9u, 0xeb62add9u, 219771u },
+  { 0xe4c1b1fcu, 0x02084f9eu, 220224u },
+  { 0xe4c1b1fcu, 0x049d37c1u, 220228u },
+  { 0xe4c1b1fcu, 0x0f24e808u, 220240u },
+  { 0xe4c1b1fcu, 0x1c293517u, 220247u },
+  { 0xe4c1b1fcu, 0x1e834ef8u, 220256u },
+  { 0xe4c1b1fcu, 0x6f49e357u, 220261u },
+  { 0xe4c1b1fcu, 0x73356827u, 220267u },
+  { 0xe4c1b1fcu, 0x74d62ecbu, 220275u },
+  { 0xe4c1b1fcu, 0xbe69de49u, 220279u },
+  { 0xe4c1b1fcu, 0xcdc21471u, 220285u },
+  { 0xe4c1b1fcu, 0xeaba6067u, 220292u },
+  { 0xe4c1b1fcu, 0xeef6e4b0u, 220302u },
+  { 0xe4c1b1fcu, 0xf383d6e5u, 220311u },
+  { 0xe73daf62u, 0x17bfaa46u, 219688u },
+  { 0xe73daf62u, 0x2eeb8537u, 220453u },
+  { 0xe73daf62u, 0x37187eeeu, 221217u },
+  { 0xe73daf62u, 0x4c0a63f4u, 219707u },
+  { 0xe73daf62u, 0x57b849f0u, 219739u },
+  { 0xe73daf62u, 0x5b8a58e3u, 221228u },
+  { 0xe73daf62u, 0x95c3fe14u, 221242u },
+  { 0xe73daf62u, 0xa0c02165u, 221250u },
+  { 0xe73daf62u, 0xb460dd75u, 221260u },
+  { 0xe73daf62u, 0xffa8da63u, 220475u },
+  { 0xea010310u, 0x08afca92u, 221276u },
+  { 0xea010310u, 0x0b956482u, 221288u },
+  { 0xea010310u, 0x0e5afad8u, 219681u },
+  { 0xea010310u, 0x129d5e69u, 221300u },
+  { 0xea010310u, 0x17bfaa46u, 219688u },
+  { 0xea010310u, 0x21d6fa38u, 220119u },
+  { 0xea010310u, 0x27f660feu, 220126u },
+  { 0xea010310u, 0x4c0a63f4u, 219707u },
+  { 0xea010310u, 0x57867810u, 221321u },
+  { 0xea010310u, 0x57b849f0u, 219739u },
+  { 0xea010310u, 0x5cde171fu, 220156u },
+  { 0xea010310u, 0x60c72303u, 221342u },
+  { 0xea010310u, 0x6f917dfeu, 220095u },
+  { 0xea010310u, 0x93fac001u, 221364u },
+  { 0xea010310u, 0x99929480u, 221376u },
+  { 0xea010310u, 0xa594ed54u, 220170u },
+  { 0xea010310u, 0xb2f4850cu, 221388u },
+  { 0xea010310u, 0xeb62add9u, 219771u },
+  { 0xea010310u, 0xee867c27u, 220207u },
+  { 0xeea87aecu, 0x0f0f0d43u, 221410u },
+  { 0xeea87aecu, 0x17bfaa46u, 219688u },
+  { 0xeea87aecu, 0x2a0e89c3u, 221421u },
+  { 0xeea87aecu, 0x4c0a63f4u, 219707u },
+  { 0xeea87aecu, 0x570698a8u, 221433u },
+  { 0xeea87aecu, 0x576277fau, 220700u },
+  { 0xeea87aecu, 0x57b849f0u, 219739u },
+  { 0xeea87aecu, 0x76464840u, 221447u },
+  { 0xeea87aecu, 0x961c1579u, 221459u },
+  { 0xeea87aecu, 0xa4c817b4u, 221471u },
+  { 0xeea87aecu, 0xb489ca02u, 221485u },
+  { 0xeea87aecu, 0xd29ec1c0u, 221496u },
+  { 0xeea87aecu, 0xd52b1014u, 220739u },
+  { 0xeea87aecu, 0xebe0b5b7u, 220766u },
+  { 0xf6e99816u, 0x17bfaa46u, 219688u },
+  { 0xf6e99816u, 0x4c0a63f4u, 219707u },
+  { 0xf6e99816u, 0x57b849f0u, 219739u },
+  { 0xf6e99816u, 0xeb62add9u, 219771u },
+  { 0xf6eb33a1u, 0x17bfaa46u, 219688u },
+  { 0xf6eb33a1u, 0x4c0a63f4u, 219707u },
+  { 0xf6eb33a1u, 0x57b849f0u, 219739u },
+  { 0xf6eb33a1u, 0xffa8da63u, 220475u },
+  { 0xf7176a52u, 0x17bfaa46u, 219688u },
+  { 0xf7176a52u, 0x4c0a63f4u, 219707u },
+  { 0xf7176a52u, 0x57b849f0u, 219739u },
+  { 0xf7176a52u, 0x98635badu, 220528u },
+  { 0xf7176a52u, 0xeb62add9u, 219771u },
 };
+
+const char flagnames_strs[] =
+  "\0"
+  "PouchData.Armor_Adult_Gauntlet_Silver.StockNum\0"
+  "Step_AllSage\0"
+  "HaveTalked_Special.Goto_HyruleCastle_Goto_HyruleCastle_AfterMalonAppear_Event38\0"
+  "HavePlayedGetEvent.Armor_Child_Mask_Goron\0"
+  "HavePlayedEvent.Dm_LostWood_0010\0"
+  "HavePlayedEvent.Npc_Hylia_021_Shop_Child_DC0C1_TTT\0"
+  "Appear_SCARECROW_ZORA_FOUNTAIN_01\0"
+  "PlayerStatus.EquipArmor\0"
+  "HavePlayedEvent.Dm_MelodyGet_Fire\0"
+  "IsGet.Item_NayruLove\0"
+  "NaviChat_Gerudo_2214_Talked\0"
+  "HavePlayedEvent.Dm_Deku_BossIn\0"
+  "IsGet.Item_DekuNut\0"
+  "HaveReadHrlField_Note15\0"
+  "HavePlayedEvent.Npc_Hylia_057_Child_C0_N\0"
+  "HavePlayedEvent.MiniGame_BombchuBowling_Hit2ndTarget_2\0"
+  "HavePlayedEvent.Entry_LonLonRanch\0"
+  "Npc_Hylia_Fishman_TakeOffHat\0"
+  "HavePlayedEvent.Npc_Hylia_023_Shop_Child_RestrictedDoor\0"
+  "GetSwordBigGoron_CancelHandover_Hylian_049\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_13\0"
+  "HavePlayedEvent.Npc_Goron_005_Adult_C0_T\0"
+  "PouchData.Item_Medal_Water.StockNum\0"
+  "HaveTalked_Special.Npc_Hylia_015_Child_Talk_Event19\0"
+  "PouchData.Item_PocketCucco.StockNum\0"
+  "HaveTalked_Special.SageOfSpirit_GerudoFortress_GotoPrison_Event336\0"
+  "EscapeFromCrumblingGanonCastle_Bridge_ZeldaHoldON\0"
+  "NaviHint_DungeonBoss_Dodongo_FirstTime_HasRead\0"
+  "HavePlayedEvent.Dm_LonLon_0010\0"
+  "IsGet.Item_Melody_ZeldaLullaby\0"
+  "HavePlayedEvent.Dm_TimeTemple_0130\0"
+  "HavePlayedEvent.Npc_Hylia_049_Child_D_N\0"
+  "GerudoTrainingGround_Dungeon_Room01_DefeatEnemy\0"
+  "InsideJabuJabuBelly_RutoReaction_31\0"
+  "HavePlayedEvent.Npc_Kokiri_Mido_Child_C0_N\0"
+  "WaterTemple_Room01_NaviHelp\0"
+  "ShadowTemple_RoomB1FC_Cleared\0"
+  "HaveTalked_Special.Npc_Goron_005_Child_AlreadyListenSariaSong_Talk_After_Event175\0"
+  "InsideJabuJabuBelly_DieObstacleTentacle_Green\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0150\0"
+  "Npc_Goron_001_ShutterisOpen\0"
+  "HavePlayedNaviBalloonMessage.type436\0"
+  "KokiriForest_Npc_Kokiri_011_Child_Talk_LinkPosition_Right\0"
+  "Npc_Zora_007_StoneOfWaterClearedTalk\0"
+  "HavePlayedGetEvent.Item_Bottle_Fairy\0"
+  "HavePlayedEvent.Npc_Hylia_Talon_Adult_Kakariko_DC0_NN\0"
+  "MiniGame_FrogTenors_InsectRepellent_Explanation\0"
+  "HavePlayedEvent.Npc_Hylia_Soldier_004_Child_D_N\0"
+  "DodongoCavern_StepSwitch_02\0"
+  "HavePlayedGetEvent.Armor_Adult_Gauntlet_Silver\0"
+  "HavePlayedEvent.ShadowTemple_10_EnemyAnnihilation_Clear\0"
+  "InsideGanonCastle_Dungeon_Room13_Cleared\0"
+  "HaveTalked_Special.Npc_Kokiri_007_Child_GoToMido_Event16\0"
+  "IsGet.Item_Bottle_BigPoe\0"
+  "HaveTalked_Special.Npc_Kokiri_Saria_Child_SacredForestMeadow_Talk_Event4\0"
+  "HavePlayedEvent.Npc_SkullChild_001_D_T\0"
+  "HavePlayedGetEvent.Item_Melody_ForestMinuet\0"
+  "HavePlayedEvent.ShadowTemple_Room09_SilverToken_Unlock\0"
+  "HavePlayedEvent.Npc_Hylia_021_Shop_Child_RestrictedDoor\0"
+  "WaterTemple_Room08_Cleared\0"
+  "GerudoTrainingGround_Room02_TokenCounterAppeared_02\0"
+  "HaveTalked_Special.Npc_Goron_005_Adult_Talk_SageofFireCompleted_Event4\0"
+  "IsGet.Item_Melody_TimeSong\0"
+  "HavePlayedEvent.Npc_Hylia_005_Adult_C0_N\0"
+  "HavePlayedEvent.ShadowTemple_Room12_SilverToken_Unlock\0"
+  "Npc_Zora_010_Mask05\0"
+  "HavePlayedNaviBalloonMessage.type441\0"
+  "GoronCity_DekuStickBehindGoron\0"
+  "HavePlayedEvent.Dm_FinalBattle_0030\0"
+  "HavePlayedEvent.Navi_EnemyHint_DarkLink\0"
+  "GerudoFortress_CloseShutter_Npc_Hylia_014_Adult\0"
+  "HavePlayedEvent.Navi_EnemyHint_Poe_Sharp\0"
+  "RoyalFamilyTomb_Room00_Cleared\0"
+  "HavePlayedEvent.Navi_EnemyHint_KingDodongo\0"
+  "HavePlayedEvent.ShowPocketEgg_Npc_Hylia_049_Adult0\0"
+  "HavePlayedEvent.Npc_Hylia_037_Child_D_T\0"
+  "HavePlayedEvent.Dm_Kokiri_0050_After_Near\0"
+  "BottomOfTheWell_Level_Room_01_C_Clear\0"
+  "HaveTalked_Special.Npc_Goron_Medigoron_Adult_Talk_Event3\0"
+  "PouchData.Item_Token_Gold.StockNum\0"
+  "HaveTalked_Special.Npc_Zora_006_Adult_Talk_Event0\0"
+  "HavePlayedEvent.DodongoCavern_GetMap\0"
+  "HaveTalked_Special.Npc_Hylia_Soldier_006_Child_Talk_Event14\0"
+  "HavePlayedEvent.FromColossus_ArriveWasteland\0"
+  "DefeatedEnemyNum.Enemy_Freezard\0"
+  "HaveTalked_Special.Npc_Hylia_023_Shop_Child_Pay_dokuro_Event16\0"
+  "GerudoFortress_QuizHard_Question2Clear\0"
+  "HavePlayedGetEvent.Weapon_Sword_Kokiri\0"
+  "InsideGanonCastle_Dungeon_Room03_SilverRupee\0"
+  "HavePlayedEvent.Dm_SageRoom_0005\0"
+  "GerudoFortress_IgnoreCarpenter_013\0"
+  "HaveTalked_Special.Npc_Kokiri_Saria_Child_Talk_Event55\0"
+  "HavePlayedGetEvent.Armor_Adult_Normal\0"
+  "HavePlayedEvent.Navi_EnemyHint_Scrub_Mad\0"
+  "InsideJabuJabuBelly_TentacleBlue_Camera\0"
+  "Market_HappyMaskShop_FirstTalk\0"
+  "InsideGanonCastle_NaviHint_08_02\0"
+  "HavePlayedEvent.FireTemple_15_OpenShutter\0"
+  "HavePlayedEvent.Npc_Hylia_052_Adult_D_T\0"
+  "HavePlayedEvent.NaviHint_Rematch\0"
+  "HavePlayedEvent.Npc_Hylia_030_Child_DC2_TT\0"
+  "HavePlayedEvent.AppearPierre_WaterTemple_01\0"
+  "HavePlayedEvent.DreamBossStage_Dictionary_Common_08\0"
+  "SubEvent_GetScarecrow_Pierre_Appear\0"
+  "HavePlayedEvent.HrlField_Note_13_D_T\0"
+  "Npc_Goron_008_Adult_FireTemple_Delete\0"
+  "BottomOfTheWell_Level_Room_09_A_Clear\0"
+  "SpiritTemple_Room12_FightBegain\0"
+  "DodongoCavern_NaviHelp_21_00\0"
+  "HaveTalked_Special.Npc_Hylia_045_Adult_Talk_Event273\0"
+  "HavePlayedEvent.GoronCity_SecretHole_AppearTreasureBox\0"
+  "HavePlayedEvent.Dm_SY_DrinkPoe\0"
+  "SpiritTemple_Room29_Unlocked\0"
+  "HavePlayedEvent.Npc_Hylia_066_Child_C1_GN\0"
+  "HavePlayedEvent.Npc_Hylia_006_Child_D_T\0"
+  "HavePlayedEvent.Dm_Kakariko_0030\0"
+  "HaveTalked_Special.Npc_Hylia_013_Adult_Talk_Event6\0"
+  "HavePlayedEvent.Npc_Hylia_Talon_Child_D_T\0"
+  "HavePlayedEvent.Dm_ForestTemple_BossIn\0"
+  "Npc_Zora_001_Child_Near\0"
+  "HavePlayedEvent.Npc_Hylia_010_Adult_D_N\0"
+  "GerudoValley_Npc_Gerudo_002_Angry\0"
+  "GerudoFortress_IsAfterHelpCarpenter_Npc_Hylia_014_Adult\0"
+  "HavePlayedEvent.MiniGame_HorseRace_End\0"
+  "IsGet.Armor_Child_Mask_Amiibo0\0"
+  "HavePlayedEvent.Navi_EnemyHint_Keese_Ice\0"
+  "WaterTemple_Room14_Cleared\0"
+  "HavePlayedEvent.SageOfSpirit_LiftGoesDown_Next\0"
+  "DreamWorld_ResultMilliSecond\0"
+  "HavePlayedEvent.Npc_Zora_008_Adult_D_T\0"
+  "HavePlayedEvent.RoyalFamilyTomb_BlowOcarina\0"
+  "InsideGanonCastle_NaviHelp_Room05_00\0"
+  "InsideJabuJabuBelly_DieCableTentacle_Blue_01\0"
+  "HavePlayedEvent.Npc_Hylia_Talon_Adult_Kakariko_C1_N\0"
+  "ShadowTemple_Level_Room_11_HasRead_Sign_01\0"
+  "HavePlayedEvent.Dm_MelodyGet_Sun_01\0"
+  "HavePlayedEvent.DoorOfTime_DiscoverySword\0"
+  "SageOfFire_GenerateDaruniaJr\0"
+  "Minigame_HorseRace_MalonSayStart\0"
+  "PouchData.Item_OddMushroom.StockNum\0"
+  "HavePlayedGetEvent.Item_Quiver_Large\0"
+  "PouchData.Item_PocketEgg.StockNum\0"
+  "HavePlayedEvent.Market_CanbeStopped_Npc_Hylia_Soldier_005_02\0"
+  "DreamWorld_BossRushResultMilliSecond\0"
+  "DefeatedEnemyNum.Enemy_Skulltula_Gold\0"
+  "KokiriForest_Npc_Kokiri_006_Child_Talk_04\0"
+  "HavePlayedEvent.InsideGanonCastle_SilverToken_Unlock_Room14\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_25\0"
+  "MiniGame_Fishing_TalkedInRainy_TalkedBeforeClearWaterTemple\0"
+  "HavePlayedEvent.Npc_Goron_005_Adult_D_T\0"
+  "InsideGanonCastle_Dungeon_Room17_SolarSwitch_Fake01_Floormaster2\0"
+  "MiniGame_HorseRace_BestTime\0"
+  "IsClear_Minigame_FindOutCucco\0"
+  "HavePlayedEvent.MiniGame_ChoiceTreasure_OpenClearTreasureBox\0"
+  "HavePlayedEvent.FromGerudoFortress_ArriveWateland\0"
+  "ShadowTemple_Statue_CorrectIndex\0"
+  "HavePlayedEvent.DreamBossStage_WarpFromBattle\0"
+  "KingZora_Child_DeactivateInterestToPlayer\0"
+  "ShadowTemple_Level_Room_09_Clear_B\0"
+  "DefeatedEnemyNum.Enemy_Bubble_Green\0"
+  "HavePlayedEvent.SpiritTemple_Level_Room_29_Ocarina\0"
+  "Market_Adult_GetLightPrelude\0"
+  "HaveTalked_Special.Npc_SkullKid_Child_Talk_Event6\0"
+  "ShadowTemple_Level_Room_13_Clear_A\0"
+  "HavePlayedEvent.KakarikoVillage_Hylia_049_CuccoEscape\0"
+  "MiniGame_FrogTenors_Navi_Success\0"
+  "HavePlayedEvent.KakarikoVillage_Hylia_009_PlaySormSong\0"
+  "PouchData.Weapon_Shield_Hylian.StockNum\0"
+  "MiniGame_HorsebackArchery_MapIcon_Flag\0"
+  "HavePlayedEvent.Get_StoneOfFire_ArriveFromGoronCity\0"
+  "HavePlayedEvent.Npc_Gerudo_014_D_GT\0"
+  "HavePlayedGetEvent.Item_Bottle_Bug\0"
+  "InsideJabuJabuBelly_HoleOpend\0"
+  "HaveTalked_Special.GatheringTokenGold_FinishTalk_SkullDad_Event238\0"
+  "GossipStoneDisappear.GOSSIP_KOKIRI_FOREST_04\0"
+  "KokiriForest_Npc_Kokiri_Saria_Child_Talk_01\0"
+  "HavePlayedEvent.MiniGame_FrogTenorsInduction\0"
+  "HavePlayedEvent.Npc_Gerudo_004_C0_T\0"
+  "InsideGanonCastle_Dungeon_BarrierRemove_Water\0"
+  "NaviHint_Enemy_Barinade_FirstTime_HasRead\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_Naboru\0"
+  "HavePlayedEvent.FocusOnGimmick_NoSE\0"
+  "HavePlayedGetEvent.Item_FairyBless_MP\0"
+  "HavePlayedEvent.GetFireArrow_FireArrowAppear\0"
+  "HavePlayedEvent.Npc_Hylia_059_Child_D_GN\0"
+  "DefeatedEnemyNum.Enemy_Bubble_Red\0"
+  "KokiriForest_Npc_Kokiri_011_Adult_SuprisedFlag\0"
+  "HaveTalked_Special.Npc_Hylia_Talon_Adult_Kakariko_KakarikoVillage_CrowedCucco_Npc_Hylia_Talon_Adult_Talk_Event4\0"
+  "DreamWorld_BossrushBestTime_01\0"
+  "GerudoTrainingGround_Gauntlet_01\0"
+  "MiniGame_DampeRace_BestTime_MilliSecond\0"
+  "IsGet.Armor_Child_Mask_Amiibo1\0"
+  "SpiritTemple_Level_Room_07_AppearEnemy\0"
+  "Gimmick_DefeatEnemy_Open_FireTemple_03\0"
+  "HavePlayedEvent.Npc_Hylia_Ingo_002_Adult_D_T\0"
+  "InsideJabuJabuBelly_HoleOpend_02\0"
+  "Market_MiniGame_HitTarget_FirstTalk\0"
+  "HaveTalked_Npc_Zora_009_Child\0"
+  "FireTemple_DoorOpen_05\0"
+  "HavePlayedEvent.ShadowTemple_Arrive\0"
+  "IsGet.Item_Quiver_Small\0"
+  "HavePlayedEvent.Dm_ShadowTemple_0000\0"
+  "HavePlayedEvent.SageOfSpirit_BossEnd\0"
+  "InsideJabuJabuBelly_Room07_StepSwitch_Ruto\0"
+  "DungeonInfo.FireTemple.IsGetCompass\0"
+  "HaveTalked_Special.Npc_Goron_002_Adult_SageofFireCompleted_Event10\0"
+  "Npc_Hylia_049_Child_Cucco02_IsInTheCage\0"
+  "HavePlayedEvent.Npc_Hylia_Talon_Child_SecondTime_D_N\0"
+  "HavePlayedEvent.Dm_TimeTemple_0135\0"
+  "Gimmick_DefeatEnemy_Open_ForestTemple_02\0"
+  "InsideJabuJabuBelly_Room14_IsLutoGimmickClear\0"
+  "IceCavern_Room06_SilverRupeeGet\0"
+  "HavePlayedEvent.Npc_Hylia_045_Adult_C0_N\0"
+  "KokiriForest_Npc_Kokiri_010_Adult_SuprisedFlag\0"
+  "HavePlayedEvent.Npc_Hylia_051_Child_D_GN\0"
+  "HaveTalked_Special.Npc_Kokiri_008_Child_Get_StoneOfForest_IsCompleted_Talk_Event22\0"
+  "HavePlayedEvent.Dm_Goron_0010\0"
+  "Sequence_ReservedNextStartPosName\0"
+  "BottomOfTheWell_CoffinRoomCheck\0"
+  "DesertColossus_IsStormSongPlayed_01\0"
+  "HavePlayedEvent.HrlField_Note_00_D_T\0"
+  "InsideJabuJabuBelly_RutoReaction_15\0"
+  "HavePlayedEvent.Npc_SkullKid_Child_03_D_N\0"
+  "HavePlayedEvent.FlatSpiritTalkEvent\0"
+  "HavePlayedEvent.InsideJabuJabuBelly_FocusGimmick_OpenDungeonDoor_RedTentacle\0"
+  "MountainTrail_ChildFallingRockDemoActivated\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_HyruleField_03\0"
+  "SageOfFire_Step02_DaruniaJr_FirstTalked\0"
+  "GoronCity_secretHole_AppearTreasureBox_clear\0"
+  "HavePlayedEvent.Dm_Kokiri_0080\0"
+  "HaveTalked_Special.MiniGame_DampeRace_Ready_Npc_Hylia_Dampe_002_Talk_Event6\0"
+  "KakarikoVillage_LeaveKakariko_Npc_Hylia_Talon_Adult\0"
+  "HaveTalked_Special.LinkSleepInBed_CommonBed_Event181\0"
+  "HavePlayedEvent.Dm_TimeTemple_0095\0"
+  "HavePlayedEvent.Npc_Kokiri_004_Adult_C1_T\0"
+  "GetSwordBigGoron_Oyakata_Adult_UnreactCojiro\0"
+  "HaveTalked_Special.Get_StoneOfWater_Step07_Npc_Zora_KingZora_child_Talk_Event61\0"
+  "EscapeFromCrumblingGanonCastle_AfterStep03\0"
+  "PouchData.Item_Medal_Spirit.StockNum\0"
+  "HavePlayedEvent.MiniGame_HorseRace_Dismount\0"
+  "NaviHint_DungeonBoss_Ganon_SecondHalfBattle_EvilEye_HasRead\0"
+  "HavePlayedEvent.Market_CanbeStopped_Npc_Hylia_Soldier_007_01\0"
+  "HaveTalked_Special.SageOfWater_KingZoraFrozen_Talk_Event350\0"
+  "HavePlayedEvent.ShadowTemple_GetCompass\0"
+  "ShadowTemple_Level_Room_00_WindON\0"
+  "HavePlayedEvent.SpritTemple_Room30_StepSwitch\0"
+  "Area_JumpDisplay_01\0"
+  "HavePlayedEvent.Npc_Goron_004_Adult_D_T\0"
+  "Gerudo_phantomdesert_gate\0"
+  "InsideJabuJabuBelly_TentacleRed_Camera\0"
+  "InsideGanonCastle_Dungeon_Room17_SolarSwitch_Fake03_Floormaster\0"
+  "HavePlayedEvent.Npc_Hylia_016_Child_C2_GT\0"
+  "HavePlayedEvent.Npc_Hylia_007_Adult_C6_GT\0"
+  "HavePlayedEvent.Dm_SageRoom_0025\0"
+  "HavePlayedEvent.GerudoFortress_Npc_Hylia_013_Adult_PlayersComeBack_Near\0"
+  "SubEvent_RunningRace_NGAreaIn\0"
+  "HavePlayedEvent.SignboardCheck_NaviChat_RonRon\0"
+  "FireTemple_BossGroundChange\0"
+  "GerudoFortress_Saved_Npc_Hylia_013_Adult\0"
+  "KokiriForest_Npc_Kokiri_006_Child_ActionTypeD_NotAttetion\0"
+  "HavePlayedEvent.Dm_FireTemple_0017\0"
+  "HavePlayedEvent.Common_Dungeon_OpenShutterMoveToPlusZ_JabuJabu\0"
+  "HavePlayedEvent.SacredForest_FirstTimeBLock\0"
+  "ForestTemple_Room06_PoisonBogOff\0"
+  "GossipStoneDisappear.GOSSIP_DEATH_MOUNTAIN_CRATER_02\0"
+  "HaveTalked_Special.Npc_Hylia_039_Child_FirstTalk_Event37\0"
+  "HaveTalked_Special.Npc_Kokiri_004_Child_DekuTreeTalk_Event23\0"
+  "HavePlayedEvent.ZoraRiver_ArriveFromLostWood_Child\0"
+  "HavePlayedGetEvent.Item_Arrow_Light\0"
+  "HavePlayedEvent.Dm_SY_Ocarina_move_Ed\0"
+  "GerudoFortress_WarpPoint03_ClearEvent\0"
+  "Npc_Dream_FirstTalk_Rematch\0"
+  "HaveTalked_Special.Npc_Goron_Medigoron_Adult_Talk_Event26\0"
+  "HavePlayedEvent.Npc_Hylia_051_Adult_C3_GT\0"
+  "HavePlayedEvent.Enemy_Wallmaster_ReturnToEntrance_ForestTemple_Room07\0"
+  "DodongoCavern_StepSwitch_03\0"
+  "IsGet.Item_Token_Gerudo\0"
+  "HavePlayedEvent.Dm_SageRoom_0027\0"
+  "FireTemple_Room13_SwitchWasReset\0"
+  "PouchData.Armor_Child_Mask_Gerudo.StockNum\0"
+  "HorseRace_IsTalkAboutTalon\0"
+  "HavePlayedEvent.Dm_WaterTemple_0022\0"
+  "ForestTemple_SageOfForest_ElevatorSwitch_01\0"
+  "IsGet.Weapon_Range_SlingShot\0"
+  "WaterTemple_Room20_GetSmallKey\0"
+  "HaveTalked_Special.Npc_Hylia_Soldier_027_Child_Talk_Event11\0"
+  "KokiriForest_Npc_Kokiri_011_Child_Talk_LinkPosition_Under\0"
+  "HavePlayedEvent.Navi_EnemyHint_Wallmaster\0"
+  "SpiritTemple_Room20_MovableBox_Fit_02\0"
+  "HavePlayedEvent.Navi_EnemyHint_Poe\0"
+  "HavePlayedEvent.SubEvent_GetSwordBigGoron_Step03\0"
+  "NPC_Zora_006_TalkArea\0"
+  "KokiriForest_Npc_Kokiri_006_Child_TutorialDangerArea_Left\0"
+  "HavePlayedEvent.Npc_Goron_010_Child_C0_N\0"
+  "HavePlayedEvent.Npc_Hylia_052_Adult_C1_T\0"
+  "HaveTalked_Special.Npc_Hylia_048_BottleShop_AboutPow_Event49\0"
+  "GoronCity_secretHole_AppearTreasureBox_OutOfService\0"
+  "SpiritTemple_Room19_LightSwitch_On_03\0"
+  "Npc_Goron_009_Delete\0"
+  "HavePlayedEvent.Npc_Hylia_044_Child_D_T\0"
+  "HavePlayedEvent.Dm_HrlField_0072\0"
+  "DodongoCavern_StepSwitch_05\0"
+  "HavePlayedEvent.Navi_EnemyHint_Guay_Boss\0"
+  "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_FlatTalk_Event124\0"
+  "HaveTalked_Special.Npc_Kokiri_006_Child_ActionTutorial_1st_Talk_Event269\0"
+  "Step_Get_StoneOfFire\0"
+  "HaveTalked_Special.Npc_Zora_007_Talk_Event164\0"
+  "HavePlayedEvent.Npc_Hylia_002_Child_D_GN\0"
+  "MiniGame_HorseRace_BestTime_Minutes\0"
+  "IsGet.Item_Medal_Fire\0"
+  "HavePlayedEvent.Enemy_Wallmaster_ReturnToEntrance_SpiritTemple_Room02\0"
+  "HaveTalked_Special.Npc_Hylia_026_Talk_Event24\0"
+  "InsideGanonCastle_Dungeon_Room17_SolarSwitch_Fake03_Floormaster2\0"
+  "Enemy_Scrub_Business_Secret_Success\0"
+  "HavePlayedEvent.ShowItem_ZeldaLetter\0"
+  "HavePlayedEvent.ShadowTemple_WallSign_Check_03\0"
+  "HaveReadHrlField_Note11_1\0"
+  "GerudoTrainingGround_Room10_EyeSwitchTBox\0"
+  "HaveTalked_Special.Dm_SY_BancChangeArrive_Get_StoneOfFire_ArriveFromKokiri_Event312\0"
+  "IsGet.Item_FishingRod\0"
+  "IsNpc_Hylia_Malon_Child_Talk_02_Played\0"
+  "WaterTemple_Room14_SwitchPushedHeavyBoots\0"
+  "Get_Epona_AfterWonGambleRaceAndBeforeTalonBacked\0"
+  "ForestTemple_Room12_LockOpne\0"
+  "IsGet.Item_Bottle\0"
+  "IsGet.Armor_Adult_HoverBoot\0"
+  "IsGet.Item_Stone_Forest\0"
+  "Step_SubEvent_GetFireArrow\0"
+  "IceCavern_Room01Demo_Far\0"
+  "HaveTalked_Special.Npc_Zora_006_Talk_Event94\0"
+  "HavePlayedEvent.Npc_Hylia_Talon_Adult_Kakariko_DC0_TT\0"
+  "HavePlayedEvent.Npc_Kokiri_Mido_Child_C1C2_TT\0"
+  "HaveTalked_Special.Npc_Kokiri_Mido_Child_Meet_DekuTree_IsAfter_Step02_Exp_Talk_Event129\0"
+  "HavePlayedEvent.Npc_Hylia_Ingo_001_Adult_D_T\0"
+  "HavePlayedEvent.InsideGanonCastle_DefeatEnemy\0"
+  "MiniGame_Fishing_HaveTalkedHookingFailure_Child\0"
+  "HavePlayedEvent.Common_Dungeon_OpenDungeonDoorSingleMoveToPlusZ\0"
+  "HavePlayedEvent.GerudoTrainingGround_05_DisappearFire\0"
+  "Get_StoneOfWater_TalkedZoraAboutRutoLetter\0"
+  "HavePlayedEvent.Npc_Kokiri_010_Child_D_N\0"
+  "HavePlayedGetEvent.Weapon_Shield_Hylian\0"
+  "HaveTalked_Special.Npc_Hylia_033_Child_GetStones_Talk_Event9\0"
+  "HavePlayedEvent.DreamBossStage_Dictionary_Common_06\0"
+  "HavePlayedEvent.Npc_Hylia_014_Child_DC0C1C2_TTTT\0"
+  "HavePlayedEvent.Navi_EnemyHint_DeadHand_Hand\0"
+  "IsPlayerLeavesHyruleCastleArea\0"
+  "IsGet.Item_Scale_Silver\0"
+  "HavePlayedEvent.Npc_Goron_012_Child_C0_N\0"
+  "BottomOfTheWell_Level_Room_00_A_Clear\0"
+  "HavePlayedEvent.Npc_Hylia_060_Child_D_N\0"
+  "HavePlayedEvent.Npc_Hylia_010_Adult_D_T\0"
+  "DefeatedEnemyNum.Enemy_Tailpasaran\0"
+  "NumberOfCoughtGoron\0"
+  "HavePlayedEvent.ForestTemple_Room27_ShutterOpen\0"
+  "PouchData.Item_Scale_Silver.StockNum\0"
+  "IsGet.Item_Bottle_Fairy\0"
+  "HavePlayedEvent.SpiritTemple_SageOfSpirit_SageRoom\0"
+  "HavePlayedEvent.SubEvent_RunningRace_Clear\0"
+  "WaterTemple_DarkLink_InBattle\0"
+  "UI_GetWeaponShieldArmorNum\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0005\0"
+  "HavePlayedEvent.CheckRestrictedDoor\0"
+  "InsideJabuJabuBelly_Room02_BiriSwitch\0"
+  "PlayerStatus.MPMax\0"
+  "IsGet.Item_Medal_Shadow\0"
+  "HaveTalked_Special.Get_Epona_AfterWonGambleRace_Npc_Hylia_Malon_Adult_Talk_Event330\0"
+  "HavePlayedEvent.Npc_Hylia_Malon_Adult_D_N\0"
+  "HaveTalked_Special.Npc_Goron_003_Child_Choice_Darnia_Event31\0"
+  "HavePlayedGetEvent.Item_Scale_Silver\0"
+  "HaveTalked_Special.Npc_Gerudo_011_Talk_Event17\0"
+  "HavePlayedEvent.Dm_ZoraFountain_0030\0"
+  "HavePlayedEvent.Dm_FairyFountain_Courage\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0075\0"
+  "MiniGame_Fishing_TalkedBeforeClearWaterTemple\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_ShutterOpen_06_01\0"
+  "HavePlayedEvent.MiniGame_DiggingHole_MinigameIconOn_WoodSignboard\0"
+  "BottomOfTheWell_Level_Room_03_Get_Key\0"
+  "LonLonRanch_HavePlayedGambleRace\0"
+  "KokiriForest_TreasureBox_NaviChatOff\0"
+  "HavePlayedGetEvent.Item_Ocarina_Fairy\0"
+  "DefeatedEnemyNum.Enemy_MiddleBoss_Poe_Meg\0"
+  "ForestTemple_Room27_PivotedFloor_On\0"
+  "WaterTemple_Room02_Spike03_Alive\0"
+  "HavePlayedEvent.Dm_TimeTemple_0120\0"
+  "HavePlayedEvent.Npc_Kaepora_LakeHylia_D_N\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0006\0"
+  "HavePlayedEvent.GoTo_DeathMountainCrater\0"
+  "Diary_Hylia_Dampe_Child_Read\0"
+  "HavePlayedEvent.Dm_HrlField_0073\0"
+  "DessertClossus_IsStormSongPlayed\0"
+  "HavePlayedEvent.Npc_Hylia_Ingo_002_Adult_D_N\0"
+  "HavePlayedEvent.Npc_Hylia_010_Child_C2_N\0"
+  "HavePlayedEvent.Npc_Zora_006_C0_T\0"
+  "HavePlayedEvent.Npc_Gerudo_014_D_T\0"
+  "UI_IsFinishChallengeMenuOpenEvent\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_Gohma\0"
+  "ShadowTemple_Level_Room_14_Clear\0"
+  "HavePlayedEvent.SignboardCheck_OnlyFront\0"
+  "IsGet.Item_AlarmCucco\0"
+  "Insidejabujabu_Room7_Switch2_OnlyLinkOrLuto\0"
+  "HavePlayedEvent.Npc_Hylia_031_Child_DC0C1_NNN\0"
+  "HavePlayedEvent.Npc_Dream_D_N\0"
+  "HavePlayedEvent.Dm_MelodyGet_Sun_10\0"
+  "HavePlayedEvent.Dm_LostWood_0000\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_ShutterOpen_02_01\0"
+  "Npc_Zora_007_Adult_Positioning_Choice\0"
+  "DefeatedEnemyNum.Enemy_Tentacle_Red\0"
+  "IsGet.Item_Dungeon_Compass\0"
+  "HavePlayedEvent.Npc_Zora_KingZora_adult_C0_T\0"
+  "HavePlayedEvent.IceCavern_Room05_SilverToken_Unlock\0"
+  "Npc_Hylia_Malon_Child_SeeTheCucco\0"
+  "HaveReadHrlField_Note10\0"
+  "KokiriForest_Npc_Kokiri_006_Child_ActionTypeD_AttentionHit\0"
+  "SpiritTemple_Room16_SilverTokenAppeared\0"
+  "HavePlayedEvent.Npc_Hylia_Dampe_001_C1_N\0"
+  "HavePlayedEvent.Npc_Hylia_033_Child_C0_GT\0"
+  "HaveTalked_Special.Diary_Hylia_Dampe_Adult_Talk_Event17\0"
+  "IsGet.Item_Dungeon_SmallKey\0"
+  "NPC_Zora_006_NearEvent00\0"
+  "SpiritTemple_Room20_MovableBox_Fit_01\0"
+  "HavePlayedEvent.Obj_Kokiri_MessageBoard_A_02\0"
+  "HavePlayedGetEvent.Item_Medal_Shadow\0"
+  "GraveYard_Hylia_030_PosCheck\0"
+  "KakarikoVillage_Soldier_002_HaveTalked_SkullFamily\0"
+  "HaveTalked_Special.Npc_Goron_011_Shop_Child_Talk_Event13\0"
+  "HavePlayedEvent.Opening_Introduction\0"
+  "GossipStoneDisappear.GOSSIP_GERUDO_VALLEY_01\0"
+  "BottomOfTheWell_Level_Room_01_InTheWaterSource\0"
+  "FireTemple_DropMovableBox_01\0"
+  "HaveTalked_Special.Npc_Goron_005_Child_StoneOfFire_IsCompleted_Talk_Event144\0"
+  "ForestTemple_NaviHelp02_RideElevator\0"
+  "Second_Daughter_Generate\0"
+  "SpiritTemple_LevelRoom_02_PlayerPosChange2_2\0"
+  "MiniGame_FrogTenors_Playing\0"
+  "HaveTalked_Special.MiniGame_Diving_Ready_Npc_Zora_001_Talk_Event331\0"
+  "Minigame_SkullKidSession_IsGetHeartPiece\0"
+  "HaveTalked_Special.SageOfWater_Ready_Npc_Zora_KingZora_adult_Talk_Event77\0"
+  "IsGet.Item_Melody_SunSong\0"
+  "SpiritTemple_Room10_Candle_On\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_Ocarina\0"
+  "SageOfFire_NaviCraterTalk\0"
+  "HavePlayedEvent.Npc_Kokiri_Fado_Adult_C0_T\0"
+  "HavePlayedEvent.Npc_Hylia_003_Child_D_GT\0"
+  "FireTemple_Room04_GimmickClear\0"
+  "HavePlayedEvent.SharpSpiritTalkEvent\0"
+  "HavePlayedEvent.FireTemple_LargePillarFallCamera\0"
+  "HaveTalked_Special.Npc_Hylia_Soldier_002_Talk_Event5\0"
+  "HavePlayedEvent.Npc_Kokiri_005_Adult_DC0C1_TTT\0"
+  "Npc_Kokiri_Mido_IgnoreAttentionArea\0"
+  "HavePlayedEvent.Dm_Kakariko_0050\0"
+  "DefeatedEnemyNum.Enemy_Scrub_Business\0"
+  "HavePlayedEvent.Dm_DeathMtTrail_0035\0"
+  "IsGet.Item_Bottle_Letter\0"
+  "ForestTemple_Elevator_BeforeDm0010\0"
+  "HavePlayedEvent.Get_StoneOfWater_ArriveJabuJabuBelly\0"
+  "HavePreparedToPlayOcarina\0"
+  "IceCavern_Room06_SliderBox_Move\0"
+  "HavePlayedEvent.Npc_Hylia_Soldier_007_Child_DC0_NN\0"
+  "KokiriForest_Kokiri_011_NaviAttentionNow\0"
+  "HavePlayedEvent.GoronCity_InitDemo_Arrive\0"
+  "HaveTalked_Special.Npc_Kokiri_009_Child_Talk_Event17\0"
+  "WaterTemple_Room04_01\0"
+  "HavePlayedEvent.Npc_Hylia_065_Child_C0_CT\0"
+  "WallCrack_Broke_DesertColossus_FairyFountain\0"
+  "HavePlayedEvent.Dm_Deku_0010\0"
+  "WaterTemple_Room21_GetSmallKey\0"
+  "HavePlayedEvent.Npc_Kokiri_005_Child_C6_N\0"
+  "GossipStoneDisappear.GOSSIP_DESERT_COLOSSUS_01\0"
+  "Npc_Hylia_049_Child_IsCompleted\0"
+  "HavePlayedEvent.HrlField_Note_16_D_T\0"
+  "DreamWorld_BossrushResultSecond_02\0"
+  "Npc_Zora_KingZora_child_EnableClothCollidable\0"
+  "HavePlayedEvent.Dm_Zora_0020\0"
+  "HavePlayedNaviBalloonMessage.type121\0"
+  "HavePlayedEvent.Obj_SpiritTemple_StoneTablet_A_01\0"
+  "GerudoFortress_IsAfterClearEvent_Npc_Hylia_012_Adult\0"
+  "HavePlayedEvent.ForestTemple_Room02_ShutterOpen\0"
+  "GraveYard_DiggingHoleTour_EndAnnounce_Complete\0"
+  "HavePlayedEvent.GerudoFortress_GotoPrison_suprise\0"
+  "HavePlayedEvent.Obj_TriForcePoint_A_04\0"
+  "HavePlayedEvent.BottomOfTheWell_08_Enemy_WipedOut\0"
+  "HavePlayedEvent.Navi_EnemyHint_Dekubaba_Withered\0"
+  "HavePlayedEvent.Dm_TimeTemple_0087\0"
+  "MountainTrail_HasReachedPeak_Adult\0"
+  "HavePlayedEvent.Npc_Hylia_056_Child_D_N\0"
+  "HavePlayedEvent.Npc_Zora_004_Adult_D_T\0"
+  "DreamWorld_BossRushResultFrame\0"
+  "HavePlayedEvent.Npc_Hylia_040_Child_DC0_TT\0"
+  "HavePlayedEvent.Dm_DeathMtTrail_0006\0"
+  "NaviChat_Market_1701_Talked\0"
+  "NaviLakeFrozen_LakeTalkFinished\0"
+  "ForestTemple_Room02_TimeBlock\0"
+  "HavePlayedEvent.Navi_EnemyHint_Barinade\0"
+  "HavePlayedEvent.SpiritTemple_Level_Room_05_SilverToken_Unlock\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_31\0"
+  "HavePlayedEvent.HrlField_Note_09_D_T\0"
+  "Step_SageOfSpirit\0"
+  "HavePlayedEvent.MiniGame_ChoiceTreasure_OpenLastHitTreasureBox\0"
+  "HavePlayedGetEvent.Item_NutBag_Large\0"
+  "HavePlayedEvent.Dm_ShadowTemple_0020\0"
+  "MiniGame_Fishing_OnceCatchFish\0"
+  "HavePlayedEvent.Sub_Get_Epona_HorseRiding_End\0"
+  "HaveTalked_Special.Npc_Hylia_066_Child_Talk_Event35\0"
+  "Npc_Hylia_Soldier_003_GateOpen\0"
+  "HavePlayedEvent.Dm_FireTemple_0019\0"
+  "HavePlayedNaviBalloonMessage.type239\0"
+  "HavePlayedEvent.SpritTemple_Room25_OpenShutter\0"
+  "FireTemple_Room14_AirWallEnemyMove02\0"
+  "ShadowTemple_Gimmick_Open_MainGate_Child\0"
+  "HavePlayedEvent.SageOfFire_DefeatBoss\0"
+  "HavePlayedGetEvent.Weapon_SinkingLure\0"
+  "PouchData.Item_NutBag_Small.StockNum\0"
+  "HavePlayedEvent.Npc_Hylia_036_Child_C3_T\0"
+  "HaveTalked_Special.Npc_Kokiri_005_Child_Talk_Event35\0"
+  "HavePlayedEvent.Minigame_FindOutCucco_CheckDoor\0"
+  "MiniGame_BombchuBowling_ClearFirstTime\0"
+  "HavePlayedEvent.Npc_Hylia_049_Adult_D_N\0"
+  "Npc_Kokiri_002_Adult_Before\0"
+  "HavePlayedEvent.Navi_GuideSheik_UnderWell\0"
+  "HavePlayedEvent.Navi_EnemyHint_Bubble_Red\0"
+  "HavePlayedEvent.Obj_Kokiri_GuidePost_GuideAction_A_01\0"
+  "WaterTemple_Room03_00\0"
+  "HavePlayedEvent.HountedWasteland_Field_RestartToCheckpoint\0"
+  "HavePlayedEvent.Npc_EachFrame_Base\0"
+  "HavePlayedEvent.SpritTemple_Room22_OpenShutter\0"
+  "HavePlayedEvent.Navi_EnemyHint_Moblin_Club\0"
+  "GerudoFortress_PlayedYabusame\0"
+  "ShadowTemple_Gimmick_Open_MainGate_Adult\0"
+  "HaveTalked_Special.Npc_Zora_003_Talk_Event11\0"
+  "PouchData.Item_Hammer.StockNum\0"
+  "HaveTalked_Special.Npc_Hylia_030_Child_MaskReaction_Event46\0"
+  "HavePlayedEvent.Npc_Kokiri_012_Child_C3_T\0"
+  "HavePlayedEvent.Npc_Hylia_009_Child_D_T\0"
+  "HaveTalked_Special.Npc_Zora_009_Talk_Event32\0"
+  "SpiritTemple_Room25_PillarBroken_06\0"
+  "HavePlayedEvent.KokiriForest_TreasureBox_NaviChatOff\0"
+  "InsideGanonCastle_Dungeon_Room14_SilverRupee\0"
+  "KokiriForest_LinkHouseGoDown\0"
+  "HavePlayedEvent.Npc_Hylia_004_Child_D_T\0"
+  "HaveTalked_Special.Npc_Goron_003_Child_AlreadyListenSariaSong_Talk_After_Event162\0"
+  "HaveTalked_Special.MiniGame_DampeRace_HookShot_Event63\0"
+  "HaveTalked_Special.Npc_Kokiri_010_Child_Talk_Event23\0"
+  "KakarikoVillage_Npc_Hylia_010_Child_IsAfterFirstTalk_Action7\0"
+  "HavePlayedEvent.Npc_Hylia_Ingo_001_Child_C0_T\0"
+  "Appear_SCARECROW_LAKE_HYLIA_03\0"
+  "HavePlayedEvent.Npc_Zora_011_Shop_Child_D_T\0"
+  "HavePlayedEvent.Title_Background\0"
+  "HavePlayedEvent.AppearPierre_ShadowTemple_01\0"
+  "SpiritTemple_Room28_EnemyDefeat\0"
+  "HavePlayedEvent.Npc_Hylia_010_Child_C2C3_TT\0"
+  "HavePlayedEvent.GerudoFortress_MiddleBossLose_03\0"
+  "HavePlayedEvent.ShadowTemple_FloortSign_Check_06\0"
+  "HavePlayedEvent.ShadowTemple_Warp_Graveyard\0"
+  "HavePlayedGetEvent.Item_BulletBag_Large\0"
+  "HaveTalked_Special.Npc_Kokiri_005_Child_GameStarted_Talk_Event42\0"
+  "HavePlayedEvent.Enemy_Wallmaster_ReturnToEntrance_ShadowTemple_Room12\0"
+  "HavePlayedEvent.Npc_Zora_003_D_N\0"
+  "HavePlayedEvent.Dm_LakeHrl_0010\0"
+  "HavePlayedEvent.DodongoCavern_Gimmick_SwitchShutter_Room01\0"
+  "InsideTheDekuTree_Dungeon_EnemyScrubDekuDestroy_001\0"
+  "NPC_LakeHrl_0010_JustBeforeTalk\0"
+  "GerudoTrainingGround_Dungeon_Room07_DefeatEnemy\0"
+  "FireTemple_Room03_FlareDancerisDead\0"
+  "SubEvent_GetScarecrow_ScarecrowMarker_Appear\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_01\0"
+  "HavePlayedEvent.ShadowTemple_WallStoneSign_Check_02\0"
+  "HavePlayedEvent.Npc_Kokiri_Saria_Child_C1C2_NN\0"
+  "HavePlayedEvent.MiniGame_HitTarget_GameOver\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0070\0"
+  "WaterTemple_Room04_00\0"
+  "UnderTheGrave_DampeRace_TreasureBox_Close\0"
+  "FireTemple_Room14_AirWallEnemyMove03\0"
+  "GossipStoneDisappear.GOSSIP_SACRED_FOREST_MEADOW_03\0"
+  "HavePlayedGetEvent.Weapon_Shield_DarkLinkShield\0"
+  "HaveTalked_Npc_Zora_009_Adult\0"
+  "GoronLargePot_IsGetHeartPiece\0"
+  "HavePlayedEvent.GerudoFortress_GotoPrison_Pair_017\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_14\0"
+  "HavePlayedEvent.PlayStormSong_fromBancLogic\0"
+  "BgmLocalProperty_BGM_EscapeFromGanonTower\0"
+  "HavePlayedEvent.Npc_Hylia_002_Adult_C0_GN\0"
+  "InsideTheDekuTree_Dungeon_EnemyScrubDekuDestroy_002\0"
+  "Npc_Goron_009_ShutterisOpen\0"
+  "Sequence_CurrentBanc\0"
+  "HavePlayedEvent.Navi_EnemyHint_Gohma\0"
+  "PouchData.Item_Wallet_Small.StockNum\0"
+  "HavePlayedEvent.Npc_Hylia_051_Adult_C3_GN\0"
+  "HavePlayedEvent.SpritTemple_Room23_StepSwitch\0"
+  "IsGet.Item_Ocarina_Time\0"
+  "DefeatedEnemyNum.Enemy_DungeonBoss_Dodongo\0"
+  "HavePlayedEvent.Dm_DeathMtTrail_0040\0"
+  "HavePlayedEvent.Npc_Hylia_Zelda_Adult_D_T\0"
+  "HavePlayedEvent.Npc_Hylia_Soldier_002_C1_T\0"
+  "HaveTalked_Special.Npc_Goron_004_Child_Talk_Event3\0"
+  "HavePlayedEvent.Npc_Zora_006_Adult_D_N\0"
+  "DreamWorld_BossrushResultMinute_01\0"
+  "ForestTemple_Room16_Picture_Shot\0"
+  "HavePlayedEvent.DreamBossStage_TimeCountStop_Meg\0"
+  "MiniGame_HorseRace_IsRoundOne\0"
+  "HavePlayedEvent.InsideJabuJabuBellyRoom14StepSwitch_Under\0"
+  "ForestTemple_Room02_GoldEyeSwitch_On\0"
+  "HavePlayedEvent.ForestTemple_OpenShutterPlusZ_FocusOnEnemy\0"
+  "ShadowTemple_Level_PaddelShip_Elevator_AbyssTriggered\0"
+  "HaveTalked_Special.Npc_Goron_003_Child_Talk_Event124\0"
+  "IsGet.Weapon_Sword_Giant\0"
+  "GoronCity_SwitchShutter_OnRight\0"
+  "HavePlayedEvent.WaterTempleRoom22Close\0"
+  "HavePlayedEvent.BancChangeGo_Base\0"
+  "MiniGame_HitTarget_BestScore\0"
+  "GerudoTrainingGround_OutThroughEntrance\0"
+  "HaveTalked_Special.Npc_Zora_005_Talk_Event44\0"
+  "KokiriForest_Meet_DekuTree_BoughtDekuShield\0"
+  "HaveTalked_Special.Get_Epona_AfterWonGambleRace_Npc_Hylia_Ingo_002_Adult_Talk_Event313\0"
+  "PlayerStatus.AssignableItem.BottleInfo.BottleB.BottleItem\0"
+  "IsGet_SmallKey_GerudoFortress.SmallKey02\0"
+  "HavePlayedEvent.Enemy_Scrub_Business_DekuStick_01\0"
+  "HavePlayedEvent.Npc_Hylia_003_Adult_C0_T\0"
+  "HavePlayedGetEvent.Weapon_Sword_Giant\0"
+  "Npc_Goron_010_Child_FirstTalk\0"
+  "HavePlayedEvent.Dm_FireTemple_0014\0"
+  "BottomOfTheWell_Level_Room_09_RockDestoryed_03\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_Market\0"
+  "DefeatedEnemyNum.Enemy_Anubis\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_BossAppear_2\0"
+  "HaveTalked_Special.Npc_Hylia_045_Adult_Talk_Event52\0"
+  "HavePlayedEvent.Npc_Hylia_040_Child_C0_N\0"
+  "HavePlayedEvent.TreasureBoxAppear_Room04\0"
+  "HavePlayedEvent.FairySpirit_AppearPoint_SunSong_FairyMemo\0"
+  "GoronCity_GetBombBag_fromGoron006\0"
+  "Area_InterestDisplay_01\0"
+  "MiniGame_Fishing_PlayCount\0"
+  "HavePlayedEvent.Npc_Gerudo_009_DC1_TT\0"
+  "HavePlayedEvent.Npc_Hylia_044_Child_D_N\0"
+  "HavePlayedEvent.SageOfSpirit_MiddleBossStart\0"
+  "Market_Npc_Hylia_052_Child_AND_Richard_ArrivedHome\0"
+  "PouchData.Item_Medal_Shadow.StockNum\0"
+  "HavePlayedEvent.GerudoTrainingGround_09_SilverToken_Unlock\0"
+  "HavePlayedEvent.HrlCastle_CanbeStopped_Npc_Hylia_Soldier_009_02\0"
+  "MiniGame_Fishing_GetGoldScale\0"
+  "HavePlayedEvent.Npc_Goron_Medigoron_Adult_D_T\0"
+  "HavePlayedEvent.Npc_Kokiri_003_Adult_D_T\0"
+  "KokiriForest_Success_RollAttack_Tree\0"
+  "Npc_Goron_010_Delete\0"
+  "HavePlayedEvent.Npc_Hylia_012_Child_C0_GT\0"
+  "GossipStoneDisappear.GOSSIP_SACRED_FOREST_MEADOW_01\0"
+  "Dm_Kokiri_0050_After_Near_End\0"
+  "HavePlayedEvent.WaterTempleRoom08HitSwitch\0"
+  "ZeldaNotes_IsSelected\0"
+  "HavePlayedEvent.FromWasteland_ArriveColossus\0"
+  "HavePlayedEvent.Dm_Awake_Shadow_Get\0"
+  "HavePlayedEvent.Dm_ForestTemple_0032\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_DeadHand\0"
+  "ShadowTemple_RoomB3FB4FL_DefeatFloormaster_Truth\0"
+  "IsGet.Item_Quiver_Large\0"
+  "HavePlayedEvent.Navi_EnemyHint_Leever_Big\0"
+  "FireTemple_Room16_DoorOpen\0"
+  "ForestTemple_Room12_GetSmallKey\0"
+  "HavePlayedEvent.HyruleCastle_FoundBySecurity_Courtyard\0"
+  "HavePlayedEvent.SacredForestMeadow_ArriveFromLostWood\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_BarrierRemove_Light\0"
+  "HavePlayedEvent.Npc_SkullKid_Child_PlayOcarinaSequence\0"
+  "WaterTemple_Room20_01\0"
+  "MiniGame_DiggingHole_MinigameIconOn\0"
+  "HavePlayedEvent.Npc_Hylia_Talon_Adult_Kakariko_C1_T\0"
+  "PouchData.Armor_Adult_Goron.StockNum\0"
+  "MiniGame_Diving_Playing\0"
+  "IsGet.Item_Bottle_HalfMilk\0"
+  "HavePlayedEvent.Dm_FinalBattle_0020\0"
+  "HavePlayedEvent.Minigame_Fishing_FarFromPond_NearFishman_Child\0"
+  "Unlocked_ZoraDomain_00\0"
+  "HrlCastle_GateOpen\0"
+  "HavePlayedEvent.MiniGame_Diving_Failure\0"
+  "HavePlayedEvent.Npc_Hylia_Soldier_029_Child_D_T\0"
+  "HavePlayedEvent.Npc_Kaepora_DeathMountainTrail_DC0_NN\0"
+  "HavePlayedEvent.Dm_SY_TreasureboxSmall\0"
+  "HavePlayedEvent.StoneBirdStatue_TimeSignal\0"
+  "HavePlayedEvent.Npc_Hylia_016_Child_C2_GN\0"
+  "HaveTalked.Npc_Kokiri_001_Shop_Child\0"
+  "MiniGame_ChoiceTreasure_GimickRegeneration\0"
+  "HaveTalked_Special.Npc_Kokiri_011_Child_Get_StoneOfForest_IsCompleted_Exp_Talk_Event21\0"
+  "DodongoCavern_MovableBox_01Num\0"
+  "KokiriForest_Npc_Kokiri_006_Child_ActionTypeZero_NotAttention\0"
+  "HavePlayedEvent.GerudoFortress_StopInFrontOfHountedWasteland\0"
+  "HavePlayedEvent.Dm_FinalBattle_0002_outside\0"
+  "HavePlayedGetEvent.Weapon_Lure\0"
+  "BottomOfTheWell_Level_Room_09_RockDestoryed_01\0"
+  "InsideJabuJabuBelly_RutoReaction_29\0"
+  "Foresttemple_SongOfTimeBlock_A_01_Disappearance\0"
+  "HavePlayedEvent.Npc_Hylia_005_Child_C0_T\0"
+  "HavePlayedEvent.Npc_Gerudo_004_C1_T\0"
+  "GerudoFortress_WarpPoint02_ClearEvent\0"
+  "HavePlayedEvent.InsideTheDekuTree_GetSlingShot\0"
+  "HaveTalked_Special.Npc_Hylia_014_Adult_Talk_Event5\0"
+  "HavePlayedEvent.Dm_WaterTemple_0040\0"
+  "PlayerStatus.AnotherEraEquipShield\0"
+  "HavePlayedEvent.Step01_FishingFailure_Adult\0"
+  "HavePlayedEvent.Npc_Gerudo_016_D_T\0"
+  "HavePlayedEvent.Get_StoneOfWater_BossAppear\0"
+  "ShadowTemple_Level_Room_09_SilverToken_Appear\0"
+  "GerudoFortress_IsAfterFirstTalk_Npc_Gerudo_012\0"
+  "PouchData.Item_Medal_Light.StockNum\0"
+  "WaterTemple_Room02_00\0"
+  "HaveTalked_Special.Npc_Hylia_023_Shop_Child_Pay_dokuro_Event9\0"
+  "HavePlayedNaviBalloonMessage.type352\0"
+  "ForestTemple_Room02_In\0"
+  "HavePlayedEvent.TreasureBoxAppear_Magic\0"
+  "HaveTalked_Special.Npc_Hylia_Soldier_009_Child_Talk_Event2\0"
+  "HavePlayedEvent.BottomOfTheWell_Level_Room01_FloorSign\0"
+  "Npc_Gerudo_Nabooru_FlavorTalk_Int\0"
+  "HavePlayedEvent.MiniGame_Diving_Clear\0"
+  "HavePlayedEvent.InsideTheDekuTree_GetMap\0"
+  "InsideJabuJabuBelly_RutoReaction_IgnoreTogetherReaction\0"
+  "HavePlayedGetEvent.Item_Melody_ScarecrowSong\0"
+  "GossipStoneDisappear.GOSSIP_ZORA_RIVER_01\0"
+  "HavePlayedEvent.Obj_TriForcePoint_A_06\0"
+  "HavePlayedEvent.Npc_Hylia_013_Child_C3_GT\0"
+  "EscapeFromCrumblingGanonCastle_EndTrap_Relief00_Play\0"
+  "DreamWorld_BossrushResultFrame_02\0"
+  "InsidejaubjabuBelly_gimic_PlayerOnUpstairsOfLift\0"
+  "HaveReadHrlField_Note12_Enemy\0"
+  "HavePlayedEvent.Npc_Kokiri_Fado_Adult_D_N\0"
+  "IsGet.Weapon_Shield_DarkLinkShield\0"
+  "PouchData.Item_WeirdEgg.StockNum\0"
+  "HavePlayedEvent.Npc_Hylia_Dampe_001_C0_N\0"
+  "HavePlayedEvent.Npc_Goron_002_Child_C0_T\0"
+  "HavePlayedEvent.Dm_GerudoValley_0000\0"
+  "HavePlayedEvent.Dm_InsideJabu_Jabu_0010\0"
+  "HaveTalked_Special.Npc_Goron_012_Child_Talk_Event1\0"
+  "HavePlayedEvent.ShadowTemple_BossArea_Warp\0"
+  "HavePlayedEvent.Npc_Hylia_066_Child_C1_T\0"
+  "WaterTemple_Room17_GetSmallKey\0"
+  "ForestTemple_Level_Room_06_PressedEyeball\0"
+  "FireTemple_GetSmallKey_04\0"
+  "HavePlayedEvent.Market_CanbeStopped_Npc_Hylia_Soldier_007_02\0"
+  "HaveTalked_Special.Npc_Hylia_Dampe_001_Move_Talk_Event14\0"
+  "HavePlayedEvent.DeathMountainTrail_Arrive\0"
+  "HavePlayedEvent.Enemy_Scrub_Business_RedPotion_01\0"
+  "HavePlayedEvent.Obj_Kokiri_Signboard_GuideAction_A_04\0"
+  "MiniGame_Fishing_TutorialInterrupted\0"
+  "HaveTalked_Special.Npc_Hylia_028_Talk_Event1\0"
+  "ForestTemple_NaviHelp08_InFront\0"
+  "HavePlayedEvent.NaviHint_Trial\0"
+  "IsSwell.Animal_Frog_Red\0"
+  "HavePlayedEvent.TreasureBoxAppear_Magic_Big\0"
+  "Npc_Hylia_Soldier_008_Child_TalkChoice_Any\0"
+  "HavePlayedEvent.Market_Child_DoorOfTime_OpenDoor\0"
+  "HavePlayedEvent.InsideGanonCastle_SilverToken_Appear_Room03\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_AppaerTreasureBox\0"
+  "BottomOfTheWell_Level_Room_09_RockDestoryed_02\0"
+  "HavePlayedEvent.Npc_Hylia_005_Adult_C3_GN\0"
+  "HavePlayedEvent.Enemy_Scrub_Business_DekuNutsPouch_01\0"
+  "HaveTalked_Special.Npc_Kokiri_004_Child_Get_StoneOfForest_IsCompleted_Exp_Talk_Event45\0"
+  "MiniGame_HorseRace_FirstTalkToMalon\0"
+  "HavePlayedEvent.Npc_Hylia_Talon_Child_D_N\0"
+  "HavePlayedEvent.DreamBossStage_Dictionary_Common_00\0"
+  "WaterTemple_Room22_CreateDome\0"
+  "ForestTemple_Room08_EyeSwitch_Clear\0"
+  "HavePlayedEvent.Npc_Hylia_013_Child_C3_N\0"
+  "HavePlayedEvent.Npc_Zora_003_Adult_D_N\0"
+  "HavePlayedEvent.Enemy_Scrub_Business_GreenPotion_01\0"
+  "HaveTalked_Special.Npc_Hylia_Zelda_Child_Talk_Event54\0"
+  "HavePlayedGetEvent.Item_StickBag_Small\0"
+  "Step_SubEvent_GetSwordBigGoron\0"
+  "HavePlayedEvent.Npc_Hylia_RunningMan_Child_C0_T\0"
+  "Get_StoneOfWater_BigOctoDefeat\0"
+  "HavePlayedEvent.Dm_HrlCastle_0035\0"
+  "HavePlayedEvent.Npc_Zora_010_C0_GT\0"
+  "HavePlayedEvent.WaterTemple_FocusGimmick_Room18\0"
+  "HaveTalked_Special.Npc_Hylia_Soldier_005_Child_GoHome_Event106\0"
+  "FireTemple_Room14_AirWallEnemyMove04\0"
+  "GossipStoneDisappear.GOSSIP_HYRULE_MARKET_01\0"
+  "HavePlayedEvent.DeathMountainCrater_SecretHole_AppearTreasureBox\0"
+  "HavePlayedEvent.Minigame_Fishing_Tutorial_Interest_Adult\0"
+  "Appear_SCARECROW_SHADOW_TEMPLE_01\0"
+  "HavePlayedEvent.Dm_DeathMtTrail_0010\0"
+  "HavePlayedEvent.Enemy_Scrub_Business_Heart_02\0"
+  "LostWood_ScrubForestStage_NaviChat_SameMask\0"
+  "HavePlayedEvent.Npc_Hylia_052_Child_C0_N\0"
+  "HavePlayedEvent.Npc_Hylia_013_Child_C3_T\0"
+  "HaveTalked_Special.MiniGame_DampeRace_Result_Event398\0"
+  "NaviHint_DungeonBoss_Ganon_FirstTime_HasRead\0"
+  "GerudoFortress_DestroyGerudoThief_Npc_Hylia_015_Adult\0"
+  "HaveTalked_Special.Npc_Hylia_016_Adult_Talk_Event4\0"
+  "HavePlayedEvent.MiniGame_BombchuBowling_Hit3rdTarget\0"
+  "Npc_Kokiri_Saria_Child_WarpStandby\0"
+  "HavePlayedEvent.Npc_Kokiri_010_Child_C0_N\0"
+  "GerudoTrainingGround_StoneGimmick_TurnFloorOn\0"
+  "ZoraDomain_fallingWater\0"
+  "InsideTheDekuTree_RoomG_Cleared\0"
+  "HavePlayedEvent.SageOfSpirit_WalkBackTimeTemple\0"
+  "InsideJabuJabuBelly_HoleOpend_01\0"
+  "HavePlayedEvent.Dm_TimeTemple_0110\0"
+  "IsGet.Armor_Child_Mask_Zora\0"
+  "HavePlayedEvent.Npc_Hylia_033_Child_D_GN\0"
+  "HavePlayedEvent.Dm_FinalBattle_BossIn\0"
+  "IsGet_SmallKey_GerudoFortress.SmallKey03\0"
+  "PouchData.Item_BrokenSword.StockNum\0"
+  "HaveTalked_Special.Npc_Zora_002_Adult_Talk_Event41\0"
+  "GerudoFortress_Saved_Npc_Hylia_015_Adult\0"
+  "HavePlayedEvent.NaviTips_Gauntlet_02\0"
+  "KokiriForest_Npc_Kokiri_006_Adult_SuprisedFlag\0"
+  "FireTemple_BreakSlipPillar_02\0"
+  "Enemy_Scrub_Business_Secret_IrregularTalk_00\0"
+  "HavePlayedEvent.Dm_DodongoCave_0030\0"
+  "HavePlayedEvent.Npc_Kokiri_013_Adult_C2_N\0"
+  "HavePlayedEvent.FromGerudoFortress_ArriveTrainingGround\0"
+  "HaveTalked_Special.Diary_Hylia_Dampe_Adult_Talk_Event18\0"
+  "CanEquippedWithMask.Npc_Hylia_RunningMan_Child\0"
+  "HavePlayedEvent.Npc_Kokiri_007_Child_C1_N\0"
+  "Npc_Kokiri_Fado_Child_CameraAtDekuTree\0"
+  "HaveTalked_Special.Npc_Hylia_020_Shop_Child_Item_Bottle_TutorialEvent_Talk_Event28\0"
+  "ShadowTemple_Level_Room_17_SpiderNetBroken\0"
+  "HavePlayedEvent.DodongoCavern_GetCompass\0"
+  "HavePlayedEvent.Dm_GerudoValley_0010\0"
+  "GerudoFortress_Meet_FourCarpenter_NumOfCarpenterHelped\0"
+  "HavePlayedNaviBalloonMessage.type212\0"
+  "IsMalonAppear_Market\0"
+  "GetSwordBigGoron_IsAfterFirstShowSaw_Npc_Hylia_012_Adult\0"
+  "HavePlayedEvent.HrlField_Note_03_D_T\0"
+  "SpiritTemple_Room33_PillarBroken_04\0"
+  "HavePlayedEvent.Npc_SkullKid_Child_C0C1_TT\0"
+  "HaveTalked_Special.Npc_Kokiri_Saria_Child_Talk_Event37\0"
+  "IsGet.Item_DekuSeed\0"
+  "HaveTalked_Special.Npc_Hylia_RunningMan_Adult_RunningRace_Clear_Event32\0"
+  "WaterTemple_Room23_DeleteBackRoom\0"
+  "HavePlayedGetEvent.Item_Bottle_GreenPotion\0"
+  "HavePlayedEvent.Dm_TimeTemple_0030\0"
+  "HavePlayedEvent.AppearPierre_DeathMountainCrater_02\0"
+  "NaviHint_Enemy_NoAttention\0"
+  "BottomOfTheWell_Level_Room_11_A_Clear\0"
+  "InsideJabuJabuBelly_WarpPortal\0"
+  "HavePlayedEvent.Animal_Dog_Follow_Incorrect\0"
+  "Npc_Hylia_Zelda_Child_Positioning_01\0"
+  "HavePlayedEvent.Npc_Hylia_021_Shop_Child_NoFirearmsAllowed_BlueFire_Talk\0"
+  "HavePlayedEvent.SubEvent_GetSwordBigGoron_Step11\0"
+  "HavePlayedEvent.GerudoTrainingGround_02_SilverToken_Appear\0"
+  "HavePlayedEvent.Goto_ShadowTemple\0"
+  "InsideJabuJabuBelly_RutoReaction_10\0"
+  "WaterTemple_WaterLevelChange02\0"
+  "GossipStoneDisappear.GOSSIP_DEATH_MOUNTAIN_TRAIL_02\0"
+  "HavePlayedEvent.GerudoFortress_MiddleBossReAppear_03\0"
+  "MountainTrail_isInsideFallingRockArea\0"
+  "GetSwordBigGoron_IsAfterFirstShowMushroom_Npc_Hylia_053_Adult\0"
+  "DreamWorld_BossRushTimeLimit\0"
+  "HavePlayedEvent.ForestTemple_Room04_OpenDoor_AppearTBox\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_IceCaven_02\0"
+  "HavePlayedEvent.Dm_SY_BancChangeGo_InsideJabujabu\0"
+  "ShadowTemple_RoomB2FB_Cleared\0"
+  "HavePlayedEvent.Npc_Zora_002_D_N\0"
+  "HavePlayedEvent.Dm_Kokiri_0160\0"
+  "HyruleField_Defeat_BigPoe_06\0"
+  "HavePlayedEvent.ShadowTemple_WallStoneSign_Check_01\0"
+  "HavePlayedEvent.MiniGame_HorseRace_WrongWay\0"
+  "GerudoFortress_DestroyGerudoThief_Npc_Hylia_013_Adult\0"
+  "HavePlayedEvent.DreamBossStage_TimeCountStop_IronKnuckleWhite\0"
+  "IsGet.Item_Melody_StormSong\0"
+  "HaveTalked_Special.Npc_Zora_004_Adult_Talk_Event12\0"
+  "KakarikoVillage_NpcSkullDad_IsAfterTimeLeap\0"
+  "HavePlayedEvent.Npc_Hylia_Malon_Child_C0_N\0"
+  "Appear_SCARECROW_LAKE_HYLIA_01\0"
+  "InsideJabuJabuBelly_Room07_StepSwitch_ClearSound\0"
+  "HavePlayedEvent.HrlField_Note_07_D_T\0"
+  "PouchData.Armor_Adult_HeavyBoot.StockNum\0"
+  "IsGet.Item_Bomb\0"
+  "HyruleField_Defeat_BigPoe_07\0"
+  "HaveTalked_Special.Npc_Hylia_041_Child_AfterMeet_GreatFairy_Event27\0"
+  "HavePlayedEvent.BottomOfTheWell_SilverToken_Appear\0"
+  "InsideGanonCastle_Dungeon_Room08_HummerSwitch\0"
+  "HavePlayedEvent.Dm_DesertColossus_0030\0"
+  "IsGet.Item_NutBag_Small\0"
+  "DefeatedEnemyNum.Enemy_BabyDodongo\0"
+  "HavePlayedEvent.ShowPrescription_Biggoron_Adult\0"
+  "HavePlayedEvent.Npc_Hylia_057_Child_C0_GT\0"
+  "SpiritTemple_Room08_TBox_On_03\0"
+  "HavePlayedEvent.Navi_EnemyHint_Octorok\0"
+  "Npc_Kokiri_Mido_Adult_OcarinaReactionStop\0"
+  "ShadowTemple_RoomB3FB4FI_DefeatRedead\0"
+  "HavePlayedEvent.MiniGame_DiggingHole_EndAnnounce\0"
+  "GerudoFortress_IsAfterStopEvent_Npc_Hylia_016_Adult\0"
+  "HavePlayedEvent.WaterTempleRoom14StepSwitch\0"
+  "HavePlayedEvent.FireTemple_SageOfFire_SageRoom\0"
+  "WaterTemple_Room20_EnterByLongshot\0"
+  "HavePlayedEvent.Npc_Hylia_Talon_Adult_ShowPocketCucco\0"
+  "HavePlayedEvent.Npc_SkullDad_D_T\0"
+  "HavePlayedEvent.NaviHint_Shield_Hylian_BuyShop\0"
+  "HavePlayedEvent.Npc_Zora_004_DC0_NN\0"
+  "HavePlayedEvent.Npc_Kokiri_Saria_Child_C0_N\0"
+  "HaveTalked_Special.Npc_Hylia_053_Adult_Talk_Event26\0"
+  "HavePlayedEvent.Dm_SpiritTemple_0020\0"
+  "HavePlayedEvent.Npc_Gerudo_Nabooru_Child_D_N\0"
+  "Lostwood_Npc_SkullKid_Child_03\0"
+  "HavePlayedEvent.FireTemple_Room24_FocusOnGimmick\0"
+  "HavePlayedEvent.Npc_Hylia_001_Adult_D_T\0"
+  "KakarikoVillage_Npc_Hylia_010_Adult_IsAfterFirstTalk_FrontHouse\0"
+  "HavePlayedEvent.Dm_MelodyGet_Zelda\0"
+  "HavePlayedEvent.Npc_Kokiri_013_Child_DC0C1C2C3_NNNNN\0"
+  "HavePlayedNaviBalloonMessage.type499\0"
+  "HaveTalked_Special.Npc_Kokiri_Saria_Child_Talk_Event40\0"
+  "InsideJabuJabuBelly_HoleDelete\0"
+  "HavePlayedGetEvent.Item_Dungeon_Compass\0"
+  "HaveTalked_Special.Npc_Kokiri_Saria_Child_Talk_Event67\0"
+  "HavePlayedGetEvent.Weapon_Sword_Master\0"
+  "InsideJabuJabuBelly_TentacleGreen_Obj00\0"
+  "SpiritTemple_Room25_PillarBroken_04\0"
+  "HaveTalked_Special.Npc_Kokiri_Fado_Adult_SubEvent_GetSwordBigGoron_Step05_Event8\0"
+  "PouchData.Item_Wallet_Medium.StockNum\0"
+  "HaveTalked_Special.Npc_Gerudo_016_Talk_Event40\0"
+  "Get_StoneOfWater_TalkWithImpa_AiScheduleControl\0"
+  "DefeatedEnemyNum.Enemy_Guay\0"
+  "Insidejabujabu_Room0_Cleared\0"
+  "HaveTalked.Npc_Hylia_Talon_Child\0"
+  "HavePlayedEvent.Npc_Gerudo_003_Adult_DC1_TT\0"
+  "Appear_SCARECROW_GERUDO_TRAINING_GROUND_01\0"
+  "KakarikoVillage_NpcSkullDad_IsAfterFirstTalk_Child\0"
+  "InsideJabuJabuBelly_DeleteObstacleTentacle_Red\0"
+  "SpiritTemple_Room25_ChairBroken\0"
+  "Npc_zora_010_Mask10\0"
+  "HavePlayedEvent.Navi_EnemyHint_Keese\0"
+  "IceCavern_Room05_RedIce_Melted_01\0"
+  "Npc_Hylia_Zelda_Adult_CanTalk\0"
+  "NaviHint_Enemy_Gohma_FirstTime_HasRead\0"
+  "GerudoFortress_CloseShutter_Npc_Hylia_015_Adult\0"
+  "HavePlayedEvent.Npc_Hylia_031_Child_C0_T\0"
+  "HavePlayedEvent.Npc_SkullKid_Child_02_D_T\0"
+  "Get_MagicBeans\0"
+  "MountainTrail_ArriveFromDodongoCavern\0"
+  "HavePlayedEvent.Dm_ZoraRiver_0010\0"
+  "HavePlayedEvent.BottomOfTheWell_SilverToken_Unlock\0"
+  "DungeonInfo.WaterTemple.IsGetCompass\0"
+  "HavePlayedEvent.Dm_FireTemple_0022\0"
+  "HaveReadHrlField_Note26\0"
+  "Insidejabujabu_Room1_Cleared\0"
+  "SpiritTemple_Level_Room_02_PlayerPosChange1\0"
+  "MiniGame_Unlock_FindOutCucco\0"
+  "HavePlayedEvent.Sub_Get_Epona_GambleRace_End\0"
+  "HaveTalked_Special.Npc_Hylia_Soldier_029_Child_nightTalk_Event3\0"
+  "NaviHint_DungeonBoss_Ganon_SecondHalfBattle_Invincible_HasRead\0"
+  "HavePlayedEvent.InsideJabuJabuBelly_Room12_TreasureBoxAppear\0"
+  "WaterTemple_Room00_Switch_NearTheShutter\0"
+  "HaveTalkedCount_ScrubBusiness\0"
+  "KokiriForest_Npc_Kokiri_006_Child_ActionTypeA_Clear\0"
+  "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_SharpTalk_Event30\0"
+  "HavePlayedEvent.Npc_Gerudo_015_D_T\0"
+  "DefeatedEnemyNum.Enemy_Bubble_White\0"
+  "FireTemple_Room10_KeeseDead_01\0"
+  "IsGet.Weapon_Shield_Hylian\0"
+  "FireTemple_Room12_FurtherFireOn\0"
+  "HaveTalked_Special.Npc_Kokiri_Fado_Adult_Talk_Event28\0"
+  "GetSwordBigGoron_Step04_GiveUp\0"
+  "WaterTemple_Room15_00\0"
+  "Appear_SCARECROW_GERUDO_FORTRESS_01\0"
+  "HaveTalked_Special.Npc_Kokiri_009_Child_Talk_Event3\0"
+  "HavePlayedEvent.DreamBossStage_BossRush_03\0"
+  "GossipStoneDisappear.GOSSIP_GORON_CITY_02\0"
+  "HavePlayedGetEvent.Item_BombBag_Large\0"
+  "Meet_GreatFairy_CompleteMessage\0"
+  "HaveTalked_Special.Npc_Hylia_Talon_Adult_Talk_Event5\0"
+  "PouchData.Item_StickBag_Small.StockNum\0"
+  "Npc_Hylia_Soldier_008_Child_TalkChoice_Castle\0"
+  "MiniGame_DampeRace_TreasureBoxOpened\0"
+  "HavePlayedEvent.MiniGame_BombchuBowling_GiveupTalk_TryOpenDoor\0"
+  "GerudoFortress_QuizEasy_Clear\0"
+  "HaveTalked_Special.Npc_Hylia_030_Child_Mask_Reaction_NormalTalk_Event39\0"
+  "ShadowTemple_Level_Room_03_Clear\0"
+  "HavePlayedEvent.ShowItem_AlarmCucco\0"
+  "InsideGanonCastle_Dungeon_Room17_SolarSwitch_Fake02_Wallmaster\0"
+  "HaveReadHrlField_Note21\0"
+  "HavePlayedEvent.Navi_EnemyHint_PhantomGanon\0"
+  "HavePlayedEvent.Enemy_Wallmaster_ReturnToEntrance_InsideGanonCastle_Room17_02\0"
+  "SpiritTemple_Room23_StepSwitchOnAmos\0"
+  "GossipStoneDisappear.GOSSIP_HYRULE_FIELD_02\0"
+  "CanEquippedWithMask.Npc_Hylia_030_Child\0"
+  "HavePlayedGetEvent.Item_PoacherSaw\0"
+  "HavePlayedEvent.Minigame_Fishing_Tutorial_Interest\0"
+  "HaveTalked_Special.Npc_Hylia_Talon_Adult_Talk_Event26\0"
+  "IceCavern_Room07_RedIce_Melted_02\0"
+  "DodongoCavern_NaviHelp_01_00C\0"
+  "HavePlayedEvent.Navi_EnemyHint_Guay\0"
+  "Talon_AfterWakeUp\0"
+  "HavePlayedEvent.Npc_Gerudo_003_D_N\0"
+  "HaveTalked_Special.Npc_Goron_Medigoron_Child_Talk_Event6\0"
+  "InsideGanonCastle_Dungeon_Room17_SolarSwitch_Fake03_Wallmaster\0"
+  "HavePlayedGetEvent.Item_PocketEgg\0"
+  "HavePlayedEvent.Navi_EnemyHint_Amos\0"
+  "HavePlayedEvent.PlayOcarinaForSkullKid_SessionInduction\0"
+  "HavePlayedGetEvent.Item_NutBag_Medium\0"
+  "HyruleField_ChangeENV\0"
+  "HavePlayedEvent.ForestTemple_Room17_BigTBoxAppear\0"
+  "HaveTalked_Special.SubEvent_MaskSalesman_Step01_Npc_Hylia_Soldier_003_Talk_Event413\0"
+  "DodongoCavern_Lizalfos_D_Dead\0"
+  "HavePlayedEvent.Npc_DekuTreeChild_D_T\0"
+  "HaveTalked_Special.Npc_Kokiri_010_Adult_BossBattle_PhantomGanon_IsCompleted_Exp_Talk_Event2\0"
+  "HaveEncountered_Token\0"
+  "PlayerStatus.Life\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_LostWood_01\0"
+  "HavePlayedEvent.Npc_Hylia_005_Child_C0_N\0"
+  "LostWood_HitTargetOfDekuScrub_InvalidHit\0"
+  "HavePlayedEvent.Navi_EnemyHint_Stinger_WaterTemple\0"
+  "HaveTalked_Special.Npc_Zora_010_Meet_KingZora_BeforeTalk_Event27\0"
+  "HavePlayedEvent.Dm_TimeTemple_0020\0"
+  "HaveTalked_Special.Get_Epona_HorseRidingPlaying_Npc_Hylia_Ingo_002_Adult_Talk_Event122\0"
+  "UI_FieldMapPlayerAreaNo\0"
+  "GerudoTrainingGround_Room03_AllTBoxOpen\0"
+  "HavePlayedEvent.Dm_Kakariko_0060\0"
+  "ForestTemple_Room08_Back_Enter\0"
+  "ShadowTemple_RoomB3FB4FN_Cleared\0"
+  "Npc_Goron_008_HaveAskedGreatFairy\0"
+  "HaveTalked_Special.Npc_Kokiri_010_Child_Shield_Hylian_ReactionTalk_Event65\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_BarrierRemove_Shadow\0"
+  "NPC_Goron_001_TalkAboutBrakeRock\0"
+  "InsideTheDekuTree_RoomE_Cleared\0"
+  "HaveTalked_Special.Npc_Kokiri_005_Child_Goto_HyruleCastle_IsCompleted_Talk_Event3\0"
+  "HavePlayedNaviBalloonMessage.type466\0"
+  "LostWood_SkullkidArea_NaviChat_Check\0"
+  "HavePlayedEvent.Market_CanbeStopped_Npc_Hylia_Soldier_006_01\0"
+  "HavePlayedEvent.InsideGanonCastle_LookBarrierFromDoor_Forest\0"
+  "GerudoTrainingGround_Dungeon_Room07_EnterFromRoom00\0"
+  "HavePlayedGetEvent.Weapon_Base\0"
+  "HavePlayedEvent.Npc_Hylia_065_Child_C1_CT\0"
+  "ForestTemple_Room17_Switch_On_02\0"
+  "HavePlayedEvent.SpritTemple_Room05_AppearTreasure\0"
+  "MiniGame_CatchCucco_HasCuccoBeenMovedFromBrick\0"
+  "HavePlayedEvent.GerudoFortress_GotoPrison_004\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_GerudoFortress_02\0"
+  "Insidejaubjabu_Room06_OffRigLight\0"
+  "ShadowTemple_Level_Room_17_StatueBroken\0"
+  "HavePlayedEvent.Navi_EnemyHint_Poe_Beth\0"
+  "IsGet.Weapon_Sword_Biggoron\0"
+  "Step_Meet_DekuTree\0"
+  "MiniGame_BombchuBowling_Hard\0"
+  "SpiritTemple_Room04_EnemyDestroy\0"
+  "Enemy_Scrub_Business_Secret_FirstTalkChild\0"
+  "HavePlayedEvent.SageOfWater_SageRoom\0"
+  "KokiriForest_Npc_Kokiri_013_Adult_SuprisedFlag\0"
+  "ShadowTemple_Level_Room_01_Clear_C\0"
+  "HavePlayedEvent.Npc_Hylia_049_Adult_C0_N\0"
+  "IsAppear_GanondorfDeadBody\0"
+  "HavePlayedEvent.Npc_Goron_006_Child_C0_T\0"
+  "FireTemple_FlameWallGimmick_Clear\0"
+  "HavePlayedEvent.Npc_Gerudo_006_D_T\0"
+  "HavePlayedEvent.InsideTheDekuTree_BossDie\0"
+  "FireTemple_NaviHelp_Room24_00\0"
+  "Npc_Dream_BossRush_Cleared_01\0"
+  "HavePlayedEvent.MiniGame_HorseRace_Timeup\0"
+  "GerudoTrainingGround_Dungeon_Room00_EyeSwitch\0"
+  "HavePlayedEvent.Dm_DesertColossus_0020\0"
+  "InsideTheDekuTree_Room_KokiriCover\0"
+  "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_SharpTalk_Event203\0"
+  "HavePlayedEvent.Dm_StaffCredit_0003\0"
+  "HaveTalked_Special.Npc_Kokiri_006_Child_Get_StoneOfForest_IsCompleted_Exp_Talk_Event106\0"
+  "HavePlayedEvent.Dm_MelodyGet_Sun_06\0"
+  "HavePlayedEvent.FocusGimmick_GreenTentacleGimmick\0"
+  "GerudoTrainingGround_Room00_AllTBoxOpen\0"
+  "SpiritTemple_Room23_StepSwitchOnLink\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_DeathMountainTrail_02\0"
+  "HavePlayedEvent.Animal_Dog_Follow_Correct\0"
+  "HavePlayedEvent.Obj_Graveyard_Tombstone_A_01_C0_T\0"
+  "GerudoFortress_IsAfterFirstTalk_Npc_Gerudo_010\0"
+  "Npc_Goron_DaruniaJr_SageOfFireClearTalked\0"
+  "IsSettingMapPlayerIconAnchor\0"
+  "HavePlayedEvent.Enemy_Scrub_Business_Shield_Deku_01\0"
+  "IsGet.Pouch_Amiibo\0"
+  "HavePlayedEvent.Dm_MelodyGet_Saria\0"
+  "HavePlayedEvent.ShadowTemple_Room06_SilverToken_Unlock\0"
+  "HavePlayedEvent.Npc_Hylia_065_Child_D_T\0"
+  "HavePlayedEvent.HrlField_Note_25_D_T\0"
+  "HavePlayedEvent.Npc_Hylia_003_Adult_C1_GN\0"
+  "GerudoFortress_Npc_Hylia_016_Adult_Treaten\0"
+  "HaveTalked_Special.Npc_Kokiri_008_Child_GameStarted_ChoiceTalk_Event87\0"
+  "HavePlayedEvent.Obj_Graveyard_Tombstone_A_02_C0_T\0"
+  "Get_StoneOfForest_Complete_Mido_TalkEnd\0"
+  "HavePlayedEvent.ShadowTemple_WallSign_Check\0"
+  "HavePlayedEvent.Dm_MelodyGet_Sun\0"
+  "HavePlayedEvent.Npc_Hylia_015_Child_C3_GN\0"
+  "EscapeFromCrumblingGanonCastle_FailSafe_05\0"
+  "HavePlayedEvent.DreamBossStage_TimeCountStop_DeadHand\0"
+  "IsGet.Armor_Child_Mask_Keaton\0"
+  "MiniGame_Fishing_IsPlayInSouthWest\0"
+  "IceCavern_Room06_Unlocked\0"
+  "HavePlayedNaviBalloonMessage.type202\0"
+  "DefeatedEnemyNum.Enemy_Stalchild\0"
+  "HaveTalked_Special.Npc_Zora_003_Talk_Event7\0"
+  "HavePlayedEvent.Npc_Hylia_007_Adult_C5_N\0"
+  "Npc_Goron_001_Adult_FireTemple_Delete\0"
+  "WaterTemple_Room17_PondOut\0"
+  "HavePlayedEvent.Npc_Kokiri_005_Adult_C2_T\0"
+  "PlayerStatus.AssignableItem.BottleInfo.BottleE.BottleItem\0"
+  "GetEpona_IsRideEpona\0"
+  "HavePlayedGetEvent.Item_Bottle_BlueFire\0"
+  "HavePlayedEvent.ShowCojiro_Npc_Hylia_049_Adult\0"
+  "Npc_Goron_007_HaveTalkedAboutGoro\0"
+  "IsVisitLocation.LakeHylia\0"
+  "HavePlayedEvent.Dm_HrlField_0071\0"
+  "Market_Npc_Hylia_052_Child_RichardGoHome\0"
+  "HavePlayedEvent.MiniGame_ChoiceTreasure_GiveupTalk_TryOpenDoor\0"
+  "HavePlayedEvent.FireTemple_PutOutFireWallTrap\0"
+  "InsideGanonCastle_IsAllBarrierClear\0"
+  "SpiritTemple_Room25_PillarBroken_05\0"
+  "GerudoTrainingGround_Room09_AllTBoxOpen\0"
+  "SubEvent_RunningRace_IsEponaBancChangeArea\0"
+  "HaveTalked_Special.Npc_Kokiri_002_Child_Talk_Event26\0"
+  "ForestTemple_Room15_Cleard\0"
+  "HavePlayedEvent.Dm_LakeHrl_0000\0"
+  "UI_IsNeedOpenPlusMenuEquipActionGuide\0"
+  "HavePlayedEvent.NaviGuide_GatheringTokenGold\0"
+  "HavePlayedEvent.GerudoFortress_Help_01\0"
+  "WaterTemple_Room21_01\0"
+  "GossipStoneDisappear.GOSSIP_KOKIRI_FOREST_02\0"
+  "InsideTheRoom_Npc_Hylia_015_Adult\0"
+  "HaveTalked_Special.MiniGame_DampeRace_Ready_Npc_Hylia_Dampe_002_Talk_Event52\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0032\0"
+  "GossipStoneDisappear.GOSSIP_HYRULE_CASTLE_03\0"
+  "HaveTalked_Special.Npc_Hylia_030_Child_Mask_Reaction_NormalTalk_Event182\0"
+  "Step_DoorOfTime\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_BossOut\0"
+  "HavePlayedEvent.Navi_EnemyHint_ParentEvent\0"
+  "Get_StoneOfWater_Animal_Fish_Blue\0"
+  "HaveTalked.Npc_Zora_KingZora_child\0"
+  "HavePlayedEvent.KakarikoVillage_Hylia_009_PlaySormSong_Back_Child\0"
+  "ForestTemple_Room21_In\0"
+  "HaveTalked_Special.Npc_Kokiri_003_Child_Talk_Event21\0"
+  "HavePlayedEvent.FairySpirit_AppearPoint_StormSong\0"
+  "HavePlayedEvent.Dm_StaffCredit_0000\0"
+  "HaveTalked_Special.Npc_Hylia_061_Child_Talk_Event49\0"
+  "HyruleField_GetOcarinaOfTime_Area\0"
+  "HavePlayedEvent.Npc_Hylia_061_Child_C0_GN\0"
+  "MiniGame_HitTarget_Kakariko_BestScore\0"
+  "InsideGanonCastle_IsEnterBossRoom\0"
+  "HaveTalked_Special.Npc_Kokiri_013_Adult_Talk_Event2\0"
+  "Npc_Kokiri_008_Child_AttentionFlag\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_10\0"
+  "HavePlayedEvent.HyruleCastle_Zelda_CanbeStopped_Impa_01\0"
+  "DefeatedEnemyNum.Enemy_Biri\0"
+  "HavePlayedEvent.Enemy_Scrub_Deku_D_T_003\0"
+  "HavePlayedEvent.AppearPierre_ZoraFountain_01\0"
+  "Market_MiniGame_ChoiceTreasure_MissGame\0"
+  "HavePlayedEvent.Dm_Awake_Fire\0"
+  "IsGet.Item_Longshot\0"
+  "DefeatedEnemyNum.Enemy_Wolfos_White\0"
+  "HavePlayedEvent.Npc_Kokiri_Saria_Child_C1C2_TT\0"
+  "HavePlayedEvent.Dm_Kokiri_0110\0"
+  "HaveTalked_Special.Npc_Kokiri_003_Child_Get_StoneOfForest_IsCompleted_Talk_Event68\0"
+  "DodongoCavern_NaviHelp_08_00\0"
+  "InsideTheDekuTree_RoomG_WaterLevel_timing\0"
+  "HavePlayedEvent.Dm_WaterTemple_0000\0"
+  "SpiritTemple_Room07_TBox_On\0"
+  "HavePlayedEvent.ShadowTemple_Room09_SilverToken_Appear\0"
+  "HavePlayedEvent.WaterTemple_FocusonGimmick_02\0"
+  "HaveTalked_Special.Npc_Hylia_064_Child_GetStoneofWater_Event67\0"
+  "HavePlayedEvent.Npc_Hylia_029_D_T\0"
+  "PouchData.Weapon_Sword_Giant.StockNum\0"
+  "HaveTalked_Special.Npc_Hylia_045_Child_NormalTalkHylia_045_Event1\0"
+  "IsGet_SmallKey_GerudoFortress.SmallKey04\0"
+  "HaveReadHrlField_Note14\0"
+  "HavePlayedGetEvent.Item_Melody_StormSong\0"
+  "HavePlayedEvent.KakarikoVillage_TreasureBoxAppear\0"
+  "HavePlayedEvent.Npc_Hylia_018_Shop_Adult_DC0_TT\0"
+  "HavePlayedEvent.GerudoFortress_GotoPrison_Pair_018\0"
+  "Market_Item_Bottle_TutorialEvent_Started\0"
+  "KakarikoVillage_GatheringTokenGold_GetReward20\0"
+  "InsideJabuJabuBelly_RutoReaction_17\0"
+  "HavePlayedEvent.FaroreWindArrive\0"
+  "ShadowTemple_RoomB2FC_Cleared\0"
+  "LonLonRanch_IsVisited_Child\0"
+  "HavePlayedEvent.Npc_Hylia_013_Child_C3_GN\0"
+  "HavePlayedEvent.Npc_Hylia_053_Adult_D_T\0"
+  "HavePlayedEvent.Npc_Hylia_051_Child_C1_T\0"
+  "HaveTalked_Special.MelodyGet_Sun_SubEvent_Sporn_MusicianBros_Sharp_Event215\0"
+  "HavePlayedEvent.KakarikoVillage_CanbeStopped_Npc_Hylia_Soldier_001_02\0"
+  "HavePlayedEvent.SacredForestMeadow_Field_MelodyGet_Saria\0"
+  "HavePlayedEvent.Animal_Cow_LinkHouse_D_T\0"
+  "BlowingOcarinaForBonooru\0"
+  "HaveTalked_Special.Npc_Hylia_013_Child_Talk_Event93\0"
+  "HavePlayedEvent.SpiritTemple_Level_Room_07_SunSwitchOn\0"
+  "MinigGame_HorseRace_Permission\0"
+  "ShadowTemple_Level_Room_20_HasRead_Sign_01\0"
+  "HavePlayedEvent.GossipStone_D_T\0"
+  "HavePlayedEvent.InsideGanonCastle_SilverToken_Appear_Room14\0"
+  "HavePlayedEvent.Npc_Hylia_051_Adult_C0_T\0"
+  "HaveTalked_Special.GossipStone_Talk_Event26\0"
+  "HavePlayedEvent.Navi_EnemyHint_Skullwalltula\0"
+  "Sequence_ReservedEventStarterName\0"
+  "HaveTalked_Special.SageOfSpirit_GerudoFortress_GotoPrison_Event356\0"
+  "MiniGame_FrogTenors_InsectRepellent_ClearAfter\0"
+  "HaveTalked_Special.Npc_Goron_Medigoron_Adult_Talk_Event8\0"
+  "HavePlayedGetEvent.Item_CojiroCucco\0"
+  "ForestTemple_AmyPuzzleBoxCleard\0"
+  "KokiriForest_Npc_Kokiri_Mido_Adult_Blocker\0"
+  "HaveReadHrlField_Note13\0"
+  "HavePlayedEvent.Obj_Kokiri_Signboard_GuideAction_A_01\0"
+  "HavePlayedEvent.Dm_Kokiri_0000\0"
+  "GerudoFortress_Npc_Hylia_014_Adult_IsCallingHelp\0"
+  "WaterTemple_IsPlayerInDarkLinkRoom\0"
+  "PouchData.Item_Quiver_Medium.StockNum\0"
+  "Appear_SCARECROW_SACRED_FOREST_MEADOW_01\0"
+  "HavePlayedEvent.Npc_Hylia_Ingo_002_Adult_C1_T\0"
+  "HavePlayedEvent.BancChangeArrive_Base\0"
+  "HavePlayedEvent.Goto_WaterTemple\0"
+  "MiniGame_Fishing_HaveTalkedChild\0"
+  "HavePlayedEvent.SageOfSpirit_Navi_CrawlTunnel\0"
+  "HavePlayedEvent.InsideTheDekuTree_Gimmick_RoomH_CandleStick\0"
+  "HavePlayedEvent.BancChangeGo_DungeonWarp_Base\0"
+  "HavePlayedEvent.Dm_FinalBattle_0000\0"
+  "HavePlayedEvent.SubEvent_GetSwordBigGoron_Step10\0"
+  "HavePlayedEvent.HrlField_Note_08_D_T\0"
+  "HavePlayedGetEvent.Item_NormalBoot\0"
+  "HavePlayedEvent.Npc_Goron_011_Shop_Child_C3C4_NN\0"
+  "HavePlayedEvent.NaviTips_Gauntlet_03\0"
+  "Lostwood_BancChangeArrive_Kokiri\0"
+  "HavePlayedEvent.ForestTemple_Room11_ElevatorStart\0"
+  "MiniGame_Diving_PlayerWatch\0"
+  "HavePlayedEvent.Npc_Hylia_026_D_T\0"
+  "KokiriForest_Npc_Kokiri_006_Child_ActionTypeB_OperatedBackStep\0"
+  "FireTemple_Room18_HammerSlipPillarIsDead\0"
+  "HavePlayedEvent.Npc_Hylia_041_Child_D_N\0"
+  "Get_StoneOfWater_DiscoveryStone\0"
+  "HountedWasteland_isFirstRespawn_01\0"
+  "HavePlayedEvent.Dm_Goron_0040\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_ZoraFountain_01\0"
+  "InsideJabuJabuBelly_Room18_IsInHiddenArea\0"
+  "MiniGame_CatchCucco_IsCuccoIntheFence\0"
+  "HavePlayedEvent.HyruleCastle_ImperialSoldier_Retaliation\0"
+  "MountainTrail_Child_DropFirstFallingRock\0"
+  "NaviHint_Enemy_BongoBongo_FirstTime_HasRead\0"
+  "Gohma_IsLightingForBattle\0"
+  "IsGet.Item_BombchuBundle_Large\0"
+  "HavePlayedEvent.Navi_EnemyHint_Scrub_Business\0"
+  "HavePlayedEvent.Npc_Goron_005_Child_D_N\0"
+  "GraveYard_Hylia_Dampe_002_Tombstone_Save_SE\0"
+  "Gerudo004_AllTBoxOpen\0"
+  "HavePlayedEvent.DreamWorld_GameOver\0"
+  "GerudoFortress_GoToPrison\0"
+  "HavePlayedEvent.Dm_SY_BancChangeGo_HyruleCastle\0"
+  "HavePlayedEvent.ForestTemple_Room17_TBoxAppear_CandleLight\0"
+  "HavePlayedGetEvent.Armor_Adult_Zora\0"
+  "HavePlayedEvent.Dm_ShadowTemple_BossOut\0"
+  "HavePlayedEvent.MiniGame_DiggingHole_PlayAreaCheck\0"
+  "HavePlayedEvent.Npc_Hylia_061_Child_D_T\0"
+  "HaveTalked_Special.Npc_Hylia_Dampe_001_MiniGame_Talk_Event60\0"
+  "FireTemple_Room24_SteppedonBlock\0"
+  "HaveTalked_Special.Npc_Hylia_017_Adult_SubEvent_GetSwordBigGoron_Step04Retry_Event43\0"
+  "HavePlayedEvent.Dm_TimeTemple_0040\0"
+  "Step_Minigame_FindOutCucco\0"
+  "HavePlayedEvent.Npc_Hylia_058_Child_D_N\0"
+  "IceCavern_Room04_Unlocked\0"
+  "GraveYard_RoyalFamilyTomb_Breaked\0"
+  "HavePlayedEvent.Npc_Hylia_062_Child_C0_T\0"
+  "HavePlayedEvent.Dm_Kokiri_0113\0"
+  "HavePlayedEvent.GerudoFortress_MiddleBossDefeat_04\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_ZoraDomain_01\0"
+  "DesertColossus_IsSecretHole_TreasureBoxAppear\0"
+  "HavePlayedEvent.Npc_Hylia_051_Child_C1_N\0"
+  "IsGet.Armor_Adult_Gauntlet_Gold\0"
+  "Npc_Hylia_Zelda_Child_Positioning_02\0"
+  "InsideGanonCastle_Dungeon_Room17_SolarSwitch_Fake01\0"
+  "HavePlayedEvent.Dm_StaffCredit_0010\0"
+  "HavePlayedEvent.Npc_Hylia_RunningMan_Adult_DC0_TT\0"
+  "HavePlayedEvent.Navi_EnemyHint_Tentacle_Blue\0"
+  "MiniGame_HorsebackArchery_GotaHeart\0"
+  "HavePlayedEvent.Npc_Hylia_Dampe_001_D_T\0"
+  "HavePlayedNaviBalloonMessage.type124\0"
+  "HavePlayedEvent.PoeBigSpiritEvent\0"
+  "IceCavern_Room02_PassedThrough\0"
+  "WaterTemple_Room07_00\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_KakarikoVillage_02\0"
+  "Npc_Goron_009_HaveTalked_DodongoCaveOpen\0"
+  "Market_Npc_Hylia_052_Child_DisableInterestDog\0"
+  "IsGet.Item_Melody_WaterSerenade\0"
+  "DefeatedEnemyNum.Enemy_LikeLike\0"
+  "HavePlayedEvent.ForestTemple_OpenDoor_Room01To02\0"
+  "ForestTemple_Room06_Cleard\0"
+  "Meet_GreatFairy_03\0"
+  "WaterTemple_DarkLinkRoom_RightSide\0"
+  "HavePlayedEvent.Minigame_FindOutCucco_GameOver\0"
+  "BottomOfTheWell_Level_Room_02_BurnedGimmick\0"
+  "MiniGame_Fishing_PlayCountUntileRainy\0"
+  "SpiritTemple_Room22_FireSet\0"
+  "Found_Npc_Hylia_016_Adult\0"
+  "SpiritTemple_Room08_Unlocked_04\0"
+  "FireTemple_Room13_FireOn\0"
+  "ForestTemple_SageOfForest_PivotedFloor_A_01\0"
+  "HavePlayedEvent.Npc_Kokiri_009_Adult_C0_GT\0"
+  "ShadowTemple_RoomB3FB4FC_Cleared\0"
+  "HavePlayedEvent.Npc_Hylia_042_Child_C1C2_TT\0"
+  "IsGet.Weapon_Sword_Kokiri\0"
+  "HavePlayedEvent.Npc_Hylia_014_Adult_D_T\0"
+  "HavePlayedEvent.SageOfSpirit_FaceIsBroken\0"
+  "PouchData.Item_Arrow_Ice.StockNum\0"
+  "HavePlayedEvent.Npc_Hylia_010_Child_D_T\0"
+  "DodongoCavern_BlastedRightEye\0"
+  "KokiriForest_Npc_Kokiri_008_Child_AlreadyPaid\0"
+  "HavePlayedEvent.GerudoFortress_MiddleBossDefeat_Dream\0"
+  "PouchData.Armor_Adult_Gauntlet_Gold.StockNum\0"
+  "HavePlayedEvent.Npc_Zora_010_C0_T\0"
+  "SpiritTemple_Room22_Unlocked_02\0"
+  "HavePlayedEvent.Dm_ForestTemple_0014\0"
+  "HaveTalked_Special.Npc_Zora_008_Child_Talk_Event15\0"
+  "DefeatedEnemyNum.Enemy_Tektite_Blue\0"
+  "HavePlayedEvent.Npc_Goron_007_Child_C2_N\0"
+  "HavePlayedEvent.InsideJabuJabuBellyRoom14StepSwitch\0"
+  "HaveTalked_Special.Npc_Kokiri_Fado_Child_Talk_Event20\0"
+  "HavePlayedEvent.Dm_ZoraFountain_0010\0"
+  "KokiriForest_Tutorial_BasicGuide\0"
+  "HavePlayedEvent.Npc_Hylia_002_Adult_DC1_TT\0"
+  "GetSwordBigGoron_IsAfterFirstShowBrokenSword_Npc_BigGoron\0"
+  "HavePlayedEvent.Market_CanbeStopped_Npc_Hylia_Soldier_006_02\0"
+  "HavePlayedGetEvent.Item_Medal_Forest\0"
+  "MiniGame_Diving_ShilverScale_First\0"
+  "HavePlayedEvent.MiniGame_Fishing_GameOver\0"
+  "AllSage_AwakeSage_Fire_Or_Forest\0"
+  "DefeatedEnemyNum.Enemy_IronKnuckle_Black\0"
+  "HavePlayedEvent.Npc_Hylia_Dampe_001_C1_T\0"
+  "SubEvent_FindRichard_RichardRivival\0"
+  "HavePlayedEvent.MiniGame_Fishing_CheckAquarium\0"
+  "HavePlayedEvent.ForesetTemple_GetCompass\0"
+  "HavePlayedEvent.ShadowTemple_21_EnemyAnnihilation_Clear\0"
+  "SageOfWater_KingZora_RedIce_02\0"
+  "GerudoFortress_Npc_Hylia_015_Adult_Treaten\0"
+  "IsVisitLocation.TimeTemple\0"
+  "KokiriForest_Npc_Kokiri_006_Child_OperatedBackStep_IsTalked\0"
+  "PouchData.Item_StickBag_Medium.StockNum\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_AppaerTreasureBox_08\0"
+  "HavePlayedEvent.DodongoCavern_Gimmick_StatueSwitch\0"
+  "HavePlayedEvent.Navi_EnemyHint_Brothers\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_IronKnuckleBlack\0"
+  "Insidejabujabu_Room7_NearTheSwitch_Gate\0"
+  "HavePlayedEvent.Obj_Graveyard_Monument_A_02\0"
+  "HavePlayedEvent.Npc_Hylia_Soldier_029_Child_D_N\0"
+  "HavePlayedEvent.Npc_Hylia_Soldier_005_Child_D_T\0"
+  "NaviHint_Disp_FieldHint_01\0"
+  "HavePlayedEvent.Npc_Hylia_049_Adult_D_T\0"
+  "LostWood_ForestStage_LowestRating\0"
+  "MiniGame_TimerMilliSecond\0"
+  "MiniGame_HorsebackArchery_ExplainRentalItem\0"
+  "InsideJabuJabuBelly_Room00_SafetyCounter_Player\0"
+  "SpiritTemple_Room25_Unlocked\0"
+  "HavePlayedEvent.Npc_Hylia_007_Adult_C4_GN\0"
+  "HavePlayedEvent.HrlField_Note_24_D_T\0"
+  "HavePlayedEvent.Npc_Gerudo_010_D_T\0"
+  "HavePlayedEvent.InsideTheDekuTree_Gimmick_CandleAndSpiderWeb\0"
+  "GerudoTrainingGround_Dungeon_Room05_EnterFromRoom06\0"
+  "IsGet.Item_Ocarina_Fairy\0"
+  "InsideJabuJabuBelly_RutoReaction_03\0"
+  "UI_DungeonMapPlayerAreaNo\0"
+  "HavePlayedEvent.Dm_FireTemple_0015\0"
+  "HavePlayedGetEvent.Item_StickBag_Large\0"
+  "SpiritTemple_Room08_Unlocked_05\0"
+  "HaveReadHrlField_Note22\0"
+  "HavePlayedEvent.Npc_Goron_006_Child_D_T\0"
+  "HavePlayedGetEvent.Weapon_Shield_Deku\0"
+  "HavePlayedEvent.GerudoTrainingGround_02_SilverToken_Unlock\0"
+  "HaveTalked_Special.Npc_Gerudo_002_Adult_Talk_Event16\0"
+  "HaveTalked_Special.Npc_Goron_011_Shop_Adult_Talk_Event3\0"
+  "HavePlayedGetEvent.Item_StickBag_Medium\0"
+  "Gimmick_Insidejabujabu_down_MoveWater\0"
+  "HavePlayedEvent.Npc_Hylia_010_Adult_C1_N\0"
+  "HavePlayedEvent.Get_StoneOfFire_GetBombBag\0"
+  "HavePlayedEvent.TriggerSongOfTimeBlock\0"
+  "GerudoTrainingGround_Dungeon_Room08_TBox\0"
+  "GetSwordBigGoron_RejectDeliveryAfterSpoiled_KingZora\0"
+  "HavePlayedEvent.Navi_EnemyHint_Gohma_Egg\0"
+  "GatheringTokenGold_FirstTalk\0"
+  "HavePlayedEvent.DeathMountainTrail_ToGoronCity\0"
+  "HavePlayedEvent.MiniGame_Diving_GameOver\0"
+  "GraveYard_Field_Sharp_Dead\0"
+  "HavePlayedEvent.LinkSleepInBed_CommonBed\0"
+  "HavePlayedGetEvent.Item_Medal_Water\0"
+  "HavePlayedEvent.Common_Dungeon_OpenShutterMoveToPlusZ_Boss\0"
+  "HavePlayedEvent.Npc_Kokiri_013_Adult_C2_T\0"
+  "HavePlayedEvent.Demo_SageOfFire_Arrive_FireBolero\0"
+  "HavePlayedEvent.Npc_Hylia_005_Child_D_T\0"
+  "HavePlayedEvent.BottomOfTheWell_Well_Monument_A_04\0"
+  "HavePlayedEvent.Npc_Goron_001_Child_C0_N\0"
+  "HaveTalked_Special.Npc_Hylia_048_BottleShop_AboutPow_Event281\0"
+  "HavePlayedEvent.Npc_Zora_002_D_T\0"
+  "HaveReadHrlField_Note16\0"
+  "HavePlayedEvent.Npc_Hylia_002_Child_D_GT\0"
+  "InsideGanonCastle_Dungeon_BarrierRemove_Light\0"
+  "HavePlayedEvent.Npc_Hylia_066_Child_C1_N\0"
+  "ForestTemple_Room08_MovableBox_MoveLast\0"
+  "ForestTemple_NaviHelp_17_03\0"
+  "HavePlayedEvent.Npc_Hylia_Talon_Adult_DC0_NN\0"
+  "HaveTalked_Special.Npc_Hylia_Zelda_Child_Talk_Event50\0"
+  "HavePlayedEvent.FromColossus_ArriveSpiritTemple\0"
+  "IsGet.Item_WeirdEgg\0"
+  "SpiritTemple_Room08_Unlocked_02\0"
+  "FireTemple_DropMovableBox_03Num\0"
+  "HavePlayedEvent.Dm_FireTemple_0020\0"
+  "DodongoCavern_NaviHelp_14_00\0"
+  "HavePlayedEvent.Dm_FinalBattle_BossOut\0"
+  "FireTemple_FireStair_Second_WasOn\0"
+  "HaveTalked_Special.Npc_Hylia_Malon_Adult_Talk_Event1\0"
+  "HavePlayedEvent.Npc_Kokiri_Saria_Child_C0_T\0"
+  "HavePlayedEvent.Obj_Graveyard_Tombstone_A_01_D_T\0"
+  "Npc_Goron_003_Delete\0"
+  "IsZeldaLullabyPlayed_DaruniaEntrance\0"
+  "HavePlayedEvent.InsideTheDekuTree_GetCompass\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0003\0"
+  "MiniGame_TimerMinute\0"
+  "SpiritTemple_Room12_ChairBroken\0"
+  "Npc_Zora_007_Adult_Positioning_01_Talked\0"
+  "GetSwordBigGoron_CancelHandoverOddPowder_Hylian_012\0"
+  "DreamWorld_UnopendEnemyNum\0"
+  "HavePlayedEvent.Npc_Hylia_Soldier_027_Child_D_T\0"
+  "MiniGame_FrogTenors_Navi_Failed\0"
+  "InsideJabuJabuBelly_DieCableTentacle_Red_01\0"
+  "Area_JumpDisplay_02\0"
+  "InsideJabuJabuBelly_DeleteObstacleTentacle_Green\0"
+  "ShadowTemple_Room_01_GimmickClear\0"
+  "HavePlayedEvent.Dm_StaffCredit_0022\0"
+  "Npc_Goron_004_Delete\0"
+  "HavePlayedGetEvent.Armor_Child_Mask_Bunny\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_AppearExtendingPlatform_03\0"
+  "Step_EscapeFromCrumblingGanonCastle\0"
+  "HavePlayedEvent.GiveMilk_GerudoValley\0"
+  "DefeatedEnemyNum.Enemy_Poe_Flat\0"
+  "WaterTemple_Room20_02\0"
+  "HavePlayedEvent.DoorOfTime_GetOcarinaOfTime_AreaOut\0"
+  "HavePlayedEvent.Enemy_Wallmaster_ReturnToEntrance_ForestTemple_Room19\0"
+  "HavePlayedEvent.ShadowTemple_FloortSign_Check_03\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_StaffRoll_HyruleCastle\0"
+  "HavePlayedEvent.Npc_Zora_006_C0_GT\0"
+  "WaterTemple_SwitchDarkLinkDome\0"
+  "HavePlayedEvent.PlayStormSong_InWindmill\0"
+  "HavePlayedEvent.Npc_Hylia_014_Child_C1_GT\0"
+  "SpiritTemple_Room15_TBox_On_01\0"
+  "InsideTheDekuTree_RoomE_KillSpiderWave\0"
+  "Dm_ForestTemple_0007_ENV_Change\0"
+  "DefeatedEnemyNum.Enemy_Poe_Hyrule\0"
+  "Step_Minigame_SkullKidSession\0"
+  "IsGet.Weapon_SinkingLure\0"
+  "Market_OneOfMemberAssembled\0"
+  "HavePlayedEvent.Dm_Kokiri_0090\0"
+  "HavePlayedEvent.Get_StoneOfWater_TalkKaepora_ZoraRiver\0"
+  "HaveTalked_Special.Npc_Zora_004_Talk_Event33\0"
+  "HavePlayedEvent.Npc_StepStart_Base\0"
+  "LonLonRanch_GambleRace_NearChair\0"
+  "BottomOfTheWell_Level_Room_01_InTheCenterArea\0"
+  "Npc_Hylia_052_DogRun_Now\0"
+  "KokiriForest_Npc_Kokiri_004_Child_IsAfterFirstTalk\0"
+  "HavePlayedEvent.DeathMountainCrater_ToGoronCity\0"
+  "PouchData.Armor_Child_Mask_Skull.StockNum\0"
+  "HavePlayedEvent.Npc_Hylia_MN_0XX_Default_GoBackHome_CheckRestrictedDoor\0"
+  "ForestTemple_Room08_MovableBox_MoveFront\0"
+  "UI_IsOpenedOcarinaSongEstimateByUserInput\0"
+  "HavePlayedEvent.GerudoTrainingGround_00_FallTreasureBox\0"
+  "HavePlayedEvent.Npc_Gerudo_002_Adult_D_T\0"
+  "PouchData.Item_FaroreWind.StockNum\0"
+  "SpiritTemple_Room08_StepSwitchOnLink\0"
+  "HavePlayedEvent.Npc_Zora_KingZora_child_DC1_TT\0"
+  "ForestTemple_SageOfForest_Mido_PlayOcarina_IsReacted\0"
+  "HavePlayedEvent.SpritTemple_Room03_OpenShutter\0"
+  "HavePlayedEvent.FromZoraDomain_arriveZoraFountain\0"
+  "Insidejabujabu_Gimmick_Room12_Treasure\0"
+  "KakarikoVillage_NandemoShop_FirstTalk\0"
+  "Npc_Goron_003_Adult_FireTemple_Delete\0"
+  "ZoraRiver_ArriveFromZoraDomain\0"
+  "PouchData.Armor_Child_Mask_Amiibo1.StockNum\0"
+  "HavePlayedEvent.Navi_EnemyHint_BigOcto\0"
+  "HavePlayedEvent.HidingHole_Exit_02\0"
+  "HavePlayedEvent.Npc_Zora_Ruto_Child_001_C0_N\0"
+  "IsGet.Item_BulletBag_Small\0"
+  "HavePlayedEvent.DmF_SY_FallDown\0"
+  "SpiritTemple_Room31_LightHit_After\0"
+  "HavePlayedEvent.DesertColossus_LeftHand_AppearTreasureBox\0"
+  "DreamWorld_ResultSecond\0"
+  "HavePlayedEvent.DessertColossus_IsStormSongPlayed\0"
+  "IsRead_FairyNote_FirstTime\0"
+  "HavePlayedEvent.InsideJabuJabuBelly_FocusOnGimmick\0"
+  "DarniaDoor_Opened\0"
+  "PouchData.Item_StickBag_Large.StockNum\0"
+  "HavePlayedEvent.Animal_Dog_Richard_03_C0_GT\0"
+  "IsGet.Item_Melody_FireBolero\0"
+  "HavePlayedEvent.Dm_TimeTemple_0050\0"
+  "HyruleField_Defeat_BigPoe_04\0"
+  "GerudoTrainingGround_Room06_TokenCounterAppeared\0"
+  "HavePlayedEvent.SacredForestMeadow_Gimmick_TreasureChestAppears\0"
+  "GerudoTrainingGround_Dungeon_Room02_SilverRupee\0"
+  "HavePlayedNaviBalloonMessage.type036\0"
+  "IsArrived_LonLonRanch_AfterMalonAppear\0"
+  "HavePlayedEvent.GerudoTrainingGround_Room07_TreasureAppear\0"
+  "HavePlayedEvent.GerudoFortress_MiddleBossAppear_02_01\0"
+  "HaveReadHrlField_Note01\0"
+  "UI_IsNeedOptionZeldaNotesButton\0"
+  "HavePlayedGetEvent.Item_EyeballFrog\0"
+  "HavePlayedEvent.Npc_Hylia_013_Adult_D_T\0"
+  "HavePlayedEvent.FireTemple_MovingFireWallCamera_Room16\0"
+  "HaveTalked_Special.Npc_Kokiri_011_Child_Talk_Event44\0"
+  "HavePlayedEvent.GerudoFortress_Adult_CheckRestrictedDoor\0"
+  "HavePlayedEvent.Npc_Hylia_022_Shop_Child_RestrictedDoor\0"
+  "Npc_Goron_007_HaveTalkedBefore\0"
+  "SpiritTemple_Room19_Climbed\0"
+  "HavePlayedEvent.Npc_Kokiri_008_Adult_D_N\0"
+  "ShadowTemple_Level_Room_02_HasRead_Sign_01\0"
+  "DefeatedEnemyNum.Enemy_Floormaster\0"
+  "PouchData.Armor_GlassTruth.StockNum\0"
+  "HavePlayedEvent.AppearPierre_SacredForestMeadow_01\0"
+  "IceCavern_Room00_RedIce_Melted\0"
+  "FireTemple_GetSmallKey_07\0"
+  "HavePlayedEvent.Dm_WaterTemple_0015\0"
+  "MiniGame_Fishing_RecordWithSinkingLure_Adult\0"
+  "Left_NoAttentionArea_ReDead\0"
+  "HavePlayedEvent.ForestTemple_Room22_RoomSpin\0"
+  "DefeatedEnemyNum.Enemy_Dekubaba\0"
+  "HavePlayedEvent.KokiriForest_Kokiri_006_Backflip_00\0"
+  "HavePlayedEvent.Get_StoneOfFire_EmitLight\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_BigOcta_Start\0"
+  "HaveTalked.Npc_Hylia_Fishman_001_Child\0"
+  "HavePlayedEvent.FireTemple_OpenShutterPlusZ_FocusOnEnemy\0"
+  "HavePlayedEvent.Dm_Kokiri_0158\0"
+  "HavePlayedEvent.Demo_SageOfWater_ClearEvent\0"
+  "HavePlayedEvent.Demo_SageOfWater_BossDefeat\0"
+  "ForestTemple_SageOfForest_HaveSearchedTimeBlock\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_Ganon_Start\0"
+  "HaveReadHrlField_Note09\0"
+  "HavePlayedEvent.Npc_Hylia_024_C0_N\0"
+  "GerudoFortress_HasCheckedWindow_01\0"
+  "HavePlayedEvent.Enemy_Scrub_Business_Arrow_01\0"
+  "PouchData.Item_Scale_Gold.StockNum\0"
+  "HavePlayedEvent.InsideGanonCastle_SilverToken_Unlock_Room16\0"
+  "GerudoFortress_CloseShutter_Npc_Hylia_016_Adult\0"
+  "HavePlayedEvent.RunnningRace_EnterLakeHylia2\0"
+  "SpiritTemple_Room12_PillarBroken_06\0"
+  "MiniGame_HorsebackArchery_Played\0"
+  "HaveTalked_Special.Get_Epona_HorseRidingPlaying_Npc_Hylia_Ingo_002_Adult_Talk_Event79\0"
+  "ShadowTemple_Level_Room_26_Clear\0"
+  "RoyalFamilyTomb_MelodyGet_Clear\0"
+  "HavePlayedEvent.DodongoCavern_Gimmick_SwitchShutter_Room19\0"
+  "DodongoCavern_Room02_EventFinish\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_07\0"
+  "HavePlayedEvent.ForestTemple_SageOfForest_StartingElevator\0"
+  "InsideJabuJabuBelly_MiddleBoss_BigOcto_NormalRotation\0"
+  "HavePlayedEvent.Npc_Hylia_059_Child_C0_T\0"
+  "HavePlayedEvent.Npc_Kokiri_011_Adult_C2_T\0"
+  "WaterTemple_Room17_Cleared\0"
+  "HavePlayedEvent.Npc_Goron_003_Adult_C0_N\0"
+  "HavePlayedEvent.EscapeFromCrumblingGanonCastle_EscapeComplete\0"
+  "LostWood_HitTargetOfDekuScrub_FirstClear\0"
+  "KakarikoVillage_Soldier_002_HaveTalked_Impa\0"
+  "ShadowTemple_Level_Room_17_BrockMove_Save\0"
+  "HavePlayedGetEvent.Item_Hat_FishingPondOwner\0"
+  "HaveTalked.Npc_Zora_011_Shop_Child\0"
+  "HavePlayedEvent.GossipStone_ReceiveSwordDamageByPlayer\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_Gohma_Start\0"
+  "HavePlayedEvent.Npc_Dream_D_T\0"
+  "HavePlayedEvent.Navi_EnemyHint_IronKnuckle_Nabooru\0"
+  "DodongoCavern_Room13_MovableBox\0"
+  "Npc_Zora_KingZora_SageOfWaterClearedTalk\0"
+  "KakarikoVillage_NpcSkullDad_IsAfterFirstTalk_Adult\0"
+  "HavePlayedEvent.SubEvent_GetSwordBigGoron_Step06\0"
+  "KokiriForest_IsAfterGoronCityDarniaroomOpen_Npc_Kokiri_003_Child\0"
+  "HavePlayedEvent.Npc_Hylia_017_Adult_C1_T\0"
+  "Third_Daughter_Appears\0"
+  "HavePlayedEvent.Npc_Hylia_010_Adult_C3_N\0"
+  "HyruleCastle_MalonArea\0"
+  "HavePlayedEvent.Npc_Goron_Biggoron_Adult_DC0C1C2_TTTT\0"
+  "HaveTalked_Special.Npc_Hylia_004_Child_GetStones_Event24\0"
+  "HavePlayedEvent.Dm_MelodyGet_Shadow\0"
+  "HavePlayedEvent.Npc_Kokiri_011_Child_C3_T\0"
+  "HavePlayedEvent.Npc_Hylia_055_Child_D_T\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_BarrierRemove_Forest\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_Graveyard_01\0"
+  "Gimmick_MagicBeanSoil_ZoraRiver\0"
+  "Scrub_Business_TempItemName_01\0"
+  "HavePlayedEvent.Npc_Zora_010_D_T\0"
+  "HavePlayedEvent.FireTemple_OpenShutterPlusZ_FocusOnEnemy_02_B\0"
+  "HavePlayedEvent.Npc_Near_Base\0"
+  "HavePlayedEvent.Dm_Title_0075\0"
+  "HavePlayedGetEvent.Item_BombBag_Small\0"
+  "InsideGanonCastle_NaviHelp_Room12_00\0"
+  "Market_Item_Bottle_TutorialEvent_Cleared\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_BarrierRemove_Fire\0"
+  "WaterTemple_Room08_ClearSound\0"
+  "HavePlayedEvent.Dm_DeathMtTrail_0025\0"
+  "IsGet.Item_Arrow_Fire\0"
+  "GerudoFortress_AppearGerudoThief_Npc_Hylia_014_Adult\0"
+  "HavePlayedEvent.Npc_Hylia_008_Child_D_T\0"
+  "HaveTalked_Special.Get_Epona_AfterWonGambleRace_Npc_Hylia_Ingo_002_Adult_Talk_Event320\0"
+  "HavePlayedEvent.Npc_Hylia_049_Adult_C1_GN\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_21\0"
+  "WaterTemple_Room14_SwitchPushedByBlock\0"
+  "Bonooru_ThatsIt\0"
+  "Npc_Goron_002_RedStone\0"
+  "HavePlayedEvent.Npc_Hylia_007_Adult_C1_GT\0"
+  "HavePlayedEvent.HrlField_Note_26_D_T\0"
+  "HavePlayedEvent.Npc_Hylia_042_Child_D_N\0"
+  "HavePlayedEvent.HountedWasteland_Ruins_AppearTreasureBox\0"
+  "InsideGanonCastle_NaviHint_17_End\0"
+  "HaveTalked_Special.Npc_Hylia_Soldier_008_Child_Talk_GetAllStones_Event88\0"
+  "HavePlayedEvent.GerudoFortress_MiddleBossReAppear_04\0"
+  "HavePlayedEvent.InsideGanonCastle_SilverToken_Appear_Room10\0"
+  "GerudoFortress_AppearGerudoThief_Npc_Hylia_015_Adult\0"
+  "HavePlayedEvent.Animal_Cow_GiveMilk\0"
+  "DefeatedEnemyNum.Enemy_MiddleBoss_BigOcto\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0030\0"
+  "HavePlayedEvent.Dm_StaffCredit_0027\0"
+  "HavePlayedGetEvent.Item_Wallet_Small\0"
+  "IsGet.Armor_Adult_Zora\0"
+  "HavePlayedNaviBalloonMessage.type210\0"
+  "HavePlayedEvent.Npc_Hylia_019_Shop_Adult_D_T\0"
+  "HavePlayedEvent.GotoHyruleCastle_Egghatch_Areaboot\0"
+  "InsideJabuJabuBelly_RutoReaction_26\0"
+  "HavePlayedEvent.Navi_EnemyHint_Twinrova\0"
+  "SpiritTemple_Room12_PillarBroken_05\0"
+  "HavePlayedEvent.Dm_Kokiri_0145\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_HyruleField_03_Land\0"
+  "HavePlayedEvent.Dm_Title_0060\0"
+  "HavePlayedEvent.Npc_Goron_Darunia_Child_DC1_NN\0"
+  "HavePlayedEvent.SpiritTemple_Level_Room_05_SilverToken_Appear\0"
+  "HavePlayedEvent.Npc_Gerudo_013_D_T\0"
+  "HavePlayedGetEvent.Item_Arrow_Fire\0"
+  "HavePlayedGetEvent.Item_BrokenSword\0"
+  "HavePlayedGetEvent.Item_Bottle_RedPotion\0"
+  "HavePlayedEvent.SpiritTemple_Level_Room_34_Escape\0"
+  "HavePlayedEvent.Npc_Goron_001_Child_D_T\0"
+  "HavePlayedEvent.Dm_Graveyard_0000\0"
+  "KokiriForest_Npc_Kokiri_Mido_Child_Blocker\0"
+  "HavePlayedEvent.Npc_Zora_010_Adult_DC0_TT\0"
+  "SageOfWater_Icedelete\0"
+  "HavePlayedNaviBalloonMessage.type248\0"
+  "HavePlayedEvent.Dm_MelodyGet_Sun_04\0"
+  "HaveTalked_Special.Npc_Hylia_062_Child_Talk_Event15\0"
+  "HavePlayedEvent.DodongoCavern_Gimmick_DefeatLizalfos02\0"
+  "HavePlayedEvent.Npc_Hylia_039_Child_D_N\0"
+  "NaviHint_Enemy_Kotake_FirstTime_HasRead\0"
+  "HavePlayedEvent.Dm_LakeHrl_0035\0"
+  "HavePlayedEvent.Get_StoneOfFire_MeetDarnia\0"
+  "GreatFairy_MeetFirst\0"
+  "HavePlayedEvent.FocusOnGimmick_FireTemple_FlareDancer02\0"
+  "HavePlayedEvent.Npc_Hylia_051_Adult_C2_N\0"
+  "KakarikoVillage_Npc_Hylia_009_Child_OcarinaPlayedFirsttime\0"
+  "HavePlayedEvent.InsideTheDekuTree_Gimmick_RoomD_PlatformUp\0"
+  "HavePlayedEvent.InsideGanonCastle_OpenShutterPlusZ_FocusOnEnemy_02\0"
+  "HavePlayedEvent.Npc_Gerudo_018_D_T\0"
+  "Npc_SkullKid_Child_02_Talked\0"
+  "GerudoTrainingGround_Room07__BeamosDead\0"
+  "DreamWorld_BossRushResultMinute\0"
+  "HaveTalked_Special.Npc_Hylia_015_Adult_Talk_Event6\0"
+  "KakarikoVillage_Burning_Start\0"
+  "Fourth_daughter_Generate\0"
+  "HavePlayedEvent.Navi_EnemyHint_SpawnBabyDodongo\0"
+  "HavePlayedEvent.AppearPierre_GerudoTrainingGround_01\0"
+  "EscapeFromCrumblingGanonCastle_AfterStep10\0"
+  "HavePlayedEvent.Get_StoneOfFire_DodongoCavernOpne\0"
+  "GerudoTrainingGround_Dungeon_Room09_SilverRupee\0"
+  "PouchData.Item_Arrow_Normal.StockNum\0"
+  "HavePlayedEvent.Npc_Hylia_Soldier_003_D_T\0"
+  "HavePlayedEvent.Npc_Hylia_062_Child_C0_GN\0"
+  "HavePlayedEvent.Npc_Hylia_016_Adult_D_T\0"
+  "HavePlayedEvent.Dm_SY_OutBottleFairy\0"
+  "HavePlayedEvent.GerudoFortress_MiddleBossAppear_01_01\0"
+  "PouchData.Item_CojiroCucco.StockNum\0"
+  "GerudoFortress_GetOnTable_Room06\0"
+  "WaterTemple_Room14_DemoClearSound\0"
+  "HavePlayedEvent.ForestTemple_SageOfForest_MelodyGet\0"
+  "HavePlayedEvent.Dm_Deku_0000\0"
+  "HaveTalked_Special.Npc_Gerudo_009_Talk_Event47\0"
+  "IsGet.Weapon_Shield_Deku\0"
+  "HavePlayedEvent.Market_Adult_Field_GetArrowLight\0"
+  "HavePlayedNaviBalloonMessage.type458\0"
+  "HavePlayedEvent.Npc_Hylia_031_Child_DC1_TT\0"
+  "HavePlayedEvent.Dm_SageRoom_0020\0"
+  "HavePlayedEvent.FireTemple_OpenShutterPlusZ_FocusOnEnemy_02\0"
+  "HavePlayedEvent.HrlField_Note_02_D_T\0"
+  "GossipStoneDisappear.GOSSIP_DEATH_MOUNTAIN_TRAIL_01\0"
+  "HavePlayedEvent.Dm_Kokiri_0175\0"
+  "HavePlayedGetEvent.Armor_Child_Mask_Skull\0"
+  "HavePlayedEvent.Npc_Pierre_D_T\0"
+  "FireTemple_Room14_HammmerStair_Complete\0"
+  "GossipStoneDisappear.GOSSIP_KAKARIKO_VILLAGE_01\0"
+  "HavePlayedEvent.DreamBossStage_TimeCountStop_Stalfos\0"
+  "HaveTalked_Special.Npc_Hylia_030_Child_Mask_Reaction_NormalTalk_Event183\0"
+  "GetSwordBigGoron_IsAfterFirstShowPrescription_KingZora\0"
+  "HavePlayedEvent.CheckSoil_01\0"
+  "Market_StreetShop_IgnoreAttentionArea\0"
+  "HavePlayedEvent.Npc_Kokiri_013_Adult_DC0C1_TTT\0"
+  "HavePlayedEvent.Npc_Hylia_003_Adult_C1_GT\0"
+  "DeathMountainCrater_BubbleRedSwitching\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_08\0"
+  "HavePlayedEvent.Npc_Goron_005_Child_D_T\0"
+  "ForestTemple_DefeatMeg\0"
+  "HavePlayedEvent.Navi_GuideSheik_SpiritTemple\0"
+  "KokiriForest_Npc_Kokiri_006_Child_TutorialDangerArea_Right\0"
+  "HavePlayedEvent.Npc_Hylia_054_Child_D_T\0"
+  "Meet_GreatFairy_RemainNumber\0"
+  "HavePlayedEvent.SubEvent_GetSwordBigGoron_Step09\0"
+  "HavePlayedEvent.SageOfShdawo_GetHoverBoots\0"
+  "MountainTrail_HasReachedPeak_Child\0"
+  "IsGet.Item_Bottle_BlueFire\0"
+  "HavePlayedEvent.Dm_HrlField_0020\0"
+  "Minigame_FindOutCucco_WalkLoopCount\0"
+  "HaveTalked_Special.MiniGame_DampeRace_Result_Event393\0"
+  "HavePlayedEvent.SageOfSpirit_NaboorIsTakenAway\0"
+  "SpiritTemple_Room12_PillarBroken_04\0"
+  "HavePlayedEvent.HrlField_Note_06_D_T\0"
+  "Gimmick_DefeatEnemy_Open_ForestTemple_05\0"
+  "HaveTalked_Special.Npc_Hylia_030_Child_Talk_PlayGround_Arrival_Event58\0"
+  "HavePlayedEvent.Dm_InsideJabu_Jabu_0000\0"
+  "HavePlayedEvent.IceCavern_Room01_DefeatEnemy\0"
+  "IsTalk_MalonInLonLonRanch\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_03\0"
+  "HavePlayedEvent.Npc_GuidePoe_Adult_Appearance\0"
+  "HavePlayedEvent.GerudoFortress_MiddleBossAppear\0"
+  "HavePlayedEvent.Dm_ForestTemple_0016\0"
+  "HavePlayedEvent.GerudoTrainingGround_05_AppaerTreasureBox\0"
+  "LakeHylia_OverlapSharkAppearArea\0"
+  "HavePlayedEvent.SpritTemple_Room08_OpenShutter\0"
+  "GoronCity_SwitchShutter_OnCenter\0"
+  "WaterTemple_Room20_AnswerPos\0"
+  "HavePlayedEvent.NaviHint_AreaBase\0"
+  "PouchData.Item_Ocarina_Time.StockNum\0"
+  "Get_StoneOfWater_InRoom06_TogetherwithRuto\0"
+  "HavePlayedEvent.HidingHole_Exit_01\0"
+  "HavePlayedEvent.Enemy_Wallmaster_ReturnToEntrance_InsideGanonCastle_Room17_01\0"
+  "HavePlayedGetEvent.Armor_Mask_Base\0"
+  "HaveTalked_Special.Npc_Kokiri_Saria_Child_SacredForestMeadow_Talk_Event66\0"
+  "FinalBattleField_Create_Ganon_SecondHalfBattle\0"
+  "HaveTalked_Special.SageOfForest_ForestTemple_SageOfForest_StopInFrontOfForestTemple_Event24\0"
+  "InsideJabuJabuBelly_RutoReaction_01\0"
+  "SpiritTemple_Room33_PillarBroken_05\0"
+  "HavePlayedEvent.Npc_Gerudo_014_D_GN\0"
+  "HavePlayedEvent.Npc_Goron_001_Child_C0_T\0"
+  "HavePlayedEvent.BottomOfTheWell_Level_Room01_WaterLevel_Down\0"
+  "InsideJabuJabuBelly_Room14_SwitchControlInEvent\0"
+  "HavePlayedEvent.WaterTemple_GetMap\0"
+  "ShadowTemple_RoomB3FB4FP_Cleared\0"
+  "HavePlayedEvent.DoorOfTime_AreaOutBack\0"
+  "HavePlayedEvent.GanonCastle_Adult_Field_Rainbow\0"
+  "DefeatedEnemyNum.Enemy_Poe_Big\0"
+  "HavePlayedEvent.Npc_Zora_006_Adult_D_T\0"
+  "FireTemple_Room08_SwitchWasReset\0"
+  "PouchData.Item_NormalBoot.StockNum\0"
+  "ForestTemple_DefeatBeth\0"
+  "HavePlayedEvent.TreasureBoxAppear_Any_Magic_02_Big\0"
+  "BottomOfTheWell_Level_Room_09_NearRock\0"
+  "Step_SageOfWater\0"
+  "HavePlayedNaviBalloonMessage.type141\0"
+  "HavePlayedEvent.GerudoFortress_GotoPrison_Pair_\0"
+  "HaveTalked_Special.Npc_Kokiri_Saria_Child_SacredForestMeadow_PlayOcarina_InFront_Event45\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_20\0"
+  "HavePlayedEvent.Dm_StaffCredit_0004\0"
+  "HavePlayedGetEvent.Item_Melody_SunSong\0"
+  "HavePlayedEvent.InsideGanonCastle_LookBarrierFromDoor_Spirit\0"
+  "HavePlayedEvent.Navi_EnemyHint_Beamos\0"
+  "HavePlayedEvent.KokiriForest_WarpFromInsideTheDekuTree\0"
+  "Npc_Hylia_045_DivingChallenge_IsOncedTouchtheBottom_Adult\0"
+  "GossipStoneDisappear.GOSSIP_HYRULE_FIELD_03\0"
+  "HavePlayedEvent.Minigame_Fishing_Tutorial_Chance_Adult\0"
+  "DefeatedEnemyNum.Enemy_SkullKid\0"
+  "WaterTemple_Room06_00\0"
+  "ShadowTemple_Level_Room_16_TreasureBox_Fall\0"
+  "HaveTalked_Special.Npc_Hylia_046_BottleShop_Child_FirstTalk_Event60\0"
+  "HavePlayedEvent.Npc_Hylia_055_Child_D_GN\0"
+  "SageOfFire_Step02_DoorOpen\0"
+  "HaveTalked_Special.Npc_Hylia_Dampe_001_Move_Talk_Event30\0"
+  "HavePlayedGetEvent.Item_Melody_FireBolero\0"
+  "ForestTemple_Room06_GetBow\0"
+  "IsGet.Item_Arrow_Normal\0"
+  "HaveTalked_Special.Npc_Kokiri_010_Child_FocusOnAttentionRock_ShieldDeku_Event94\0"
+  "KokiriForest_Npc_Kokiri_011_Child_LockOnAttentionFlag\0"
+  "ShadowTemple_Level_Room_02_HasRead_Sign_02\0"
+  "Insidejabujabu_Room7_NearTheSwitch_Tentacle_Gate\0"
+  "InsideJabuJabuBelly_RutoReaction_07\0"
+  "FireTemple_GetSmallKey_01\0"
+  "HaveTalked.Npc_Zora_004\0"
+  "HavePlayedGetEvent.Item_Bottle_BluePotion\0"
+  "HavePlayedEvent.Npc_Hylia_016_Child_C1_GN\0"
+  "HavePlayedEvent.Npc_Hylia_028_D_T\0"
+  "HavePlayedEvent.SpritTemple_Room14_OpenShutter\0"
+  "HavePlayedEvent.BottomOfTheWell_GetCompass\0"
+  "HavePlayedEvent.Npc_Hylia_051_Child_D_N\0"
+  "HavePlayedEvent.Field_PlantMagicBeanStormMelody_common\0"
+  "DodongoCavern_NaviHelp_01_00\0"
+  "GerudoValley_IsNearTreasureBox\0"
+  "HaveTalked_Special.Npc_Goron_003_Child_TalkWallCrack_Event92\0"
+  "HavePlayedEvent.MiniGame_Fishing_CatchFish_Child\0"
+  "HavePlayedEvent.MiniGame_Fishing_Tutorial_Parent\0"
+  "HavePlayedEvent.DmF_SY_CuccoAngry\0"
+  "MiniGame_Fishing_Tutorial_IsFirstInterestTalk\0"
+  "Insidejabujabu_Room11_Cleared\0"
+  "HavePlayedEvent.Npc_Hylia_052_Child_C1_T\0"
+  "HavePlayedEvent.RoyalFamilyTomb_00_EnemyAnnihilation_Clear\0"
+  "HavePlayedEvent.Dm_Deku_BossOut\0"
+  "Npc_Kaepora_LakeHrl_Appeared_FromValley\0"
+  "FireTemple_ClearFlameWllGimmick_02\0"
+  "WaterTemple_Room18_GetSmallKey\0"
+  "WaterTemple_Room03_FocusOnGimmick\0"
+  "HavePlayedEvent.Npc_Kokiri_007_Child_C1_T\0"
+  "HavePlayedEvent.Npc_Kokiri_002_Adult_D_GT\0"
+  "HavePlayedEvent.Npc_Hylia_049_Adult_ShowPocketCucco\0"
+  "FireTemple_Room24_ActivateFire\0"
+  "SpiritTemple_LevelRoom_02_PlayerPosChange2\0"
+  "HaveTalked_Special.Npc_Kokiri_006_Child_Talk_Event68\0"
+  "PouchData.Item_OddPowder.StockNum\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_HyruleField_02\0"
+  "UI_MessageTargetActorName\0"
+  "HaveTalked_Npc_Zora_010_Adult\0"
+  "HaveTalked_Special.Npc_Hylia_043_Child_GetStones_Talk_Event5\0"
+  "HavePlayedEvent.Npc_Goron_004_Child_C2_T\0"
+  "HavePlayedGetEvent.Armor_Adult_HoverBoot\0"
+  "HorseRace_MoveTalk_TalonBackedFirst\0"
+  "HavePlayedEvent.Npc_Hylia_049_Adult_C2_N\0"
+  "HavePlayedEvent.Navi_EnemyHint_Kotake\0"
+  "HavePlayedEvent.Dm_FinalBattle_0002\0"
+  "HavePlayedEvent.Dm_TimeTemple_0088\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0025\0"
+  "HaveTalked_Special.Npc_Hylia_Soldier_005_Child_NormalTalk_Event31\0"
+  "HavePlayedEvent.Npc_Hylia_005_Adult_D_N\0"
+  "HavePlayedEvent.Npc_Hylia_056_Child_D_GT\0"
+  "NaviChat_Kakariko_2106_Talked\0"
+  "Npc_Goron_005_Delete\0"
+  "WaterTemple_Room08_OpenShutterBySwitch\0"
+  "HavePlayedEvent.Dm_StaffCredit_0007\0"
+  "HavePlayedEvent.Npc_Hylia_048_BottleShop_D_T\0"
+  "IceCavern_Room03_RedIce_Melted_02\0"
+  "ShadowTemple_Level_Room_13_HasRead_Sign_01\0"
+  "MiniGame_DampeRace_Failed_Navi\0"
+  "HavePlayedEvent.DreamBossStage_Dictionary_Common_05\0"
+  "HavePlayedGetEvent.Weapon_Range_Bow\0"
+  "HavePlayedEvent.Dm_ForestTemple_0015\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_DeathMountainTrail_01\0"
+  "Npc_Kokiri_006_Child_FirstTalk\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_BossAppear_1\0"
+  "HavePlayedEvent.Dm_TimeTemple_0070\0"
+  "HavePlayedEvent.Dm_MelodyGet_Forest\0"
+  "ForestTemple_MegBattleStart\0"
+  "UnderTheGrave_DampeRace_HeartGeted\0"
+  "MagicBean_Talked\0"
+  "IsVisitLocation.GerudoValley\0"
+  "ForestTemple_HidingHole23_TimeBlockOFF\0"
+  "IsGet.Item_Bombchu\0"
+  "HavePlayedEvent.Dm_Kokiri_0075\0"
+  "Market_DrugStore_FirstTalk\0"
+  "GoronCity_Candle02_ON\0"
+  "HaveTalked_Special.Npc_Hylia_030_Child_MaskReaction_Event25\0"
+  "HaveTalked_Special.Npc_Hylia_048_BottleShop_AboutPow_Event283\0"
+  "HavePlayedEvent.ForestTemple_Room17_TwoStalfosAppear\0"
+  "HavePlayedNaviBalloonMessage.type498\0"
+  "HaveTalked_Special.Npc_Hylia_014_Child_Talk_Event24\0"
+  "DungeonInfo.FireTemple.IsGetMap\0"
+  "HavePlayedEvent.Npc_Hylia_003_Adult_DC1_TT\0"
+  "ForestTemple_Room11_LockOpne\0"
+  "HavePlayedEvent.Field_CheckMagicBeanSoil\0"
+  "UI_IsAmiiboOnOnce\0"
+  "NaviHint_Enemy_Volvagia_FirstTime_HasRead\0"
+  "HavePlayedEvent.LostWood_ScrubForestStageElder_SkullMaskFirst\0"
+  "HavePlayedEvent.NpcSecurityGuard_D_T\0"
+  "HavePlayedEvent.Npc_Hylia_042_Child_C0_T\0"
+  "HavePlayedEvent.Dm_SY_BancChangeGo_RunningRace\0"
+  "HavePlayedEvent.Dm_DeathMtTrail_0020\0"
+  "HavePlayedGetEvent.Item_DinFire\0"
+  "HavePlayedEvent.Npc_GuidePoe_Adult_C2_N\0"
+  "Step_Get_StoneOfWater\0"
+  "HavePlayedEvent.Npc_Hylia_030_Child_C1_CN\0"
+  "InsideGanonCastle_Dungeon_BarrierRemove_Fire\0"
+  "GerudoFortress_MeetingTalkNo\0"
+  "HavePlayedEvent.Npc_Kokiri_Mido_Child_C4_N\0"
+  "HavePlayedEvent.Npc_GuidePoe_Adult_C0_N\0"
+  "Npc_Kokiri_011_FocusEvent_NearLeftWall\0"
+  "HavePlayedEvent.Npc_Goron_DaruniaJr_Adult_D_N\0"
+  "HavePlayedEvent.Npc_Gerudo_007_C2_N\0"
+  "HavePlayedNaviBalloonMessage.type358\0"
+  "HavePlayedEvent.Dm_InsideJabu_Jabu_BossIn\0"
+  "DodongoCavern_NaviHelp_19_00_SwichWasReset\0"
+  "HavePlayedEvent.Npc_Hylia_Soldier_001_C0_T\0"
+  "HavePlayedEvent.Npc_Hylia_017_Child_DC0_TT\0"
+  "PouchData.Item_EyeDrop.StockNum\0"
+  "HaveTalked_Special.MelodyGet_Sun_SubEvent_Sporn_MusicianBros_Sharp_Event84\0"
+  "SpiritTemple_Room12_PillarBroken_01\0"
+  "IsGet.Item_Arrow_Ice\0"
+  "HavePlayedEvent.OnNearPlayerBase\0"
+  "ForestTemple_Room09_GetSmallKey\0"
+  "HavePlayedEvent.Npc_Hylia_005_Child_C0_GT\0"
+  "InsideGanonCastle_NaviHint_17_01\0"
+  "HavePlayedEvent.Npc_Zora_KingZora_adult_D_N\0"
+  "PouchData.Item_Medal_Fire.StockNum\0"
+  "HavePlayedEvent.KakarikoVillage_CanbeStopped_Npc_Hylia_Soldier_003_02\0"
+  "ForestTemple_Room20_LockOpen\0"
+  "HavePlayedEvent.Npc_Kaepora_DeathMountainTrail_DC0_TT\0"
+  "HaveTalked_Special.MiniGame_HitTarget_Ready_Npc_Hylia_019_Shop_Child_Talk_Event195\0"
+  "HavePlayedEvent.Npc_Hylia_Ingo_002_Adult_C0_T\0"
+  "HavePlayedEvent.GoronCity_PlayZeldasLullaby_OpenDaruniaRoom\0"
+  "IsSwell.Animal_Frog_LightBlue\0"
+  "DodongoCavern_MovableBox_02Num\0"
+  "BottomOfTheWell_Room_01_WaterLevel_Down\0"
+  "HavePlayedEvent.GoronCity_LargePotRoulette_HeartPieceDrop\0"
+  "HavePlayedEvent.Npc_Goron_005_Adult_C0_N\0"
+  "Npc_Gerudo_002_Child_First\0"
+  "GerudoTrainingGround_Dungeon_Room10_TBox\0"
+  "InsideGanonCastle_Dungeon_Room20_Cleared\0"
+  "HavePlayedEvent.Common_Dungeon_OpenDoorChainLockMoveToPlusZ_ThenLocked\0"
+  "HavePlayedEvent.ShadowTemple_Gimmick_Focus_LargeJar_Key\0"
+  "Enemy_Scrub_Business_Secret_IrregularTalk\0"
+  "Sequence_IsDisablePouchSyncEquipment\0"
+  "LostWood_ScrubForestStage_SkullMaskEventLaunched\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_BossIn\0"
+  "GossipStoneDisappear.GOSSIP_ZORA_DOMAIN_01\0"
+  "HavePlayedEvent.Navi_EnemyHint_Bubble_Blue\0"
+  "HaveTalked_Special.Npc_Hylia_020_Shop_Child_FlavorTalkFlow_Default_Event44\0"
+  "HavePlayedGetEvent.Item_NayruLove\0"
+  "DefeatedEnemyNum.Enemy_Gibdo\0"
+  "NaviChat_IsArrived_LakeHylia_Adult\0"
+  "HavePlayedEvent.Common_Dungeon_OpenShutterWithLockMoveToPlusZ_ForestRoom18\0"
+  "HavePlayedEvent.Npc_Hylia_Soldier_006_Child_D_T\0"
+  "HavePlayedEvent.Npc_Hylia_051_Adult_D_GT\0"
+  "DefeatedEnemyNum.Enemy_DeadHand\0"
+  "HavePlayedEvent.Npc_Goron_002_Child_D_T\0"
+  "DefeatedEnemyNum.Enemy_ReDead\0"
+  "PouchData.Item_Arrow_Fire.StockNum\0"
+  "PouchData.Item_FairyBless_MP.StockNum\0"
+  "HavePlayedEvent.Dm_Kokiri_0115\0"
+  "BottomOfTheWell_Level_Room_09_Arrival\0"
+  "DefeatedEnemyNum.Enemy_Dodongo\0"
+  "IsGet.Item_Melody_ScarecrowSong\0"
+  "IsSwell.Animal_Frog_Blue\0"
+  "WaterTemple_DarkLinkRoom_Locked\0"
+  "SpiritTemple_Room15_TBox_On\0"
+  "HavePlayedEvent.Dm_TimeTemple_0125\0"
+  "DefeatedEnemyNum.Enemy_Leever\0"
+  "HavePlayedEvent.Npc_Hylia_005_Adult_C2_GN\0"
+  "HavePlayedEvent.UnderTheGrave_DampeReset\0"
+  "HaveTalked_Special.Npc_Goron_004_Child_StoneOfFire_IsCompleted_Talk_Event24\0"
+  "Lostwood_Enemy_Scrub_Business_DekuNutsPouch_01\0"
+  "HavePlayedEvent.Goto_SpritTemple\0"
+  "HavePlayedEvent.ShowBrokenSword_Oyakata_Adult\0"
+  "HavePlayedEvent.Dm_Title_0000\0"
+  "PouchData.Item_FairyBless_MPDouble.StockNum\0"
+  "ShadowTemple_Level_Room_06_TBox_Open_01\0"
+  "DoorOfTime_AfterAwakeInpa\0"
+  "HavePlayedEvent.Dm_Title_0055\0"
+  "HavePlayedEvent.Navi_EnemyHint_DeadHand\0"
+  "HavePlayedEvent.Npc_Kokiri_Mido_Adult_DC2C3_TTT\0"
+  "PlayerWeaponBeforeForceEquipMasterSword\0"
+  "SpiritTemple_Room17_TBox_Open\0"
+  "GossipStone_CloseBy\0"
+  "HavePlayedEvent.Npc_Gerudo_002_C0_T\0"
+  "HavePlayedEvent.Npc_Hylia_064_Child_C1_T\0"
+  "HaveTalked_Special.Npc_Hylia_023_Shop_Child_Pay_dokuro_Event15\0"
+  "HavePlayedEvent.ShadowTemple_Room12_SilverToken_Appear\0"
+  "HavePlayedEvent.PlayStormSong_InWindmill_Adult\0"
+  "GerudoTrainingGround_Room02_TokenCounterAppeared\0"
+  "IsGet.Armor_Adult_HeavyBoot\0"
+  "ShadowTemple_RoomB3FB4FI_Cleared\0"
+  "PouchData.Item_DekuSeed.StockNum\0"
+  "HavePlayedEvent.Npc_Hylia_RunningMan_Adult_C0_N\0"
+  "HavePlayedEvent.Npc_Kokiri_009_Child_C1_T\0"
+  "Npc_Kokiri_001_Shop_Child_Talk_Arrival\0"
+  "Npc_SkullKid_Child_IsGetHeartPiece\0"
+  "PouchData.Item_ScrubBusinessSeed.StockNum\0"
+  "HavePlayedEvent.Market_Child_Field_ChildToAdult\0"
+  "HavePlayedEvent.MiniGame_BombchuBowling_BulletsNoneFinish\0"
+  "Npc_SkullKidSession_IgnoreOcarinaReaction\0"
+  "HavePlayedEvent.Dm_DeathMtCrater_0000\0"
+  "Npc_Hylia_020_Shop_Item_Bottle_Present\0"
+  "FireTemple_Room12_GimmickClear\0"
+  "NaviHint_DungeonBoss_Ganon_SecondHalfBattle_Finish_HasRead\0"
+  "Market_Item_Bottle_TutorialEvent_Shop_Bottle_Insect_Appeared\0"
+  "KokiriForest_Npc_Kokiri_008_Child_LiftRock_AllBroken\0"
+  "HavePlayedGetEvent.Item_Wallet_Medium\0"
+  "HavePlayedEvent.Dm_HrlField_0060\0"
+  "HaveTalked_Special.Npc_Zora_008_Child_FishDefault_Event42\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_ShutterOpen_08_01\0"
+  "InsideTheDekuTree_Dungeon_EnemyScrubDekuDestroy_003\0"
+  "KokiriForest_Npc_Kokiri_008_Child_TalkedInFront\0"
+  "HavePlayedEvent.FireTemple_SageOfFire_Kakariko\0"
+  "GerudoFortress_Saved_Npc_Hylia_016_Adult\0"
+  "MiniGame_FrogTenors_SunSong\0"
+  "KokiriForest_Npc_Kokiri_006_Child_Talk_02\0"
+  "HavePlayedEvent.Dm_ForestTemple_0007\0"
+  "HavePlayedEvent.FocusOnGimmick_Twice\0"
+  "HavePlayedEvent.TreasureBoxAppear_Any_Magic\0"
+  "HavePlayedEvent.Npc_Hylia_061_Child_C0_GT\0"
+  "MiniGame_Fishing_IsAfterTalkNearLureNoHat\0"
+  "InsideJabuJabuBelly_RutoReaction_22\0"
+  "HavePlayedEvent.Common_Dungeon_OpenDoorChainLockMoveToPlusZ_Boss\0"
+  "HavePlayedEvent.Animal_Dog_Richard_03_C0_GN\0"
+  "KakarikoVillage_Npc_Hylia_009_Child_DeleteWaterPlane\0"
+  "HavePlayedEvent.SignboardCheck_GoronCity_SecretHole_00\0"
+  "Npc_Goron_004_ShutterisOpen\0"
+  "HaveReadHrlField_Note12_3\0"
+  "KakarikoVillage_Npc_Hylia_010_Child_IsAfterFirstTalk\0"
+  "HaveTalked_Special.Npc_Hylia_Soldier_001_Talk_Event4\0"
+  "HaveTalked_Special.Npc_Goron_010_Child_Talk_Event104\0"
+  "HavePlayedGetEvent.Item_Bombchu\0"
+  "MiniGame_BombchuBowling_ClearThirdTime\0"
+  "GerudoFortress_IsAfterStopEvent_PlayerCenter\0"
+  "HavePlayedEvent.Npc_Kokiri_Saria_Child_C3_T\0"
+  "HavePlayedEvent.Get_StoneOfWater_DiscoveryStone\0"
+  "UI_IsOpenChallengeMenuOnce\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_Market_03\0"
+  "Npc_Zora_010_Mask03\0"
+  "HavePlayedEvent.Dm_HrlCastle_0040\0"
+  "HavePlayedEvent.HountedWasteland_Field_Restart\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_SpiritTemple_02\0"
+  "HavePlayedEvent.Npc_Hylia_010_Child_D_N\0"
+  "Npc_Goron_007_HaveTalked_DodongoCaveOpen\0"
+  "HavePlayedGetEvent.Armor_Adult_HeavyBoot\0"
+  "DefeatedEnemyNum.Enemy_Dekubaba_Withered\0"
+  "HavePlayedEvent.InsideJabuJabuBellyRoom01StepSwitch\0"
+  "HaveTalked_Special.Npc_Kokiri_011_Adult_Talk_Event3\0"
+  "HavePlayedGetEvent.Armor_Child_Mask_Amiibo1\0"
+  "HavePlayedEvent.SpiritTemple_Level_Room_10_SwitchOn_01\0"
+  "HavePlayedEvent.GoTo_DeathMountainCrater_FromGoronCity\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_BongoBongo\0"
+  "HavePlayedEvent.Npc_Hylia_045_Child_D_N\0"
+  "HavePlayedEvent.Npc_DekuTreeChild_D_N\0"
+  "HaveTalked_Special.Npc_Hylia_030_Child_Talk_Move_Event145\0"
+  "HavePlayedEvent.Check_Gerudo_StoneTablet\0"
+  "HavePlayedEvent.Dm_ZoraRiver_0000\0"
+  "HavePlayedEvent.ForestTemple_Room12_WaterLevelDrop\0"
+  "HavePlayedEvent.KakarikoVillage_CanbeStopped_Npc_Hylia_Soldier_001_01\0"
+  "ForestTemple_SageOfForest_TwistedCorridor_A_03\0"
+  "KokiriForest_Npc_Kokiri_006_Child_ActionTypeZero_AttentionMove\0"
+  "Scrub_Business_TempItemName_00\0"
+  "HavePlayedEvent.Dm_SY_Get_WithoutPlayer\0"
+  "Forbid_MelodyGet_Epona\0"
+  "MiniGame_Fishing_IsDawnOrDusk\0"
+  "MiniGame_Fishing_Tutorial_LureOnGround\0"
+  "HavePlayedEvent.Npc_Hylia_046_BottleShop_Child_C0_GT\0"
+  "EscapeFromCrumblingGanonCastle_AfterStep08\0"
+  "InsideJabuJabuBelly_DeleteObstacleTentacle_Blue\0"
+  "Insidejabujabu_Room10_Cleared\0"
+  "SpiritTemple_Room33_PillarBroken_01\0"
+  "DodongoCavern_Room01_ReadStoneTablet\0"
+  "IsGet.Item_BrokenSword\0"
+  "ShadowTemple_Level_Room_09_Away\0"
+  "Npc_Goron_011_Shop_IgnoreBalloonRequest\0"
+  "HaveTalked_Special.Animal_Cow_PushToBottleMilk_Event5\0"
+  "HavePlayedEvent.Goto_LakeHylia\0"
+  "HavePlayedEvent.Talk_ZoraRiver_Obj_TriForcePoint_A_13\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0010\0"
+  "Npc_Goron_DaruniaJr_IsCrying\0"
+  "Npc_Hylia_065_Child_ArrivedAction2\0"
+  "HavePlayedEvent.Get_StoneOfWater_MeetRuto\0"
+  "Subevent_RunningRace_HaveFinished\0"
+  "HavePlayedEvent.ShadowTemple_BossAppear\0"
+  "InsideTheDekuTree_RoomB_Cleared\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_Stalfos\0"
+  "HavePlayedEvent.Npc_Goron_002_Adult_C0_T\0"
+  "ForestTemple_Room24_In\0"
+  "HaveTalked_Special.Npc_Kokiri_002_Child_DekuTreeTalk_Event27\0"
+  "HountedWasteland_TreasureBoxAppear\0"
+  "KokiriForest_Npc_Kokiri_006_Child_TutorialDangerArea_Self\0"
+  "MiniGame_Fishing_IsLureDropNearFishman\0"
+  "Animal_Cow_HaveTalked\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0050\0"
+  "HavePlayedEvent.Npc_Goron_004_Child_DekuStick_Near\0"
+  "DreamWorld_Open\0"
+  "HavePlayedGetEvent.Item_Wallet_Large\0"
+  "HavePlayedEvent.BlewOcarinaByPlayer_Adult\0"
+  "HavePlayedEvent.Npc_Hylia_003_Child_D_T\0"
+  "HavePlayedEvent.Dm_Title_0095\0"
+  "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_FlatTalk_Event134\0"
+  "IceCavern_Room02_DungeonIn\0"
+  "EnemyInfo_TimerMilliSecond\0"
+  "HavePlayedEvent.SacredForestMeadow_Field_PlayOcarina_InFront\0"
+  "IsGet.Armor_Child_Mask_Bunny\0"
+  "HavePlayedEvent.Dm_StaffCredit_0005\0"
+  "WaterTemple_Room06_NaviHelp\0"
+  "HavePlayedEvent.Dm_SY_MessageBottle\0"
+  "HavePlayedEvent.WaterTempleRoom22Clear\0"
+  "GoronCity_DekuStickPot_BrokeOutOfArea\0"
+  "HavePlayedEvent.NaviLockOnHintObject\0"
+  "HavePlayedEvent.MiniGame_DiggingHole_Do_Trigger\0"
+  "HavePlayedEvent.Npc_Zora_011_Shop_Adult_DC0_TT\0"
+  "HavePlayedEvent.Dm_WaterTemple_BossOut\0"
+  "ForestTemple_SageOfForest_Appearance_Enemy_MiddleBoss_Poe_Meg\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_Arrive\0"
+  "ShadowTemple_RoomB3FB4FH_Cleared\0"
+  "HavePlayedEvent.ForestTemple_Room27_CandleLight\0"
+  "InsideGanonCastle_Dungeon_Room17_SolarSwitch_Fake02_Floormaster2\0"
+  "HavePlayedEvent.Npc_Goron_001_Child_D_N\0"
+  "FireTemple_NaviHelp_Room13_03\0"
+  "HavePlayedEvent.Dm_Awake_Fire_Get\0"
+  "ZoraDomain_Adult_Shop_Bottle_Fish_AlreadyPurchased\0"
+  "HavePlayedEvent.SpiritTemple_FaceIsBroken_Effect\0"
+  "FireTemple_GetSmallKey_03\0"
+  "InsideJabuJabuBelly_RutoReaction_28\0"
+  "SageOfWater_EscapeFromWaterTemple\0"
+  "HaveReadHrlField_Note11\0"
+  "HavePlayedEvent.Navi_EnemyHint_GerudoThief\0"
+  "HavePlayedEvent.Npc_Hylia_012_Child_D_N\0"
+  "HavePlayedEvent.NaviTips_Gauntlet_01\0"
+  "HavePlayedEvent.Npc_Kokiri_007_Child_DC0_TT\0"
+  "HavePlayedEvent.InsideTheDekuTree_BossArea_Warp\0"
+  "HavePlayedEvent.Get_Epona_EscapeRanch_EscapeFromC\0"
+  "HaveTalked_Special.Npc_Hylia_025_Talk_Event14\0"
+  "FireTemple_GetDungeonMap\0"
+  "HavePlayedEvent.ForestTemple_Room22_ShutterOpen_TBoxAppear\0"
+  "HavePlayedEvent.Obj_SpiritTemple_StoneTablet_A_02\0"
+  "WaterTemple_DarkLinkRoom_DoorSide\0"
+  "HavePlayedEvent.Npc_Hylia_Talon_Child_SecondTime_D_T\0"
+  "IsHyruleFieldBridgeClose\0"
+  "HaveTalked_Special.Npc_Hylia_052_Adult_FindRichard_IsCompleted_Talk_Event11\0"
+  "HavePlayedEvent.Npc_Hylia_050_Adult_D_T\0"
+  "DodongoCavern_NaviHelp_01_00B\0"
+  "Npc_Kokiri_004_Adult_After\0"
+  "GatheringTokenGold_Father_BacktoHuman\0"
+  "HaveTalked_Special.Npc_Kokiri_006_Adult_Talk_Event66\0"
+  "HaveTalked_Special.Npc_Hylia_Soldier_007_Child_Talk_Event1\0"
+  "HavePlayedEvent.Navi_EnemyHint_Moblin\0"
+  "HavePlayedEvent.Minigame_Fishing_FarFromPond\0"
+  "HavePlayedGetEvent.Item_Medal_Spirit\0"
+  "DodongoCavern_CandleStick\0"
+  "HavePlayedEvent.Get_StoneOfWater_RutoGetStone\0"
+  "HavePlayedEvent.Dm_Kakariko_0010\0"
+  "DreamWorld_NextEnemyBattleTeam\0"
+  "Step_Meet_GreatFairy\0"
+  "FireTemple_Room24_FlareDancerisDead\0"
+  "NaviHint_Enemy_Morpha_FirstTime_HasRead\0"
+  "HavePlayedEvent.Navi_EnemyHint_Bubble_Green\0"
+  "WaterTemple_Room17_Landed\0"
+  "HavePlayedEvent.Npc_Hylia_035_Child_C0_N\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_Dodongo\0"
+  "HavePlayedEvent.Npc_Hylia_041_Child_D_T\0"
+  "HavePlayedEvent.Common_Dungeon_OpenShutterMoveToPlusZ\0"
+  "HavePlayedEvent.Npc_Talk_Base\0"
+  "HavePlayedEvent.DreamBossStage_TimeCountStop_IronKnuckleBlack\0"
+  "HavePlayedEvent.Dm_SY_Treasurebox\0"
+  "HavePlayedEvent.FromHyruleField_ArriveGerudoValley\0"
+  "MiniGame_BombchuBowling_Normal\0"
+  "GerudoTrainingGround_Room05_AllTBoxOpen\0"
+  "HyruleCastle_IsMalonAppear\0"
+  "PouchData.Item_Medal_Forest.StockNum\0"
+  "KokiriForest_PlayerAtLinkHouse\0"
+  "HavePlayedEvent.Npc_Goron_Medigoron_Child_D_T\0"
+  "Npc_Goron_010_ShutterisOpen\0"
+  "HavePlayedEvent.Npc_Hylia_Soldier_005_Child_D_N\0"
+  "Insidejabujabu_Room5_Cleared\0"
+  "MiniGame_Diving_Cleared\0"
+  "MiniGame_Unlock_GambleRace\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_GoronCity_02\0"
+  "Npc_Goron_007_ShutterisOpen\0"
+  "HavePlayedEvent.DreamBossStage_BossRush_02\0"
+  "GerudoTrainingGround_Room02_Passed_SideB\0"
+  "HavePlayedEvent.GoronCity_LargePot\0"
+  "IsGet.Weapon_Range_Bow\0"
+  "HavePlayedEvent.Playing_Npc_Hylia_Malon_Adult_Near\0"
+  "FireTemple_Room14_AirWallEnemyMove01\0"
+  "HavePlayedEvent.Dm_DeathMtTrail_0005\0"
+  "GerudoFortress_Meet_FourCarpenter_NumOfCarpenterHelped_02\0"
+  "HaveTalked_Special.Npc_SkullKid_Child_Talk_Event14\0"
+  "MiniGame_FrogTenors_GetCount\0"
+  "Market_MiniGame_ChoiceTreasure_GameOver\0"
+  "HavePlayedEvent.Npc_Zora_007_Adult_DC0_TT\0"
+  "DefeatedEnemyNum.Enemy_Peahat_Larva\0"
+  "GetSwordBigGoron_CancelHandoverOddPowder_Hylian_017\0"
+  "HaveTalked_Special.Npc_Hylia_RunningMan_Adult_Talk_Event4\0"
+  "HavePlayedEvent.EscapeFromCrumblingGanonCastle_3F_Fookshot\0"
+  "HavePlayedEvent.Obj_Graveyard_Tombstone_A_02\0"
+  "HavePlayedEvent.Navi_EnemyHint_BongoBongo\0"
+  "KakarikoVillage_Npc_Soldier_002_OutOfTopic\0"
+  "FinalBattleField_ZeldaPos_SecondHalf_Tired\0"
+  "FireTemple_Room04_IsAtCorrectArea\0"
+  "HaveTalked_Special.Npc_Hylia_Soldier_005_Child_GetStones_Talk_Event10\0"
+  "IsGet.Item_Dungeon_BossKey\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_GerudoFortress_01\0"
+  "InsideJabuJabuBelly_RutoReaction_12\0"
+  "HavePlayedEvent.Navi_EnemyHint_Tektite_Red\0"
+  "ShadowTemple_Level_Room_13_Clear_B\0"
+  "Gohma_DefeatBoss\0"
+  "HaveTalked_Special.Get_StoneOfWater_Step07_Npc_Zora_KingZora_child_Talk_Event93\0"
+  "HavePlayedEvent.Npc_Hylia_016_Child_C2_N\0"
+  "InsideGanonCastle_Dungeon_Room17_HitSwitch_SpinSlash\0"
+  "HavePlayedEvent.Npc_Gerudo_005_C2_T\0"
+  "DesertColossus_PlayerPosCheck\0"
+  "MiniGame_Fishing_KeepLoach\0"
+  "KokiriForest_Npc_Kokiri_006_Child_TutorialDangerArea_HiddenPos\0"
+  "DeathMountain_Enemy_Scrub_Business_HeartPiece_01\0"
+  "HavePlayedEvent.InsideGanonCastle_OpenShutterPlusZ_FocusOnEnemy_03\0"
+  "HavePlayedGetEvent.Armor_Adult_Default_Head\0"
+  "HavePlayedEvent.GoronCity_SecretHole_AppearTreasureBox2\0"
+  "IsGet.Item_Token_Gold\0"
+  "HaveTalked_Special.Npc_Kokiri_013_Child_Meet_DekuTree_Step01_Talk_Event2\0"
+  "PouchData.Item_ZeldaLetter.StockNum\0"
+  "MiniGame_Fishing_IsCatchLoach\0"
+  "HavePlayedEvent.DreamBossStage_Warp\0"
+  "HavePlayedEvent.Step01_Npc_Hylia_Soldier_003_Talk\0"
+  "MiniGame_Fishing_Tutorial_IsCleared\0"
+  "HavePlayedGetEvent.Item_Token_Gerudo\0"
+  "HavePlayedEvent.Dm_Kakariko_0025\0"
+  "MiniGame_HorseRace_Navi_Failed\0"
+  "MiniGame_SkullKidSession_PlaySkullKid\0"
+  "InsideJabuJabuBelly_Room01_LiftMoveDown_GimmickClear\0"
+  "ForestTemple_Room11_1F_Cleard\0"
+  "GerudoFortress_NPCGerudo018_LookPrison\0"
+  "HavePlayedEvent.Dm_Gerudo_0000\0"
+  "HavePlayedEvent.ForestTemple_Room22_FallingCeiling\0"
+  "HavePlayedEvent.Npc_Hylia_057_Child_C0_T\0"
+  "HaveTalked_Special.Npc_Kokiri_009_Child_BeforeDekuClear_Event89\0"
+  "HavePlayedEvent.Dm_LostWood_0020\0"
+  "InsideGanonCastle_Dungeon_BarrierRemove_Forest\0"
+  "HavePlayedEvent.Dm_FireTemple_0018\0"
+  "HavePlayedEvent.Npc_Hylia_Zelda_Adult_C0_T\0"
+  "HavePlayedEvent.Npc_Hylia_Soldier_002_D_T\0"
+  "Meet_Ruto_First\0"
+  "GerudoTrainingGround_Dungeon_Room01_EnterFromRoom02\0"
+  "HaveTalked.Npc_Hylia_Malon_Child\0"
+  "HavePlayedEvent.InsideJabuJabuBellyRoom05Swich\0"
+  "HavePlayedEvent.Npc_Kokiri_004_Child_C2_N\0"
+  "HavePlayedEvent.Navi_EnemyHint_Poe_Joelle\0"
+  "HavePlayedEvent.Npc_Goron_002_Adult_C0_N\0"
+  "HavePlayedEvent.Dm_DeathMtTrail_0000\0"
+  "HavePlayedEvent.Dm_FairyFountain_Din\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_BarrierRemove_Water\0"
+  "IsGet.Item_MagicBean\0"
+  "HavePlayedEvent.Dm_SY_BancChangeGo_RunningRace_03\0"
+  "KakarikoVillage_Npc_MenTalk_GuideHookshot\0"
+  "ForestTemple_Room11_2F_Cleard\0"
+  "DefeatedEnemyNum.Enemy_DungeonBoss_Ganon\0"
+  "HavePlayedEvent.Npc_Gerudo_007_C2_T\0"
+  "ShadowTemple_RoomB3FB4FF_DefeatKeith\0"
+  "HavePlayedEvent.GerudoTrainingGround_06_SilverToken_Appear\0"
+  "ForestTemple_InRoom11_AfterGetBow\0"
+  "HavePlayedEvent.Dm_ForestTemple_0000\0"
+  "HavePlayedEvent.ShowCojiro_Oyakata_Adult\0"
+  "HavePlayedEvent.Dm_DodongoCave_0010\0"
+  "HavePlayedEvent.Dm_FireTemple_0000\0"
+  "HavePlayedEvent.DreamBossStage_Dictionary_Common_07\0"
+  "Found_Npc_Hylia_015_Adult\0"
+  "MiniGame_FrogTenors_ZeldaLullaby\0"
+  "HavePlayedEvent.Npc_Hylia_Soldier_008_Child_DC0_NN\0"
+  "DodongoCavern_AmosStatue_02\0"
+  "HavePlayedEvent.ForestTemple_Room17_TBoxAppear_CandleLight_ShutterOpen\0"
+  "DodongoCavern_Room19_EventFinish\0"
+  "HavePlayedEvent.AppearPierre_LakeHylia_02\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0200\0"
+  "Step_SubEvent_GhostShop\0"
+  "Insidejabujabu_Room7_NearTheSwitch_Tentacle\0"
+  "HavePlayedEvent.Enemy_Scrub_Business_Seed_01\0"
+  "GerudoTrainingGround_Dungeon_Room05_HammerSlipPillar_2\0"
+  "HavePlayedEvent.Obj_Kokiri_MessageBoard_A_01\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_Dodongo_Start\0"
+  "MagicBean_Explanation\0"
+  "GerudoFortress_QuizHard_Question1Clear\0"
+  "Market_Child_BombchuShop_PromisedBuying\0"
+  "HavePlayedEvent.InsideTheDekuTree_BossAppear\0"
+  "HaveTalked_Special.MiniGame_HorseRace_Ready_Npc_Hylia_Malon_Adult_Talk_Event293\0"
+  "HavePlayedEvent.Npc_Hylia_024_D_T\0"
+  "HavePlayedEvent.Dm_SY_Ocarina\0"
+  "DreamBossStage_HaveRecordedTime_BossRush\0"
+  "PouchData.Armor_Adult_Normal.StockNum\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_InsideGanonCastle_01\0"
+  "HaveTalked_Special.Npc_Gerudo_003_Talk_Event19\0"
+  "HavePlayedEvent.ShadowTemple_BossWin\0"
+  "SpiritTemple_Room02_Unlocked\0"
+  "HaveTalked_Special.Diary_Hylia_Dampe_Child_Talk_Event1\0"
+  "HavePlayedEvent.Npc_Hylia_033_Child_D_GT\0"
+  "DreamWorld_BossrushResultFrame_01\0"
+  "InsideTheDekuTree_RoomD_StepSwitch_On_01\0"
+  "HavePlayedEvent.Animal_Cow_LinkHouse_GiveMilk\0"
+  "HaveTalked_Special.Npc_Goron_011_Shop_Adult_SageOfFire_IsCompleted_Event11\0"
+  "InsidejaubjabuBelly_gimic_switchOn_Stone\0"
+  "HavePlayedGetEvent.Armor_Child_Gauntlet_Goron\0"
+  "KokiriForest_Npc_Kokiri_Saria_Child_Talk_02\0"
+  "SpiritTemple_Room31_Lift_On\0"
+  "MiniGame_Fishing_Tutorial_IsFirstRetrieveTalk\0"
+  "MiniGame_Diving_Normal\0"
+  "HavePlayedGetEvent.Item_ScrubBusinessSeed\0"
+  "HavePlayedEvent.Navi_EnemyHint_Stalfos\0"
+  "HavePlayedEvent.FocusOnGimmick_JabujabuLift\0"
+  "HavePlayedEvent.InsideGanonCastle_LookBarrierFromDoor_Water\0"
+  "Market_NandemoShop_FirstTalk\0"
+  "HavePlayedEvent.SageOfSpirit_OcarinaBackTimeTemple\0"
+  "HavePlayedEvent.Npc_Kokiri_010_FocusOnAttentionRock_ShieldDeku\0"
+  "HavePlayedEvent.SharpFlatSpiritTalk2_EraseObject\0"
+  "HaveTalked_Special.Npc_Kokiri_Mido_Child_Get_StoneOfForest_Complete_Mido_TalkEnd_Event73\0"
+  "MiniGame_Fishing_TalkedTutorial_Hooking\0"
+  "HavePlayedEvent.DreamBossStage_Dictionary_Common_04\0"
+  "SpiritTemple_Room27_TBox_Open\0"
+  "InsideGanonCastle_Dungeon_Room08_StepSwitch\0"
+  "HaveTalked_Special.Npc_Hylia_028_Talk_Event21\0"
+  "HavePlayedEvent.Goto_SacredForest\0"
+  "HavePlayedEvent.Demo_SageOfWater_BossAppears\0"
+  "HavePlayedEvent.Npc_Hylia_010_Child_D_GN\0"
+  "Get_Epona_RidingEpona\0"
+  "HavePlayedEvent.GerudoFortress_MiddleBossLose_02\0"
+  "DodongoCavern_NaviHelp_13_03\0"
+  "MiniGame_Fishing_OncePlayed_Child\0"
+  "MiniGame_Fishing_HintSinkLure_AtEnd\0"
+  "Third_Daughter_Generate\0"
+  "HavePlayedEvent.Dm_Title_0040\0"
+  "WaterTemple_Room10_SwitchTektite\0"
+  "GraveYard_Field_Sharp_Talked\0"
+  "HavePlayedEvent.Npc_Kokiri_Mido_Adult_C1_N\0"
+  "HavePlayedEvent.SageOfWater_KingZoraFrozen_Talk\0"
+  "BottomOfTheWell_Level_Room_06_Boss_Appear\0"
+  "HavePlayedEvent.Npc_SkullKid_Child_PlayOcarinaSequence_Induction\0"
+  "HavePlayedEvent.Goto_ZoraDomain\0"
+  "KakarikoVillage_CrowedCucco_Npc_Hylia_Talon_Adult\0"
+  "GetSwordBigGoron_IsAfterFirstShowFrog_Npc_Hylia_045_Adult\0"
+  "IsGet.Weapon_Sword_BrokenGiant\0"
+  "IsGet.Item_NormalBoot\0"
+  "HavePlayedGetEvent.Item_OddMushroom\0"
+  "IsGet.Item_Hammer\0"
+  "DreamWorld_BossrushResultMilliSecond_02\0"
+  "HaveTalked_Special.MelodyGet_Sun_SubEvent_Sporn_MusicianBros_Flat_Event323\0"
+  "HyruleCastle_IsBoxMoveCorrectPos\0"
+  "UI_SimpleInfoActorName\0"
+  "FireTemple_ClearFlameWllGimmick_01\0"
+  "DefeatedEnemyNum.Enemy_DungeonBoss_Barinade\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_22\0"
+  "HavePlayedGetEvent.Weapon_Sword_DarkLinkSword\0"
+  "HaveTalked_Special.Npc_Zora_KingZora_adult_IrregularTalk_Event98\0"
+  "FairySpiritAppear_HrlField_Note\0"
+  "HavePlayedEvent.Dm_DeathMtTrail_0027\0"
+  "MiniGame_DampeRace_TalkAfterRaceWithD\0"
+  "Market_Child_TimeTempleDoor_Opened\0"
+  "HaveTalked_Special.Npc_Goron_005_Child_Talk_Event30\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0080\0"
+  "HavePlayedEvent.Npc_Hylia_007_Adult_C0_T\0"
+  "HavePlayedEvent.Dm_Kokiri_0050\0"
+  "GossipStoneDisappear.GOSSIP_HYRULE_FIELD_04\0"
+  "HavePlayedEvent.IceCavern_Room06_SilverToken_Appear\0"
+  "HavePlayedNaviBalloonMessage.type244\0"
+  "HorseRace_MalonSinging\0"
+  "HavePlayedEvent.Dm_TimeTemple_0055\0"
+  "GuidePoe_HaveSeen\0"
+  "HavePlayedEvent.Market_CanbeStopped_Npc_Hylia_Soldier_029_01\0"
+  "HavePlayedEvent.SacredForestMeadow_Field_PlayOcarina_InBack\0"
+  "HavePlayedEvent.Npc_Hylia_035_Child_DC0_TT\0"
+  "GoronCity_SwitchShutter_OnLeft\0"
+  "HavePlayedEvent.Npc_Goron_DaruniaJr_Adult_DC0_TT\0"
+  "Npc_Goron_005_ShutterisOpen\0"
+  "HaveTalked_Special.Get_StoneOfWater_Step07_Npc_Zora_KingZora_child_Talk_Event143\0"
+  "Meet_GreatFairy_04\0"
+  "HavePlayedEvent.WaterTemple_DarkLink_DoorMovement\0"
+  "HavePlayedEvent.HyruleCastle_Taron_WakeUp\0"
+  "HavePlayedEvent.Npc_Kokiri_002_Adult_C0_T\0"
+  "HavePlayedEvent.Npc_Hylia_010_Child_D_GT\0"
+  "HavePlayedEvent.EscapeFromCrumblingGanonCastle_1F_BreakRoom\0"
+  "HavePlayedEvent.Npc_Kokiri_010_Adult_C0_N\0"
+  "HavePlayedEvent.HrlField_Note_04_D_T\0"
+  "HavePlayedEvent.Animal_Cow_GerudoValley_D_T\0"
+  "HavePlayedEvent.Npc_Hylia_049_Child_D_GT\0"
+  "Market_Item_Bottle_TutorialEvent_LotOfInsect\0"
+  "HavePlayedEvent.Market_Adult_Field_AdultToChild\0"
+  "HavePlayedEvent.Npc_Hylia_009_Adult_D_N\0"
+  "MiniGame_BombchBowling_Dead\0"
+  "InsideJabuJabuBelly_TentacleRed_Obj00\0"
+  "HavePlayedEvent.Npc_Hylia_065_Child_C0_CN\0"
+  "InsideJabuJabuBelly_Gimmick_Onswitch_first\0"
+  "MiniGame_HorseRace_CrrentTime\0"
+  "SubEvent_RunningRace_BestTime_Second\0"
+  "KakarikoVillage_Soldier_002_HaveTalked_DampeDiary\0"
+  "GerudoFortress_IsAfterHelpCarpenter_Npc_Hylia_016_Adult\0"
+  "BottomOfTheWell_Level_Room_09_SilverToken_Appear\0"
+  "HaveTalked_Special.Npc_Kokiri_013_Child_Get_StoneOfForest_IsCompleted_Exp_Talk_Event70\0"
+  "HavePlayedEvent.Npc_Hylia_036_Child_C2C3_NN\0"
+  "GoronCity_secretHole_AppearTreasureBox_faild\0"
+  "HavePlayedGetEvent.Armor_Adult_Gauntlet_Gold\0"
+  "HavePlayedEvent.Dm_ForestTemple_0020\0"
+  "HavePlayedEvent.HrlField_Note_21_D_T\0"
+  "HaveTalked_Special.MiniGame_DampeRace_Result_Event427\0"
+  "HavePlayedEvent.Npc_Hylia_057_Child_C0_GN\0"
+  "HavePlayedEvent.DodongoCavern_Gimmick_SwitchShortcut\0"
+  "HavePlayedEvent.MiniGame_ChoiceTreasure_OpenHitTreasureBox\0"
+  "IceCavern_Room01_RedIce_Melted_02\0"
+  "HavePlayedEvent.Dm_SY_BancChangeGo_RunningRace_01\0"
+  "Step_Defeat_Ganon\0"
+  "GerudoFortress_Npc_Hylia_014_Adult_Treaten\0"
+  "KakarikoVillage_MiniGame_HitTarget_FirstTalk\0"
+  "HavePlayedEvent.Dm_SY_BancChangeGo_ToInsideJabujabu\0"
+  "EscapeFromCrumblingGanonCastle_IsZeldaArrivedWaitPoint\0"
+  "IceCavern_Room06_SongOfTimeBlock_ON\0"
+  "HavePlayedEvent.SpritTemple_Room08_AppearTreasureBox\0"
+  "HavePlayedEvent.Npc_Bonooru_DC0_TT\0"
+  "BottomOfTheWell_Level_Room_09_A_SilverRupee_GetAll\0"
+  "HavePlayedEvent.Npc_Hylia_043_Child_D_N\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_LostWood\0"
+  "HaveReadHrlField_Note12\0"
+  "HavePlayedEvent.Npc_Hylia_062_Child_C0_GT\0"
+  "HavePlayedEvent.Navi_EnemyHint_Tailpasaran\0"
+  "HaveTalked_Special.Get_Epona_AfterWonGambleRace_Npc_Hylia_Malon_Adult_Talk_Event327\0"
+  "HavePlayedEvent.Npc_Hylia_051_Adult_C1_N\0"
+  "HavePlayedEvent.GanonCastle_Adult_Field_EntryGanonCastle\0"
+  "HavePlayedEvent.Npc_Kokiri_004_Child_DC0_TT\0"
+  "InsideGanonCastle_Dungeon_Room17_SolarSwitch_Fake01_Floormaster\0"
+  "HavePlayedGetEvent.Item_DekuNut\0"
+  "Sequence_IsResetTemporarySaveStatePostLoad\0"
+  "SpiritTemple_Level_Room_07_DefeatEnemy\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_32\0"
+  "HavePlayedEvent.Meet_FourCarpenter_ClearEvent\0"
+  "HaveTalked_Special.Npc_Hylia_045_Adult_Talk_Event268\0"
+  "InsideJabuJabuBelly_Ruto_IsChangeMassScale\0"
+  "SageOfWater_KingZora_RedIce\0"
+  "HavePlayedEvent.Dm_TimeTemple_0080\0"
+  "HavePlayedEvent.ShieldHylianNaviHintBootEvent\0"
+  "zsbm\0"
+  "HavePlayedEvent.DreamBossStage_Dictionary_Common_09\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_SpiritTemple_01\0"
+  "IsGet.Item_Bottle_GreenPotion\0"
+  "HavePlayedEvent.Navi_EnemyHint_Morpha\0"
+  "HavePlayedEvent.Dm_FairyFountain_Nayru\0"
+  "Npc_Kokiri_Saria_Child_ScheduleChange\0"
+  "IsGet.Weapon_Shield_Mirror\0"
+  "HavePlayedEvent.Npc_Gerudo_014_D_N\0"
+  "DefeatedEnemyNum.Enemy_Tentacle_Green\0"
+  "HavePlayedEvent.Npc_Hylia_045_AdultDivingChallenge\0"
+  "HavePlayedEvent.Dm_DesertColossus_0000\0"
+  "DreamBossStage_HaveRecordedTime_BossRush_01\0"
+  "MiniGame_Fishing_IsLureDropInNoFishWater\0"
+  "NPC_zora_010_Mask07\0"
+  "Shop_SelectItemName\0"
+  "HyruleField_Defeat_BigPoe_10\0"
+  "HaveTalked_Special.Npc_Kokiri_006_Adult_Talk_Event1\0"
+  "WaterTemple_Room14_Demo_StepSwitch\0"
+  "HavePlayedEvent.Npc_Hylia_005_Adult_C3_GT\0"
+  "HavePlayedEvent.Npc_Zora_009_Adult_D_T\0"
+  "HavePlayedEvent.Animal_Dog_Richard_01_C1_GT\0"
+  "HavePlayedEvent.Dm_DodongoCave_BossOut\0"
+  "HavePlayedEvent.Get_StoneOfFire_AppearBoss\0"
+  "Npc_Zora_002_Adult_GoldScale\0"
+  "HavePlayedEvent.InsideTheDekuTree_BossDie_DreamWorld\0"
+  "HaveTalked_Special.Npc_Hylia_025_Talk_Event7\0"
+  "HavePlayedEvent.MiniGame_Fishing_Tutorial_Retrieve_Adult\0"
+  "SpiritTemple_Room07_climbed\0"
+  "HaveAsked_GoronRuby\0"
+  "HaveTalked_Special.Npc_Hylia_048_BottleShop_Talk_Event181\0"
+  "PlayerStatus.MP\0"
+  "HaveTalked_Special.Npc_Hylia_027_Talk_Event17\0"
+  "HavePlayedEvent.Npc_Gerudo_001_D_T\0"
+  "HavePlayedEvent.Npc_Hylia_003_Adult_C0_GT\0"
+  "HavePlayedGetEvent.Item_DekuSeed\0"
+  "HavePlayedEvent.Enemy_Scrub_Business_Potion\0"
+  "DefeatedEnemyNum.Enemy_DungeonBoss_Twinrova\0"
+  "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_FlatTalk_Event144\0"
+  "Insidejabujabu_Room12_Cleared\0"
+  "InsideTheDekuTree_RoomC_Cleared\0"
+  "GerudoFortress_IgnoreCarpenter_016\0"
+  "HaveTalked_Special.Minigame_FindOutCucco_Ready_Npc_Hylia_Talon_Child_Talk_Event48\0"
+  "Npc_Kokiri_Saria_Child_InHome_ChangeSchedule\0"
+  "HavePlayedEvent.Navi_EnemyHint_ReDead\0"
+  "HavePlayedEvent.Dm_Kokiri_0100\0"
+  "InsideGanonCastle_Dungeon_Room24_Unlocked\0"
+  "HavePlayedEvent.Dm_Kokiri_0060\0"
+  "GerudoTrainingGround_Dungeon_Room06_Fire\0"
+  "HavePlayedNaviBalloonMessage.type437\0"
+  "HaveTalked_Special.Npc_Kokiri_011_Child_Talk_Event1\0"
+  "Get_StoneOfWater_GetRutoLetter\0"
+  "Gimmick_DeleteFire_FireTemple\0"
+  "SpiritTemple_Room08_TBox_On_02\0"
+  "ForestTemple_Clear_MovableBox_Shortcut\0"
+  "Npc_Hylia_018_Shop_Child_CursorOnShield\0"
+  "HavePlayedEvent.Enemy_Scrub_Business_Dream_Onetime\0"
+  "GerudoFortress_QuizHard_Clear\0"
+  "EnemyInfo_TimerMinute\0"
+  "HavePlayedEvent.SpritTemple_Room07_AppearTreasure\0"
+  "HavePlayedEvent.Dm_Kokiri_0063\0"
+  "InsideTheRoom_Npc_Hylia_014_Adult\0"
+  "HavePlayedGetEvent.Item_BulletBag_Medium\0"
+  "HavePlayedEvent.Npc_Hylia_061_Child_C0_N\0"
+  "MiniGame_HorseRace_BestTime_Second\0"
+  "SubEvent_TimerCheck_Canceled\0"
+  "HavePlayedEvent.Npc_Zora_010_Adult_DC0_NN\0"
+  "HavePlayedEvent.FocusOnGimmick_Basic_MultipleAnchor_FireTemple\0"
+  "SpiritTemple_Level_Room_31_AreaCheck1\0"
+  "HavePlayedEvent.HyruleField_DoorOfTime_GetOcarinaOfTime\0"
+  "HavePlayedGetEvent.Item_Dungeon_Map\0"
+  "HavePlayedEvent.DreamBossStage_TimeCountStop_StalfosWeak\0"
+  "HavePlayedEvent.ShadowTemple_13_EnemyAnnihilation_UP_Clear\0"
+  "HavePlayedEvent.Npc_Hylia_051_Adult_C0_GN\0"
+  "HavePlayedEvent.Npc_Dream_ReturnFromBossRush\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_TimeAppear\0"
+  "HavePlayedEvent.Npc_Hylia_011_Child_C0_T\0"
+  "HavePlayedEvent.Npc_Goron_004_Adult_C0_T\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_Barinade\0"
+  "Npc_Zora_010_Mask06\0"
+  "SpiritTemple_Room23_Unlocked_01\0"
+  "Gimmick_RedIce_Melted\0"
+  "HavePlayedEvent.NaviHint_Shield_Hylian\0"
+  "HavePlayedEvent.Npc_Kokiri_010_Adult_C1_T\0"
+  "HavePlayedEvent.ForestTemple_Room22_IceMelts\0"
+  "KakarikoVillage_Soldier_002_HaveTalked_Well\0"
+  "GetSwordBigGoron_Hylia_017_ChangeScheduleArea\0"
+  "HavePlayedEvent.Npc_Hylia_Malon_Child_C2_T\0"
+  "HavePlayedEvent.Npc_SkullKid_Child_03_D_T\0"
+  "GossipStoneDisappear.GOSSIP_ZORA_RIVER_02\0"
+  "HavePlayedEvent.Npc_Gerudo_006_D_N\0"
+  "NaviChat_Cancel_HorseRaceClear\0"
+  "NaviHint_Shield_Hylian_PlayedEventFlow\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_Barinade_Start\0"
+  "HavePlayedEvent.AppearPierre_DeathMountainCrater_01\0"
+  "DefeatedEnemyNum.Enemy_Tentacle_Blue\0"
+  "InsideGanonCastle_Dungeon_Room06_HmmerSwitch\0"
+  "SpiritTemple_Room32_TBox_On\0"
+  "InsideJabuJabuBelly_RutoReaction_23\0"
+  "HavePlayedEvent.Navi_EnemyHint_Bubble_Green_Big\0"
+  "Gimmick_DefeatEnemy_Open_ForestTemple_01\0"
+  "HaveTalked_Special.Npc_Hylia_052_Adult_Talk_Event30\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_ShadowTemple_01\0"
+  "HaveTalked_Special.Npc_Hylia_052_Adult_Talk_Event2\0"
+  "ZoraDomain_Adult_Shop_Bottle_Fish_IsFirstTalked\0"
+  "InsideGanonCastle_Dungeon_Room10_SilverRupee\0"
+  "HaveTalked_Special.Npc_GuidePoe_Adult_GuidePoe_GuideStart_First_Event7\0"
+  "SpiritTemple_Room08_StepSwitch_Reverse\0"
+  "HavePlayedEvent.ForestTemple_SageOfForest_PhantomGanonDefeat\0"
+  "Step_SubEvent_GetStormSong\0"
+  "DreamWorld_BossrushBestTime_02\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_Volvagia\0"
+  "Step_MiniGame_BombchuBowling\0"
+  "WaterTemple_Room15_Cleared\0"
+  "KokiriForest_Npc_Kokiri_Mido_Child_Talk_02\0"
+  "MiniGame_CatchCucco_IsCompleted\0"
+  "HaveTalked_Special.Get_Epona_AfterEscapeFromLonLonRanch_Npc_Hylia_Ingo_002_Adult_Talk_Event298\0"
+  "BottomOfTheWell_Room_01_Blow_Ocarina\0"
+  "Step_SageOfShadow\0"
+  "HavePlayedEvent.PlantMagicBean_ZoraRiver_01\0"
+  "HavePlayedEvent.Dm_InsideJabu_Jabu_0060\0"
+  "WaterTemple_Room23_DeleteFrontRoom\0"
+  "IsGet.Weapon_Sword_Master\0"
+  "Introduction_FallingCeiling\0"
+  "HaveTalked_Special.Npc_Kokiri_Mido_Child_Get_StoneOfForest_Complete_Mido_TalkEnd_Event81\0"
+  "GerudoTrainingGround_MapIcon_Flag\0"
+  "GraveYard_BrothersSoul_Appears\0"
+  "Npc_Goron_002_ShutterisOpen\0"
+  "WaterTemple_Room02_Spike01_Alive\0"
+  "HavePlayedGetEvent.Armor_Child_Mask_Truth\0"
+  "HavePlayedNaviBalloonMessage.type497\0"
+  "HavePlayedEvent.Dm_ForestTemple_0005\0"
+  "PouchData.Item_BulletBag_Large.StockNum\0"
+  "FireTemple_GetSmallKey_08\0"
+  "KakarikoVillage_Npc_Hylia_051_Child_IsAfterTalk_WindMillAndWell\0"
+  "HavePlayedEvent.Demo_FireTemple_MeetAgainDarniaEvent\0"
+  "HavePlayedEvent.Npc_Kokiri_001_Shop_Child_DC0_TT\0"
+  "HavePlayedEvent.Dm_Goron_0025\0"
+  "HavePlayedGetEvent.Item_ClaimCheck\0"
+  "DefeatedEnemyNum.Enemy_CrazyFloorTile\0"
+  "HavePlayedEvent.Npc_Hylia_052_Child_C0_T\0"
+  "HavePlayedEvent.KakarikoVillage_MelodyGet_Shadow\0"
+  "HavePlayedEvent.ShowEyeDrop_Hakase_Adult\0"
+  "SpiritTemple_Room19_LightSwitch_On_02\0"
+  "InsidejaubjabuBelly_gimic_GetoffLift\0"
+  "HavePlayedEvent.Navi_EnemyHint_FlareDancer\0"
+  "ForestTemple_Room08_ClimbIvy_Near\0"
+  "HavePlayedEvent.Animal_Dog_Richard_01_C1_GN\0"
+  "Npc_Goron_008_Delete\0"
+  "MiniGame_HorseBackArchery_Get_Quiver\0"
+  "HavePlayedNaviBalloonMessage.type135\0"
+  "PouchData.Weapon_Shield_Deku.StockNum\0"
+  "HavePlayedEvent.Npc_Kokiri_007_Adult_DC0_TT\0"
+  "HavePlayedEvent.Dm_SY_BancChangeGo_UnderWater\0"
+  "GetSwordBigGoron_Step09_GiveUp\0"
+  "HaveTalked_Special.Npc_Zora_007_Talk_Event146\0"
+  "HavePlayedEvent.Dm_DeathMtTrail_0007\0"
+  "HavePlayedEvent.Market_CanbeStopped_Npc_Hylia_Soldier_008_01\0"
+  "HavePlayedEvent.KakarikoVillage_CanbeStopped_Npc_Hylia_Soldier_002_01\0"
+  "DodongoCavern_Room10_PlayerOutOfRoom\0"
+  "HavePlayedEvent.InsideGanonCaslte_Dungeon_Escape\0"
+  "HavePlayedEvent.OpenActionGuideForAssignAmiibo\0"
+  "IsAfterSell_Mask_Bunny\0"
+  "HaveTalked_Special.Npc_Gerudo_012_Talk_Event6\0"
+  "PlayerStatus.AssignableItem.BottleInfo.BottleA.BottleItem\0"
+  "HavePlayedEvent.Navi_EnemyHint_SkullKid\0"
+  "HavePlayedEvent.Dm_DesertColossus_0040\0"
+  "PouchData.Item_Stone_Fire.StockNum\0"
+  "Step_Get_StoneOfForest\0"
+  "HaveTalked_Special.Npc_Zora_005_Talk_Event46\0"
+  "MiniGame_Fishing_IsActiveTutorial\0"
+  "HavePlayedEvent.Npc_Hylia_045_ChildDivingChallenge\0"
+  "HavePlayedEvent.HitTarget_MasterAngryEvent\0"
+  "Npc_Goron_005_Adult_FireTemple_Delete\0"
+  "HavePlayedEvent.Npc_Kokiri_009_Adult_D_T\0"
+  "Npc_Goron_002_Delete\0"
+  "InsideGanonCastle_Dungeon_Room17_SolarSwitch\0"
+  "DefeatedEnemyNum.Enemy_IronKnuckle_White\0"
+  "GetSwordBigGoron_Hylia_012_ChangeScheduleArea\0"
+  "HaveTalked_Special.Npc_Kokiri_008_Child_Goto_HyruleCastle_IsCompleted_Talk_Event5\0"
+  "HavePlayedEvent.SageRoom_MeetGanondorf\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0020\0"
+  "HavePlayedEvent.Dm_SY_BancChangeGo_GanonCastle\0"
+  "PouchData.Armor_Child_Mask_Bunny.StockNum\0"
+  "MiniGame_BombchuBowling_Choise_Hardmode\0"
+  "HavePlayedEvent.Npc_Hylia_042_Child_C1C2_NN\0"
+  "HavePlayedEvent.Npc_Hylia_014_Child_C2_GN\0"
+  "Found_Npc_Hylia_013_Adult\0"
+  "SpiritTemple_Room06_Unlocked\0"
+  "HavePlayedEvent.GerudoFortress_GotoPrison_Pair_014\0"
+  "GerudoFortress_Npc_Hylia_016_Adult_HaveTalkedOutSide\0"
+  "HavePlayedEvent.Dm_Deku_0003\0"
+  "HavePlayedEvent.Npc_Hylia_049_Adult_C4_T\0"
+  "HaveTalked_Special.Npc_Hylia_030_Child_Mask_Reaction_NormalTalk_Event43\0"
+  "IsGet.Item_Boomerang\0"
+  "Npc_Zora_010_Mask01\0"
+  "HavePlayedEvent.Npc_Hylia_002_Adult_C1_GT\0"
+  "HavePlayedEvent.Npc_Zora_004_DC0_TT\0"
+  "MiniGame_Fishing_IsAfterTalkNearLure\0"
+  "HavePlayedEvent.MiniGame_HorsebackArchery_Start\0"
+  "HavePlayedEvent.ShowOddPowder_Npc_Hylia_053_Adult\0"
+  "DefeatedEnemyNum.Enemy_Moblin_Club\0"
+  "HavePlayedEvent.Dm_LostWood_0021\0"
+  "HavePlayedGetEvent.Item_Stone_Water\0"
+  "UnderTheGrave_MinigameIconON\0"
+  "Npc_Dream_BossRush_Cleared\0"
+  "IsGet.Armor_GlassTruth\0"
+  "GerudoFortress_IgnoreCarpenter_015\0"
+  "HavePlayedEvent.Dm_SY_BancChangeGo_KakarikoVillage\0"
+  "HavePlayedEvent.Npc_Kokiri_008_Child_C1_T\0"
+  "BottomOfTheWell_Level_Room_03_Get_SmallKey\0"
+  "IsGet.Item_Melody_SpiritRequiem\0"
+  "HavePlayedEvent.SignboardWood_D_T\0"
+  "DodongoCavern_BossGroundChange\0"
+  "KokiriForest_Npc_Kokiri_011_Child_Talk_LinkPosition_Left\0"
+  "HyruleField_ArriveEntrance\0"
+  "HavePlayedEvent.Field_PlantMagicBeanStormMelody\0"
+  "LostWood_ScrubForestStage_SurfaceFairPlayed\0"
+  "ShadowTemple_Level_Room_15_HasRead_Sign_01\0"
+  "HavePlayedEvent.Kingzora_CanbeStopped\0"
+  "HavePlayedEvent.ShowOddMushroom_Npc_Hylia_017_Adult\0"
+  "InsideJabuJabuBelly_RutoReaction_04\0"
+  "Npc_Hylia_046_BottleShop_HaveTalkedFirestTalk\0"
+  "HavePlayedEvent.Npc_Gerudo_004_C0_N\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_Market_02\0"
+  "IsGet.Armor_Child_Default_Head\0"
+  "HaveTalked_Special.Npc_Gerudo_002_Talk_Event42\0"
+  "HavePlayedEvent.InsideTheDekuTree_Arrive\0"
+  "HavePlayedEvent.Npc_Gerudo_015_D_GN\0"
+  "PouchData.Weapon_Range_SlingShot.StockNum\0"
+  "MiniGame_BombchuBowling_ExplainRentalItem\0"
+  "HaveReadHrlField_Note00\0"
+  "HavePlayedEvent.Npc_Hylia_045_Child_C0_N\0"
+  "FireTemple_DropPillar_01\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_UnderTheGrave_02\0"
+  "HavePlayedEvent.Field_PlantMagicBean\0"
+  "FinalBattleField_ZeldaPos_SecondHalf_MagicCharge\0"
+  "MiniGame_Fishing_TalkedInRainy\0"
+  "SubEvent_RunningRace_BestTime_Second_RunningMan\0"
+  "HavePlayedEvent.Goto_ZoraRiver\0"
+  "HavePlayedEvent.PlantMagicBean_ZoraRiver\0"
+  "HavePlayedEvent.ShadowTemple_15_EnemyAnnihilation_Clear\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_Wolfos\0"
+  "HavePlayedEvent.ForestTemple_Room25_FirstTimeBLock\0"
+  "HavePlayedEvent.Dm_SpiritTemple_0030\0"
+  "HavePlayedEvent.Dm_LakeHrl_0003\0"
+  "HavePlayedEvent.FocusOnAttentionRock_ShieldDeku_Short\0"
+  "HaveReadHrlField_Note12_1\0"
+  "HavePlayedEvent.DreamBossStage_TimeCountStop_Lizalfos\0"
+  "HavePlayedEvent.Npc_Hylia_034_Child_C0_T\0"
+  "HavePlayedEvent.AppearPierre_LakeHylia_03\0"
+  "HavePlayedEvent.IceCavern_Gimmick_BlueFireShowup\0"
+  "HavePlayedEvent.Dm_LakeHrl_0020\0"
+  "HavePlayedEvent.MiniGame_Fishing_GoOutside\0"
+  "SpiritTemple_Room28_EnemyAppear\0"
+  "GoronCity_DekuStickStolenEvent_Done\0"
+  "HavePlayedEvent.GerudoTrainingGround_03_AppaerTreasureBox\0"
+  "EscapeFromCrumblingGanonCastle_4F_BreakRoom\0"
+  "lddC\0"
+  "HavePlayedEvent.Npc_Goron_Darunia_Child_DC1_TT\0"
+  "HavePlayedEvent.Npc_Kokiri_004_Child_C1_T\0"
+  "IsGet.Item_BombBundle_Small\0"
+  "MountainTrail_FairyRockBreak\0"
+  "HaveTalked_Special.SageOfFire_Step02_Npc_Goron_DaruniaJr_Adult_Talk_Event311\0"
+  "HavePlayedEvent.Animal_Cow_PushToBottleMilk_LinkHouse\0"
+  "HaveTalked_Special.Npc_Kokiri_011_Adult_BossBattle_PhantomGanon_IsCompleted_Exp_Talk_Event7\0"
+  "NaviChat_MaxRupee_Displayed\0"
+  "HavePlayedEvent.ShadowTemple_07_EnemyAnnihilation_Clear\0"
+  "BottomOfTheWell_Room_01_StopWater\0"
+  "HavePlayedEvent.Navi_EnemyHint_Tentacle_Red\0"
+  "Npc_Zora_007_Adult_Positioning_01\0"
+  "Sequence_IsAnotherLoadArea\0"
+  "HavePlayedNaviBalloonMessage.type353\0"
+  "zSA\0"
+  "Npc_Goron_002_Adult_FireTemple_Delete\0"
+  "SpiritTemple_Room16_PlayerPosCheck\0"
+  "f3xXn\0"
+  "WaterTemple_DarkLink_Death\0"
+  "SpiritTemple_Room10_Unlocked\0"
+  "HaveTalked_Special.Npc_Hylia_Zelda_Adult_FinalBattleField_BeforeGanonAppear_Talk_Event16\0"
+  "HavePlayedEvent.Npc_Hylia_052_Adult_D_N\0"
+  "HavePlayedEvent.KokiriForest_Kokiri_007_Child_Near_FirstReaction\0"
+  "HavePlayedEvent.Dm_MelodyGet_Manegement\0"
+  "HavePlayedEvent.Npc_Hylia_042_Child_D_T\0"
+  "HyruleCastle_Zelda_CanbeStopped_Impa_Reset\0"
+  "MiniGame_HorseRace_TimeLimit\0"
+  "HaveTalked_Special.Npc_Goron_007_Child_Talk_Event4\0"
+  "GetSwordBigGoron_CancelHandoverOddPowder_toFado\0"
+  "Npc_Kokiri_007_Child_OcarinaFirst\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_ShutterOpen_17_01\0"
+  "Minigame_Fishing_IsUseSinkingLureTalk\0"
+  "HaveTalked_Special.Npc_Kokiri_008_Child_GameStarted_Talk_Event44\0"
+  "InsideJabuJabuBelly_RutoReaction_16\0"
+  "GossipStoneDisappear.GOSSIP_HYRULE_MARKET_02\0"
+  "IceCavern_Room07_RedRupeePot_IsCrushed\0"
+  "HavePlayedEvent.Npc_Hylia_RunningMan_Child_D_T\0"
+  "SpiritTemple_Room23_Unlocked_02\0"
+  "HavePlayedEvent.Navi_EnemyHint_Ganon_SecondHalfBattle\0"
+  "HavePlayedEvent.Dm_Kokiri_0170\0"
+  "ForestTemple_Room05_LockOpne\0"
+  "HavePlayedEvent.GraveYard_PoeAppear_Flat\0"
+  "SpiritTemple_Room04_FireSet\0"
+  "HaveTalked_Special.Npc_Kokiri_011_Child_Talk_Event57\0"
+  "Appear_SCARECROW_DODONGO_CAVERN_01\0"
+  "HavePlayedEvent.Npc_Hylia_010_Adult_C3_GN\0"
+  "PouchData.Item_Longshot.StockNum\0"
+  "SpiritTemple_Room16_TimeBoxRight_Appeared\0"
+  "HavePlayedEvent.Npc_Kokiri_010_Adult_C2_GT\0"
+  "HavePlayedEvent.MiniGame_BombchuBowling_Hit2ndTarget\0"
+  "HavePlayedEvent.Npc_Zora_008_Child_D_T\0"
+  "FireTemple_Room01_BubbleRedSwitching02\0"
+  "ForestTemple_NaviHelp16_01\0"
+  "HaveTalked_MaskTruth_GossipStone\0"
+  "SageOfWater_GetWaterSerenade\0"
+  "WaterTemple_Room10_00\0"
+  "HaveTalked_Special.Npc_Hylia_Ingo_001_Adult_Talk_Event3\0"
+  "HavePlayedEvent.Npc_Goron_005_Child_C1_T\0"
+  "PouchData.Item_Hookshot.StockNum\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_DarkLink\0"
+  "HrlField_HasEnteredFirstTime_Adult\0"
+  "HavePlayedEvent.Npc_Hylia_057_Child_D_T\0"
+  "HavePlayedEvent.Npc_Hylia_Dampe_002_Adult_Callback_02\0"
+  "KakarikoVillage_IsAfterSave_Npc_Hylia_025\0"
+  "Npc_Zora_010_Mask00\0"
+  "GerudoTrainingGround_Dungeon_Room03_DefeatEnemy\0"
+  "HaveTalked_Special.Npc_Goron_001_Child_StoneOfFire_Clear_Talk_Event11\0"
+  "HavePlayedEvent.GerudoTrainingGround_Room04_StoneGimmick\0"
+  "IsGet.Item_Arrow_Light\0"
+  "HavePlayedEvent.Dm_FireTemple_0010\0"
+  "ShadowTemple_Level_Room_09_Clear_A\0"
+  "KakarikoVillage_GatheringTokenGold_ActionGuide_AgonyStone_True\0"
+  "HavePlayedEvent.SacredForestMeadow_Field_Moblin_Club\0"
+  "HaveTalked_Special.Npc_Hylia_Soldier_005_Child_NormalTalk_Event58\0"
+  "Gimmick_DefeatEnemy_Open_FireTemple_02_CounterOff\0"
+  "HavePlayedEvent.Npc_Hylia_008_Adult_D_T\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_Kokiri\0"
+  "FireTemple_Room01_BubbleRedSwitching01\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_19\0"
+  "ForestTemple_Room11_MovableBox_Cleard1\0"
+  "HavePlayedEvent.Npc_Kokiri_010_Adult_C2_T\0"
+  "DeathMountainCrater_OpenTresureBox\0"
+  "HavePlayedEvent.Navi_EnemyHint_Lizalfos\0"
+  "HavePlayedNaviBalloonMessage.type122\0"
+  "HavePlayedEvent.FireTemple_SwitchFireCamera_Room04\0"
+  "HavePlayedEvent.Npc_Goron_001_Adult_C0_T\0"
+  "HavePlayedEvent.Npc_Hylia_055_Child_D_N\0"
+  "MiniGame_DampeRace_BestTime_Minutes\0"
+  "HaveTalked_Special.Npc_Hylia_030_Child_Talk_Move_Event23\0"
+  "HavePlayedEvent.Npc_Hylia_025_D_T\0"
+  "GossipStoneDisappear.GOSSIP_ZORA_FOUNTAIN_01\0"
+  "SpiritTemple_Level_Room_15_AppearEnemy\0"
+  "MiniGame_Fishing_CancelTutorialByTakeHat\0"
+  "HavePlayedEvent.Npc_Hylia_023_Shop_Child_D_T\0"
+  "HavePlayedEvent.ShadowTemple_Gimmick_Ocarina\0"
+  "GerudoFortress_IsAfterFirstTalk_Npc_Gerudo_015\0"
+  "HaveReadHrlField_Note02\0"
+  "HavePlayedEvent.Npc_Hylia_059_Child_C0_GT\0"
+  "InsideGanonCastle_Dungeon_Room03_StepSwitch\0"
+  "IsGet.Item_FairyBless_MPDouble\0"
+  "HavePlayedEvent.Navi_EnemyHint_Poe_Flat\0"
+  "SageOfFire_Step02_TalkedSchedule\0"
+  "IsGet.Armor_Adult_Gauntlet_Silver\0"
+  "ShadowTemple_Level_Room_B3FB4F_EnemyClear\0"
+  "SacredForestMeadow_Field_WolfosDefeat_01\0"
+  "HavePlayedEvent.Npc_SkullChild_002_D_T\0"
+  "HaveTalked_Special.Npc_Hylia_048_BottleShop_Talk_Event5\0"
+  "HavePlayedEvent.Dm_MelodyGet_Sun_09\0"
+  "HavePlayedEvent.Npc_Hylia_010_Adult_C0_N\0"
+  "Get_Epona_Ingo_IsTalkAboutLonLonRanch\0"
+  "HavePlayedEvent.Dm_LonLon_0040\0"
+  "DefeatedEnemyNum.Enemy_MiddleBoss_FlareDancer\0"
+  "GerudoFortress_GetOnTable_Room02\0"
+  "MiniGame_Diving_Mapicon\0"
+  "DefeatedEnemyNum.Enemy_DungeonBoss_Morpha\0"
+  "KakarikoVillage_GatheringTokenGold_AfterHintTalk01\0"
+  "HavePlayedEvent.Npc_Goron_DaruniaJr_Adult_C0_N\0"
+  "ZoraDomain_ActivateRutoReaction\0"
+  "HavePlayedEvent.Npc_Hylia_010_Child_C1_GN\0"
+  "DreamWorld_ResetPositionDekuSeed\0"
+  "IsGet.Item_PoacherSaw\0"
+  "HaveTalked_Special.Npc_Hylia_RunningMan_Adult_Talk_Event3\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0015\0"
+  "GerudoFortress_CloseShutter_Npc_Hylia_013_Adult\0"
+  "HavePlayedEvent.ForestTemple_SageOfForest_SageRoom\0"
+  "InsideTheDekuTree_BossArea_ChangeENVForBoss\0"
+  "MiniGame_FrogTenors_Navi_NewSong\0"
+  "GerudoFortress_DestroyGerudoThief_Npc_Hylia_014_Adult\0"
+  "MiniGame_Fishing_RecordFishSize_Child\0"
+  "GerudoTrainingGround_Dungeon_Room05_DefeatEnemy\0"
+  "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_FlatTalk_Event159\0"
+  "HavePlayedEvent.Npc_Zora_005_Adult_D_N\0"
+  "HavePlayedEvent.Navi_EnemyHint_FlyingPot\0"
+  "LonLonRanch_GambleRaceLoseOtherThanEpona\0"
+  "IsGet.Item_Stone_Fire\0"
+  "HavePlayedEvent.Npc_Kokiri_Fado_Child_D_T\0"
+  "DreamWorld_BossrushResultMinute_02\0"
+  "GerudoTrainingGround_Room01_AllTBoxOpen\0"
+  "FireTemple_Room10_KeeseDead_02\0"
+  "DefeatedEnemyNum.Enemy_MiddleBoss_DarkLink\0"
+  "WaterTemple_Room04_Stinger01\0"
+  "HavePlayedEvent.Npc_Hylia_Soldier_002_C0_T\0"
+  "MiniGame_HitTarget_HrlCity_Get_BulletBag\0"
+  "MiniGame_Fishing_TalkedTutorial_Chance\0"
+  "ShadowTemple_Level_Room_13_PlayerPosCheck\0"
+  "PouchData.Item_Prescription.StockNum\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_EnemyAppear03\0"
+  "HavePlayedEvent.Npc_Hylia_Dampe_001_D_N\0"
+  "HavePlayedEvent.GossipStone_BlewOcarinaByPlayer\0"
+  "HavePlayedEvent.Npc_Hylia_063_Child_DC0C1_NNN\0"
+  "GerudoFortress_WarpPoint01_ClearEvent\0"
+  "HavePlayedEvent.Dm_DodongoCave_0000\0"
+  "Npc_Zora_007_HasWorried\0"
+  "ShadowTemple_Gimmick_LooK_DepartureDemo\0"
+  "HavePlayedEvent.Dm_MelodyGet_Sun_07\0"
+  "HavePlayedEvent.Npc_Hylia_052_Adult_C2_N\0"
+  "InsideTheDekuTree_Room_KokiriCover_Irregular\0"
+  "HavePlayedEvent.Common_Dungeon_OpenShutterWithLockMoveToPlusZ_JabuJabu\0"
+  "InsideJabuJabuBelly_Room09_TBoxDemo\0"
+  "Found_Npc_Hylia_014_Adult\0"
+  "HyruleField_Defeat_BigPoe_03\0"
+  "HavePlayedGetEvent.Item_Bottle_Poe\0"
+  "HaveTalked_Special.Npc_Kokiri_008_Child_GameStarted_ChoiceTalk_First_Event79\0"
+  "HavePlayedEvent.Npc_Gerudo_012_DC1_TT\0"
+  "UI_GetAssignableItemNum\0"
+  "Market_BombchuShop_FirstTalk\0"
+  "HavePlayedEvent.MiniGame_Fishing_GameOver_Child\0"
+  "HavePlayedEvent.HrlField_Note_11_Treaurebox_D_T\0"
+  "KokiriForest_Npc_Kokiri_Fado_Child_AttentionFlag\0"
+  "InsideGanonCastle_Dungeon_Room01_LiftRock\0"
+  "HavePlayedNaviBalloonMessage.type246\0"
+  "InsideGanonCastle_Room08_Candle_ON\0"
+  "ForestTemple_Room06_CameraInArea\0"
+  "HavePlayedEvent.Dm_Goron_0000\0"
+  "GossipStoneDisappear.GOSSIP_HYRULE_MARKET_04\0"
+  "HavePlayedEvent.Dm_InsideJabu_Jabu_BossOut\0"
+  "HaveTalked_Special.Npc_Kokiri_005_Child_Get_StoneOfForest_IsCompleted_Talk_Event12\0"
+  "HavePlayedEvent.Npc_Zora_010_D_N\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_26\0"
+  "HavePlayedEvent.SignboardCheck_MaskSalesman_HrlCity_001\0"
+  "IceCavern_Room06_RedIce_Melted\0"
+  "FireTemple_DoorOpen_02\0"
+  "HavePlayedEvent.Dm_SpiritTemple_0040\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_TimeCountStop\0"
+  "GerudoFortress_Npc_Hylia_016_Adult_HaveHearCallingHelp\0"
+  "WaterTemple_Room18_Tresure\0"
+  "IsGet.Item_ClaimCheck\0"
+  "HavePlayedEvent.Goto_KakarikoWells\0"
+  "DefeatedEnemyNum.Enemy_Stalfos_Weak\0"
+  "GerudoValley_Npc_Hylia_012_Adult_GarudoIntroduce\0"
+  "HaveTalked_Special.Npc_Goron_009_Child_Talk_Event3\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_02\0"
+  "DefeatedEnemyNum.Enemy_MiddleBoss_Lizalfos\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0110\0"
+  "HaveReadHrlField_Note06\0"
+  "WaterTemple_Room20_00\0"
+  "HavePlayedEvent.Npc_Hylia_033_Child_D_T\0"
+  "DungeonInfo.DodongoCavern.IsGetCompass\0"
+  "Appear_SCARECROW_SPIRIT_TEMPLE_01\0"
+  "HavePlayedEvent.Dm_Kokiri_0045\0"
+  "LakeHylia_secretHole_appearTreasureBox\0"
+  "HavePlayedEvent.ForestTemple_SageOfForest_EscapeFromTemple\0"
+  "ZoraDomain_Shop_Bottle_Fish_IsFirstTalked\0"
+  "HavePlayedEvent.DesertColossus_SecretHole_AppearTreasureBox\0"
+  "KokiriForest_Tutorial_AttackGuide\0"
+  "HavePlayedEvent.SageOfSpirit_Clear\0"
+  "HaveTalked_Special.Npc_Hylia_010_Adult_AtImpaHouse_Event7\0"
+  "Askpierre_listentothesong\0"
+  "InsideJabuJabuBelly_Enemy_Tentacle_Red_Defeat\0"
+  "Step_GatheringTokenGold\0"
+  "HavePlayedEvent.DodongoCavern_OpenShutterPlusZ_FocusOnEnemy_02\0"
+  "HavePlayedEvent.Dm_SY_BancChangeGo\0"
+  "InsideJabuJabuBelly_DieObstacleTentacle_Blue\0"
+  "LostWood_Enemy_Scrub_Business_DekuStickPouch_01\0"
+  "HavePlayedEvent.Dm_HrlField_0080\0"
+  "KakarikoVillage_Child_NaviGuide_TokenGold_Over10\0"
+  "Npc_Goron_007_Adult_FireTemple_Delete\0"
+  "ShadowTemple_RoomB2FB_ShutterOpen\0"
+  "HavePlayedEvent.Navi_EnemyHint_TorchSlug\0"
+  "InsideJabuJabuBelly_Ruto_LookClearRoom11\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_IronKnuckleWhite\0"
+  "HavePlayedEvent.InsideJabuJabuBelly_TreasureBoxWithRuto12\0"
+  "HavePlayedEvent.GoronCity_LargePotRoulette\0"
+  "HavePlayedEvent.Npc_Goron_004_Child_DC0_TT\0"
+  "PouchData.Weapon_Sword_BrokenGiant.StockNum\0"
+  "MiniGame_FrogTenors_EponaSong\0"
+  "HavePlayedEvent.GerudoFortress_GotoPrison\0"
+  "InsideTheDekuTree_RoomG_WaterLevel\0"
+  "HavePlayedEvent.Dm_ForestTemple_0017\0"
+  "LonLonRanch_GambleRace_RideSideFence\0"
+  "HavePlayedEvent.Npc_Hylia_Ingo_001_Child_D_N\0"
+  "InsideGanonCastle_NaviHint_06_End\0"
+  "HavePlayedEvent.Dm_ForestTemple_0010\0"
+  "DodongoCavern_Lizalfos_C_Dead\0"
+  "IceCavern_Room10GetCompass\0"
+  "HaveTalked_Special.Npc_Hylia_030_Child_MaskReaction_Event37\0"
+  "HavePlayedEvent.Navi_EnemyHint_Bubble_White\0"
+  "IceCavern_Room05_RedIce_Melted_02\0"
+  "HavePlayedEvent.MiniGame_DampeRace_OpenGoalTBox\0"
+  "HavePlayedEvent.Npc_Zora_006_C0_GN\0"
+  "WaterTemple_Room17_ReactionFlag\0"
+  "FireTemple_Room16_HavePlayedDemoRigh\0"
+  "KakarikoVillage_GatheringTokenGold_GetReward40\0"
+  "HavePlayedEvent.Npc_Hylia_Soldier_002_C1_N\0"
+  "HavePlayedEvent.Npc_Hylia_045_Child_DC0_TT\0"
+  "HaveTalked_Special.MelodyGet_Sun_SubEvent_Sporn_MusicianBros_Sharp_Event77\0"
+  "HavePlayedEvent.Npc_Hylia_030_Child_C0_N\0"
+  "MiniGame_Fishing_NotYetHearSinkLureHintAtStart\0"
+  "HavePlayedEvent.Navi_EnemyHint_Peahat_Larva\0"
+  "IsGet.Item_EyeballFrog\0"
+  "EscapeFromCrumblingGanonCastle_FailSafe_01\0"
+  "HavePlayedEvent.Dm_HrlCastle_0060\0"
+  "HavePlayedEvent.RepairCuttableSignboard\0"
+  "HavePlayedEvent.Dm_Title_0065\0"
+  "HavePlayedEvent.Npc_Hylia_020_Shop_Child_D_T\0"
+  "KokiriForest_Adult_Arrived\0"
+  "HavePlayedEvent.Minigame_Fishing_Tutorial_Battle\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_BossDie_1\0"
+  "HavePlayedEvent.Npc_Hylia_066_Child_DC0_TT\0"
+  "DefeatedEnemyNum.Enemy_Wolfos\0"
+  "HavePlayedEvent.ShadowTemple_SageOfShadow_SageRoom\0"
+  "HaveReadHrlField_Note07\0"
+  "HavePlayedEvent.GerudoFortress_Npc_Hylia_013_Adult_PlayersMoveAway_Near\0"
+  "HavePlayedEvent.Npc_Hylia_018_Shop_Child_DC0_TT\0"
+  "HavePlayedEvent.Npc_Kokiri_006_Adult_DC0C1_TTT\0"
+  "KakarikoVillage_Child_NaviGuideSkulltulaHouse\0"
+  "ForestTemple_Room07_MovableBox_MoveFront\0"
+  "FireTemple_Room06_ShutterOpen\0"
+  "HavePlayedEvent.Dm_Kokiri_0162\0"
+  "NPC_Zora_006_NearEvent01\0"
+  "HavePlayedEvent.DekuStick_Stolen\0"
+  "InsideJabuJabuBelly_Room12_TBoxDemo\0"
+  "HavePlayedEvent.Npc_Goron_005_Child_C0_N\0"
+  "GerudoFortress_Saved_Npc_Hylia_014_Adult\0"
+  "FireTemple_HitEyeSwitch_01\0"
+  "HavePlayedGetEvent.Item_EyeDrop\0"
+  "ForestTemple_SageOfForest_TwistedCorridor_A_02\0"
+  "GanonCastle_IsOpenMainGate\0"
+  "ForestTemple_Room08_ClimbIvy\0"
+  "HavePlayedEvent.Dm_FairyFountain_Power\0"
+  "HavePlayedEvent.Npc_Hylia_013_Child_C2_GT\0"
+  "HavePlayedEvent.BedBootEvent_Alive\0"
+  "MiniGame_FrogTenors_InsectRepellent\0"
+  "EscapeFromCrumblingGanonCastle_IsCaughtByFireTrap_3F\0"
+  "ShadowTemple_RoomB1FD_Cleared\0"
+  "HyruleField_Cave_IsEntered_01\0"
+  "HavePlayedEvent.Npc_Hylia_Soldier_003_D_N\0"
+  "IsGet.Item_Medal_Light\0"
+  "HaveTalked_Special.Npc_Hylia_045_Adult_MedicineFailed_Event34\0"
+  "HavePlayedEvent.HrlField_Note_22_D_T\0"
+  "FireTemple_Room04_SwitchMovableBoxRecreatePosition\0"
+  "HavePlayedEvent.Npc_Hylia_Malon_Adult_C0_N\0"
+  "HaveTalked_Special.MiniGame_Diving_Ready_Npc_Zora_001_Talk_Event324\0"
+  "Insidejabujabu_Gimmick_Room7Event\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_WolfosWhite\0"
+  "WaterTemple_Room05_InRoom\0"
+  "HavePlayedEvent.Dm_FireTemple_0025\0"
+  "DreamBossStage_HaveRecordedTime_BossRush_02\0"
+  "KakarikoVillage_GatheringTokenGold_GetReward10\0"
+  "HavePlayedEvent.MiniGame_ChoiceTreasure_GameOver\0"
+  "InsideJabuJabuBelly_TentacleBlue_Obj00\0"
+  "HaveTalked_Special.MiniGame_DampeRace_Result_Event452\0"
+  "HavePlayedEvent.Talk_Deku_03_Attacked\0"
+  "HavePlayedGetEvent.Armor_Adult_Goron\0"
+  "HavePlayedEvent.Npc_Hylia_049_Adult_C1_GT\0"
+  "HaveTalked_Special.Npc_Hylia_048_BottleShop_AboutPow_Event282\0"
+  "HavePlayedEvent.ForestTemple_Room11_RoomSpin\0"
+  "Market_Item_Bottle_TutorialEvent_Insect_Delete\0"
+  "UI_IsNeedOpenPlusMenuItemActionGuide\0"
+  "HavePlayedEvent.NaviHint_Field\0"
+  "SpiritTemple_LevelRoom_02_PlayerPosChange1_2\0"
+  "InsideJabuJabuBelly_RutoReaction_11\0"
+  "HavePlayedEvent.Npc_SkullDad_D_N\0"
+  "HavePlayedEvent.MiniGame_FrogTenors\0"
+  "MiniGame_SequentialChoiceTreasure_Navi_IsAbort\0"
+  "HavePlayedEvent.Npc_GuidePoe_Adult_C3_N\0"
+  "SpiritTemple_Room14_Unlocked_01\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_FlareDancer\0"
+  "PouchData.Item_EyeballFrog.StockNum\0"
+  "HavePlayedEvent.Npc_Hylia_044_Adult_D_N\0"
+  "HavePlayedEvent.Check_DaruniaDoor\0"
+  "Npc_Zora_003_Adult_Talked\0"
+  "WaterTemple_Room04_Stinger03\0"
+  "Signboard_HasRead_BottomOfTheWell_03\0"
+  "HavePlayedEvent.Npc_Dream_SurvivalTalk\0"
+  "HavePlayedEvent.Npc_Hylia_007_Adult_C1_T\0"
+  "SpiritTemple_Room12_Unlocked\0"
+  "MiniGame_BombchuBowling_GimickRegeneration\0"
+  "HavePlayedEvent.Npc_Kokiri_004_Adult_C2_N\0"
+  "WaterTemple_Room06_Cleared\0"
+  "WaterTemple_Room17_01\0"
+  "HavePlayedEvent.Npc_Kokiri_Mido_Child_C1C2_NN\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_GerudoValley_01\0"
+  "HavePlayedEvent.Npc_Gerudo_016_D_N\0"
+  "HavePlayedEvent.MiniGame_BombchuBowling_GameOver\0"
+  "HavePlayedEvent.Dm_Awake_Forest\0"
+  "Step_Get_Epona\0"
+  "HaveTalked_Special.SubEvent_GetSwordBigGoron_Step03_Npc_Hylia_017_Adult_WakeUp_Event11\0"
+  "WaterTemple_Room07_ReactionFlag\0"
+  "HavePlayedEvent.Dm_SY_BancChangeGo_MarketToCastle\0"
+  "PouchData.Armor_Child_Mask_Zora.StockNum\0"
+  "EscapeFromCrumblingGanonCastle_StartFireTrap_3F\0"
+  "HavePlayedEvent.Npc_Goron_012_Child_C0_T\0"
+  "HavePlayedEvent.DodongoCavern_OpenShutterPlusZ_FocusOnEnemy\0"
+  "GossipStone_FairySpiritAppearOk\0"
+  "HavePlayedEvent.Npc_Hylia_064_Child_C1_N\0"
+  "SageOfWater_KingZora_adult_Talk_Event198\0"
+  "FireTemple_Room10_SwitchWasReset\0"
+  "DodongoCavern_BlastedLeftEye\0"
+  "Npc_Goron_003_ShutterisOpen\0"
+  "InsideGanonCastele_Dungeon_Room13_Ocarina\0"
+  "FireTemple_Room04_SwitchHit\0"
+  "WaterTemple_Room12_ShellBladeDeath\0"
+  "HavePlayedEvent.Dm_Gerudo_0030\0"
+  "HavePlayedEvent.Npc_Hylia_051_Adult_C0_N\0"
+  "HavePlayedEvent.Npc_Kokiri_Fado_Child_C2C3_NN\0"
+  "HavePlayedEvent.FireTemple_06_EyeSwitch\0"
+  "GetSwordBigGoron_RejectDeliveryAfterSpoiled_Npc_Hylia_017_Adult\0"
+  "Gimmick_DefeatEnemy_Open_ForestTemple_03\0"
+  "HavePlayedEvent.Get_StoneOfFire_ArriveFromKokiri\0"
+  "HavePlayedEvent.Npc_Hylia_037_Child_C0_T\0"
+  "PouchData.Weapon_Range_Bow.StockNum\0"
+  "HavePlayedGetEvent.Item_FairyBless_MPDouble\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0204\0"
+  "ForestTemple_DefeatAmy\0"
+  "HavePlayedEvent.Market_Npc_Hylia_052_Child_IsPlayerInHouse\0"
+  "Npc_Kokiri_Noticed_PulledOut\0"
+  "Step_SubEvent_FindRichard\0"
+  "NaviHint_Enemy_NotAppear\0"
+  "ForestTemple_Room13_LockOpne\0"
+  "DodongoCavern_Room19_MovableBox\0"
+  "HavePlayedEvent.Navi_EnemyHint_Leever\0"
+  "InsideGanonCastle_Dungeon_Room17_SolarSwitch_Fake01_Wallmaster\0"
+  "HavePlayedEvent.DreamBossStage_Dictionary_Common_03\0"
+  "MiniGame_HitTarget_HrlCity_NewScore\0"
+  "CanEquippedWithMask.Npc_SkullKid_Child\0"
+  "HavePlayedEvent.ShadowTemple_FloortSign_Check_02\0"
+  "IsGet.Item_FairyBless_DefenseDouble\0"
+  "FireTemple_Room16_MainBubblesActive\0"
+  "MiniGame_Fishing_HaveTalkedFishingFailure_Child\0"
+  "Step_SubEvent_GetScarecrow\0"
+  "HavePlayedEvent.MiniGame_HitTarget_GiveupTalk_TryOpenDoor\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_DeathMountainCrater_02\0"
+  "Gimmick_Ignition_Open_WaterTemple_01\0"
+  "SageOfForest_IsBefore_Step08\0"
+  "GerudoValley_Npc_Gerudo_002_PlayerComeBridge\0"
+  "HavePlayedEvent.BossStageExitFailure\0"
+  "HavePlayedEvent.SpiritTemple_Level_Room_30_BoardNetFall\0"
+  "ShadowTemple_Level_Room_05_Clear\0"
+  "DodongoCavern_Room01_ReadStoneTablet2\0"
+  "Npc_Kokiri_001_Shop_Child_Navi_HasTalked\0"
+  "HavePlayedEvent.Diary_Hylia_Dampe_Child_D_T\0"
+  "HavePlayedEvent.Obj_TriForcePoint_A_02\0"
+  "Gimmick_DefeatEnemy_Open_FireTemple_02\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0201\0"
+  "NPC_Goton_008_Child_HaveReported_GreatFairy\0"
+  "HavePlayedEvent.GerudoFortress_Npc_Hylia_015_Adult_PlayersComeBack_Near\0"
+  "HavePlayedEvent.Dm_WaterTemple_0010\0"
+  "HavePlayedEvent.GetStones_AssembleTalk\0"
+  "HavePlayedEvent.GerudoTrainingGround_LeaveGerudoFortress_Confirm\0"
+  "DefeatedEnemyNum.Enemy_Peahat\0"
+  "Npc_Hylia_Soldier_008_Child_TalkChoice_Town\0"
+  "HavePlayedEvent.Npc_Kokiri_003_Adult_D_GT\0"
+  "DodongoCavern_StepSwitch_04\0"
+  "InsideJabuJabuBelly_Enemy_Tentacle_Blue_Defeat\0"
+  "InsideJabuJabuBelly_RutoReaction_13\0"
+  "HavePlayedEvent.Enemy_Scrub_Business_DekuNuts_01\0"
+  "HavePlayedEvent.Npc_Gerudo_005_C2_N\0"
+  "HaveTalked_Special.Npc_Zora_006_Talk_Event60\0"
+  "HavePlayedEvent.Npc_Kokiri_002_Child_D_T\0"
+  "HaveTalked_Special.SageOfWater_Ready_Npc_Zora_KingZora_adult_Talk_Event203\0"
+  "SpiritTemple_Room23_IsStepOn\0"
+  "HavePlayedEvent.GerudoFortress_MiddleBossLose\0"
+  "IsGet.Item_NutBag_Medium\0"
+  "WaterTemple_Room04_Stinger02\0"
+  "HavePlayedEvent.Npc_Zora_002_Adult_D_T\0"
+  "HavePlayedEvent.InsideJabuJabuBelly_TreasureBoxAppear\0"
+  "Npc_Goron_001_Delete\0"
+  "PouchData.Armor_Child_Mask_Truth.StockNum\0"
+  "GossipStoneDisappear.GOSSIP_HYRULE_FIELD_01\0"
+  "HavePlayedEvent.Dm_SY_OutBottle\0"
+  "HaveTalked_Special.Npc_Kokiri_010_Child_Talk_Event18\0"
+  "WaterTemple_Room14_SwitchPushed\0"
+  "HavePlayedNaviBalloonMessage.type465\0"
+  "IceCavern_Room04_WhiteWolfos_Appear\0"
+  "DefeatedEnemyNum.Enemy_Lizalfos\0"
+  "IsGet.Item_BombBag_Large\0"
+  "Npc_Zora_KingZora_StoneOfWaterClearedTalk\0"
+  "HavePlayedEvent.GerudoFortress_MiddleBossDefeat_02\0"
+  "HavePlayedEvent.Dm_SY_BancChangeGo_RunningRace_02\0"
+  "InsideJabuJabuBelly_RutoReaction_02\0"
+  "ForestTemple_Room07_FootArrow_In\0"
+  "HavePlayedEvent.Npc_Hylia_004_Child_D_N\0"
+  "HaveTalked_Special.Npc_Hylia_043_Child_GetStones_Talk_Event10\0"
+  "HavePlayedEvent.Dm_Kokiri_0070\0"
+  "HavePlayedGetEvent.Item_BombchuBundle_Medium\0"
+  "HavePlayedEvent.DreamBossStage_TimeCountStop_GerudoThief\0"
+  "FireTemple_ArrivePlayer_01\0"
+  "HavePlayedEvent.MiniGame_DampeRace_TreasureBoxAppear\0"
+  "HavePlayedEvent.Dm_ShadowTemple_BossIn\0"
+  "KokiriForest_Npc_Kokiri_005_Adult_SuprisedFlag\0"
+  "HaveTalked_Special.Npc_Hylia_004_Child_NormalTalk_Event8\0"
+  "MiniGame_HorseRace_Navi_NewRecord\0"
+  "InsideJabuJabuBelly_RutoReaction_14\0"
+  "HavePlayedEvent.SageOfSpirit_BossChange\0"
+  "ShadowTemple_Level_Room_01_HasRead_Sign_02\0"
+  "InsideGanonCastle_Dungeon_Room17_SolarSwitch_Fake02\0"
+  "HavePlayedEvent.Market_CanbeStopped_Npc_Hylia_Soldier_029_02\0"
+  "HavePlayedEvent.Npc_Hylia_056_Child_D_T\0"
+  "HavePlayedEvent.InsideGanonCastle_DefeatEnemy_03\0"
+  "HaveTalked_Special.Npc_Gerudo_002_Talk_Event1\0"
+  "HavePlayedEvent.Navi_EnemyHint_Peahat_AircraftCarrier\0"
+  "Npc_Hylia_049_Adult_RailPoint3_Arrived\0"
+  "HavePlayedEvent.Npc_Hylia_065_Child_C0_T\0"
+  "SubEvent_RunningRace_BestTime_Minute\0"
+  "ForestTemple_Room17_Switch_On_01\0"
+  "Npc_Zora_011_Shop_Adult_CanGetZoraArmor\0"
+  "IsGet.Armor_Child_Gauntlet_Goron\0"
+  "SpiritTemple_Room14_Unlocked_02\0"
+  "HavePlayedGetEvent.Item_Hammer\0"
+  "SubEvent_RunnningRace_BancChangeGoAreaIn\0"
+  "InsideJabuJabuBelly_Room07_StepSwitch_ClearSoundL\0"
+  "HavePlayedEvent.MiniGame_BombchuBowling_Hit2ndTarget_1\0"
+  "HavePlayedEvent.HyruleField_Goto_HyruleCastle_Kaepora\0"
+  "ForestTemple_SageOfForest_TwistedCorridor_A_01\0"
+  "HaveTalked_Special.Npc_Hylia_Zelda_Child_Sub_InterestTalk_Zelda_Child_Event102\0"
+  "InsideTheDekuTree_Heart_Container_Obtained\0"
+  "HavePlayedEvent.Minigame_FindOutCucco_Hit\0"
+  "HavePlayedEvent.Npc_Hylia_017_Child_DC0_NN\0"
+  "HavePlayedEvent.SageOfWater_MelodyGet_Water\0"
+  "HaveTalked_Special.Npc_Kaepora_DeathMountainTrail_Talk_Event2\0"
+  "SpiritTemple_Room22_MarkBlock_Appear\0"
+  "HavePlayedGetEvent.Item_Scale_Gold\0"
+  "HavePlayedEvent.Npc_Hylia_052_Child_C1_N\0"
+  "FireTemple_Room08_BubbleRedSwitching\0"
+  "HavePlayedEvent.Npc_Hylia_018_Shop_Child_RestrictedDoor\0"
+  "HavePlayedEvent.Npc_Hylia_002_Adult_C0_T\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_29\0"
+  "HavePlayedEvent.Get_StoneOfWater_WaterfallSplit\0"
+  "ShadowTemple_Level_Room_30_HasRead_Sign_01\0"
+  "GerudoTrainingGround_Dungeon_Room03_StepSwitch\0"
+  "HavePlayedEvent.GerudoFortress_MiddleBossReAppear_02\0"
+  "HaveTalked_Special.Npc_Kokiri_010_Child_Talk_Event14\0"
+  "HavePlayedEvent.Navi_EnemyHint_IronKnuckle_Silver\0"
+  "FinalBattleField_ZeldaPos_SecondHalf\0"
+  "HavePlayedEvent.TrapTreasureBoxOpen\0"
+  "GossipStoneDisappear.GOSSIP_LAKE_HYLIA_01\0"
+  "HavePlayedEvent.Npc_Hylia_038_Child_D_T\0"
+  "HavePlayedEvent.GerudoTrainingGround_04_ActStoneGimmick\0"
+  "HavePlayedEvent.Npc_Zora_002_Adult_D_N\0"
+  "HavePlayedEvent.ShadowTemple_Gimmick_Departure\0"
+  "HavePlayedEvent.Talk_Deku_02_Attacked\0"
+  "BottomOfTheWell_Level_Room_01_InTheReturnArea\0"
+  "SpiritTemple_Level_Room_15_DefeatEnemy_02\0"
+  "Gimmick_Insidejabujabu_Updown_MoveWaterSwitch\0"
+  "HavePlayedGetEvent.Item_Melody_TimeSong\0"
+  "HavePlayedEvent.Npc_Hylia_047_Child_D_N\0"
+  "HavePlayedEvent.PlayOcarina_ReplaceEvent\0"
+  "HaveTalked_Special.Npc_Hylia_045_Child_NormalTalkHylia_045_Event130\0"
+  "PouchData.Item_BulletBag_Medium.StockNum\0"
+  "HavePlayedEvent.SpiritTemple_Level_Room_10_SilverToken_Unlock\0"
+  "HaveTalked_Special.Npc_Kokiri_009_Adult_BossBattle_PhantomGanon_IsCompleted_Exp_Talk_Event3\0"
+  "HavePlayedEvent.Dm_ZoraRiver_0005\0"
+  "WaterTemple_Room23_Cleared\0"
+  "MapIconDeactivateByAreaActor\0"
+  "DreamWorld_BossRushResultSecond\0"
+  "DodongoCavern_NaviHelp_17_00\0"
+  "DoorOfTime_GetOcarinaOfTime_WalkLoopCount\0"
+  "IsGet.Item_NutBag_Large\0"
+  "HavePlayedGetEvent.Item_BombchuBundle_Large\0"
+  "KokiriForest_Meet_DekuTree_OpenDekuTreeMouth\0"
+  "GerudoTrainingGround_Dungeon_Room01_EnterFromRoom00\0"
+  "HavePlayedGetEvent.Item_Longshot\0"
+  "PouchData.Item_FairyBless_DefenseDouble.StockNum\0"
+  "IceCavern_Room01_ClearNaviHelp_01\0"
+  "HavePlayedEvent.Dm_TimeTemple_0115\0"
+  "HyruleField_Defeat_BigPoe_09\0"
+  "HavePlayedEvent.Obj_Graveyard_Tombstone_A_02_D_T\0"
+  "HavePlayedEvent.Npc_Goron_010_Adult_D_T\0"
+  "ForestTemple_Room11_MovableBox_Cleard2\0"
+  "HaveTalked_Special.Npc_Hylia_005_Child_NormalTalk_Event52\0"
+  "HavePlayedEvent.NaviGuide_TokenGold_Over10\0"
+  "HaveTalked_Special.Npc_Hylia_027_Talk_Event1\0"
+  "HavePlayedEvent.Npc_Hylia_015_Child_C3_T\0"
+  "HavePlayedEvent.Dm_FireTemple_BossOut\0"
+  "SpiritTemple_Room31_Unlocked\0"
+  "HaveTalked_Special.Npc_Gerudo_002_Talk_Event59\0"
+  "KokiriForest_LinkHouseDoor_Open\0"
+  "HavePlayedEvent.Npc_Hylia_007_Adult_C2C7_NN\0"
+  "HaveTalked_Special.Npc_Hylia_064_Child_Talk_Event53\0"
+  "HavePlayedEvent.Npc_Hylia_Dampe_002_Adult_Callback_01\0"
+  "HaveTalked_Special.Npc_Kokiri_013_Adult_BossBattle_PhantomGanon_IsCompleted_Exp_Talk_Event5\0"
+  "DungeonRoom\0"
+  "HaveTalked_Special.Npc_Hylia_023_Shop_Child_Pay_dokuro_Event17\0"
+  "DoorOfTime_GetStoneCount\0"
+  "MiniGame_DampeRace_BestTime_Second\0"
+  "HavePlayedEvent.Dm_FireTemple_0030\0"
+  "HavePlayedEvent.GerudoFortress_Help_04\0"
+  "HavePlayedEvent.GerudoFortress_Npc_Hylia_014_Adult_PlayersMoveAway_Near\0"
+  "HavePlayedEvent.Npc_Hylia_Soldier_027_Child_D_N\0"
+  "HavePlayedEvent.HorseRidingPlaying_RideOnEpona\0"
+  "HavePlayedEvent.Npc_Hylia_037_Child_D_N\0"
+  "HavePlayedGetEvent.Item_Bottle_Fish\0"
+  "HavePlayedEvent.SignboardCheck_OnlyFront_DodongoCavern2\0"
+  "HaveTalked_Special.Npc_Gerudo_012_Talk_Event4\0"
+  "HavePlayedEvent.DodongoCavern_Gimmick_AppearLizalfos02_OnlyC\0"
+  "DefeatedEnemyNum.Enemy_MiddleBoss_GerudoThief\0"
+  "FireArrow_HasPass1stTarget\0"
+  "HavePlayedEvent.Dm_SpiritTemple_BossOut\0"
+  "HaveTalked_Special.Npc_Kokiri_008_Adult_BossBattle_PhantomGanon_IsCompleted_Exp_Talk_Event15\0"
+  "ShadowTemple_Level_Room_04_Clear\0"
+  "IceCavern_Room02_DungeonExit\0"
+  "HavePlayedEvent.MiniGame_Fishing_GoOutside_Adult\0"
+  "HaveTalked_Special.Npc_DekuTreeChild_Talk_Event1\0"
+  "HavePlayedEvent.SacredForestMeadow_Gimmick_OpenShutter\0"
+  "GerudoFortress_HaveTalkedGerudoThief_HaveNotFookShot\0"
+  "HavePlayedEvent.Npc_Hylia_Soldier_008_Child_DC0C1_TTT\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_Volvagia_Start\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_16\0"
+  "HavePlayedEvent.Enemy_Scrub_Business_DekuSeed_01\0"
+  "HavePlayedEvent.Dm_HrlField_0050\0"
+  "HavePlayedEvent.Npc_Hylia_017_Adult_C0_N\0"
+  "Meet_GreatFairy_01\0"
+  "HaveTalked_Special.DoorOfTime_Check_SpiritStoneBase_Event33\0"
+  "HavePlayedEvent.LostWood_ScrubForestStage_SurfaceFair\0"
+  "HavePlayedEvent.Npc_Kokiri_006_Adult_C2_T\0"
+  "MiniGame_TimerValue\0"
+  "HaveTalked_Special.Npc_Hylia_Ingo_001_Child_Talk_Event3\0"
+  "HavePlayedEvent.Npc_Zora_004_Adult_D_N\0"
+  "HavePlayedEvent.Dm_SageRoom_0010\0"
+  "HavePlayedEvent.ForestTemple_SageOfForest_PhantomGanonAppearance\0"
+  "IsGet.Item_Quiver_Medium\0"
+  "GossipStoneDisappear.GOSSIP_KOKIRI_FOREST_01\0"
+  "InsideJabuJabuBelly_TentacleBlue\0"
+  "HavePlayedEvent.SageOfFire_CityIn\0"
+  "HavePlayedEvent.OcarinaWarp_Arrive\0"
+  "HavePlayedEvent.Dm_Kokiri_0011\0"
+  "ForestTemple_Room20_In\0"
+  "HavePlayedEvent.Dm_HrlCastle_0045\0"
+  "HavePlayedEvent.SageOfSpirit_MiddleBossEnd\0"
+  "HavePlayedEvent.Npc_Zora_007_C1_N\0"
+  "MiniGame_HitTarget_ExplainRentalItem\0"
+  "GerudoFortress_HasCheckedWindow_04\0"
+  "HavePlayedEvent.TreasureBoxAppear_Magic_Big_Enemy\0"
+  "HavePlayedEvent.Dm_MelodyGet_Storm\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_DesertColossus_01\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_HyruleField_01\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_Twinrova_Start\0"
+  "HavePlayedEvent.Obj_TriForcePoint_A_03\0"
+  "HavePlayedGetEvent.Item_MagicBean\0"
+  "Item_Melody_SariaSong_Story_HaveRead\0"
+  "SpiritTemple_Room25_PillarBroken_02\0"
+  "ShadowTemple_RoomB3FB4FD_Cleared\0"
+  "HavePlayedEvent.ShadowTemple_WallSign_Check_02\0"
+  "HavePlayedEvent.Npc_Hylia_046_BottleShop_Child_C0_GN\0"
+  "HavePlayedEvent.Npc_Zora_008_Child_D_N\0"
+  "HavePlayedEvent.DodongoCavern_Gimmick_DefeatLizalfos01\0"
+  "Minigame_SkullKidSession_OnCenter\0"
+  "HavePlayedEvent.LinkSleepInBed\0"
+  "SageOfWater_HaveSearchedTriforcePoint\0"
+  "HavePlayedEvent.OnPlayerTalkBase\0"
+  "KakarikoVillage_Hylia_015_NoticedComplete\0"
+  "InsideTheRoom_Npc_Hylia_013_Adult\0"
+  "FireTemple_Room01_BubbleRedSwitching08\0"
+  "ShadowTemple_Level_Room_01_HasRead_Sign_01\0"
+  "HavePlayedNaviBalloonMessage.type203\0"
+  "SpiritTemple_Level_Room_31_AreaCheck2\0"
+  "HavePlayedEvent.GerudoTrainingGround_06_SilverToken_Unlock\0"
+  "GerudoFortress_AppearGerudoThief_Npc_Hylia_016_Adult\0"
+  "ZoraDomain_Shop_Bottle_Fish_AlreadyPurchased\0"
+  "Npc_Hylia_Ingo_Adult_ByTheWay\0"
+  "HaveTalked_Special.Npc_Hylia_053_Adult_SubEvent_GetSwordBigGoron_Step05_Event73\0"
+  "HavePlayedEvent.Npc_Gerudo_018_D_N\0"
+  "Horse_IsRide\0"
+  "HaveTalked_Special.Npc_Goron_005_Child_AboutLargePot_Event2\0"
+  "HavePlayedEvent.AppearPierre_SpiritTemple_01\0"
+  "HavePlayedEvent.EscapeFromCrumblingGanonCastle_2F_FallDown\0"
+  "ForestTemple_SageOfForest_ElevatorSwitch_02\0"
+  "GerudoTrainingGround_Room03_AppearWolfos\0"
+  "BeforeSell_Mask_Bunny_IsAfterTalk_Adult\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_HyruleField\0"
+  "IceCavern_Room01_Unlocked\0"
+  "HavePlayedEvent.SubEvent_GetIceArrow_OpenTBox\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_27\0"
+  "HaveTalked_Special.MelodyGet_Sun_SubEvent_Sporn_MusicianBros_Sharp_Event213\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0100\0"
+  "HaveTalked_Special.Npc_Hylia_037_Child_Talk_Event50\0"
+  "NaviHint_Enemy_ScrubBrothers_FirstTime_HasRead_03\0"
+  "EscapeFromCrumblingGanonCastle_EndTrap_Runaway00_Play\0"
+  "KakarikoVillage_Npc_Hylia_009_Child_ForWaterways\0"
+  "KokiriForest_NaviHint_HaveBeenToTheCave\0"
+  "InsideGanonCastle_Dungeon_Room24_Cleared\0"
+  "GerudoFortress_RunFromFortress\0"
+  "HavePlayedEvent.ForestTemple_Room27_IceMelts\0"
+  "GerudoTrainingGround_Room04_SpawnTreasureBox\0"
+  "HaveTalked_Special.Npc_Goron_003_Adult_Talk_SageofFireCompleted_Event9\0"
+  "MiniGame_HorseRace_BestTime_MiliSecond\0"
+  "HavePlayedEvent.Npc_Hylia_007_Child_D_N\0"
+  "IceCavern_Room07_RightSide\0"
+  "HavePlayedEvent.Npc_Kokiri_Saria_Child_C5C6_TT\0"
+  "HavePlayedEvent.Dm_MelodyGet_Sun_08\0"
+  "HavePlayedEvent.FireTemple_GetMap\0"
+  "InsideGanonCastle_Dungeon_Barrier_Count\0"
+  "DreamBossStage_DarkLink_DisappearShadow\0"
+  "HavePlayedEvent.Npc_Hylia_010_Child_C1_GT\0"
+  "HavePlayedEvent.Npc_Kokiri_Mido_Child_DC0_TT\0"
+  "IsGet.Item_StickBag_Large\0"
+  "HavePlayedEvent.Npc_Hylia_064_Child_C2_T\0"
+  "MiniGame_HitTarget_HrlCity_FirstTimeClear\0"
+  "WaterTemple_Room18_Cleared\0"
+  "Npc_Hylia_RunningMan_Child_ASCommand\0"
+  "InsideJabuJabuBelly_DieObstacleTentacle_Red\0"
+  "HavePlayedEvent.Npc_Goron_002_Child_C0_N\0"
+  "HavePlayedEvent.AppearPierre_DodongoCavern_01\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0180\0"
+  "ShadowTemple_Level_Room_13_GetKey\0"
+  "WaterTemple_WaterLevelChange01\0"
+  "HavePlayedEvent.GerudoTrainingGround_02From03_SilverToken_Appear\0"
+  "HavePlayedEvent.AppearPierre_ShadowTemple_02\0"
+  "HavePlayedEvent.DodongoCavern_Gimmick_SwitchShutter_Room12\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_HyruleCastle_01\0"
+  "HaveTalked_Special.Npc_Hylia_035_Child_NpcArrived_Event106\0"
+  "Pierre_First\0"
+  "PouchData.Item_Boomerang.StockNum\0"
+  "HavePlayedEvent.Dm_HrlField_0005\0"
+  "HavePlayedEvent.Npc_Hylia_054_Child_D_N\0"
+  "HavePlayedEvent.Npc_Pierre_CallOcarina_D_T\0"
+  "LostWood_Npc_Kokiri_Blocker\0"
+  "HavePlayedEvent.Npc_Goron_003_Child_C0_T\0"
+  "Appear_SCARECROW_SHADOW_TEMPLE_02\0"
+  "PlayerStatus.AnotherEraEquipWeapon\0"
+  "HaveTalked_Special.Npc_Hylia_029_Talk_Event1\0"
+  "ForestTemple_Room27_MeltedIce\0"
+  "HavePlayedEvent.Gimmick_InsideJabujabu_GetoutRuto\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_LakeHylia_01\0"
+  "HavePlayedEvent.Npc_Hylia_005_Adult_C0_GN\0"
+  "Sequence_ReservedBootEventName\0"
+  "HaveTalked_Special.Npc_Hylia_007_Adult_Talk_Event55\0"
+  "KokiriForest_Npc_Kokiri_006_Child_TutorialDangerArea_NpcRoute\0"
+  "HavePlayedEvent.Npc_Kokiri_008_Adult_D_T\0"
+  "HaveTalked_Special.Npc_Kokiri_005_Adult_Talk_Event2\0"
+  "HaveTalked_Special.Npc_Goron_005_Child_AfterMeetDarnia_Talk_Event13\0"
+  "GerudoTrainingGround_Dungeon_WiremeshtoFall\0"
+  "InsideJabuJabuBelly_DieCableTentacle_Green_02_Death\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_Ganon\0"
+  "DodongoCavern_NaviHelp_01_00D\0"
+  "ForestTemple_Room_13_AppearTreasureChest\0"
+  "HaveReadHrlField_Note24\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_Twinrova\0"
+  "HavePlayedEvent.Dm_Kakariko_0020\0"
+  "DreamWorld_SelectedEnemyBattleTeam\0"
+  "HavePlayedEvent.Navi_EnemyHint_LikeLike\0"
+  "HavePlayedEvent.Dm_Kokiri_0161\0"
+  "HavePlayedGetEvent.Item_Arrow_Ice\0"
+  "NaviHelp_Dungeon_Read\0"
+  "HaveTalked_Special.Npc_Zora_002_Adult_Talk_Event7\0"
+  "HavePlayedEvent.Dm_DodongoCave_BossIn\0"
+  "ForestTemple_Room06_GetSmallKey\0"
+  "MountainTrail_ArriveFromMountainCrater\0"
+  "InsideTheDekuTree_RoomI_Cleared\0"
+  "Step_MiniGame_HitTarget\0"
+  "DefeatedEnemyNum.Enemy_MiddleBoss_IronKnuckle_Nabooru\0"
+  "HavePlayedEvent.Npc_Kokiri_Mido_Adult_DC2_NN\0"
+  "HavePlayedEvent.Talk_Deku_01_Attacked\0"
+  "InsideTheDekuTree_RoomA_Cleared\0"
+  "HavePlayedEvent.Npc_Hylia_011_Child_D_T\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_Meg\0"
+  "HavePlayedEvent.Npc_Hylia_043_Child_C0_T\0"
+  "HavePlayedEvent.Npc_Hylia_040_Child_D_N\0"
+  "HavePlayedEvent.Navi_EnemyHint_Scrub_Deku\0"
+  "FireTemple_DropPillar_02\0"
+  "Npc_Goron_009_Adult_FireTemple_Delete\0"
+  "HavePlayedEvent.KakarikoVillage_Hylia_079_Door\0"
+  "Minigame_DampeRace_TreasureBoxState\0"
+  "HavePlayedEvent.Npc_Goron_007_Adult_D_T\0"
+  "GerudoTrainingGround_Dungeon_Room05_EyeSwitch\0"
+  "HaveTalked_Special.MiniGame_Diving_Ready_Npc_Zora_001_Talk_Event67\0"
+  "MiniGame_HorseRace_IsNewRecord\0"
+  "HaveTalked_Special.Npc_Hylia_052_Adult_FindRichard_IsCompleted_Talk_Event80\0"
+  "HavePlayedEvent.DodongoCavern_Gimmick_EyeSwitch\0"
+  "InsideJabuJabuBelly_RutoReaction_24\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0160\0"
+  "Zorariver_TheWaterfallsplits_Adult\0"
+  "WaterTemple_WaterLevelChange03\0"
+  "IceCavern_Room01_RedIce_Melted_01\0"
+  "HavePlayedEvent.ShadowTemple_03_EnemyAnnihilation_Clear\0"
+  "JabJabOpenedMouth\0"
+  "Player_Rot_For_Map\0"
+  "GerudoFortress_WarpPoint04_ClearEvent\0"
+  "MiniGame_DampeRace_ClearCount\0"
+  "Npc_Ingo_Act_Farmear_Now\0"
+  "GossipStoneDisappear.GOSSIP_LOST_WOOD_01\0"
+  "HavePlayedEvent.ShowCojiro_Npc_Hylia_053_Adult\0"
+  "FireTemple_Room08_SwitchPushed\0"
+  "Npc_Goron_010_Adult_FireTemple_Delete\0"
+  "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_FlatTalk_Event145\0"
+  "Step_MiniGame_Diving\0"
+  "ShadowTemple_RoomB3FB4FL_Cleared\0"
+  "HavePlayedEvent.Npc_Hylia_049_Adult_C2C3_TT\0"
+  "GossipStoneDisappear.GOSSIP_LOST_WOOD_02\0"
+  "Npc_Goron_007_Delete\0"
+  "IsGet.Weapon_Sword_DarkLinkSword\0"
+  "HavePlayedEvent.HrlCastle_CanbeStopped_Npc_Hylia_Soldier_009_01\0"
+  "Npc_Zora_Ruto_Adult_FastTouch\0"
+  "HavePlayedGetEvent.Item_FaroreWind\0"
+  "HavePlayedEvent.ShowEyeballFrog_KingZora_Adult\0"
+  "Appear_SCARECROW_FOREST_TEMPLE_01\0"
+  "ForestTemple_Room09_In\0"
+  "InsideJabuJabuBelly_IsAfterBossBattle_RutoAnimeChange\0"
+  "HavePlayedEvent.SageOfSpirit_GetShield\0"
+  "WaterTemple_Room00_OpenDoor1F\0"
+  "Get_StoneOfWater_MeetImpa\0"
+  "IceCavern_Room00_RedIce_01\0"
+  "HavePlayedEvent.Dm_LonLon_0030\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_BossDie_2\0"
+  "HavePlayedEvent.AppearPierre_GerudoFortress_01\0"
+  "GoronCity_LostWood_WallCrack_Broke\0"
+  "IsGet.Item_BombBag_Small\0"
+  "HaveTalked_Special.Npc_Gerudo_006_Talk_Event8\0"
+  "HavePlayedEvent.Dm_StaffCredit_0029\0"
+  "HaveTalked_Special.Npc_Zora_006_Talk_Event57\0"
+  "HavePlayedEvent.Npc_Hylia_051_Child_C0_N\0"
+  "Npc_Hylia_001_IsGetHeartPiece\0"
+  "HavePlayedEvent.Dm_Kokiri_0120\0"
+  "HyruleCastle_StopWeirdEggHatchTimer\0"
+  "HavePlayedGetEvent.Weapon_Range_SlingShot\0"
+  "ShadowTemple_Level_Room_21_Clear\0"
+  "HavePlayedEvent.Dm_HrlField_0070\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_Lizalfos\0"
+  "HaveTalked_Special.Npc_Kokiri_Saria_Child_Talk_Event20\0"
+  "HavePlayedEvent.SpiritTemple_Level_Room_15_Ocarina\0"
+  "Npc_Zora_007_Adult_Positioning_02\0"
+  "DefeatedEnemyNum.Enemy_TrickyDoor_SpiritTemple\0"
+  "FireTemple_Room12_DeleteAirWall\0"
+  "DefeatedEnemyNum.Enemy_Octorok\0"
+  "HavePlayedEvent.Navi_EnemyHint_Stalchild\0"
+  "HavePlayedEvent.BottomOfTheWell_Level_Room_01_Ocarina\0"
+  "KokiriForest_Npc_Kokiri_006_Child_AttentionAction\0"
+  "HavePlayedEvent.PoeSpiritTalkEvent\0"
+  "HaveTalked_Special.Get_StoneOfWater_Step07_Npc_Zora_KingZora_child_Talk_Event95\0"
+  "Market_Child_BombchuShop_KickedOut\0"
+  "IceCavern_Room06_RedIce_Melted_03\0"
+  "HavePlayedEvent.InsideTheDekuTree_Gimmick_RoomF_EyeSwitch\0"
+  "IceCavern_Room05_CounterAppeared\0"
+  "HavePlayedEvent.FocusGimmick_RedTentacleGimmick0\0"
+  "HavePlayedEvent.Npc_Hylia_033_Child_D_N\0"
+  "HavePlayedEvent.Common_Dungeon_OpenDungeonDoorSingleChainLockMoveToPlusZ\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_06\0"
+  "PlayerStatus.CurrentRupee\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0090\0"
+  "HavePlayedGetEvent.Item_Bomb\0"
+  "HaveTalked_Npc_Bonooru_MaskTalk\0"
+  "HavePlayedEvent.Dm_MelodyGet_Spilit\0"
+  "HavePlayedEvent.Npc_Hylia_010_Child_C0_T\0"
+  "HavePlayedEvent.DodongoCavern_Gimmick_CandleStickShutter\0"
+  "HavePlayedEvent.Dm_SY_OutBottleBlueFire\0"
+  "GerudoFortress_MiddleBoss_AfterLose_BeforeReappear\0"
+  "HavePlayedEvent.MiniGame_Diving_GoFar\0"
+  "HavePlayedEvent.Npc_Hylia_Ingo_001_Adult_D_N\0"
+  "HavePlayedEvent.PoeSpiritHyruleTalkEvent\0"
+  "HavePlayedEvent.Enemy_Scrub_Business_DekuStickPouch_01\0"
+  "AutogenGameDataLogicNode.15744991116824525035-1232849570\0"
+  "HavePlayedEvent.Navi_EnemyHint_Dodongo\0"
+  "DefeatedEnemyNum.Enemy_TorchSlug\0"
+  "HavePlayedEvent.GerudoFortress_OpenDoorChainLock_Npc_Hylia_015\0"
+  "HavePlayedEvent.HidingHole_Entry_01\0"
+  "Npc_Hylia_049_Child_Cucco_Navi_IsPlayerAccept\0"
+  "GossipStoneDisappear.GOSSIP_DEATH_MOUNTAIN_CRATER_01\0"
+  "InsideTheDekuTree_RoomE_Enter\0"
+  "HavePlayedEvent.MiniGame_HitTarget_Ready_Npc_Hylia_019_Shop_Adult_Talk_SubFlow\0"
+  "PouchData.Item_PoacherSaw.StockNum\0"
+  "BurnOutShieldDeku\0"
+  "HavePlayedEvent.HrlField_Note_20_D_T\0"
+  "GossipStoneDisappear.GOSSIP_GORON_CITY_01\0"
+  "FireTemple_Room04_CloserFireOn\0"
+  "HavePlayedEvent.Dm_FinalBattle_0010\0"
+  "HavePlayedEvent.InsideGanonCastle_OpenShutterPlusZ_FocusOnEnemy\0"
+  "HavePlayedGetEvent.Item_Dungeon_SmallKey\0"
+  "KokiriForest_Npc_Kokiri_006_Child_OnceBalloonGetSwordPlayer\0"
+  "HavePlayedEvent.PlayStormSong_fromBancLogic_Adult\0"
+  "HaveTalked_Special.Npc_Zora_002_Talk_Event8\0"
+  "SpiritTemple_Room12_PillarBroken_02\0"
+  "ShadowTemple_Level_Room_02_HasRead_Sign_03\0"
+  "HavePlayedEvent.GerudoFortress_GotoPrison_Pair_0\0"
+  "HavePlayedEvent.SageOfFire_MelodyGetFire\0"
+  "GerudoFortress_GoToPrison_AfterClear\0"
+  "HavePlayedEvent.Dm_Graveyard_0010\0"
+  "PouchData.Item_Quiver_Small.StockNum\0"
+  "UI_IsNeedOpenPlusMenuBootActionGuide\0"
+  "HaveTalked_Special.Npc_Zora_KingZora_adult_IrregularTalk_Event116\0"
+  "InsideJabuJabuBelly_NaviHint_Room00_Nearshutter\0"
+  "HavePlayedEvent.Npc_Kokiri_006_Child_DC0C1_TTT\0"
+  "HavePlayedNaviBalloonMessage.type241\0"
+  "HavePlayedEvent.Npc_Hylia_Soldier_008_Child_C1_GN\0"
+  "Npc_Goron_010_Child_ChoiceGauntlet\0"
+  "HavePlayedEvent.Npc_Hylia_036_Child_C0C1_TT\0"
+  "HavePlayedEvent.Dm_MelodyGet_Sun_03\0"
+  "HaveTalked_Special.Npc_Gerudo_007_Talk_Event6\0"
+  "HavePlayedEvent.LostWood_ScrubForestStageElder_TrueMaskFirst\0"
+  "HavePlayedGetEvent.Item_Stone_Fire\0"
+  "PlayerStatus.EquipWeapon\0"
+  "HavePlayedEvent.Opening_LoadingKokiriForest\0"
+  "Appear_SCARECROW_FIRE_TEMPLE_01\0"
+  "Step_SageOfForest\0"
+  "GraveYard_Field_Flat_Dead\0"
+  "InsidejaubjabuBelly_gimic_switchOn_PlayerOnly\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0085\0"
+  "WaterTemple_Room23_ResetDeletedRoom\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_05\0"
+  "HaveTalked_Special.Npc_Hylia_Soldier_029_Child_AboutObake_Event8\0"
+  "GerudoFortress_NPC_Gerudo_012_SongBigFairy\0"
+  "SpiritTemple_Room10_BeamosAirWall\0"
+  "HavePlayedEvent.Npc_Hylia_014_Child_C2_GT\0"
+  "HaveTalked_Special.Npc_Zora_007_Adult_Talk_Event53\0"
+  "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_SharpTalk_Event100\0"
+  "Npc_Kokiri_004_Adult_Before\0"
+  "Enemy_MiddleBoss_GerudoThief_DefeatNum\0"
+  "InsideJabuJabuBelly_RutoReaction_09\0"
+  "SubEvent_RunningRace_BestTime_Minute_RunningMan\0"
+  "HavePlayedEvent.Dm_Graveyard_0030\0"
+  "ForestTemple_IsLeftOfTimeBLock\0"
+  "HavePlayedEvent.Npc_Goron_003_Child_C0_N\0"
+  "ForestTemple_Level_Room_08_IN\0"
+  "HaveTalked_Special.Npc_Kokiri_012_Child_Talk_Event11\0"
+  "HavePlayedEvent.Common_Dungeon_OpenShutterWithLockMoveToPlusZ_ShadowRoomC\0"
+  "InsideJabuJabuBelly_Enemy_Tentacle_Green_Defeat\0"
+  "HavePlayedNaviBalloonMessage.type467\0"
+  "HavePlayedEvent.GerudoTrainingGround_08_FenceFallDown\0"
+  "HavePlayedEvent.Navi_EnemyHint_Skulltula\0"
+  "HavePlayedGetEvent.Item_Dungeon_BossKey\0"
+  "HavePlayedEvent.Npc_Hylia_049_Child_D_GN\0"
+  "HavePlayedEvent.Dm_Title_0090\0"
+  "HavePlayedEvent.Dm_ForestTemple_0031\0"
+  "DreamWorld_ResultMinute\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_Morpha\0"
+  "DodongoCavern_AppearLizalfos_1F\0"
+  "WaterTemple_EmitGatePillar\0"
+  "ShadowTemple_RoomB3FB4FE_Cleared_All\0"
+  "GetSwordBigGoron_IsAfterFirstTalk_Npc_Hylia_049_Adult\0"
+  "HavePlayedEvent.Dm_Awake_Water\0"
+  "GraveYard_DiggingHoleTour_Played\0"
+  "SpiritTemple_Room04_Unlocked\0"
+  "HaveTalked_Special.Npc_Hylia_Dampe_001_Move_Talk_Event202\0"
+  "HavePlayedEvent.Dm_ShadowTemple_0010\0"
+  "HavePlayedGetEvent.Item_AlarmCucco\0"
+  "HavePlayedEvent.Dm_TimeTemple_0100\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_ShutterOpen_17_02\0"
+  "KakarikoVillage_Soldier_002_HaveTalked_Sentry\0"
+  "NaviHelp_SageOfForest_Step02_2\0"
+  "HavePlayedEvent.Npc_Kokiri_Mido_Adult_C1_T\0"
+  "DefeatedEnemyNum.Enemy_Bari\0"
+  "HavePlayedEvent.Dm_MelodyGet_Shine\0"
+  "HavePlayedGetEvent.Item_Ocarina_Time\0"
+  "HavePlayedEvent.Npc_Hylia_062_Child_D_N\0"
+  "HavePlayedEvent.SpiritTemple_Level_Room_04_EyeSwitchOn\0"
+  "HavePlayedEvent.Dm_FireTemple_0021\0"
+  "KakarikoVillage_Npc_Hylia_052_Adult_RunningRichard\0"
+  "Npc_Goron_008_HaveTalkedBefore\0"
+  "SageOfWater_IsReminded\0"
+  "ForestTemple_NaviHelp08_BoxMoved\0"
+  "HavePlayedEvent.SpritTemple_Room04_OpenShutter\0"
+  "FireTemple_Room02_CreateChain\0"
+  "HaveTalked_Special.MiniGame_DampeRace_Result_Event451\0"
+  "HyruleField_Defeat_BigPoe_01\0"
+  "FireTemple_Room10_SwitchWasOn\0"
+  "HavePlayedEvent.Dm_FireTemple_0016\0"
+  "HavePlayedEvent.Obj_Kokiri_Signboard_GuideAction_A_03\0"
+  "DefeatedEnemyNum.Enemy_Tektite_Red\0"
+  "HavePlayedEvent.Obj_TriForcePoint_A_05\0"
+  "InsideJabuJabuBelly_RutoReaction_30\0"
+  "HavePlayedGetEvent.Item_BombBag_Medium\0"
+  "Sequence_IsNoPlayShieldHylianNaviHintEvent\0"
+  "HavePlayedEvent.WaterTemple_GetCompass\0"
+  "HavePlayedEvent.Navi_EnemyHint_Stalchild_Big\0"
+  "ShadowTemple_Level_Room_13_Clear\0"
+  "HavePlayedEvent.Npc_Hylia_061_Child_C0_T\0"
+  "HavePlayedEvent.SageOfWater_Arrival_IceCavern\0"
+  "ShadowTemple_RoomB1FEntrance_Cleared\0"
+  "HavePlayedEvent.Npc_Kokiri_Saria_Child_SacredForestMeadow_C0_T\0"
+  "GetSwordBigGoron_TalkedAfter_EggHatched\0"
+  "Npc_Hylia_045_HasDived\0"
+  "ShadowTemple_Level_Room_01_Clear_A\0"
+  "HavePlayedEvent.InsideJabuJabuBelly_TreasureBoxWithRuto09\0"
+  "HavePlayedEvent.Npc_Hylia_016_Child_C1_GT\0"
+  "HavePlayedEvent.Npc_Goron_009_Adult_D_T\0"
+  "HavePlayedEvent.Enemy_Wallmaster_ReturnToEntrance_InsideGanonCastle_Room17\0"
+  "HaveTalked_Special.Npc_Hylia_049_Adult_SubEvent_GetSwordBigGoron_Start_Event70\0"
+  "HavePlayedEvent.Dm_HrlCastle_0005\0"
+  "DefeatedEnemyNum.Enemy_Stinger\0"
+  "MiniGame_BombchuBowling_Easy\0"
+  "HavePlayedEvent.Npc_Hylia_063_Child_C1_T\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_11\0"
+  "ForestTemple_TwistCorridor_IsReverse\0"
+  "IsGet.Armor_Child_Mask_Goron\0"
+  "HavePlayedEvent.Dm_ForestTemple_0011\0"
+  "InsideGanonCastle_Dungeon_Room10_LiftRock\0"
+  "HavePlayedEvent.GerudoTrainingGround_10_AppearTreasureBox\0"
+  "MiniGame_Fishing_RecordWithSinkingLure_Child\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_DeathMountainTrail_03\0"
+  "HaveTalked_Special.Npc_Hylia_030_Child_Mask_Reaction_NormalTalk_Event40\0"
+  "DefeatedEnemyNum.Enemy_Scrub_Deku\0"
+  "IsGet.Armor_Adult_Goron\0"
+  "GossipStoneDisappear.GOSSIP_LAKE_HYLIA_03\0"
+  "HavePlayedEvent.Dm_SpiritTemple_BossIn\0"
+  "HavePlayedEvent.Delayed_GameOver\0"
+  "HavePlayedEvent.KokiriForest_Kokiri_006_JumpSlash_00\0"
+  "ForestTemple_Ghost_Appear_Block\0"
+  "HavePlayedEvent.GerudoFortress_MiddleBossAppear_03_01\0"
+  "GossipStoneDisappear.GOSSIP_HYRULE_MARKET_03\0"
+  "HavePlayedEvent.ForestTemple_Room25_CandleLight_ShutterOpen\0"
+  "Eldest_Daughter_Generate\0"
+  "ForestTemple_Room07_ChangeWaterLevelActor\0"
+  "HavePlayedGetEvent.Item_Melody_WaterSerenade\0"
+  "HavePlayedEvent.Npc_Hylia_010_Adult_C1C2_TT\0"
+  "IsGet.Item_Hat_FishingPondOwner\0"
+  "DodongoCavern_AppearLizalfos_2F\0"
+  "HaveTalked_Special.Npc_Goron_002_Child_StoneOfFire_IsCompleted_Talk_Event11\0"
+  "SpiritTemple_Room12_PillarBroken_03\0"
+  "NPC_zora_010_Mask08\0"
+  "IceCavern_Room07_GetMap\0"
+  "MiniGame_Diving_IsNearWater\0"
+  "HavePlayedEvent.Npc_Hylia_060_Child_D_T\0"
+  "HavePlayedEvent.HountedWasteland_Field_RestartToEntrance\0"
+  "HaveTalked_Special.SageOfSpirit_Step06_Npc_Gerudo_Nabooru_Child_Talk_Event18\0"
+  "FireTemple_Room01_BubbleRedSwitching03\0"
+  "FireTemple_Room04_FurtherFireOn\0"
+  "PouchData.Item_Wallet_Large.StockNum\0"
+  "HaveTalked_Special.Npc_Hylia_049_Adult_Talk_Event153\0"
+  "ForestTemple_NaviHelp00_04\0"
+  "InsideJabuJabuBelly_Room14_PlayerIsUnder\0"
+  "HaveTalked_Special.Npc_Zora_010_Meet_KingZora_BeforeTalk_Event107\0"
+  "IceCavern_Room05_Unlocked\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_ZoraRiver_01_Under\0"
+  "HavePlayedEvent.Npc_Hylia_059_Child_D_T\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_Ganondorf\0"
+  "PouchData.Item_MagicBean.StockNum\0"
+  "Npc_Hylia_Fishman_SinkHat\0"
+  "HyruleField_Defeat_BigPoe_02\0"
+  "InsidejaubjabuBelly_gimic_switchOn_PlayerOnly_02\0"
+  "HaveTalked_Special.Npc_Hylia_023_Shop_Child_TalkWithoutMask_Complete_Event40\0"
+  "HavePlayedEvent.Gimmick_InsideJabujabu_GetoutRuto_02\0"
+  "HavePlayedEvent.Npc_Hylia_059_Child_D_N\0"
+  "HavePlayedEvent.Dm_Kokiri_0030\0"
+  "HavePlayedEvent.Npc_Zora_005_D_N\0"
+  "HavePlayedEvent.Obj_Kokiri_Signboard_GuideAction_A_02\0"
+  "HaveTalked_Special.MiniGame_Fishing_Step01_IdleTalk_Event177\0"
+  "PouchData.Item_BombBag_Small.StockNum\0"
+  "PouchData.Weapon_Sword_Biggoron.StockNum\0"
+  "Enemy_DungeonBoss_Volvagia_BossAppear\0"
+  "HavePlayedEvent.Dm_Title_0005\0"
+  "HavePlayedEvent.Step01_FishingFailure_Child\0"
+  "Npc_Dream_BossRush_Cleared_02\0"
+  "KakarikoVillage_Talon_HaveTalked_aboutLonLonRanch\0"
+  "ShadowTemple_Level_Room_11_Block_Out\0"
+  "HavePlayedEvent.Npc_Hylia_005_Adult_DC0C1C2C3_TTTTT\0"
+  "KakarikoVillage_DrugStore_FirstTalk\0"
+  "HavePlayedEvent.Enemy_Scrub_Business_Bomb_01\0"
+  "IsGet.Item_FairyBless_MP\0"
+  "HavePlayedEvent.Dm_SY_BancChangeGo_LostWood\0"
+  "HavePlayedEvent.ShadowTemple_FloortSign_Check_05\0"
+  "DefeatedEnemyNum.Enemy_Poe\0"
+  "GerudoTrainingGround_Room09_TokenCounterAppeared\0"
+  "HavePlayedEvent.Npc_Hylia_044_Adult_D_T\0"
+  "HavePlayedEvent.Npc_ChaseTalk_Base\0"
+  "ShadowTemple_RoomB3FB4FJ_TowerBreak_Group02\0"
+  "HavePlayedEvent.Npc_Hylia_007_Adult_DC6_NN\0"
+  "SpiritTemple_Room05_TBox_On\0"
+  "MiniGame_BombchuBowling_CounterSpawnFlag\0"
+  "HaveTalked_Special.Npc_Hylia_Dampe_001_MiniGame_Talk_Event266\0"
+  "HavePlayedEvent.SageOfSpirit_BossStart\0"
+  "Scrub_Business_TempItemName_02\0"
+  "HavePlayedEvent.Animal_Cow_PushToBottleMilk\0"
+  "MountainTrail_AdultFallingRockDemoEnded\0"
+  "IsGet.Armor_Child_Mask_Gerudo\0"
+  "ShadowTemple_Level_Room_26_FloorFalled\0"
+  "SpiritTemple_Room05_SilverTokenAppeared\0"
+  "Npc_Zora_001_Child_Near01\0"
+  "MiniGame_CatchCucco_HasCrateAlive\0"
+  "WarpPoint_FaoreWind_ReEnter\0"
+  "IsGet.Armor_Adult_Default_Head\0"
+  "GoronCity_DekuStick_LinkNotSeen\0"
+  "HaveTalked_Special.Npc_Gerudo_003_Talk_Event4\0"
+  "HavePlayedEvent.EUes_EventFlowMsg-_Dm_SpiritTemple_0010--Dm_SpiritTemple_0010_Text_001_b.bwav\0"
+  "Npc_Zora_007_Adult_Positioning_03\0"
+  "HavePlayedEvent.Npc_Kokiri_007_Child_C2C3_TT\0"
+  "HyruleField_Cave_IsEntered_00\0"
+  "HavePlayedEvent.Npc_Kokiri_011_Child_C4_T\0"
+  "HavePlayedEvent.Npc_Kokiri_Mido_Child_C4_T\0"
+  "HavePlayedEvent.DefaultBossDefeatEvent\0"
+  "IsGet.Item_BombBag_Medium\0"
+  "HavePlayedEvent.Dm_Kokiri_0118\0"
+  "DesertColossus_IsStormSongPlayed_02\0"
+  "HavePlayedEvent.Dm_LakeHrl_0030\0"
+  "HavePlayedEvent.GerudoFortress_Npc_Hylia_016_Adult_CallingHelp_Near\0"
+  "HavePlayedEvent.Npc_Hylia_034_Child_D_T\0"
+  "HavePlayedNaviBalloonMessage.type351\0"
+  "HavePlayedEvent.Dm_Gerudo_0010\0"
+  "HavePlayedEvent.KokiriForest_StopInFrontOfLinkHouse\0"
+  "MiniGame_Fishing_IsLPlayerInRoom\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_GanonCastle_01\0"
+  "HavePlayedEvent.Dm_ZoraFountain_0000\0"
+  "Npc_Zora_011_IsRedIcejustafter\0"
+  "DefeatedEnemyNum.Enemy_Keese_Ice\0"
+  "HavePlayedEvent.InsideTheDekuTree_Gimmick_FallingLadder\0"
+  "HavePlayedEvent.GerudoTrainingGround_06_DisappearFire\0"
+  "NaviHint_Enemy_Twinrova_FirstTime_HasRead\0"
+  "DodongoCavern_NaviHelp_13_04\0"
+  "HavePlayedEvent.Npc_Hylia_007_Child_D_T\0"
+  "HavePlayedEvent.Get_Epona_EscapeRanch_EscapeFromB\0"
+  "HavePlayedEvent.SubEvent_GetSwordBigGoron_Step07\0"
+  "FireTemple_Room14_AirWallEnemyMove00\0"
+  "HavePlayedEvent.ShadowTemple_FloortSign_Check\0"
+  "HavePlayedEvent.Enemy_Scrub_Business_Heart_01\0"
+  "HavePlayedEvent.Navi_EnemyHint_Bari\0"
+  "HaveTalked_Special.Npc_Kaepora_DeathMountainTrail_Talk_Event1\0"
+  "HavePlayedEvent.Navi_EnemyHint_Poe_Hyrule\0"
+  "kz5L\0"
+  "HavePlayedEvent.DefaultBootEvent\0"
+  "MiniGame_FrogTenors_InsectRepellent_Clearnumber\0"
+  "DefeatedEnemyNum.Enemy_DungeonBoss_BongoBongo\0"
+  "HavePlayedEvent.Navi_EnemyHint_Freezard\0"
+  "MiniGame_Fishing_MeetAgain\0"
+  "GraveYard_RoyalFamilyTomb_BlowOcarina\0"
+  "HavePlayedEvent.Npc_Kokiri_005_Child_C7_T\0"
+  "IsGet.Item_Bottle_Fish\0"
+  "IsGet.Item_Melody_EponaSong\0"
+  "FireTemple_DropMovableBox_04\0"
+  "InsideJabuJabuBelly_TentacleRed_Obj02\0"
+  "Npc_Dream_BossRush_First\0"
+  "ForestTemple_BossRoom_LockOpne\0"
+  "HavePlayedEvent.Dm_LakeHrl_0011\0"
+  "HavePlayedEvent.HyruleCastle_FoundBySecurity\0"
+  "MiniGame_Fishing_HaveTalkedFishingFailure_Adult\0"
+  "IsGet.Item_Wallet_Large\0"
+  "GraveYard_DiggingHoleTour_Drop_HeartPiece\0"
+  "HavePlayedGetEvent.Item_DekuStickBundle_Small\0"
+  "DefeatedEnemyNum.Enemy_DungeonBoss_Koume\0"
+  "HavePlayedGetEvent.Item_Melody_SpiritRequiem\0"
+  "HavePlayedEvent.Npc_Goron_004_Child_C0C2_NN\0"
+  "Market_MiniGame_ChoiceTreasure_FirstTalk\0"
+  "BottomOfTheWell_Level_Room_09_GetMap\0"
+  "MiniGame_Fishing_HaveTalkedHookingFailure_Adult\0"
+  "MiniGame_HitTarget_Kakariko_FirstTimeClear\0"
+  "HavePlayedEvent.Npc_Zora_010_C0_GN\0"
+  "HavePlayedEvent.Navi_EnemyHint_Tektite_Blue\0"
+  "InsideTheRoom_Npc_Hylia_016_Adult\0"
+  "MiniGame_ChoiceTreasure_IsClear\0"
+  "HaveTalked_Special.Npc_Goron_003_Child_Choice_FireStone_Event16\0"
+  "HavePlayedEvent.FocusOnGimmick_Basic\0"
+  "MiniGame_Fishing_Adult_IsFirstTalked\0"
+  "PouchData.Armor_Child_Mask_Keaton.StockNum\0"
+  "HavePlayedGetEvent.Item_PocketCucco\0"
+  "GerudoTrainingGround_Dungeon_Room05_HammerSlipPillar_1\0"
+  "HavePlayedEvent.HyruleField_DoorOfTime_SendOff\0"
+  "HavePlayedEvent.Demo_SageOfFire_ClearEvent\0"
+  "HavePlayedGetEvent.Item_Bottle\0"
+  "HavePlayedEvent.DreamBossStage_TimeCountStop_WolfosWhite\0"
+  "MountainTrail_AdultFallingRockDemoActivated\0"
+  "GerudoFortress_BattleGerudoThief\0"
+  "HavePlayedEvent.Goto_HyruleCastle_EntryMarket\0"
+  "HyruleField_Defeat_BigPoe_05\0"
+  "HavePlayedEvent.Npc_Hylia_052_Adult_C0_GT\0"
+  "IsGet.Item_BulletBag_Large\0"
+  "HavePlayedGetEvent.Item_BulletBag_Small\0"
+  "HavePlayedEvent.Npc_SkullKid_Child_02_D_N\0"
+  "HavePlayedEvent.Npc_Hylia_003_Adult_C0_GN\0"
+  "HavePlayedGetEvent.Item_FishingRod\0"
+  "HavePlayedEvent.Npc_Hylia_007_Adult_C5_GT\0"
+  "HavePlayedEvent.Enemy_Wallmaster_ReturnToEntrance_BottomOfTheWell_Room01\0"
+  "HavePlayedEvent.Dm_LostWood_0015\0"
+  "SpiritTemple_Room08_Unlocked_06\0"
+  "HavePlayedEvent.Npc_Hylia_059_Child_C0_GN\0"
+  "HavePlayedEvent.Npc_Hylia_042_Child_C0_N\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_BigOcto\0"
+  "PouchData.Item_AlarmCucco.StockNum\0"
+  "HaveTalked_Special.Npc_Hylia_Dampe_001_Talk_WorkPlace_Arrival_Event23\0"
+  "HavePlayedEvent.Dm_Gerudo_0023\0"
+  "IsGet.Armor_Mask_Base\0"
+  "IsGet.Item_Wallet_Small\0"
+  "InsideGanonCastle_NaviHint_02_End\0"
+  "ForestTemple_NaviHelp00_01\0"
+  "HavePlayedGetEvent.Item_Stone_Forest\0"
+  "DungeonInfo.FireTemple.IsGetBossKey\0"
+  "HavePlayedEvent.RunnningRace_EnterLakeHylia\0"
+  "HavePlayedEvent.Npc_Hylia_052_Adult_C2_T\0"
+  "InsideGanonCastle_Dungeon_Room06_IceBlock\0"
+  "IsGet.Item_OddPowder\0"
+  "WarpPoint_FaoreWind_FirstTime\0"
+  "HavePlayedEvent.Item_Bottle_TutorialEvent_Animal_Insect_GetEvent\0"
+  "PouchData.Item_DinFire.StockNum\0"
+  "HavePlayedEvent.SpiritTemple_Level_Room_08_SwitchOn_01\0"
+  "HavePlayedEvent.Dm_FinalBattle_0002_outside_C06-C07\0"
+  "Npc_Zora_004_isFrontOfJabujabuMural\0"
+  "IsGet.Item_EyeDrop\0"
+  "DodongoCavern_Room19_MovableBox_Second\0"
+  "HavePlayedEvent.Npc_Hylia_012_Child_C1_GT\0"
+  "PouchData.Item_Ocarina_Fairy.StockNum\0"
+  "HavePlayedEvent.Npc_Gerudo_012_DC1_NN\0"
+  "PlayerStatus.AssignableItem.BottleInfo.BottleC.BottleItem\0"
+  "PouchData.Armor_Adult_Zora.StockNum\0"
+  "HavePlayedEvent.Dm_TimeTemple_0010\0"
+  "HavePlayedEvent.Demo_WaterTemple_MeetAgainRutoEvent\0"
+  "HavePlayedEvent.Npc_Gerudo_015_D_GT\0"
+  "SubEvent_RunningRace_BestTime_MilliSecond_RunningMan\0"
+  "HavePlayedEvent.Dm_HrlField_0040\0"
+  "HavePlayedEvent.Npc_Kokiri_Saria_Child_C6_N\0"
+  "WaterTemple_Room10_Cleared\0"
+  "HavePlayedEvent.ForesetTemple_GetMap\0"
+  "KakarikoVillage_Adult_NaviGuideTimeTemple\0"
+  "HaveTalked_Special.Npc_Hylia_041_Child_Talk_Event15\0"
+  "GerudoTrainingGround_Dungeon_Room07_EnterFromRoom06\0"
+  "Enemy_DungeonBossGanon_IsZeldaMagicChargeFinish\0"
+  "HavePlayedEvent.Npc_Kokiri_006_Adult_DC1_NN\0"
+  "HavePlayedEvent.SpritTemple_Room23_SunSwitch\0"
+  "HaveTalked_Special.Npc_Gerudo_004_Talk_Event64\0"
+  "HavePlayedEvent.Dm_Gerudo_0025\0"
+  "HavePlayedEvent.Npc_Hylia_051_Child_C0_T\0"
+  "HavePlayedEvent.Npc_Hylia_010_Adult_C3_GT\0"
+  "BottomOfTheWell_Room07_UnLock\0"
+  "PouchData.Item_Stone_Water.StockNum\0"
+  "HavePlayedEvent.Npc_Hylia_015_Child_C2_GT\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_15\0"
+  "BottomOfTheWell_Level_Room_08_ShutterOpen\0"
+  "HavePlayedEvent.Get_StoneOfWater_LeaveFromJabuJabuBelly\0"
+  "Enemy_MiddleBoss_IronKnuckle_Nabooru_BossAppear\0"
+  "PouchData.Item_DekuStick.StockNum\0"
+  "HaveTalked_Special.Npc_Zora_006_Talk_Event7\0"
+  "Npc_Gerudo_005_WatchArchery_atFortress\0"
+  "GossipStoneDisappear.GOSSIP_GRAVEYARD_01\0"
+  "HavePlayedEvent.KokiriForest_Kokiri_011_StopInFrontOfShop_00\0"
+  "HavePlayedEvent.Dm_ZoraFountain_0020\0"
+  "HavePlayedEvent.AppearPierre_ForestTemple_01\0"
+  "MiniGame_Fishing_ShowedTutorial_Interested\0"
+  "GossipStoneDisappear.GOSSIP_SACRED_FOREST_MEADOW_02\0"
+  "InsideJabuJabuBelly_RutoReaction_32\0"
+  "HavePlayedEvent.SpiritTemple_Level_Room_16_SilverToken_Unlock\0"
+  "SpiritTemple_Level_Room_15_DefeatEnemy\0"
+  "HavePlayedEvent.InsideGanonCastle_SilverToken_Unlock_Room10\0"
+  "HavePlayedEvent.Npc_Hylia_043_Child_D_T\0"
+  "HavePlayedEvent.Dm_HrlCastle_0020\0"
+  "HaveTalked_Special.Minigame_FindOutCucco_Ready_Npc_Hylia_Talon_Child_Talk_Event66\0"
+  "RoyalFamilyTomb_Room00_TreasureBox_Get\0"
+  "ForestTemple_NaviHelp08_InBack\0"
+  "MiniGame_HorseRace_LimitDoArea\0"
+  "Npc_Hylia_009_Child_IsInWindmill\0"
+  "MiniGame_Fishing_CanRainyTalk\0"
+  "HavePlayedEvent.Dm_Goron_0020\0"
+  "InsideGanonCastle_Dungeon_BarrierRemove_Shadow\0"
+  "HaveTalked_Special.Npc_Gerudo_016_Talk_Event35\0"
+  "HavePlayedEvent.Npc_Hylia_Impa_Child_DC0_TT\0"
+  "HavePlayedEvent.Npc_Hylia_020_Shop_Child_D_N\0"
+  "HavePlayedEvent.GerudoTrainingGround_03_ShutterOpen\0"
+  "HaveTalked_Special.Npc_SkullKid_Child_02_PlayOcarinaForSkullKidSession_Event78\0"
+  "MiniGame_Fishing_Tutorial_IsFirstExplanation\0"
+  "HavePlayedEvent.HrlField_Note_11_D_T\0"
+  "HavePlayedEvent.Npc_Gerudo_017_DC0_TT\0"
+  "DefeatedEnemyNum.Enemy_IronKnuckle_Silver\0"
+  "HavePlayedEvent.Npc_Kokiri_001_Shop_Adult_DC0_TT\0"
+  "SpiritTemple_Room33_PillarBroken_02\0"
+  "Get_StoneOfWater_ReadRutoLetter\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_UndetTheGrave_01\0"
+  "GerudoTrainingGround_Dungeon_Room05_StepSwitch\0"
+  "BottomOfTheWell_Level_Room_09_ArrivalTime\0"
+  "HaveTalked_Special.Get_StoneOfWater_Step01_Npc_Zora_KingZora_child_Talk_Event177\0"
+  "HavePlayedEvent.Npc_Hylia_Sheik_Adult_DC0_TT\0"
+  "Appear_SCARECROW_LAKE_HYLIA_02\0"
+  "DefeatedEnemyNum.Enemy_Bubble_Green_Big\0"
+  "KokiriForest_AfterShieldTalk_Npc_Kokiri_008_Child\0"
+  "KakarikoVillage_Npc_Hylia_052_Child_DisableInterestDog\0"
+  "HaveReadHrlField_Note25\0"
+  "HaveTalked_Special.Npc_Kokiri_009_Child_GetZeldaLullaby_Event72\0"
+  "HavePlayedEvent.ShowPocketCocco_Malon_Adult\0"
+  "HavePlayedEvent.Npc_Hylia_018_Shop_Adult_RestrictedDoor\0"
+  "HavePlayedEvent.Dm_DesertColossus_0025\0"
+  "Disable_Select_ZeldaNotes\0"
+  "HavePlayedEvent.ShadowTemple_WallStoneSign_Check_03\0"
+  "HavePlayedGetEvent.Item_Hookshot\0"
+  "GerudoTrainingGround_Dungeon_Room03_Block\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_12\0"
+  "HavePlayedEvent.Npc_Hylia_Ingo_001_Child_D_T\0"
+  "KokiriForest_Npc_Kokiri_006_Child_ActionTypeZero_Clear\0"
+  "IceCavern_Room06_RedIce_Melted_02\0"
+  "HavePlayedEvent.MiniGame_BombchuBowling_BreakIn\0"
+  "HavePlayedEvent.Market_Adult_AllSage_Start\0"
+  "DefeatedEnemyNum.Enemy_Keese\0"
+  "HavePlayedEvent.Npc_Hylia_027_D_T\0"
+  "Npc_Kokiri_005_Child_NpcFairy_AvoidPlayer\0"
+  "HavePlayedEvent.Npc_Hylia_020_Shop_Adult_DC0_TT\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_PhantomGanon\0"
+  "SpiritTemple_Room30_Floor_On\0"
+  "6fwL\0"
+  "HavePlayedEvent.Npc_Pierre_CallOcarina_D_N\0"
+  "Get_StoneOfWater_EnteredFlowerRuto\0"
+  "SpiritTemple_Room08_Unlocked_01\0"
+  "HavePlayedEvent.Npc_Goron_011_Shop_Adult_DC0C1_TTT\0"
+  "HavePlayedEvent.SageOfWater_KingZora_IsMelted_Ice\0"
+  "HavePlayedEvent.Dm_GanonCastle_0000\0"
+  "GetSwordBigGoron_Fado_ChangeScheduleArea\0"
+  "HavePlayedGetEvent.Armor_Child_Mask_Keaton\0"
+  "GerudoFortress_Meet_FourCarpenter_NumOfCarpenterFound\0"
+  "SpiritTemple_Room30_TBox_Appear\0"
+  "HavePlayedEvent.Dm_LostWood_0030\0"
+  "Npc_Kokiri_002_Adult_After\0"
+  "HavePlayedEvent.Dm_Awake_Spirit_Get\0"
+  "SpiritTemple_Room05_BoardNet_On\0"
+  "PouchData.Item_BombBag_Large.StockNum\0"
+  "HavePlayedEvent.Npc_Hylia_032_Child_D_N\0"
+  "HavePlayedEvent.ShadowTemple_GetMap\0"
+  "HavePlayedEvent.SageOfFire_BossAppear\0"
+  "WaterTemple_Room10_01\0"
+  "HavePlayedEvent.ShadowTemple_13_EnemyAnnihilation_DOWN_Clear\0"
+  "HavePlayedEvent.KakarikoVillage_Hylia_009_PlaySormSong_Back_Adult\0"
+  "KakarikoVillage_Gimmick_IsReDeadDestroyed\0"
+  "HavePlayedEvent.Npc_Gerudo_013_D_N\0"
+  "HavePlayedEvent.Npc_Hylia_007_Adult_C7_GN\0"
+  "HaveTalked_Special.Npc_Hylia_034_Child_GetStones_Event17\0"
+  "HavePlayedEvent.Npc_Hylia_033_Child_C0_T\0"
+  "HavePlayedEvent.Npc_Hylia_002_Child_D_T\0"
+  "FireTemple_Room03_EventHasPlayed\0"
+  "HavePlayedEvent.IceCavern_Room06_SilverToken_Unlock\0"
+  "PlayerStatus.WeaponSwordGiantLife\0"
+  "GossipStoneDisappear.GOSSIP_KOKIRI_FOREST_03\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_AppaerTreasureBox_12\0"
+  "FireTemple_GetSmallKey_05\0"
+  "Step_SubEvent_AllBossBattle\0"
+  "InsideGanonCastle_Dungeon_BarrierRemove_Spirit\0"
+  "HavePlayedEvent.Dm_Awake_Shadow\0"
+  "HappyMaskShop_FirstTimeTalk\0"
+  "HaveTalked_Special.Npc_SkullKid_Child_Talk_Event47\0"
+  "HavePlayedEvent.Sub_Get_Epona_EscapeRanch_EscapeFromMainGate\0"
+  "MelodyGet_Time_EndConversationWithZelda\0"
+  "HaveTalked_Special.LinkSleepInBed_EntryPoint0_Event88\0"
+  "HaveTalked_Special.Npc_Kokiri_012_Adult_BossBattle_PhantomGanon_IsCompleted_Exp_Talk_Event3\0"
+  "DodongoCavern_NaviHelp_14_00_SwichWasReset\0"
+  "WaterTemple_Room02_IsBottom\0"
+  "HavePlayedEvent.SignboardCheck\0"
+  "HountedWasteland_ArrivedFromColossus\0"
+  "Meet_GreatFairy_05\0"
+  "SpiritTemple_Room30_TrickyDoor_Defeat\0"
+  "WaterTemple_Room00_WaterLevel\0"
+  "HavePlayedEvent.WaterTemple_Room17_FocusOnGimmick\0"
+  "HavePlayedEvent.Dm_HrlField_0030\0"
+  "FireTemple_Room01_BubbleRedSwitching04\0"
+  "HavePlayedEvent.Meet_Darunia_PlayOcarina\0"
+  "GetSwordBigGoron_IsAfterFirstShowEyeDrop_Npc_BigGoron\0"
+  "HaveTalked_Special.Npc_Kokiri_008_Child_LiftRock_AllBroken_Talk_Event166\0"
+  "HavePlayedEvent.Dm_TimeTemple_0075\0"
+  "HyruleCastle_Taron_IsBefore_MeetMaron\0"
+  "HavePlayedEvent.DreamBossStage_TimeCountStop_Wolfos\0"
+  "AllSage_AwakeSageCount\0"
+  "HavePlayedEvent.Common_Dungeon_OpenDoorChainLock_UnlockGanonBossRoomMoveTo0\0"
+  "HavePlayedEvent.Npc_Goron_003_Child_D_N\0"
+  "HavePlayedEvent.MiniGame_DampeRace_GameOver\0"
+  "KokiriForest_IsTalked_Cow\0"
+  "HavePlayedEvent.Dm_Zora_0010\0"
+  "HavePlayedEvent.Goto_IceCave\0"
+  "PouchData.Item_Arrow_Light.StockNum\0"
+  "SpiritTemple_Room19_LightSwitch_On_01\0"
+  "IceCavern_Room06_GimmickClear\0"
+  "HaveTalked_Npc_Kokiri_001_Shop_Child_PresentDekuShield\0"
+  "HavePlayedGetEvent.Weapon_Sword_Biggoron\0"
+  "FireTemple_Room12_IsAtCorrectArea\0"
+  "HaveTalked_Special.Npc_Gerudo_013_Talk_Event24\0"
+  "DodongoCavern_Room02_StepSwitchOnPlayer\0"
+  "HavePlayedEvent.Navi_EnemyHint_Spike\0"
+  "HountedWasteland_IsRespawnAtGuidePoeRuins\0"
+  "DefeatedEnemyNum.Enemy_DungeonBoss_Kotake\0"
+  "UI_IsNeedOpenPlusMenuHeadActionGuide\0"
+  "HavePlayedEvent.Navi_EnemyHint_CrazyFloorTile\0"
+  "HavePlayedEvent.Dm_Zora_0000\0"
+  "DefeatedEnemyNum.Enemy_Bubble_Blue\0"
+  "HavePlayedEvent.Npc_Hylia_002_Adult_C0_GT\0"
+  "HavePlayedEvent.Npc_Hylia_056_Child_D_GN\0"
+  "HavePlayedEvent.Dm_SageRoom_0023\0"
+  "HavePlayedEvent.Npc_Hylia_049_Adult_C4_N\0"
+  "InsideTheDekuTree_RoomE_Cleared02\0"
+  "IsGet.Armor_Child_Mask_Spooky\0"
+  "HaveTalked_Special.Npc_Hylia_Malon_Adult_InterestTalk_Malon_Adult_ChangeTheTopic_Event141\0"
+  "GerudoFortress_AppearGerudoThief_Npc_Hylia_013_Adult\0"
+  "WaterTemple_Room00_Switch_NearThePlatform\0"
+  "DefeatedEnemyNum.Enemy_Stalfos\0"
+  "FireTemple_NaviHelp_Room0_02\0"
+  "HavePlayedEvent.PlayOcarinaForSkullKidSession\0"
+  "HavePlayedEvent.MiniGame_Fishing_TryOpenDoor_Adult\0"
+  "NPC_Zora_006_NearEvent02\0"
+  "HavePlayedEvent.GanonCastle_Dungeon_SeeTowerBarrier_FromDoor\0"
+  "HaveTalked_Special.Npc_Gerudo_004_Open_TrainingGround_Event181\0"
+  "HavePlayedEvent.Npc_Zora_005_D_T\0"
+  "HavePlayedEvent.Dm_ForestTemple_0013\0"
+  "SkullKid_OnCenter\0"
+  "HavePlayedEvent.GerudoFortress_Npc_Hylia_015_Adult_PlayersMoveAway_Near\0"
+  "HavePlayedEvent.DefaultBossAppearEvent\0"
+  "HavePlayedEvent.Dm_TimeTemple_0065\0"
+  "HavePlayedGetEvent.Item_FairyBless_DefenseDouble\0"
+  "HaveTalked_Special.SageOfWater_Ready_Npc_Zora_KingZora_adult_Talk_Event114\0"
+  "HavePlayedEvent.Get_StoneOfFire_DefeatBoss\0"
+  "ForestTemple_Room14_MeltedIce\0"
+  "HavePlayedEvent.Get_StoneOfWater_ShowLetter\0"
+  "Npc_Zora_010_Mask02\0"
+  "HaveTalked_Special.Npc_Kokiri_Fado_Child_Talk_Event15\0"
+  "HavePlayedEvent.Dm_Title_0070\0"
+  "FireTemple_Room12_SwitchHit\0"
+  "DefeatedEnemyNum.Enemy_Poe_Sharp\0"
+  "HaveTalked_Special.Npc_Hylia_Ingo_001_Adult_Talk_Event15\0"
+  "PlayerStatus.IsActiveHeadArmor\0"
+  "GerudoTrainingGround_Dungeon_Room04_StoneStatue\0"
+  "SageOfSpirit_DungeonBoss_KotakeKoume_Off\0"
+  "HavePlayedEvent.Npc_Hylia_010_Child_C0_GN\0"
+  "HavePlayedEvent.SubEvent_TimerCheck_ToChild\0"
+  "GerudoFortress_IgnoreCarpenter_014\0"
+  "HavePlayedEvent.Enemy_Scrub_Deku_D_T\0"
+  "HavePlayedEvent.Get_StoneOfWater_Complete\0"
+  "HavePlayedEvent.DodongoCavern_Gimmick_AppearLizalfos02_Full\0"
+  "HavePlayedEvent.Step01_HookingFailure_Adult\0"
+  "ShadowTemple_RoomB3FB4FB_Cleared\0"
+  "IsGet.Item_Melody_ShadowNocturne\0"
+  "HavePlayedEvent.Navi_EnemyHint_Ganon\0"
+  "MiniGame_Diving_IsNearWaterFall\0"
+  "HavePlayedEvent.GetInEvent_EggHatche\0"
+  "HaveTalked_Special.Npc_Zora_010_Meet_KingZora_BeforeTalk_Event61\0"
+  "HaveTalked_Animal_Frog_Blue\0"
+  "HavePlayedEvent.HrlField_Note_14_D_T\0"
+  "HavePlayedEvent.Navi_EnemyHint_Gibdo\0"
+  "SpiritTemple_Room33_ChairBroken\0"
+  "EscapeFromCrumblingGanonCastle_CreateDistantView\0"
+  "UI_IsNeedOpenShortCutActionGuide\0"
+  "HavePlayedGetEvent.Item_Bottle_BigPoe\0"
+  "HavePlayedEvent.Npc_Zora_KingZora_adult_D_T\0"
+  "ForestTemple_Room18_Picture_Shot\0"
+  "WaterTemple_Room00_ShootSwitchOnce\0"
+  "HavePlayedEvent.MiniGame_HorsebackArchery_Finish\0"
+  "FireTemple_Room01_BubbleRedSwitching00\0"
+  "HavePlayedEvent.Dm_Gerudo_0020\0"
+  "InsideGanonCastle_Dungeon_Room02_DefeatEnemy\0"
+  "InsideJabuJabuBelly_Room12_TBoxNearRuto\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_EnemyAppear02\0"
+  "HaveTalked_Special.Npc_Goron_011_Shop_Child_Talk_Event10\0"
+  "HavePlayedEvent.Npc_Zora_011_Shop_Child_D_N\0"
+  "HavePlayedEvent.Npc_Hylia_024_D_N\0"
+  "HavePlayedEvent.Dm_SY_InsertBottle\0"
+  "HavePlayedEvent.Npc_Kokiri_012_Adult_D_T\0"
+  "HavePlayedEvent.Npc_Hylia_009_Child_D_N\0"
+  "HavePlayedEvent.Dm_TimeTemple_0000\0"
+  "HavePlayedEvent.Get_StoneOfFire_Complete\0"
+  "HavePlayedEvent.Npc_Gerudo_011_D_GT\0"
+  "HavePlayedEvent.LostWood_HitTargetOfDekuScrub_ClearDemo\0"
+  "HavePlayedEvent.SpiritTemple_Level_Room_32_SwitchOn_01\0"
+  "HavePlayedEvent.InsideJabuJabuBelly_FocusGimmick_Tentacle\0"
+  "HavePlayedEvent.Npc_StepStart_NotStarter_Base\0"
+  "HavePlayedEvent.GerudoFortress_MiddleBossDefeat_01\0"
+  "InsideJabuJabuBelly_RutoReaction_08\0"
+  "HavePlayedEvent.Npc_Hylia_052_Child_D_GN\0"
+  "HavePlayedEvent.GerudoValley_Field_HorseJump\0"
+  "HavePlayedEvent.InsideGanonCastle_Get_Gauntlet_Gold\0"
+  "HavePlayedEvent.Npc_Hylia_058_Child_D_T\0"
+  "HavePlayedEvent.Npc_Gerudo_011_D_T\0"
+  "HavePlayedEvent.Npc_Hylia_050_Child_D_T\0"
+  "Npc_Zora_011_IsRedIce\0"
+  "HavePlayedEvent.Dm_HrlCastle_0070\0"
+  "IsGet.Item_DekuStick\0"
+  "DodongoCavern_NaviHelp_02_00_SwichWasReset\0"
+  "HavePlayedEvent.Npc_Kokiri_010_Child_C1_T\0"
+  "MiniGame_Fishing_ShowFishingTipsChoice\0"
+  "MiniGame_Fishing_TalkedInRainyInCurrentPlay\0"
+  "Gimmick_Insidejabujabu_Updown_MoveWater\0"
+  "HavePlayedEvent.ShadowTemple_Room06_SilverToken_Appear\0"
+  "IsSwell.Animal_Frog_Gray\0"
+  "HavePlayedEvent.Npc_Gerudo_003_D_T\0"
+  "HaveTalked_Special.Npc_Kokiri_Mido_Child_Talk_Event30\0"
+  "HavePlayedEvent.Npc_Hylia_065_Child_C1_T\0"
+  "WaterTemple_Room02_GetSmallKey\0"
+  "HavePlayedEvent.Navi_EnemyHint_Floormaster\0"
+  "Npc_Kaepora_DeathMountainTrail_TurnCheck1st\0"
+  "HavePlayedEvent.Npc_Hylia_RunningMan_Adult_D_N\0"
+  "HavePlayedEvent.TreasureBoxAppear_Any_Any_Magic_02_Big\0"
+  "HavePlayedEvent.DreamBossStage_BossRush_01\0"
+  "ForestTemple_MovableBox_2F_ClearPosNum\0"
+  "HavePlayedEvent.Navi_EnemyHint_Dekubaba\0"
+  "DefeatedEnemyNum.Enemy_Wallmaster\0"
+  "GerudoFortress_IsAfterFirstTalk_Npc_Gerudo_005\0"
+  "HavePlayedEvent.GiveMilk_GerudoFortress\0"
+  "HavePlayedEvent.Dm_SY_Ocarina_move\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0203\0"
+  "HavePlayedNaviBalloonMessage.type078\0"
+  "HavePlayedEvent.Npc_Hylia_053_Adult_D_N\0"
+  "HavePlayedEvent.WaterTemple_WaterLevelChange02\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_24\0"
+  "KokiriForest_Npc_Kokiri_Blocker\0"
+  "Pierre_KeepAway\0"
+  "HavePlayedEvent.Npc_Hylia_010_Adult_C2_GN\0"
+  "HavePlayedEvent.GerudoFortress_OpenDoorChainLock_Npc_Hylia_013\0"
+  "MiniGame_FrogTenors_SongClear\0"
+  "BottomOfTheWell_Level_Room_01_InTheDivingArea\0"
+  "HavePlayedEvent.Navi_EnemyHint_Volvagia\0"
+  "Npc_Talon_Act_Farmear_Now\0"
+  "MiniGame_Fishing_AfterTalkAboutHat\0"
+  "GetSwordBigGoron_IsAfterFirstShowCucco_Npc_Hylia_049_Adult\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_KakarikoVillage_01\0"
+  "ShadowTemple_Level_Room_06_SilverToken_Appear\0"
+  "HavePlayedEvent.Npc_Zora_006_D_N\0"
+  "HavePlayedEvent.Npc_Goron_008_Adult_D_T\0"
+  "HavePlayedEvent.Dm_ForestTemple_0021\0"
+  "InsidejaubjabuBelly_gimic_Liftposition_On\0"
+  "HavePlayedEvent.Npc_Goron_DaruniaJr_Adult_C1C2C3C4C5_TTTTT\0"
+  "WaterTemple_Room02_Spike02_Alive\0"
+  "HavePlayedEvent.MiniGame_Fishing_CatchFish_Adult\0"
+  "HavePlayedEvent.Npc_Hylia_051_Adult_C2_GT\0"
+  "HavePlayedEvent.MiniGame_Fishing_Tutorial_Retrieve\0"
+  "Npc_Hylia_RunnningMan_Child_BunnyMask_First\0"
+  "HavePlayedEvent.Npc_Zora_001_Adult_D_N\0"
+  "HavePlayedGetEvent.Item_DekuStick\0"
+  "GerudoFortress_Npc_Gerudo_013_TowardHidingHole\0"
+  "HavePlayedEvent.Npc_Zora_003_Adult_DC0C1_TTT\0"
+  "HavePlayedEvent.Npc_Hylia_Soldier_008_Child_C1_GT\0"
+  "HavePlayedEvent.Dm_Awake_Water_Get\0"
+  "DefeatedEnemyNum.Enemy_Spike\0"
+  "HavePlayedGetEvent.Item_AgonyStone\0"
+  "ForestTemple_DefeatJoe\0"
+  "HavePlayedEvent.PlayOcarina_Base\0"
+  "IsVisitLocation.Market\0"
+  "BottomOfTheWell_Level_Room_03_Coffin_Open\0"
+  "HaveTalked_Special.Npc_Kokiri_012_Adult_Talk_Event2\0"
+  "HaveReadHrlField_Note20\0"
+  "HavePlayedEvent.Npc_Hylia_005_Child_D_N\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_IceCaven_01\0"
+  "HavePlayedEvent.Get_StoneOfFire_EscapeDungeon\0"
+  "HavePlayedEvent.SubEvent_GetSwordBigGoron_Step08\0"
+  "HavePlayedEvent.Npc_Kokiri_003_Adult_C0_T\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_StalfosWeak\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_GoronCity_01\0"
+  "SpiritTemple_Room28_EnemyDefeat_01\0"
+  "HavePlayedEvent.Enemy_Scrub_Business_Dream\0"
+  "InsideTheDekuTree_RoomF_Cleared\0"
+  "DefeatedEnemyNum.Enemy_DungeonBoss_PhantomGanon\0"
+  "GerudoTrainingGround_Dungeon_Room05_EnterFromRoom04\0"
+  "PouchData.Armor_Adult_HoverBoot.StockNum\0"
+  "HavePlayedEvent.Get_StoneOfWater_DestroyBoss\0"
+  "HavePlayedEvent.NPC_Kokiri_DekuScrub_Talk\0"
+  "Npc_SkullKid_Child_PlayOcarina_IsReacted\0"
+  "AllSage_MeetSheikCount\0"
+  "HavePlayedEvent.Enemy_Scrub_Business_DekuSeed_01_Fear\0"
+  "UI_ListenedScarecrowPerformanceUntilEnd\0"
+  "InsideGanonCastle_Dungeon_SeeBarrierGuide\0"
+  "HavePlayedEvent.Npc_Hylia_052_Adult_C0_GN\0"
+  "HavePlayedEvent.Npc_Kokiri_013_Child_DC0C1C2C3_TTTTT\0"
+  "HavePlayedGetEvent.Item_Medal_Light\0"
+  "HavePlayedGetEvent.Item_BombchuBundle_Small\0"
+  "DefeatedEnemyNum.Enemy_Gohma_Larva\0"
+  "HavePlayedEvent.LonLonRanch_Adult_WakeUpTalon\0"
+  "MiniGame_Fishing_SpawnedLoach\0"
+  "HaveTalked_Special.Npc_Kokiri_Saria_Child_Meet_DekuTree_IsAfter_Step01_Exp_Talk_Event78\0"
+  "HavePlayedEvent.Dm_FairyFountain_Frore\0"
+  "HavePlayedEvent.Dm_SpiritTemple_0000\0"
+  "HavePlayedEvent.Npc_Hylia_049_Child_D_T\0"
+  "HavePlayedEvent.Dm_Kokiri_0095\0"
+  "HavePlayedEvent.WaterTemple_Room07_LongHook_FocusOnGimmick\0"
+  "WaterTemple_Room03_01\0"
+  "HavePlayedEvent.Navi_EnemyHint_Floormaster_Little\0"
+  "HaveTalked_Special.Npc_DekuTreeChild_Talk_Event11\0"
+  "HavePlayedEvent.DreamBossStage_Rematch\0"
+  "HavePlayedEvent.Npc_Kokiri_Fado_Child_C2C3_TT\0"
+  "HavePlayedEvent.Npc_Kokiri_004_Adult_C2_T\0"
+  "HavePlayedEvent.Common_Dungeon_OpenShutterWithLockMoveToPlusZ_FocusWhiteWolfos\0"
+  "GerudoFortress_IsAfterStopEvent_PlayerLeft\0"
+  "HavePlayedEvent.Npc_Hylia_020_Shop_Child_C0C1_TT\0"
+  "HavePlayedEvent.SpritTemple_Room22_StepSwitch\0"
+  "HaveTalked_Special.Npc_Kokiri_006_Child_Talk_Event21\0"
+  "DmF_SY_FallDown_Elevator_Reset\0"
+  "HavePlayedEvent.InsideGanonCastle_SilverToken_Unlock_Room03\0"
+  "GetSwordBigGoron_Start_Hylian_045\0"
+  "HavePlayedEvent.SharpFlatSpiritTalk_EraseObject\0"
+  "HavePlayedEvent.Dm_DeathMtCrater_0000_FromTop\0"
+  "HavePlayedEvent.FocusOnGimmick_InsideJabuJabuBelly_02\0"
+  "HavePlayedEvent.DefaultParentEvent\0"
+  "SpiritTemple_Room25_FightBegain\0"
+  "Morpha_DeleteWater\0"
+  "FireTemple_Room24_EventHasPlayed\0"
+  "PouchData.Item_Stone_Forest.StockNum\0"
+  "HaveTalked_Special.Npc_Kokiri_003_Child_Greetings_Event48\0"
+  "IsGet.Item_OddMushroom\0"
+  "IsGet.Item_StickBag_Medium\0"
+  "HaveTalked_Special.Npc_Hylia_Dampe_001_Move_Talk_Event33\0"
+  "HavePlayedEvent.Npc_Hylia_007_Adult_C1_GN\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_09\0"
+  "MiniGame_FindOutCucco_GameOver\0"
+  "HavePlayedNaviBalloonMessage.type462\0"
+  "HavePlayedEvent.Parent_Dungeon_DoorMovement\0"
+  "MiniGame_FrogTenors_TimeSong\0"
+  "HavePlayedEvent.Navi_EnemyHint_Wolfos\0"
+  "HavePlayedEvent.Npc_Hylia_045_Adult_DC0C1_TTT\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_GerudoFortress_03\0"
+  "ShadowTemple_Level_Room_19_SpikeBoardBreak_Right\0"
+  "HavePlayedEvent.SpiritTemple_GetCompass\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0000\0"
+  "HaveTalked_Special.Npc_Goron_004_Adult_Talk_SageofFireCompleted_Event9\0"
+  "HavePlayedEvent.Minigame_Fishing_Tutorial_Battle_Adult\0"
+  "HavePlayedEvent.Npc_Hylia_010_Child_C1_N\0"
+  "HaveTalked_Special.Npc_Hylia_Ingo_002_Adult_Talk_Event78\0"
+  "InsideGanonCastle_Dungeon_Room24_WhiteChairBroken\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_Boss_GetMasterSword\0"
+  "GreatFairy_HasNoMPOnDinDemo\0"
+  "HaveTalked_Special.Npc_Gerudo_005_Talk_Event40\0"
+  "IceCavern_Room06_DemoFin\0"
+  "IsGet.Item_Scale_Gold\0"
+  "HavePlayedEvent.Dm_Kokiri_0130\0"
+  "HavePlayedEvent.Navi_EnemyHint_Stinger\0"
+  "InsideGanonCastle_IsBossAppearDemo\0"
+  "Gimmick_DefeatEnemy_Open_DodongoCave_02\0"
+  "HavePlayedEvent.Npc_Hylia_015_Child_C3_N\0"
+  "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_SharpTalk_Event44\0"
+  "HavePlayedEvent.MiniGame_Fishing_TryOpenDoor\0"
+  "HavePlayedEvent.GerudoTrainingGround_09_AppaerTreasureBox\0"
+  "ShadowTemple_Level_Room_14_Clear_A\0"
+  "HavePlayedNaviBalloonMessage.type230\0"
+  "HavePlayedEvent.WaterTemple_Waterlevelrise_FocusOnGimmick\0"
+  "WaterTemple_Room15_DefeatTektite\0"
+  "UnderTheGrave_DampeRace_SecondRace_More\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_23\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_GerudoThief\0"
+  "HavePlayedEvent.KakarikoVillage_Arrive\0"
+  "KakarikoVillage_Npc_Hylia_051_Child_IsAfterFirstTalk_InHouse\0"
+  "HavePlayedEvent.Dm_InsideJabu_Jabu_0020\0"
+  "HaveTalked_Special.Npc_Kokiri_011_Child_BefoerStopInFrontOfShop_Talk_Event111\0"
+  "KakarikoVillage_GatheringTokenGold_GetReward30\0"
+  "MiniGame_BombchuBowling_ClearSecondTime\0"
+  "HavePlayedEvent.WaterTemple_EyeSwitch_Focus\0"
+  "InsideJabuJabuBelly_DieCableTentacle_Green_01_ForthDeath\0"
+  "HavePlayedEvent.HidingHoleCoverDisappearStrom_Disappear_02\0"
+  "LostWood_ScrubForestStage_TrueMaskEventLaunched\0"
+  "HavePlayedEvent.Npc_SkullChild_004_D_T\0"
+  "HavePlayedEvent.Npc_Kokiri_011_Child_D_T\0"
+  "HavePlayedEvent.Npc_Kokiri_009_Adult_C0_T\0"
+  "HavePlayedEvent.ForestTemple_Room22_ShutterOpen\0"
+  "HavePlayedEvent.Npc_Hylia_005_Adult_C0_GT\0"
+  "HavePlayedGetEvent.Item_Quiver_Small\0"
+  "HavePlayedEvent.Enemy_Wallmaster_ReturnToEntrance_ForestTemple_Room11\0"
+  "HavePlayedEvent.Minigame_Fishing_MomentTakeoffHat\0"
+  "FireTemple_Room10_StepSwitchOnLink\0"
+  "HavePlayedEvent.Dm_SacredForest_0000\0"
+  "InsideGanonCastle_Dungeon_Room12_DefeatEnemy\0"
+  "HavePlayedEvent.Dm_StaffCredit_0028\0"
+  "Sequence_IsChildhood\0"
+  "HavePlayedEvent.Dm_Ending_0000\0"
+  "MiniGame_Fishing_IsRevenged\0"
+  "HavePlayedEvent.GerudoFortress_GotoPrison_Pair_015\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0202\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0007\0"
+  "HavePlayedEvent.Dm_FinalBattle_0005\0"
+  "IsGet.Item_Bottle_Bug\0"
+  "HaveTalked_Special.Npc_Goron_005_Child_AfterMeetDarnia_Talk_Event34\0"
+  "InsideGanonCastle_Dungeon_Room16_SilverRupee\0"
+  "HavePlayedEvent.Npc_Gerudo_001_D_GN\0"
+  "DodongoCavern_StepSwitch_01\0"
+  "IsGet.Item_Medal_Water\0"
+  "HaveTalked_Special.MiniGame_SequentialChoiceTreasure_Ready_Npc_Hylia_022_Shop_Child_Talk_Event152\0"
+  "GraveYard_RoyalFamilyTomb_Open\0"
+  "HaveTalked_Special.Npc_Kokiri_013_Child_Meet_DekuTree_Step01_Talk_Event43\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_17\0"
+  "HavePlayedEvent.Npc_Hylia_012_Child_C0_GN\0"
+  "IsGet.Item_ScrubBusinessSeed\0"
+  "DesertColossus_Tbox_On\0"
+  "ForestTemple_SageOfForest_TwistedCorridor_A_04\0"
+  "HavePlayedEvent.Npc_Hylia_052_Child_C1_GT\0"
+  "HavePlayedEvent.SageOfFire_CityIn_CrackWall\0"
+  "HavePlayedEvent.DreamBossStage_TimeCountStop_DarkLink\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_SacredForestMeadow_01\0"
+  "HavePlayedEvent.Obj_TriForcePoint_A_01\0"
+  "HavePlayedEvent.Npc_Hylia_Ingo_002_Adult_C0_N\0"
+  "GossipStoneDisappear.GOSSIP_ZORA_FOUNTAIN_02\0"
+  "HavePlayedEvent.Npc_SkullChild_005_D_T\0"
+  "HavePlayedEvent.ZoraRiver_ArriveFromZoraDomain_Child\0"
+  "InsideGanonCastle_Dungeon_Room17_HitSwitch_Bombchu\0"
+  "ForestTemple_ShortcutLift_ComeFromBelow\0"
+  "InsideJabuJabuBelly_Room14_IsNearGimmick\0"
+  "HavePlayedEvent.ShadowTemple_BossRoomIn_AfterBossWin\0"
+  "Get_StoneOfWater_BigOctoAppear\0"
+  "HavePlayedEvent.Dm_Title_0045\0"
+  "InsideJabuJabuBelly_Room00_SafetyCounter_Ruto\0"
+  "HavePlayedEvent.Enemy_Wallmaster_ReturnToEntrance_SpiritTemple_Room18\0"
+  "WaterTemple_FocusOnGimmick\0"
+  "IsGet.Armor_Child_Mask_Skull\0"
+  "GerudoTrainingGround_Dungeon_Room08_OpenDoorNum\0"
+  "Zorariver_BrokenRock_Broken\0"
+  "GraveYard_Hylia_Dampe_002_Tombstone_Save\0"
+  "InsideTheDekuTree_RoomD_Cleared\0"
+  "Market_Adult_Firsttime_GobacktoChild\0"
+  "HavePlayedEvent.Npc_Zora_007_C1_T\0"
+  "HavePlayedEvent.Npc_Kokiri_002_Adult_D_T\0"
+  "Npc_Zora_004_MoveToKingRoom\0"
+  "MountainTrail_ArriveFromGoronCity\0"
+  "HavePlayedNaviBalloonMessage.type186\0"
+  "Impa_InterestZeldaLullaby_NoCheckFlag\0"
+  "PouchData.Armor_Child_Gauntlet_Goron.StockNum\0"
+  "IsGet.Item_Wallet_Medium\0"
+  "HavePlayedEvent.ShadowTemple_19_EnemyAnnihilation_Clear\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_GoronCity_02_before\0"
+  "HavePlayedEvent.ForesetTemple_GetBossKey\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_18\0"
+  "HavePlayedEvent.Npc_Goron_DaruniaJr_Adult_C1C2C3C4C5_NNNNN\0"
+  "SpiritTemple_Room08_AmosRightPosition\0"
+  "HavePlayedEvent.BottomOfTheWell_GetGlassTruth\0"
+  "HavePlayedEvent.CheckSoil_ZoraRiver\0"
+  "HavePlayedEvent.Get_EponaSong\0"
+  "HavePlayedEvent.Npc_Hylia_Dampe_001_C0_T\0"
+  "ShadowTemple_Level_Room_11_BrockMove_Save\0"
+  "DefeatedEnemyNum.Enemy_Scrub_Mad\0"
+  "Insidejabujabu_Room7_Switch2_InsideArea\0"
+  "HavePlayedEvent.KokiriForest_ArriveLostWood\0"
+  "HavePlayedEvent.Npc_Zora_011_Shop_Adult_DC0_NN\0"
+  "Market_Npc_Hylia_052_Child_IsAfterFirstExplain\0"
+  "GossipStone_FirstMarketStone_TimeCheck\0"
+  "HavePlayedEvent.Npc_Hylia_015_Child_C3_GT\0"
+  "ForestTemple_MovableBox_1F_ClearPosNum\0"
+  "HavePlayedEvent.SpiritTemple_Level_Room_19_wallmaster\0"
+  "HavePlayedGetEvent.Item_Bottle_HalfMilk\0"
+  "HaveTalked_Special.Npc_Hylia_029_Talk_Event45\0"
+  "FireTemple_DropMovableBox_02\0"
+  "HavePlayedEvent.GerudoTrainingGround_10_FallTreasureBox\0"
+  "EscapeFromCrumblingGanonCastle_2F_FallDown\0"
+  "HrlField_IsThunderON\0"
+  "HavePlayedEvent.Npc_Gerudo_002_C0_N\0"
+  "Sequence_IsChildEnteringDreamWorld\0"
+  "HaveTalked_Special.MiniGame_DampeRace_HookShot_Event21\0"
+  "MiniGame_Fishing_Rainy\0"
+  "InsideTheDekuTree_RoomK_Cleared\0"
+  "HavePlayedEvent.MiniGame_DiggingHole_AskWantToDig\0"
+  "HaveTalked_Special.Npc_Goron_003_Child_Talk_Event23\0"
+  "PouchData.Item_Quiver_Large.StockNum\0"
+  "HavePlayedEvent.Npc_Hylia_Soldier_007_Child_DC0_TT\0"
+  "HavePlayedEvent.Dm_HrlField_0000\0"
+  "HaveTalked_Special.GossipStone_Talk_Event77\0"
+  "HavePlayedEvent.Dm_Goron_0028\0"
+  "NaviHint_Enemy_Koume_FirstTime_HasRead\0"
+  "HavePlayedEvent.Enemy_Scrub_Business_Item_SellBug\0"
+  "Npc_Hylia_005_Adult_FirstTalk_AfterGetHookshot\0"
+  "Insidejabujabu_Room7_Cleared\0"
+  "HavePlayedEvent.ShadowTemple_16_EnemyAnnihilation_Clear\0"
+  "SpiritTemple_Room11_Unlocked\0"
+  "IsGet.Item_Melody_SariaSong\0"
+  "Npc_Kokiri_Saria_Child_SacredForestMeadow_PlayedSariaSong\0"
+  "HavePlayedEvent.Check_SpiritStoneBase\0"
+  "CanEquippedWithMask_Player\0"
+  "Enemy_Scrub_Business_Seed_FirstTalk\0"
+  "HavePlayedEvent.Npc_Hylia_057_Child_D_N\0"
+  "HavePlayedEvent.GetStones_GossipTalk\0"
+  "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_SharpTalk_Event45\0"
+  "HavePlayedEvent.SubEvent_GetSwordBigGoron_Step05\0"
+  "HavePlayedEvent.GerudoValley_StopInFrontOfGerudoFortress\0"
+  "DefeatedEnemyNum.Enemy_ShellBlade\0"
+  "WaterTemple_Room08_GetSmallKey\0"
+  "DodongoCavern_Room19_StepSwitchOnPlayer\0"
+  "DreamWorld_BossrushResultMilliSecond_01\0"
+  "HavePlayedEvent.Npc_Hylia_051_Child_D_GT\0"
+  "HavePlayedEvent.Dm_HrlField_0010\0"
+  "HavePlayedEvent.GanonCastle_Dungeon_SeeTowerBarrier\0"
+  "HavePlayedGetEvent.Item_Medal_Fire\0"
+  "HavePlayedEvent.DreamBossStage_Dictionary_Common_01\0"
+  "HavePlayedGetEvent.Armor_Child_Default_Head\0"
+  "GossipStoneDisappear.GOSSIP_ZORA_RIVER_03\0"
+  "HavePlayedEvent.Enemy_Scrub_Business_Item\0"
+  "HavePlayedEvent.Npc_Kokiri_011_Child_C3_N\0"
+  "HavePlayedEvent.Dm_FireTemple_0029\0"
+  "LonLonRanch_ClearBlockPuzzle\0"
+  "HavePlayedEvent.AppearPierre_FireTemple_01\0"
+  "MiniGame_FrogTenors_StormSong\0"
+  "HavePlayedEvent.Npc_Hylia_063_Child_DC0_TT\0"
+  "HavePlayedEvent.GerudoFortress_MiddleBossDefeat_03\0"
+  "HavePlayedEvent.Npc_SkullChild_003_D_T\0"
+  "DreamBossStage_WeaponSwordGiantLife\0"
+  "HaveTalked_Special.Npc_Hylia_Malon_Adult_Talk_Event25\0"
+  "HavePlayedEvent.Npc_Hylia_039_Child_D_T\0"
+  "HaveTalked_Special.Npc_Kokiri_009_Child_Talk_Event23\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_30\0"
+  "Market_Child_Firsttime_GotoAdult\0"
+  "GraveYard_BrothersSoul_Appears_Flat\0"
+  "Step_MiniGame_HorseRace\0"
+  "HavePlayedEvent.Npc_Hylia_Malon_Child_C3_T\0"
+  "PouchData.Item_NutBag_Large.StockNum\0"
+  "HrlField_Note_03_FairyAcquired\0"
+  "HavePlayedEvent.Npc_GuidePoe_Adult_C0_T\0"
+  "HavePlayedEvent.Enemy_Wallmaster_ReturnToEntrance_InsideGanonCastle_Room15\0"
+  "IsGet.Item_Melody_LightPrelude\0"
+  "HavePlayedEvent.Npc_Zora_009_D_N\0"
+  "HaveTalked_Special.Npc_Hylia_030_Child_Mask_Reaction_NormalTalk_Event184\0"
+  "HavePlayedEvent.Gimmick_InsideJabujabu_GetoutRuto_01\0"
+  "HyruleCastle_ImperialSoldier_EnableRetaliation_TargetPlayer\0"
+  "HavePlayedEvent.Npc_Goron_007_Child_C3_T\0"
+  "ForestTemple_FirstMessage_02\0"
+  "WaterTemple_SkipWaterChange\0"
+  "ShadowTemple_Level_Room_19_Clear\0"
+  "DefeatedEnemyNum.Enemy_Poe_Joelle\0"
+  "Npc_Goron_008_ShutterisOpen\0"
+  "FairySpirit_AppearPoint_WallOn\0"
+  "WaterTemple_Room07_Cleared\0"
+  "HavePlayedEvent.Npc_Hylia_Soldier_009_Child_C0_T\0"
+  "WaterTemple_Room04_Stinger04\0"
+  "WaterTemple_Waterlevelrise_Room06\0"
+  "HavePlayedGetEvent.Item_Quiver_Medium\0"
+  "FireTemple_Room11_EnteredFromUpperStair\0"
+  "HavePlayedEvent.ShowItem\0"
+  "HavePlayedEvent.Dm_Kokiri_0150\0"
+  "GerudoFortress_Npc_Hylia_013_Adult_IsCallingHelp\0"
+  "HavePlayedGetEvent.Item_Boomerang\0"
+  "HaveReadHrlField_Note23\0"
+  "HavePlayedEvent.WaterTemple_Room06_Waterlevelrise_FocusOnGimmick\0"
+  "HavePlayedEvent.Goto_GerudoTrainingGround\0"
+  "ZoraRutoChild_SpawnLiftable\0"
+  "InsideGanonCastle_ExtendingPlatform_ON\0"
+  "HavePlayedEvent.SageOfSpirit_MeetNabooru\0"
+  "HavePlayedEvent.Dm_Kokiri_0155\0"
+  "HaveReadHrlField_Note19\0"
+  "HavePlayedEvent.Npc_Goron_011_Shop_Adult_C1_N\0"
+  "DreamWorld_EnterFirst\0"
+  "HavePlayedEvent.Npc_Hylia_Malon_Child_DC1_NN\0"
+  "Market_Child_FoundMasterSword\0"
+  "HavePlayedEvent.ForestTemple_OpenShutterPlusZ_FocusOnEnemy_02\0"
+  "KokiriForest_Npc_Kokiri_006_Child_ActionTypeD_Clear\0"
+  "HaveTalked_Special.Npc_Hylia_035_Child_NpcArrived_Event26\0"
+  "HavePlayedEvent.Dm_SY_DrinkBottle\0"
+  "HavePlayedEvent.Npc_Kokiri_012_Adult_C0_T\0"
+  "HavePlayedEvent.Npc_GatherNear_Base\0"
+  "MiniGame_Fishing_OnceUpdateRecord\0"
+  "HaveTalked_Special.Npc_Goron_005_Child_StoneOfFire_IsCompleted_Talk_Event4\0"
+  "HaveTalked_Special.Npc_Hylia_046_BottleShop_Child_Bottle_BlueFire_FirstTalk_Event130\0"
+  "HavePlayedEvent.SpritTemple_Room31_OpenShutter\0"
+  "HavePlayedEvent.Npc_Goron_003_Child_D_T\0"
+  "Bonooru_Talked_Adult\0"
+  "Npc_Kokiri_003_Adult_Before\0"
+  "KokiriForest_Npc_Kokiri_004_Adult_SuprisedFlag\0"
+  "Npc_Kokiri_Saria_Child_WarpDone\0"
+  "HavePlayedGetEvent.Item_Bottle_Letter\0"
+  "HavePlayedEvent.Navi_EnemyHint_Shabom\0"
+  "LonLonRanch_GambleRaceAfterFirstDemo\0"
+  "DodongoCavern_NaviHelp_17_02_SwichWasReset\0"
+  "GerudoTrainingGround_Dungeon_Room01_DefeatEnemy_A\0"
+  "HaveTalked_Special.Npc_Hylia_Talon_Adult_Npc_Hylia_Talon_Adult_ShowPocketCucco_LonLon_Event50\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_AppaerTreasureBox_02\0"
+  "IsGet.Item_Prescription\0"
+  "IsGet.Item_Bottle_RedPotion\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0170\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_Morpha_Start\0"
+  "WaterTemple_Room20_EnterTheRoom\0"
+  "HavePlayedGetEvent.Item_Token_Gold\0"
+  "LonLonRanch_Adult_HaveTalkAboutEpona\0"
+  "HavePlayedEvent.TitleEventBase\0"
+  "HavePlayedEvent.Npc_Hylia_051_Adult_C0_GT\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0190\0"
+  "SpiritTemple_Room33_PillarBroken_06\0"
+  "ForestTemple_SageOfForest_BossAppearance\0"
+  "EscapeFromCrumblingGanonCastle_IgnoreZeldaLookIKToPlayer\0"
+  "HavePlayedEvent.HyruleCastle_Zelda_CanbeStopped_Impa_02\0"
+  "GerudoTrainingGround_Room05_TBoxOpen_01\0"
+  "HavePlayedEvent.Npc_Kokiri_006_Child_PlayingTutorial_OutsideArea_Crawl\0"
+  "Sequence_IsRequestBootEventShieldHylianNaviHint\0"
+  "GossipStoneDisappear.GOSSIP_LAKE_HYLIA_02\0"
+  "HaveReadHrlField_Note12_2\0"
+  "HavePlayedEvent.Dm_ForestTemple_BossOut\0"
+  "IceCavern_Room06_CounterAppeared\0"
+  "HavePlayedEvent.FocusGimmick_BlueTentacleGimmick\0"
+  "HaveTalked_Special.Npc_Kokiri_010_Adult_Talk_Event1\0"
+  "HavePlayedEvent.EscapeFromCrumblingGanonCastle_TrapStart_3F\0"
+  "HavePlayedEvent.Market_Adult_Field_GetLightPrelude\0"
+  "KakarikoVillage_Npc_Hylia_051_Adult_IsAfterFirstTalk_FrontHouse\0"
+  "HaveTalked_Special.Npc_Kokiri_009_Adult_Talk_Event2\0"
+  "HavePlayedEvent.Npc_Hylia_Soldier_004_Child_D_T\0"
+  "NaviRepeat_Minigame_DampeRace_End\0"
+  "Npc_Goron_011_Shop_Adult_StopSurprise\0"
+  "KakarikoVillage_IsAfterFirstTalk_MakeBluePotion\0"
+  "HavePlayedEvent.Npc_GatherTalk_Base\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_InsideTheDekuTree_01\0"
+  "HavePlayedEvent.Npc_Hylia_065_Child_C1_CN\0"
+  "HavePlayedEvent.MiniGame_HitTarget_ZeroRemainBullet\0"
+  "HavePlayedEvent.Npc_Hylia_Talon_Adult_DC0_TT\0"
+  "HavePlayedEvent.HrlField_Note_12_D_T\0"
+  "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_SharpTalk_Event204\0"
+  "HavePlayedGetEvent.Item_WeirdEgg\0"
+  "ForestTemple_Room00_GetSmallKey\0"
+  "HavePlayedEvent.BancChangeArrive_DungeonWarp_Base\0"
+  "GerudoTrainingGround_Dungeon_Room10_DefeatEnemy\0"
+  "HavePlayedEvent.SubEvent_Kokiri_011_FocusOnNPC\0"
+  "Npc_Kokiri_003_Adult_After\0"
+  "PouchData.Item_Bomb.StockNum\0"
+  "HavePlayedEvent.Npc_Hylia_010_Child_C3_N\0"
+  "GerudoFortress_IsAfterCompleteTalk_Npc_Gerudo_001\0"
+  "HavePlayedEvent.Npc_Kokiri_011_Adult_C1_T\0"
+  "IceCavern_Room07_RedIce_Melted_01\0"
+  "Market_Minigame_HitHitTarget_CloseDoor\0"
+  "HavePlayedEvent.InsideJabuJabuBellyRoom07StepSwitch\0"
+  "InsideGanonCastle_Dungeon_Room17_SolarSwitch_Fake02_Floormaster\0"
+  "HavePlayedEvent.Dm_MelodyGet_Epona\0"
+  "Step_Goto_HyruleCastle\0"
+  "GerudoFortress_Npc_Hylia_015_Adult_IsCallingHelp\0"
+  "HavePlayedEvent.Dm_SpiritTemple_0010\0"
+  "Gimmick_DefeatEnemy_Open_DodongoCave_01\0"
+  "HavePlayedEvent.Dm_DeathMtTrail_0050\0"
+  "Scrub_Business_TempItemName_03\0"
+  "HavePlayedEvent.InsideGanonCastle_DefeatEnemy_02\0"
+  "HaveTalked_Special.Npc_Hylia_005_Adult_Talk_Event7\0"
+  "HavePlayedEvent.Dm_SY_GetInEvent\0"
+  "IsGet_SmallKey_GerudoFortress.SmallKey01\0"
+  "HavePlayedEvent.ShowSaw_Fado_Adult\0"
+  "HavePlayedEvent.Navi_EnemyHint_BabyDodongo\0"
+  "IsGet.Item_Melody_ForestMinuet\0"
+  "HavePlayedEvent.KakarikoVillage_FlashbackScenes\0"
+  "ShadowTemple_Level_Room_00_HasRead_Sign_01\0"
+  "HavePlayedGetEvent.Item_Prescription\0"
+  "SageOfSpirit_ApproarchedBridge\0"
+  "HaveTalked_Special.Npc_Kokiri_007_Adult_Talk_Event2\0"
+  "PouchData.Item_BulletBag_Small.StockNum\0"
+  "HaveTalked_Special.Npc_Kokiri_Mido_Adult_SageOfForest_IsCompleted_Exp_Talk_Event20\0"
+  "SpiritTemple_Room16_Unlocked\0"
+  "HavePlayedEvent.TreasureBoxAppear_Magic_Big_Distance\0"
+  "ShadowTemple_Level_Room_B1F_D_Defeat_DeadHand\0"
+  "GerudoFortress_NpcGerudo004_GettingInTheWay\0"
+  "DefeatedEnemyNum.Enemy_TrickyDoor\0"
+  "DefeatedEnemyNum.Enemy_Skulltula\0"
+  "HavePlayedEvent.Npc_Kokiri_Mido_Child_C5_T\0"
+  "HavePlayedEvent.Dm_MelodyGet_Sun_05\0"
+  "MiniGame_Fishing_OncePlayed\0"
+  "HavePlayedEvent.Npc_Hylia_Zelda_Child_DC1C2_TTT\0"
+  "HavePlayedEvent.Npc_Kokiri_012_Child_C3_N\0"
+  "HaveTalked_Special.GatheringTokenGold_SkullDad_Random4_Event46\0"
+  "KokiriForest_Npc_Kokiri_006_Child_ActionTypeB_Clear\0"
+  "HaveTalked.Npc_Goron_011_Shop_Child\0"
+  "HaveTalked_Special.Npc_Hylia_Soldier_007_Child_NormalTalk_Event82\0"
+  "HavePlayedEvent.Npc_Hylia_010_Child_C0_GT\0"
+  "KakarikoVillage_ObabaShop_FirstTalk\0"
+  "HavePlayedEvent.Npc_Hylia_045_Adult_D_N\0"
+  "MiniGame_IsTimerCountDown\0"
+  "Firetemple_SongOfTimeBlock_A_01_Disappearance\0"
+  "IsGet.Item_AgonyStone\0"
+  "MountainTrail_Child_PlayerIsInLargeRockDemo\0"
+  "HavePlayedEvent.ForestTemple_Room21_ShutterOpen\0"
+  "Npc_Goron_004_Adult_FireTemple_Delete\0"
+  "BottomOfTheWell_Level_Room_08_A_Clear\0"
+  "HaveTalked_Special.Npc_Hylia_030_Child_Talk_Move_Event174\0"
+  "HavePlayedEvent.GerudoFortress_MiddleBossReAppear_01\0"
+  "MiniGame_HitTarget_Kakariko_Get_Quiver\0"
+  "HavePlayedEvent.Npc_Hylia_002_Adult_C1_GN\0"
+  "FireTemple_BootStepSwitch_03\0"
+  "HavePlayedEvent.Npc_Hylia_052_Child_C1_GN\0"
+  "Market_Child_TimeTemple_DeleteLightShaft_FirstTime_00\0"
+  "HavePlayedGetEvent.Armor_Child_Mask_Gerudo\0"
+  "HavePlayedEvent.GerudoFortress_MiddleBossAppear_04_01\0"
+  "GerudoFortress_QuizHard_Question3Clear\0"
+  "IsGet.Item_StickBag_Small\0"
+  "Npc_Zora_010_Mask04\0"
+  "HavePlayedEvent.Npc_Hylia_047_Child_D_T\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_EnemyAppear01\0"
+  "HaveTalked_Special.Npc_Kokiri_005_Adult_BossBattle_PhantomGanon_IsCompleted_Exp_Talk_Event17\0"
+  "IsGet.Armor_Adult_Normal\0"
+  "HavePlayedEvent.ShowSaw_Npc_Hylia_053_Adult\0"
+  "HavePlayedEvent.Npc_Hylia_010_Adult_C0_T\0"
+  "HavePlayedEvent.Minigame_Fishing_Tutorial_Chance\0"
+  "HavePlayedEvent.Npc_Kokiri_003_Child_DC0_TT\0"
+  "HavePlayedEvent.Goto_FireTemple\0"
+  "WaterTemple_Room14_Mapicon\0"
+  "ForestTemple_After_Appearance_TreasureChest\0"
+  "Gimmick_Ignition_Open_WaterTemple_02\0"
+  "HappyMaskSaleMan_Npc_Hylia_Soldier_003_FullWallet\0"
+  "PouchData.Item_ClaimCheck.StockNum\0"
+  "ForestTemple_NaviHelp_18_03\0"
+  "WaterTemple_Room02_Cleared\0"
+  "HavePlayedEvent.Npc_Hylia_062_Child_D_T\0"
+  "HaveTalked_Special.Npc_Hylia_005_Child_GetStones_Talk_Event45\0"
+  "DefeatedEnemyNum.Enemy_Moblin\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_Dinolfos\0"
+  "HavePlayedEvent.Npc_Hylia_051_Adult_C2_GN\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_TimeCountStart\0"
+  "HavePlayedEvent.Npc_Kokiri_007_Adult_DC0_NN\0"
+  "PouchData.Item_Bombchu.StockNum\0"
+  "HavePlayedEvent.ForestTemple_Room11_TBoxAppear\0"
+  "HavePlayedEvent.Navi_EnemyHint_Anubis\0"
+  "ForestTemple_NaviHelp00_02\0"
+  "GerudoTrainingGround_Room02_Passed_SideA\0"
+  "HavePlayedEvent.SpiritTemple_Level_Room_19_SwitchOn_01\0"
+  "HavePlayedEvent.Npc_Dream_ResetPosition_Intervalroom\0"
+  "HavePlayedEvent.Dm_FireTemple_BossIn\0"
+  "HavePlayedEvent.MiniGame_BombchuBowling_Hit1stTarget\0"
+  "HavePlayedEvent.Enemy_Scrub_Deku_D_T_002\0"
+  "HavePlayedEvent.Npc_Gerudo_004_GerudoTrainingGround_FinishTalk\0"
+  "SpiritTemple_Room22_Unlocked_01\0"
+  "HavePlayedEvent.Npc_Hylia_007_Adult_C0_N\0"
+  "IsGet.Item_BombchuBundle_Small\0"
+  "InsideJabuJabuBelly_Ruto_IntoRoom11\0"
+  "HavePlayedEvent.Navi_EnemyHint_Poe_Amy\0"
+  "IsGet.Weapon_Lure\0"
+  "HaveTalked_Special.Npc_Gerudo_004_Talk_Event2\0"
+  "HyruleField_Defeat_BigPoe_08\0"
+  "HavePlayedEvent.HyruleField_DoorOfTime_Escape\0"
+  "Market_Npc_Hylia_052_Child_RunningRichard\0"
+  "HavePlayedEvent.MiniGame_DampeRace_OutOfGoalArea\0"
+  "HavePlayedEvent.Dm_FireTemple_0026\0"
+  "HavePlayedEvent.Dm_StaffCredit_0030\0"
+  "WaterTemple_Room21_OpenShutterBySwitch\0"
+  "HavePlayedEvent_Gauntlet_Silver_First\0"
+  "HavePlayedEvent.Npc_Hylia_013_Child_C2_GN\0"
+  "HavePlayedEvent.Dm_LostWood_0025\0"
+  "WaterTemple_Room02_IsRightSide\0"
+  "HavePlayedEvent.Navi_EnemyHint_ShellBlade\0"
+  "HavePlayedEvent.Npc_GuidePoe_Adult_C3_T\0"
+  "HaveTalked_Special.Npc_Zora_002_Talk_Event34\0"
+  "FireTemple_10_CameraArea\0"
+  "HavePlayedEvent.SageOfSpirit_LiftGoesDown\0"
+  "HaveTalked_Special.MiniGame_DampeRace_Result_Event394\0"
+  "MiniGame_Fishing_RecordFishSize_Adult\0"
+  "HavePlayedEvent.InsideGanonCastle_LookBarrierFromDoor_Fire\0"
+  "LakeHylia_IsOnHouseOutside\0"
+  "HaveTalked_Special.Npc_Gerudo_005_Talk_Event35\0"
+  "MiniGame_Fishing_isInCorner\0"
+  "HavePlayedEvent.Npc_Hylia_052_Child_D_GT\0"
+  "GossipStoneDisappear.GOSSIP_HYRULE_CASTLE_02\0"
+  "HavePlayedGetEvent.Item_Melody_ZeldaLullaby\0"
+  "HavePlayedEvent.IceCavern_Room05_SilverToken_Appear\0"
+  "HavePlayedEvent.Npc_ChaseNear_Base\0"
+  "HavePlayedEvent.Npc_Hylia_007_Adult_C4_GT\0"
+  "HavePlayedEvent.Npc_Hylia_014_Child_C1_GN\0"
+  "Minigame_SkullKidSession_MaxRallyCount\0"
+  "MiniGame_Diving_LimitDoArea\0"
+  "IsGet.Item_Medal_Spirit\0"
+  "InsideTheDekuTree_RoomA_NearScaffold\0"
+  "WaterTemple_Room05_Cleared\0"
+  "InsideJabuJabuBelly_HoleOpend_03\0"
+  "HavePlayedEvent.Npc_Pierre_D_N\0"
+  "HavePlayedEvent.GoronCity_Arrive_FromLostWood\0"
+  "HavePlayedEvent.Npc_Goron_009_Child_DC0_TT\0"
+  "Minigame_SkullKidSession_CurrentGradeSoundNumForSession\0"
+  "DreamWorld_BossrushResultSecond_01\0"
+  "HavePlayedEvent.Dm_Kakariko_0040\0"
+  "HavePlayedEvent.Common_Dungeon_OpenDoorChainLockMoveToPlusZ\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_GanonCastle_02\0"
+  "HavePlayedEvent.Dm_LostWood_0000_GoronCity\0"
+  "Market_HappyMaskShop_Angry\0"
+  "HavePlayedEvent.Get_Epona_EscapeRanch_EscapeFromA\0"
+  "WaterTemple_Room16_GetSmallKey\0"
+  "ShadowTemple_Level_Room_17_Clear_B\0"
+  "GhostShop_CouponNum\0"
+  "DefeatedEnemyNum.Enemy_DungeonBoss_Ganondorf\0"
+  "Bonooru_Talked_Child\0"
+  "HavePlayedEvent.Dm_FairyFountain_Wisdom\0"
+  "SpiritTemple_Room25_PillarBroken_03\0"
+  "HavePlayedEvent.Npc_Kokiri_004_Child_C1_N\0"
+  "EscapeFromCrumblingGanonCastle_AreYouOkCheck\0"
+  "HaveTalked_Special.Npc_Kaepora_DeathMountainTrail_Talk_Event46\0"
+  "HavePlayedEvent.Npc_Bonooru_DC0_NN\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_BongoBongo_Start\0"
+  "DreamWorld_DefeatStalfos\0"
+  "KakarikoVillage_GatheringTokenGold_GetReward50\0"
+  "HavePlayedEvent.SignBoardChack_Obj_LakeHrl_SignBoard_A_01\0"
+  "Navi_Chat_Attention_Kokiri113\0"
+  "SpiritTemple_Room01_MovableBox_Fit\0"
+  "KQigA\0"
+  "HyruleField_Enemy_Scrub_Business_HeartPiece_01\0"
+  "HavePlayedEvent.DreamBossStage_TimeCountStop_Dinolfos\0"
+  "IsGet.Item_BombchuBundle_Medium\0"
+  "HaveTalked_Special.Npc_Hylia_Zelda_Child_Talk_Event52\0"
+  "InsideTheDekuTree_BossArea_ShutIn\0"
+  "MiniGame_Diving_Navi_Failure\0"
+  "HavePlayedGetEvent.Armor_Child_Mask_Zora\0"
+  "HavePlayedEvent.Npc_Hylia_Malon_Child_C1_T\0"
+  "GerudoTrainingGround_Room04_OpenDoor\0"
+  "DefeatedEnemyNum.Enemy_Shabom\0"
+  "HavePlayedEvent.HyruleCastle_Goto_HyruleCastle_MeetZelda\0"
+  "GerudoTrainingGround_Room10_AllTBoxOpen\0"
+  "HavePlayedEvent.Npc_Hylia_051_Child_D_T\0"
+  "HavePlayedEvent.Npc_Hylia_051_Adult_D_GN\0"
+  "PlayerStatus.AssignableItem.BottleInfo.BottleD.BottleItem\0"
+  "DefeatedEnemyNum.Enemy_Poe_Beth\0"
+  "HavePlayedEvent.Npc_Hylia_051_Adult_C1_T\0"
+  "HavePlayedEvent.ShowBrokenSword_Medigoron_Adult\0"
+  "Market_MiniGame_BombchuBowling_FirstTalk\0"
+  "HavePlayedEvent.GetPouchContent\0"
+  "HavePlayedEvent.Npc_Hylia_052_Child_D_T\0"
+  "SpiritTemple_Room30_TBox_Open\0"
+  "HavePlayedEvent.Market_CanbeStopped_Npc_Hylia_Soldier_008_02\0"
+  "ShadowTemple_RoomB3FB4F_OpenCounter\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_BarrierRemove_Spirit\0"
+  "HavePlayedEvent.Dm_DeathMtTrail_0030\0"
+  "GossipStone_FairySpiritEventCheck\0"
+  "GerudoFortress_IsAfterStopEvent_PlayerRight\0"
+  "HavePlayedEvent.Navi_EnemyHint_Poe_Meg\0"
+  "HavePlayedEvent.Navi_EnemyHint_Wolfos_White\0"
+  "GanonCastle_Field_LiftRock\0"
+  "HavePlayedEvent.Dm_LostWood_0040\0"
+  "HavePlayedEvent.Dm_TimeTemple_0085\0"
+  "DodongoCavern_AmosStatue_01\0"
+  "HavePlayedEvent.Npc_Goron_008_Child_DC0_TT\0"
+  "HavePlayedEvent.Npc_Hylia_Malon_Adult_C0_T\0"
+  "EscapeFromCrumblingGanonCastle_IsRedeadAllDead\0"
+  "InsideJabuJabuBelly_gimic_midboss_doorlock\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_Ganondorf_Start\0"
+  "HavePlayedEvent.Market_Child_DoorOfTime_Draw\0"
+  "HavePlayedEvent.Npc_Zora_003_DC0C1_TTT\0"
+  "MiniGame_Fishing_CompletedTutorial\0"
+  "HavePlayedEvent.Npc_Goron_002_Adult_D_T\0"
+  "InsideGanonCastle_Dungeon_Room08_CandleWasReset\0"
+  "HavePlayedEvent.Npc_Hylia_061_Child_D_N\0"
+  "HavePlayedEvent.KakarikoVillage_CanbeStopped_Npc_Hylia_Soldier_002_02\0"
+  "KokiriForest_Npc_Kokiri_007_Child_Blocker_00\0"
+  "HaveTalked_Special.Npc_Goron_005_Child_Talk_Event15\0"
+  "HavePlayedEvent.Npc_Hylia_012_Adult_C2_T\0"
+  "HavePlayedEvent.Npc_Goron_001_Adult_D_T\0"
+  "PouchData.Item_BombBag_Medium.StockNum\0"
+  "HavePlayedEvent.GraveYard_Field_Dont_Move_Tombstone_Npc_Hylia_Dampe_001\0"
+  "HavePlayedGetEvent.Item_Arrow_Normal\0"
+  "HavePlayedEvent.Dm_HrlCastle_0050\0"
+  "DefeatedEnemyNum.Enemy_FlyingPot\0"
+  "HavePlayedGetEvent.Item_Melody_ShadowNocturne\0"
+  "HaveTalked_Special.Npc_Hylia_030_Child_Mask_Reaction_NormalTalk_Event185\0"
+  "HavePlayedEvent.Dm_Kokiri_0005\0"
+  "GoronCity_DekuStick_WasThereInScene\0"
+  "HaveTalked_Special.Npc_Hylia_Soldier_008_Child_Talk_Event1\0"
+  "SubEvent_RunningRace_BestTime_MilliSecond\0"
+  "HavePlayedEvent.Obj_Graveyard_Tombstone_A_01\0"
+  "GerudoFortress_Npc_Hylia_016_Adult_IsCallingHelp\0"
+  "GaveFishToJabJab\0"
+  "SpiritTemple_Room08_TBox_On_01\0"
+  "Minigame_Fishing_SinkingLure_IsConfiscated\0"
+  "LiftUp_Ruto\0"
+  "InsideJabuJabuBelly_RutoReaction_21\0"
+  "HavePlayedEvent.Dm_MelodyGet_Water\0"
+  "IsGet.Item_BulletBag_Medium\0"
+  "InsideJabuJabuBelly_RutoReaction_18\0"
+  "GetSwordBigGoron_Hylia_049_ChangeScheduleArea\0"
+  "HavePlayedEvent.GerudoTrainingGround_02From03_SilverToken_Unlock\0"
+  "Talk_MessageBoard_RonRon_Ingo\0"
+  "HavePlayedEvent.Npc_Hylia_066_Child_DC0_NN\0"
+  "EnemyInfo_TimerSecond\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_LakeHylia_02\0"
+  "Step_MiniGame_DampeRace\0"
+  "HavePlayedEvent.Npc_Dream_FirstTalk\0"
+  "GerudoTrainingGround_Dungeon_Room06_SilverRupee\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0035\0"
+  "HavePlayedEvent.Common_Dungeon_OpenShutterWithLockMoveToPlusZ\0"
+  "HavePlayedEvent.Dm_SY_Get\0"
+  "HavePlayedEvent.CrumblingGanonCastle_Arrive\0"
+  "AllSage_MeetSheik_And_Gone\0"
+  "Enemy_DungeonBoss_Dodongo_BossAppear\0"
+  "HavePlayedEvent.DeathMountainCrater_Arrive\0"
+  "HavePlayedEvent.Npc_Hylia_012_Child_C1_GN\0"
+  "GuidePoe_IsComplete\0"
+  "HavePlayedEvent.KakarikoVillage_CanbeStopped_Npc_Hylia_Soldier_003_01\0"
+  "HavePlayedEvent.Dm_InsideJabu_Jabu_0050\0"
+  "HavePlayedEvent.Npc_Hylia_034_Child_C0_N\0"
+  "HavePlayedEvent.Dm_LakeHrl_0005\0"
+  "Npc_Gerudo_004_TerrorReceived\0"
+  "Insidejabujabu_Room7_Switch1_InsideArea\0"
+  "HavePlayedEvent.Dm_ForestTemple_0012\0"
+  "HavePlayedEvent.Npc_Kokiri_011_Adult_C0_N\0"
+  "ForestTemple_Room07_WellIn\0"
+  "HavePlayedEvent.FromSpiritTemple_ArriveColossus\0"
+  "HavePlayedEvent.Get_StoneOfWater_TalkWithImpa\0"
+  "GossipStoneDisappear.GOSSIP_HYRULE_CASTLE_01\0"
+  "HaveTalked_Special.Npc_Hylia_030_Child_Talk_Move_Event154\0"
+  "HavePlayedEvent.SignboardCheck_FireArrow_LakeHylia_01\0"
+  "HavePlayedEvent.Dm_GerudoValley_0020\0"
+  "SubEvent_RunningRace_SafetyCounter\0"
+  "IsGet.Item_PocketCucco\0"
+  "HavePlayedEvent.Npc_Hylia_033_Child_C0_GN\0"
+  "HaveTalked_Special.Npc_Goron_003_Child_Get_StoneOfFire_IsCompleted_Exp_Talk_Event22\0"
+  "ShadowTemple_RoomB3FB4FM_Cleared\0"
+  "HavePlayedEvent.InsideJabuJabuBelly_GetCompass\0"
+  "SubEvent_GetScarecrow_Link_RightPosition\0"
+  "HavePlayedEvent.Npc_Pierre_BlewOcarinaByPlayer\0"
+  "HavePlayedEvent.Dm_Goron_0030\0"
+  "HavePlayedNaviBalloonMessage.type416\0"
+  "HavePlayedEvent.Npc_Kaepora_LakeHylia_D_T\0"
+  "Volvagia_TemporaryDelete\0"
+  "InsideJabuJabuBelly_RutoReaction_27\0"
+  "HavePlayedEvent.Npc_Hylia_021_Shop_Child_NoFirearmsAllowed_DinFire_Talk\0"
+  "HavePlayedEvent.Ruto_CanbeStopped\0"
+  "HavePlayedEvent.Npc_Goron_005_Child_C2_T\0"
+  "NaviHint_DungeonBoss_Ganon_SecondHalfBattle_FirstTime_HasRead\0"
+  "HaveTalked_Special.Npc_Goron_003_Child_LargePot_Talk_Event127\0"
+  "MiniGame_Fishing_HintSinkLure_AtStart\0"
+  "InsideJabuJabuBelly_RutoReaction_05\0"
+  "HavePlayedEvent.KokiriForest_Get_StoneOfForest_Completed_Event\0"
+  "InsideJabuJabuBelly_gimic_Liftposition\0"
+  "IsSwell.Animal_Frog_Yellow\0"
+  "HavePlayedEvent.Npc_Hylia_049_Adult_C0_T\0"
+  "DreamWorld_BossRushBestTime\0"
+  "HaveTalked_Special.Npc_Hylia_Soldier_029_Child_AboutObake_Event30\0"
+  "HavePlayedEvent.Dm_ShadowTemple_0015\0"
+  "HavePlayedEvent.Npc_Kokiri_004_Adult_C0C1_NN\0"
+  "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_FlatTalk_Event205\0"
+  "HavePlayedEvent.Npc_Goron_005_Child_C3_T\0"
+  "SacredForestMeadow_Field_WolfosDefeat_02\0"
+  "Enemy_MiddleBoss_IronKnuckle_Nabooru_BossDefeat\0"
+  "Insidejabujabu_Room7_NearTheSwitch\0"
+  "HavePlayedEvent.WaterTemple_WaterLevelChange03\0"
+  "DodongoCavern_NaviHelp_00_00\0"
+  "HavePlayedEvent.SpiritTemple_Level_Room_03_BoardNetFall\0"
+  "HavePlayedEvent.FireTemple_GetCompass\0"
+  "HavePlayedEvent.Npc_Hylia_061_Child_C1_N\0"
+  "GoronCity_CandleStickNearGoron_IsOn\0"
+  "InsideGanonCastle_Dungeon_Room22_Cleared\0"
+  "HaveTalked_Special.Npc_Hylia_025_Talk_Event1\0"
+  "SpiritTemple_Room08_Unlocked_00\0"
+  "HavePlayedEvent.NaviLockOnHint\0"
+  "Step_SubEvent_MaskSalesman\0"
+  "HavePlayedEvent.Dm_InsideJabu_Jabu_0030\0"
+  "HavePlayedEvent.DreamBossStage_Rematch_PhantomGanon_Start\0"
+  "IsGet.Item_Bottle_BluePotion\0"
+  "WarpPoint_FaroreWind.LocationName\0"
+  "HavePlayedEvent.FairySpirit_AppearPoint_SunSong\0"
+  "HaveReadHrlField_Note04\0"
+  "GraveYard_Field_ShadowTemple_ShutterOpen\0"
+  "HavePlayedEvent.FireTemple_GetHammer\0"
+  "HaveTalked_Special.SubEvent_GetEponaSong_GuideToLonLonRanch_Npc_Hylia_Malon_Child_Talk_Event7\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_BossBind0\0"
+  "HavePlayedEvent.Dm_ZoraFountain_0040\0"
+  "HaveTalked_Special.Npc_Hylia_030_Child_Talk_PlayGround_Arrival_Event143\0"
+  "HavePlayedEvent.Npc_Kokiri_006_Child_PlayingTutorial_OutsideArea\0"
+  "HavePlayedEvent.Step01_HookingFailure_Child\0"
+  "PouchData.Item_NutBag_Medium.StockNum\0"
+  "SpiritTemple_Room07_Unlocked\0"
+  "HavePlayedEvent.Npc_Goron_001_Adult_C0_N\0"
+  "HavePlayedEvent.Npc_Hylia_032_Child_D_T\0"
+  "HavePlayedEvent.Dm_Kokiri_0013\0"
+  "HavePlayedEvent.Npc_Hylia_055_Child_D_GT\0"
+  "Appear_SCARECROW_WATER_TEMPLE_01\0"
+  "KokiriForest_Get_StoneOfForest_IsCompleted_NumberOfTalkedNpc\0"
+  "ForestTemple_Room07_Cleard\0"
+  "ShadowTemple_Level_Room_02_Clear\0"
+  "WaterTemple_Room17_00\0"
+  "HaveTalked_Special.Npc_Hylia_RunningMan_Adult_BunnyMask_CheckAndTalk_Event116\0"
+  "HaveTalked_Special.Npc_Hylia_045_Adult_Talk_Event94\0"
+  "HavePlayedEvent.ShadowTemple_04_EnemyAnnihilation_Clear\0"
+  "HavePlayedEvent.Dm_Kokiri_0140\0"
+  "HavePlayedGetEvent.Armor_Child_Mask_Spooky\0"
+  "HavePlayedEvent.Npc_Zora_006_D_T\0"
+  "HaveTalked_Special.MelodyGet_Sun_SubEvent_Sporn_MusicianBros_Flat_Event296\0"
+  "HaveTalked_Special.Npc_Hylia_030_Child_Talk_PlayGround_Arrival_Event34\0"
+  "MiniGame_Fishing_WaitTutorial_Chance\0"
+  "HavePlayedEvent.Npc_Kokiri_013_Adult_C0_N\0"
+  "HaveTalked_Special.Npc_Hylia_Soldier_007_Child_GetAllStone_morningTalk_Event51\0"
+  "Hylia_Talon_Child_FocedWakeUp\0"
+  "InsideGanonCastle_Dungeon_Room17_SolarSwitch_Fake03\0"
+  "Appear_SCARECROW_DEATH_MOUNTAIN_CRATER_01\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_FocusOnGimmick_08_01\0"
+  "IsGet.Item_PocketEgg\0"
+  "HavePlayedEvent.Navi_EnemyHint_Dinolfos\0"
+  "HavePlayedGetEvent.Item_ZeldaLetter\0"
+  "HavePlayedEvent.GerudoFortress_OpenDoorChainLock_Npc_Hylia_016\0"
+  "HavePlayedEvent.DoorOfTime_IsAfter_Step03_Exp_CarpenterTalk\0"
+  "Get_StoneOfWater_TalkedKingZora\0"
+  "HavePlayedEvent.Common_Dungeon_OpenShutterWithLockMoveToPlusZ_FocusDeku\0"
+  "HaveTalked_Special.Npc_Goron_011_Shop_Child_FlavorTalkFlow_02_Event27\0"
+  "ForestTemple_IsInFallingCeilingRoom\0"
+  "GerudoTrainingGround_Room07_AllTBoxOpen\0"
+  "HavePlayedEvent.ForestTemple_SageOfForest_EscapeFromTempleOutSide\0"
+  "HavePlayedEvent.Npc_Kokiri_005_Adult_C2_N\0"
+  "GerudoTrainingGround_Room04_AllTBoxOpen\0"
+  "HaveReadHrlField_Note08\0"
+  "ShadowTemple_RoomB3FB4FJ_TowerBreak_Group01\0"
+  "HavePlayedEvent.Dm_SY_BancChangeGo_ZoraFountain\0"
+  "MiniGame_TimerSecond\0"
+  "Area_LookAroundDisplay_01\0"
+  "Insidejabujabu_Room9_Cleared\0"
+  "HavePlayedEvent.BlewOcarinaByPlayer_Child\0"
+  "Gimmick_MagicBeanSoil_KokiriForest_LostWood\0"
+  "HavePlayedEvent.Npc_Hylia_010_Child_C1_T\0"
+  "HavePlayedGetEvent.Weapon_Shield_Mirror\0"
+  "HavePlayedEvent.Npc_Bonooru_BlewOcarinaByPlayer\0"
+  "FireTemple_DropPillar_03\0"
+  "SpiritTemple_Room33_PillarBroken_03\0"
+  "Insidejabujabu_Room14_Cleared\0"
+  "HavePlayedEvent.ShadowTemple_FloortSign_Check_04\0"
+  "HavePlayedEvent.MiniGame_ChoiceTreasure_OpenMissTreasureBox\0"
+  "GerudoFortress_DestroyGerudoThief_Npc_Hylia_016_Adult\0"
+  "ForestTemple_Room_18_AppearTreasureChest\0"
+  "HavePlayedEvent.Npc_Hylia_Malon_Adult_D_T\0"
+  "HavePlayedGetEvent.Item_OddPowder\0"
+  "Sequence_ReservedNextBanc\0"
+  "HavePlayedEvent.InsideGanonCastle_LookBarrierFromDoor_Shadow\0"
+  "HavePlayedEvent.MiniGame_HorsebackArchery_ArrowIsNoneFinish\0"
+  "WaterTemple_DefeatDarkLinkAndGo\0"
+  "HavePlayedEvent.Npc_Hylia_Soldier_009_Child_D_T\0"
+  "HavePlayedEvent.SignboardCheck_LostWood_ScrubForestStage_SurfaceFair_LostWood_001\0"
+  "PlayerStatus.EquipShield\0"
+  "HavePlayedEvent.Dm_MelodyGet_Time\0"
+  "HavePlayedEvent.WaterTemple_WaterLevelChange_Hint\0"
+  "HavePlayedEvent.Field_TunnelTooSmall\0"
+  "MiniGame_Fishing_IsLureDropInRoom\0"
+  "DefeatedEnemyNum.Enemy_Keese_Fire\0"
+  "HaveTalked_Special.Npc_Kokiri_007_Child_KokiriForest_Npc_Kokiri_007_Child_BlockEnd_Talk_Event9\0"
+  "SubEvent_RunningRace_EponaArea\0"
+  "HavePlayedEvent.Navi_EnemyHint_Guay_Flock\0"
+  "HavePlayedEvent.Dm_Gerudo_0022\0"
+  "DefeatedEnemyNum.Enemy_DungeonBoss_Gohma\0"
+  "IsGet.Weapon_Base\0"
+  "Step_SageOfFire\0"
+  "DodongoCavern_NaviHelp_19_04\0"
+  "PouchData.Weapon_Sword_Kokiri.StockNum\0"
+  "Item_Melody_SariaSong_Story_Step\0"
+  "IsGet.Item_Stone_Water\0"
+  "ShadowTemple_RoomB1FC_ShutterOpen\0"
+  "HavePlayedEvent.Npc_Hylia_010_Adult_C2_GT\0"
+  "KakarikoVillage_DeleteDummyLadder\0"
+  "HavePlayedEvent.Npc_Hylia_005_Child_C0_GN\0"
+  "ForestTemple_NaviHelp_17_04\0"
+  "HavePlayedEvent.Npc_Goron_005_Child_C0_T\0"
+  "Npc_Zora_004_isInKingRoom\0"
+  "HaveTalked_Special.Npc_Hylia_Soldier_005_Child_NormalTalk_Event26\0"
+  "HavePlayedEvent.Npc_Goron_011_Shop_Child_C4_T\0"
+  "Appear_SCARECROW_DEATH_MOUNTAIN_CRATER_02\0"
+  "HavePlayedEvent.Get_StoneOfForest_GetSword\0"
+  "DodongoCavern_AmosStatue_03\0"
+  "SpiritTemple_Room22_BeamosDead\0"
+  "HavePlayedEvent.Npc_Zora_005_Adult_D_T\0"
+  "BottomOfTheWell_Level_Room_02_BurnedAny\0"
+  "HavePlayedEvent.Npc_Hylia_010_Adult_C3_T\0"
+  "HavePlayedEvent.Navi_EnemyHint_FlareDancer_FireBody\0"
+  "HavePlayedEvent.Dm_Gerudo_0021\0"
+  "HaveTalked_Special.Npc_Hylia_059_Child_GetStones_Talk_Event19\0"
+  "HavePlayedGetEvent.Item_Melody_LightPrelude\0"
+  "GerudoTrainingGround_Dungeon_Room03_InSecretRoom\0"
+  "HavePlayedEvent.KokiriForest_Meet_DekuTree_MeetDekuTree_01\0"
+  "HavePlayedEvent.Get_Epona_HorseRidingPlaying_FallOffFromEpona\0"
+  "HavePlayedEvent.Dm_Awake_Forest_Get\0"
+  "EscapeFromCrumblingGanonCastle_OpenLastGate\0"
+  "Npc_Hylia_045_DivingChallenge_IsOncedTouchtheBottom_Child\0"
+  "MiniGame_HorsebackArchery_NewScore\0"
+  "SpiritTemple_Room19_LightSwitch_On_04\0"
+  "Dm_FireTemple_0000_EffectFlag\0"
+  "HavePlayedEvent.WaterTemple_WaterLevelChange01\0"
+  "HavePlayedEvent.Npc_Hylia_015_Adult_D_T\0"
+  "HavePlayedEvent.Npc_Hylia_030_Child_C0_T\0"
+  "HavePlayedEvent.Dm_Title_0050\0"
+  "MiniGame_IsTimerCounting\0"
+  "InsideTheDekuTree_RoomK_Failure\0"
+  "InsideJabuJabuBelly_Room14_PlayedSwitchEvent_Upper\0"
+  "HavePlayedEvent.Dm_Kokiri_0010\0"
+  "PouchData.Armor_Child_Mask_Spooky.StockNum\0"
+  "FireTemple_ArrivePlayer_02\0"
+  "InsideJabuJabuBelly_DieCableTentacle_Green_01\0"
+  "DefeatedEnemyNum.Enemy_Skullwalltula\0"
+  "HavePlayedEvent.ShadowTemple_01_BeakStatue_Clear\0"
+  "HavePlayedEvent.Dm_HrlCastle_0030\0"
+  "ForestTemple_Level_Room_21_Clear\0"
+  "PouchData.Item_NayruLove.StockNum\0"
+  "HavePlayedEvent.SpritTemple_Room12_OpenShutter\0"
+  "HavePlayedEvent.ShowSaw_Npc_Hylia_049_Adult\0"
+  "mooona\0"
+  "DefeatedEnemyNum.Enemy_Poe_Amy\0"
+  "ShadowTemple_Level_StartBossBattle\0"
+  "MiniGame_HitTarget_Kakariko_NewScore\0"
+  "KokiriForest_Npc_Kokiri_007_Child_Blocker\0"
+  "HavePlayedEvent.GerudoTrainingGround_05_ShutterOpen\0"
+  "HavePlayedEvent.Obj_LakeHrl_StoneTablet_A_01\0"
+  "IsGet.Item_Bottle_Milk\0"
+  "DeathMtCrater_IsFirstEntry\0"
+  "HavePlayedEvent.Npc_Hylia_052_Child_D_N\0"
+  "Insidejabujabu_Room7_01_Cleared\0"
+  "KakarikoVillage_GatheringTokenGold_CleanUp\0"
+  "HavePlayedEvent.EscapeFromCrumblingGanonCastle_EndFireTrap_3F\0"
+  "BottomOfTheWell_Level_Room_06_A_Clear\0"
+  "HavePlayedEvent.Npc_Hylia_030_Child_C1_CT\0"
+  "Zorariver_TheWaterfallsplits\0"
+  "HavePlayedEvent.Dm_LonLon_0020\0"
+  "HavePlayedEvent.GetArrowLight_OcarinaBackTimeTemple\0"
+  "MiniGame_Fishing_GetHeartPiece\0"
+  "IsGet.Item_ZeldaLetter\0"
+  "GerudoFortress_Npc_Hylia_013_Adult_Treaten\0"
+  "HaveTalked_Special.MelodyGet_Sun_SubEvent_Sporn_MusicianBros_Sharp_Event88\0"
+  "HavePlayedEvent.FaroreWind\0"
+  "PouchData.Weapon_Sword_Master.StockNum\0"
+  "HaveTalked_Special.Npc_Kokiri_009_Child_BeforeDekuClear_Event35\0"
+  "HavePlayedEvent.Animal_Cow_D_T\0"
+  "HavePlayedEvent.Dm_SY_LetterBottle\0"
+  "GerudoFortress_IsAfterHelpCarpenter_Npc_Hylia_013_Adult\0"
+  "HavePlayedEvent.InsideGanonCastle_Dungeon_EscapeGo\0"
+  "SpiritTemple_Room25_PillarBroken_01\0"
+  "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_SharpTalk_Event21\0"
+  "IsGet.Item_Bottle_Poe\0"
+  "DefeatedEnemyNum.Enemy_Leever_Big\0"
+  "GossipStoneDisappear.GOSSIP_DODONGO_CAVERN_01\0"
+  "HavePlayedEvent.Npc_SkullKid_Child_DC0C1_NNN\0"
+  "HrlField_IsGetRupeeFromTree\0"
+  "GoronCity_SwitchShutter_HavePlayedShutterDo\0"
+  "HavePlayedEvent.Step03_Npc_SkullKid_Child_Talk\0"
+  "HaveTalked_Special.SharpFlatSpiritTalk_EraseObject_FlatTalk_Event206\0"
+  "EscapeFromCrumblingGanonCastle_AfterStep05\0"
+  "SpiritTemple_Room03_BoardNet_On\0"
+  "BottomOfTheWell_Level_Room_06_Boss_Defeat\0"
+  "ShadowTemple_RoomB3FB4FE_Cleared_01\0"
+  "HavePlayedEvent.HrlField_Note_10_D_T\0"
+  "GraveYard_Hylia_Dampe_001_IsAfterFirstExplain\0"
+  "HavePlayedEvent.Npc_Hylia_064_Child_C2_N\0"
+  "SubEvent_FindRichard_GetHeartPiece\0"
+  "InsideJabuJabuBelly_RutoReaction_25\0"
+  "HavePlayedEvent.HrlCastle_CanbeStopped_Npc_Hylia_Soldier_027_01\0"
+  "HavePlayedEvent.InsideGanonCastle_SilverToken_Appear_Room16\0"
+  "PouchData.Item_DekuNut.StockNum\0"
+  "HavePlayedEvent.Npc_Kokiri_Mido_Child_C5_N\0"
+  "HavePlayedEvent.Npc_Hylia_052_Adult_C1_N\0"
+  "HavePlayedEvent.StoneOfWater_ElevatedFloor_NaviTalk\0"
+  "HavePlayedEvent.Npc_Hylia_Ingo_001_Child_C0_N\0"
+  "HavePlayedEvent.SpiritTemple_Level_Room_10_SilverToken_Appear\0"
+  "HavePlayedEvent.GerudoValley_Field_HorseJump_Return\0"
+  "HavePlayedGetEvent.Item_BombBundle_Small\0"
+  "HaveTalked_Special.Npc_Goron_003_Child_Get_StoneOfFire_IsCompleted_Exp_Talk_Event33\0"
+  "HavePlayedEvent.Gimmick_InsideJabujabu_GetoutRuto_03\0"
+  "HavePlayedEvent.Npc_Kokiri_005_Adult_DC0C1_NNN\0"
+  "FireTemple_GetSmallKey_06\0"
+  "HavePlayedEvent.Npc_Zora_009_D_T\0"
+  "HavePlayedEvent.Dm_Kakariko_0000\0"
+  "GerudoTrainingGround_EnterThroughEntrance\0"
+  "HavePlayedEvent.Npc_Hylia_066_Child_C1_GT\0"
+  "HavePlayedEvent.Npc_Goron_003_Adult_D_T\0"
+  "PouchData.Item_AgonyStone.StockNum\0"
+  "HavePlayedEvent.Npc_Hylia_Malon_Child_C0_T\0"
+  "HavePlayedEvent.HrlField_Note_19_D_T\0"
+  "ForestTemple_Room23_GetBossKey\0"
+  "HavePlayedEvent.Navi_EnemyHint_Tentacle_Green\0"
+  "HavePlayedEvent.SageOfWater_Arrival_WaterTemple\0"
+  "ShadowTemple_Level_Room_22_Clear\0"
+  "Npc_Zora_004_MoveToJabujabuMural\0"
+  "KokiriForest_Npc_Kokiri_Mido_Child_Talk_01\0"
+  "HavePlayedEvent.Npc_Hylia_024_C0_T\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive\0"
+  "HavePlayedEvent.MountainTrail_ArriveFromDeathMountainCrater\0"
+  "HavePlayedEvent.Demo_SageOfWater_Arrive_WaterSerenade\0"
+  "FireTemple_Room12_CloserFireOn\0"
+  "NaviHelp_ShadowTemple_17_A_01\0"
+  "InsideJabuJabuBelly_Room14_PlayedSwitchEvent_Lower\0"
+  "HavePlayedEvent.Npc_Kokiri_Saria_Child_SacredForestMeadow_C0_N\0"
+  "HaveTalked_Special.Npc_Goron_001_Adult_Talk_SageofFireCompleted_Event10\0"
+  "HaveTalked_Special.Npc_Hylia_041_Child_Talk_Event8\0"
+  "GoronLargePot_isMoving\0"
+  "Hylia_Zelda_ThatsallTalk_Int\0"
+  "MiniGame_Diving_Dead\0"
+  "HavePlayedEvent.ForestTemple_GetBow\0"
+  "HavePlayedGetEvent.Item_Melody_EponaSong\0"
+  "HavePlayedEvent.Npc_Gerudo_004_C3_T\0"
+  "HavePlayedEvent.Npc_Goron_005_Child_C3_N\0"
+  "HaveTalked_Special.Npc_Hylia_Zelda_Child_Talk_Event29\0"
+  "HavePlayedEvent.Npc_Hylia_007_Child_C0_T\0"
+  "HavePlayedEvent.Npc_Hylia_021_Shop_Child_NoFirearmsAllowed_Bomb_Talk\0"
+  "HavePlayedEvent.Npc_Hylia_009_Adult_D_T\0"
+  "FireTemple_Room08_TBox_isOpen\0"
+  "GetSwordBigGoron_CancelHandoverOddPowder_Hylian_012_beforeStep01\0"
+  "WaterTemple_Room08_RoomIn\0"
+  "HavePlayedEvent.Npc_Gerudo_004_GerudoTrainingGround_FinishTalk_AfterWarp\0"
+  "HavePlayedEvent.BancChangeGo_Market\0"
+  "HavePlayedEvent.Navi_EnemyHint_Peahat\0"
+  "PouchData.Weapon_Shield_Mirror.StockNum\0"
+  "Npc_Hylia_009_Child_IsStormSongPlayed\0"
+  "PouchData.Armor_Child_Mask_Amiibo0.StockNum\0"
+  "KokiriForest_Npc_Kokiri_006_Child_TurnToPlayerGotSword\0"
+  "GerudoTrainingGround_Room08_AllTBoxOpen\0"
+  "HavePlayedEvent.Npc_Hylia_030_Child_DC2_NN\0"
+  "HavePlayedEvent.Npc_Hylia_065_Child_D_N\0"
+  "DodongoCavern_NaviHelp_17_01\0"
+  "InsideJabuJabuBelly_Room01_LiftMoveDown\0"
+  "HavePlayedEvent.Npc_Zora_001_Adult_D_T\0"
+  "HavePlayedEvent.Navi_EnemyHint_Gohma_Larva\0"
+  "FireTemple_GetSmallKey_02\0"
+  "HavePlayedEvent.DreamBossStage_Dictionary_Common_02\0"
+  "HavePlayedEvent.Dm_Goron_0045\0"
+  "MiniGame_FrogTenors_SariaSong\0"
+  "HavePlayedEvent.Npc_Kokiri_008_Child_DC0C1_NNN\0"
+  "HavePlayedEvent.HrlField_Note_15_D_T\0"
+  "InsideJabuJabuBelly_Room14_IsGetMap\0"
+  "HavePlayedEvent.Npc_Kokiri_011_Child_C0_T\0"
+  "HaveTalked_Special.Npc_Zora_011_Shop_Child_Talk_Event20\0"
+  "MiniGame_FrogTenors_OneSongClear\0"
+  "DefeatedEnemyNum.Enemy_DungeonBoss_Volvagia\0"
+  "InsideGanonCastle_Dungeon_Room24_BlackChairBroken\0"
+  "HavePlayedEvent.AppearPierre_ByScarecrowSong\0"
+  "HaveTalked_Special.MiniGame_DampeRace_Ready_Npc_Hylia_Dampe_002_Talk_Event58\0"
+  "MountainTrail_ArriveFromKakarikoVillage\0"
+  "HavePlayedEvent.Npc_Hylia_014_Child_DC0C1C2_NNNN\0"
+  "MiniGame_HorsebackArchery_BestScore\0"
+  "Step_MiniGame_Fishing\0"
+  "HavePlayedEvent.Getout_JabJab\0"
+  "Step_SubEvent_RunningRace\0"
+  "HavePlayedEvent.OutOfNoEscapeArea\0"
+  "HavePlayedEvent.MiniGame_HitTarget_Ready_Npc_Hylia_019_Shop_Child_Talk_SubFlow\0"
+  "HaveTalked_Special.Npc_Goron_Darunia_Child_Talk_Event6\0"
+  "HavePlayedEvent.SpiritTemple_Level_Room_08_Ocarina\0"
+  "HavePlayedEvent.Npc_Goron_003_Adult_C0_T\0"
+  "HaveTalked_Special.Get_Epona_Sub_Get_Epona_GambleRaceAfter_Event103\0"
+  "Step_SubEvent_GetIceArrow\0"
+  "GerudoFortress_IsAfterHelpCarpenter_Npc_Hylia_015_Adult\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_Market_01\0"
+  "HavePlayedEvent.Npc_Hylia_006_Adult_D_T\0"
+  "HavePlayedEvent.GraveYard_PoeAppear_Sharp\0"
+  "Gimmick_DefeatEnemy_Open_FireTemple_01\0"
+  "HavePlayedEvent.InsideJabuJabuBellyRoom07StepSwitch02\0"
+  "InsideJabuJabuBelly_Room07_StepSwitch_Clear_OnlyRuto\0"
+  "HavePlayedEvent.SageRoom_MeetRauru\0"
+  "HavePlayedEvent.Market_CanbeStopped_Npc_Hylia_Soldier_005_01\0"
+  "HavePlayedEvent.Npc_Hylia_020_Shop_Child_RestrictedDoor\0"
+  "DefeatedEnemyNum.Enemy_Beamos\0"
+  "IsGet.Armor_Child_Mask_Truth\0"
+  "WaterTemple_Room14_00\0"
+  "HavePlayedEvent.Npc_Goron_010_Child_C1_T\0"
+  "IsNpc_Hylia_Malon_Child_Talk_00_Played\0"
+  "HavePlayedEvent.Dm_SY_BancChangeArrive_KokiriForest_01\0"
+  "Meet_GreatFairy_02\0"
+  "Minigame_Fishing_Tutorial_IsCaughtFishTalk\0"
+  "MiniGame_Fishing_OnceUpdateRecord_Adult\0"
+  "HavePlayedEvent.Minigame_Fishing_SinkHat\0"
+  "HavePlayedEvent.Dm_TimeTemple_0086\0"
+  "HavePlayedEvent.Dm_DeathMtCrater_0010\0"
+  "FinalBattleField_ChangeENVForBeforeBattle\0"
+  "WaterTemple_Room22_Cleared\0"
+  "SpiritTemple_Room10_SilverTokenAppeared\0"
+  "HaveTalked_Special.Npc_Hylia_Soldier_029_Child_Talk_Event6\0"
+  "InsideTheDekuTree_RoomH_Cleared\0"
+  "HaveTalked_Special.Npc_Kokiri_012_Child_Get_StoneOfForest_IsCompleted_Talk_Event20\0"
+  "HavePlayedEvent.ValleyStopped02_Npc_Gerudo_002_Talk0\0"
+  "HavePlayedEvent.SpiritTemple_Level_Room_16_SilverToken_Appear\0"
+  "GerudoFortress_LinkIsInTheRoom\0"
+  "HavePlayedEvent.KakarikoVillage_ClosedGateOpen\0"
+  "HavePlayedGetEvent.Armor_GlassTruth\0"
+  "KokiriForest_Kokiri_011_NaviAttentionFirstZL\0"
+  "HavePlayedEvent.Npc_Zora_007_ShowLetter\0"
+  "ShadowTemple_Level_Room_06_HasRead_Sign_01\0"
+  "HaveTalked_Special.Npc_Goron_003_Child_Talk_Event37\0"
+  "HavePlayedEvent.Dm_Awake_Spirit\0"
+  "HaveTalked_Special.Npc_Kokiri_005_Child_GameStarted_Talk_Event54\0"
+  "HaveTalked_Special.Npc_Hylia_Zelda_Child_Talk_Event5\0"
+  "MountainTrail_Adult_DropFirstFallingRock\0"
+  "InsideJabuJabuBelly_Room02_RemoveLightRig\0"
+  "HavePlayedEvent.Npc_Hylia_001_Child_D_T\0"
+  "HavePlayedEvent.Dm_SageRoom_0000\0"
+  "WaterTemple_Room14_ClearSound\0"
+  "HavePlayedEvent.Npc_Gerudo_017_DC0_NN\0"
+  "HaveTalked_Special.Npc_Hylia_007_Adult_After_GetHookShot_Event48\0"
+  "HavePlayedEvent.Dm_Kokiri_0012\0"
+  "HavePlayedEvent.GerudoTrainingGround_01_AppearTreasureBox_From00\0"
+  "HavePlayedEvent.FireTemple_SwitchFireCamera_Room12\0"
+  "InsideJabuJabuBelly_Room09_TBoxNearRuto\0"
+  "HavePlayedEvent.TreasureBoxAppear_Fall\0"
+  "HavePlayedEvent.Npc_Zora_007_Adult_DC0_NN\0"
+  "HavePlayedEvent.Npc_Hylia_007_Adult_C7_GT\0"
+  "KakarikoVillage_GatheringTokenGold_AfterHintTalk02\0"
+  "HavePlayedEvent.GerudoFortress_Npc_Hylia_016_Adult_PlayersComeBack_Near\0"
+  "HaveTalked_Special.Obj_Kokiri_Signboard_GuideAction_A_02_RollAttack_Event21\0"
+  "HavePlayedGetEvent.Item_Melody_SariaSong\0"
+  "IsGet.Item_DinFire\0"
+  "MiniGame_Diving_Hard\0"
+  "WaterTemple_Room23_LightSwitch\0"
+  "HavePlayedEvent.GoronCity_Arrive\0"
+  "ForestTemple_Room_12_AppearTreasureChest\0"
+  "HavePlayedEvent.Npc_Hylia_012_Child_DC0C1_TTT\0"
+  "Second_Daughter_Appears\0"
+  "InsideJabuJabuBelly_RutoReaction_Executed_28\0"
+  "HavePlayedEvent.Obj_Kokiri_Signboard_GuideAction_A_05\0"
+  "Npc_Hylia_051_Adult_FirstTalk\0"
+  "KokiriForest_Npc_Kokiri_Mido_Adult_FirstNear\0"
+  "HavePlayedEvent.Dm_WaterTemple_0020\0"
+  "HavePlayedEvent.Npc_Hylia_059_Child_D_GT\0"
+  "HavePlayedEvent.Npc_Hylia_Soldier_001_D_T\0"
+  "HavePlayedEvent.Dm_WaterTemple_0021\0"
+  "SageOfSpirit_BossIn\0"
+  "KokiriForest_Kokiri_011_StopInFrontOfShop_00\0"
+  "HavePlayedEvent.Npc_Zora_Ruto_Child_001_DC0_TT\0"
+  "HavePlayedEvent.Navi_EnemyHint_Biri\0"
+  "HavePlayedGetEvent.Item_Bottle_Milk\0"
+  "GraveYard_Field_Flat_Talked\0"
+  "HavePlayedEvent.Npc_Kokiri_004_Child_C2_T\0"
+  "HaveTalked_Special.Npc_Hylia_010_Adult_KakarikoFireBeforeHylia010Adult_Event63\0"
+  "HavePlayedEvent.Animal_Frog_Blue_D_T\0"
+  "Insidejabujabu_Room8_Cleared\0"
+  "InsideTheDekuTree_Level_RoomH_ClearBlock\0"
+  "Npc_Kokiri_Saria_Child_OcarinaReactionStop\0"
+  "IsGet.Item_CojiroCucco\0"
+  "HavePlayedEvent.Npc_Gerudo_001_D_GT\0"
+  "HaveTalked_Special.Npc_Hylia_026_Talk_Event1\0"
+  "HyruleCastle_KickOutAfterTalk\0"
+  "IsGet.Item_DekuStickBundle_Small\0"
+  "HavePlayedEvent.Get_StoneOfWater_JabuJabuEat\0"
+  "FireTemple_GetHammer\0"
+  "HavePlayedEvent.ForestTemple_SageOfForest_BlockerMove\0"
+  "ShadowTemple_Level_Room_12_SilverToken_Appear\0"
+  "ForestTemple_NaviHelp00_03\0"
+  "Npc_Zora_004_isInEntrance\0"
+  "ScrubForestStageManager_SelectEventTypeRegistration\0"
+  "FireTemple_DropMovableBox_03\0"
+  "PlayerStatus.MaxLife\0"
+  "HavePlayedEvent.HrlField_Note_01_D_T\0"
+  "HavePlayedEvent.GerudoFortress_Npc_Hylia_014_Adult_PlayersComeBack_Near\0"
+  "GetSwordBigGoron_Step10_GiveUp\0"
+  "ForestTemple_Room18_GetSmallKey\0"
+  "HavePlayedGetEvent.Item_NutBag_Small\0"
+  "HountedWasteland_RestartedOnce\0"
+  "InsideGanonCastle_Dungeon_Room02_CandleStick\0"
+  "HavePlayedEvent.Npc_Hylia_016_Child_C2_T\0"
+  "PouchData.Armor_Child_Mask_Goron.StockNum\0"
+  "HavePlayedEvent.DodongoCavern_Gimmick_AppearLizalfos02_OnlyD\0"
+  "IceCavern_Room07_CoverbeenDestoryed\0"
+  "HavePlayedNaviBalloonMessage.type038\0"
+  "Area_LookAroundDisplay_02\0"
+  "HavePlayedEvent.Navi_EnemyHint_Koume\0"
+  "InsideJabuJabuBelly_DieCableTentacle_Green_02\0"
+  "HavePlayedEvent.Dm_TimeTemple_0090\0"
+  "MiniGame_Fishing_TalkedTutorial_Battle\0"
+  "HavePlayedEvent.Enemy_Wallmaster_ReturnToEntrance\0"
+  "HavePlayedEvent.GerudoFortress_Npc_Hylia_016_Adult_PlayersMoveAway_Near\0"
+  "HavePlayedEvent.PlayStormSong_Adult\0"
+  "HavePlayedEvent.NaviTips_Gauntlet_00\0"
+  "MiniGame_Unlock_HorseRace\0"
+  "HaveTalked_Special.Npc_Kokiri_Fado_Child_DekuTreeTalk_After_Event50\0"
+  "HavePlayedEvent.InsideTheDekuTree_Gimmick_RoomG_WaterLevelDrop\0"
+  "MiniGame_TimerValueLimit\0"
+  "IsGet.Item_Medal_Forest\0"
+  "HavePlayedNaviBalloonMessage.type242\0"
+  "HavePlayedGetEvent.Weapon_Sword_BrokenGiant\0"
+  "HavePlayedEvent.SubEvent_GetSwordBigGoron_Step04\0"
+  "HavePlayedEvent.GerudoFortress_MiddleBossLose_04\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0040\0"
+  "HavePlayedEvent.Dm_DodongoCave_0020\0"
+  "HavePlayedEvent.MiniGame_Fishing_GameOver_Adult\0"
+  "HavePlayedEvent.StoneOfWater_ElevatedFloor\0"
+  "IsMalonAppear_HyruleCastleSecondTime\0"
+  "HavePlayedEvent.SpiritTemple_Room19_SunSwitchShutterOpen\0"
+  "HavePlayedEvent.ForestTemple_Room17_ShutterOpen\0"
+  "ShadowTemple_RoomB3FB4FJ_IsTowerBreak\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0055\0"
+  "GoronCity_Candle01_ON\0"
+  "HavePlayedEvent.SignboardCheck_OnlyFront_DodongoCavern\0"
+  "HavePlayedEvent.Npc_Hylia_015_Child_C2_GN\0"
+  "HavePlayedEvent.Dm_InsideGanonCastle_0060\0"
+  "HavePlayedEvent.Npc_Hylia_003_Child_D_GN\0"
+  "Npc_Zora_Ruto_StoneOfWaterClearedTalk\0"
+  "LonLonRanch_IsNearBed\0"
+  "HavePlayedEvent.SageRoom_Allsage_LastSage\0"
+  "HavePlayedEvent.Dm_HrlCastle_0000\0"
+  "WaterTemple_Room00_00\0"
+  "SpiritTemple_Adult_NaviGuideTimeTemple\0"
+  "FireTemple_FireStair_First_WasOn\0"
+  "InsideJabuJabuBelly_Room09Door\0"
+  "AskBonooru_listentothesong\0"
+  "DefeatedEnemyNum.Enemy_Gohma_Egg\0"
+  "HavePlayedEvent.HidingHoleCoverDisappearStrom_Disappear\0"
+  "HavePlayedEvent.Npc_Gerudo_010_D_N\0"
+  "HavePlayedEvent.Npc_Hylia_Dampe_001_Child_CheckRestrictedDoor\0"
+  "HaveTalked_Special.GossipStone_Talk_Event3\0"
+  "Minigame_SkullKidSession_CurrentRallyCount\0"
+  "HaveTalked_Special.Npc_Kokiri_008_Child_GameStarted_ChoiceTalk_Event89\0"
+  "DefeatedEnemyNum.Enemy_Amos\0"
+  "HavePlayedEvent.Dm_WaterTemple_BossIn\0"
+  "GerudoTrainingGround_Dungeon_Room08_InSecretRoom\0"
+  "HavePlayedEvent.HrlField_Note_23_D_T\0"
+  "HavePlayedEvent.Npc_Hylia_005_Adult_C1_N\0"
+  "HaveTalked_Special.Npc_Kokiri_Fado_Adult_Talk_Event4\0"
+  "Enemy_Scrub_Business_Secret_FirstTalkAdult\0"
+  "HavePlayedEvent.Dm_ForestTemple_0022\0"
+  "DefeatedEnemyNum.Enemy_Dinolfos\0"
+  "HavePlayedEvent.Npc_Hylia_019_Shop_Child_RestrictedDoor\0"
+  "HavePlayedEvent.Npc_Zora_KingZora_child_C0_T\0"
+  "PouchData.Item_Token_Gerudo.StockNum\0"
+  "IceCavern_Room01_BlueRupeePot_IsCrushed\0"
+  "NaviHelp_SageOfForest_Step02_1\0"
+  "HavePlayedEvent.Npc_Hylia_020_Shop_Adult_RestrictedDoor\0"
+  "HavePlayedEvent.Diary_Hylia_Dampe_Adult_D_T\0"
+  "Unlocked_ZoraDomain_01\0"
+  "HaveTalked_Special.Npc_Gerudo_012_Makoto_Event21\0"
+  "HavePlayedEvent.Npc_Hylia_012_Adult_C1_N\0"
+  "KokiriForest_LinkHouseDoor_DoAction\0"
+  "HavePlayedEvent.DreamBossStage_TimeCountStop_FlareDancer\0"
+  "HavePlayedEvent.DmF_SY_GameOver\0"
+  "HavePlayedEvent.GraveYard_Field_Dont_Move_Tombstone_01\0"
+  "HavePlayedEvent.Npc_Hylia_061_Child_C1_T\0"
+  "GerudoTrainingGround_Navi_LeaveDungeon_HasRead\0"
+  "HavePlayedEvent.HrlCastle_CanbeStopped_Npc_Hylia_Soldier_027_02\0"
+  "InsideJabuJabuBelly_Room01_ClearSound\0"
+  "HavePlayedEvent.DreamBossStage_TimeCountStop_BigOcto\0"
+  "Npc_Goron_002_Child_StoneOfFire_FirstTalk\0"
+  "HavePlayedEvent.Npc_Goron_005_Child_C2_N\0"
+  "IsGet.Item_Hookshot\0"
+  "Market_MiniGame_ChoiceTreasure_HowtoPlay\0"
+  "IsGet.Item_FaroreWind\0"
+  "ForestTemple_NaviHelp_14_01\0"
+  "HavePlayedEvent.InsideTheDekuTree_BossArea_ShutIn\0"
+  "IsGet.Item_Dungeon_Map\0"
+  "HavePlayedEvent.GerudoFortress_OpenDoorChainLock_Npc_Hylia_014\0"
+  "BottomOfTheWell_BubbleAppear\0"
+  "Step01_00\0"
+  "Step02\0"
+  "Ready\0"
+  "Step01_00_03\0"
+  "Complete\0"
+  "Step01_00_02\0"
+  "Step01_02\0"
+  "NotReady\0"
+  "Step01_01\0"
+  "Step01_00_01\0"
+  "Step01\0"
+  "SariaMelodyGet\0"
+  "DeathMtTrailIn\0"
+  "DodongoCavernOpne\0"
+  "DungeonStart\0"
+  "EscapeDungeon\0"
+  "KakarikoVillageNpc\0"
+  "GoronCityIn\0"
+  "GoronCityDarniaroomNpcTalk01\0"
+  "KakarikoVillageLetter\0"
+  "KokiriForestFire\0"
+  "BossBattle\0"
+  "SariaMelodyPlay\0"
+  "DarniaRoomKokiriTalk\0"
+  "GoronCityDarniaroomOpen\0"
+  "DeathMtTrailNpc\0"
+  "KokiriForestNPCTalk\0"
+  "GoronCityDarniaTalk\0"
+  "KokiriForestIn\0"
+  "Step03\0"
+  "Step10\0"
+  "Step05_02\0"
+  "Step06\0"
+  "Step04\0"
+  "Step07_pre00\0"
+  "Step05_03\0"
+  "Step05\0"
+  "Step09\0"
+  "Step08\0"
+  "Step09_01\0"
+  "Step08_01\0"
+  "Step05_01\0"
+  "Step07\0"
+  "Step07_00\0"
+  "Poe\0"
+  "GreenPotion\0"
+  "Letter\0"
+  "BlueFire\0"
+  "Fish\0"
+  "Fairy\0"
+  "MaxMilk\0"
+  "Bug\0"
+  "Empty\0"
+  "BigPoe\0"
+  "RedPotion\0"
+  "HalfMilk\0"
+  "BluePotion\0"
+  "Step11\0"
+  "Step06_03\0"
+  "Step03_03\0"
+  "Step03_01\0"
+  "EggHatched\0"
+  "Step06_02\0"
+  "WaitEggHatch\0"
+  "StartSubEvent\0"
+  "Step06_01\0"
+  "Step03_02\0"
+  "Srep2_1_1\0"
+  "Step2_2\0"
+  "Step2_1\0"
+  "Finish\0"
+  "Retry\0"
+  "GetReady\0"
+  "Playing\0"
+  "Step13\0"
+  "Reset\0"
+  "Step12\0"
+  "Step07_1_Safety\0"
+  "Step07_1\0"
+  "Step00\0"
+  "Step07_2\0"
+  "Step14\0"
+  "Step03_Impa\0"
+  "Step13_01\0"
+  "GetFairyBreath\0"
+  "GoToHyruleCastle\0"
+  "GoToTopOfMountain\0"
+  "GoToFountain\0"
+  "step02\0"
+  "BeforeBossRoom\0"
+  "step05\0"
+  "ReadyForGetStormSong\0"
+  "step04\0"
+  "step03\0"
+  "DefeatBoss\0"
+  "GotGlassTruth\0"
+  "GetGlassTruth\0"
+  "GoToWarpPoint\0"
+  "BattleOnShip\0"
+  "MeetBoss\0"
+  "GoToDungeon\0"
+  "GoToBossRoom\0"
+  "GoInside\0"
+  "CollectToken\0"
+  "GambleRacePlaying\0"
+  "GuideToLonLonRanch\0"
+  "ReadyForGambleRace\0"
+  "ReadyForGetEponaSong\0"
+  "AfterTalkMalon\0"
+  "AfterGetEponaSong\0"
+  "GuideToLonLonRanchAdult\0"
+  "AfterWonGambleRace\0"
+  "MeetBonooru\0"
+  "MeetPierre\0"
+  "IntoThePast\0"
+  "IntoTheFuture\0"
+  "PlayScarecrowSong\0"
+  "OpenedRupee\0"
+  "OpenedHookShot\0"
+  "OpenedHeartPiece\0"
+  "AppearHookShot\0"
+  "OpenedRupeeLow\0"
+  "AppearRupeeLow\0"
+  "None\0"
+  "AppearHeartPiece\0"
+  "AppearRupee\0"
+  "Step06_1_1\0"
+  "Step06_1_0\0"
+  "Step06_1_2\0"
+  "Step06_2\0"
+  "Step02_01\0"
+  "RetryCheck\0"
+  "PlayingSecond\0"
+  "Dropout\0"
+  "Courseout\0"
+  "FinishAfterTalk\0"
+  "Step01_Hint\0"
+  "Step05_Hint\0"
+  "UntilRentMaskOfSkull\0"
+  "UntilRentMaskOfBunny\0"
+  "UntilRentMaskOfKeaton\0"
+  "Step07_Hint\0"
+  "Step03_Hint\0"
+  "UntilRentMaskOfSpooky\0"
+  "GetBossKey\0"
+  "EnterTemple\0"
+  "TalkDaruniaJr\0"
+  "EnterCrater\0"
+  "MeetDarunia\0"
+  "StopDaruniaJr\0"
+  "MoveStatue\0"
+  "MeetSheik\0"
+;

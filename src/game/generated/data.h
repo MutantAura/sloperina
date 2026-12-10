@@ -5,9 +5,15 @@
 
 #include <stdint.h>
 
+#include "strref.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/* The strings of every table (strref.h). */
+extern const char data_strs[];
+#define DATA_STR GZ_STR(data_strs)
 
 #define GD_STR_TUNIC    0x008D7F0Cu
 #define GD_STR_ARROW    0x3615E379u
@@ -22,37 +28,37 @@ typedef struct { uint32_t hash; uint8_t type; } field_t;
 /* inventory > items, in the game's item-screen order */
 typedef enum { IK_ACQUIRED, IK_OWNED, IK_TRADE_CHILD, IK_TRADE_ADULT, IK_OCARINA } item_kind_t;
 typedef struct {
-  const char *label;
+  DATA_STR label;
   uint8_t     kind;
   field_t     owned;     /* IK_OWNED: Int 0/1 */
   uint32_t    acquired;  /* Bool "has been acquired" (what the item screen needs) */
-  const char *button;    /* item-button choice name, or NULL */
+  DATA_STR button;    /* item-button choice name, or NULL */
   uint32_t    worn_slot; /* GD_STR_* it's worn in, or 0 */
-  const char *worn_item; /* PlayerStatus.Equip* value when worn */
+  DATA_STR worn_item; /* PlayerStatus.Equip* value when worn */
 } inv_item_t;
 
 /* one-off pouch items (masks, trade items): count 1 + IsGet.<item> */
-typedef struct { const char *label, *item, *button; } pouch_one_t; /* button: NULL if never on one */
+typedef struct { DATA_STR label, item, button; } pouch_one_t; /* button: NULL if never on one */
 
-typedef struct { const char *label; uint32_t count, cap; int32_t fixed; uint32_t acquired; } ammo_t;
+typedef struct { DATA_STR label; uint32_t count, cap; int32_t fixed; uint32_t acquired; } ammo_t;
 
 /* a toggle over one or two fields set together (quest items, songs, dungeon items...) */
-typedef struct { const char *label; field_t f[2]; uint32_t acquired; } flag_t;
+typedef struct { DATA_STR label; field_t f[2]; uint32_t acquired; } flag_t;
 
-typedef struct { const char *label; flag_t items[3]; } dungeon_t; /* map, compass, boss key */
-typedef struct { const char *label; uint32_t hash; } number_t;
+typedef struct { DATA_STR label; flag_t items[3]; } dungeon_t; /* map, compass, boss key */
+typedef struct { DATA_STR label; uint32_t hash; } number_t;
 
 typedef struct { field_t own; uint32_t available, contents; } bottle_t;
 
 /* hash: the stage's GameData field (Step_<name>); key: the quest's name in the ChallengeMgr (<name>, FINDINGS 9.13) */
-typedef struct { const char *label; uint32_t hash, key; uint8_t n_stages; const char *const *stages; } quest_t;
+typedef struct { DATA_STR label; uint32_t hash, key; uint8_t n_stages; uint16_t first_stage; } quest_t;
 
 /* warps */
 enum { WC_CHILD, WC_ADULT, WC_DUNGEON, WC_BOSS, WC_OTHER, WC_COUNT };
 /* starter: an actor in the map shares the spawn's name (an exit), which the standard arrival
  * event needs as its event starter (spawn_starters.json) */
-typedef struct { const char *label, *pos, *event; uint8_t starter; } spawn_t;
-typedef struct { const char *name, *label; uint8_t category, dungeon; uint16_t first, n; } warp_map_t;
+typedef struct { DATA_STR label, pos, event; uint8_t starter; } spawn_t;
+typedef struct { DATA_STR name, label; uint8_t category, dungeon; uint16_t first, n; } warp_map_t;
 
 extern const inv_item_t  data_items[];       extern const int data_n_items;
 extern const inv_item_t  data_gear[];        extern const int data_n_gear;
@@ -68,15 +74,16 @@ extern const number_t    data_small_keys[];  extern const int data_n_small_keys;
 extern const number_t    data_skulltulas;
 extern const flag_t      data_double_defense, data_agony;
 extern const bottle_t    data_bottles[5];
-extern const char *const data_bottle_names[]; extern const uint32_t data_bottle_values[];
+extern const DATA_STR data_bottle_names[]; extern const uint32_t data_bottle_values[];
 extern const uint32_t    data_bottle_acquired[]; extern const int data_n_bottle_contents;
 extern const uint32_t    data_acquired_bottle;
 extern const field_t     data_strength;       extern const uint32_t data_strength_values[4];
 extern const field_t     data_diving_depth;   extern const float data_scale_depths[3];
 extern const quest_t     data_quests[];      extern const int data_n_quests;
+extern const DATA_STR    data_quest_stages[]; /* a quest's: n_stages from first_stage */
 extern const uint32_t    data_action_guides[]; extern const int data_n_action_guides;
 extern const uint32_t    data_action_guide_navi;
-extern const char *const data_warp_categories[WC_COUNT];
+extern const DATA_STR data_warp_categories[WC_COUNT];
 extern const warp_map_t  data_warp_maps[];   extern const int data_n_warp_maps;
 extern const spawn_t     data_spawns[];      extern const int data_n_spawns;
 
@@ -87,7 +94,7 @@ extern const spawn_t     data_spawns[];      extern const int data_n_spawns;
 typedef struct { uint8_t type; float a[3], b[3]; float radius; } airshape_t; /* box: centre, half; cylinder: a, b, r */
 #define SHAPE_BOX 0 /* airshape_t type (gendata.py); any other is a cylinder */
 typedef struct { float t[3], r[3], s[3]; uint16_t first_shape; uint8_t n_shapes, kind; } airwall_t;
-typedef struct { const char *map; uint16_t first, n; } airmap_t;
+typedef struct { DATA_STR map; uint16_t first, n; } airmap_t;
 extern const airshape_t  data_airshapes[];
 extern const airwall_t   data_airwalls[];
 extern const airmap_t    data_airmaps[];     extern const int data_n_airmaps;
@@ -98,7 +105,7 @@ extern const airmap_t    data_exitmaps[];    extern const int data_n_exitmaps;
 /* the explorer's places (places.json, tools/places.py): each map's dungeon rooms, grottos and interiors, labelled by
  * what's in them, at the point the explorer goes to (on or just over its floor) */
 enum { PLACE_ROOM, PLACE_GROTTO, PLACE_INTERIOR, PLACE_KINDS };
-typedef struct { const char *label; uint8_t kind; float pos[3]; } place_t;
+typedef struct { DATA_STR label; uint8_t kind; float pos[3]; } place_t;
 extern const place_t     data_places[];
 extern const airmap_t    data_placemaps[];   extern const int data_n_placemaps;
 
@@ -106,7 +113,7 @@ extern const airmap_t    data_placemaps[];   extern const int data_n_placemaps;
  * faces there (yaw, radians about Y: 0 faces +z) and the frames it waits there; closed: the last joins the first */
 typedef struct { float t[3], yaw, wait; } railpoint_t;
 typedef struct { uint16_t first, n; uint8_t closed; } rail_t;
-typedef struct { const char *map; uint16_t first, n; } railmap_t;
+typedef struct { DATA_STR map; uint16_t first, n; } railmap_t;
 extern const railpoint_t data_rail_points[];
 extern const rail_t      data_rails[];
 extern const railmap_t   data_railmaps[];    extern const int data_n_railmaps;
@@ -126,10 +133,10 @@ typedef struct {
   uint8_t shape, from_link, sized;
   float radius, margin, angle, top, bottom, lo[3], hi[3];
 } interact_area_t;
-typedef struct { const char *action; uint8_t lock_on; uint16_t first_area; uint8_t n_areas; } interact_client_t;
+typedef struct { DATA_STR action; uint8_t lock_on; uint16_t first_area; uint8_t n_areas; } interact_client_t;
 /* door_radius: a swinging door, held open while anything is that near on its -X side; it closes door_wait frames
  * after (0: not one) */
-typedef struct { const char *actor; uint16_t first; uint8_t n; float door_radius; uint16_t door_wait; } interact_actor_t;
+typedef struct { DATA_STR actor; uint16_t first; uint8_t n; float door_radius; uint16_t door_wait; } interact_actor_t;
 extern const interact_area_t   data_interact_areas[];
 extern const interact_client_t data_interact_clients[];
 extern const interact_actor_t  data_interact_actors[]; extern const int data_n_interact_actors;
@@ -183,6 +190,9 @@ inline std::span<const spawn_t> spawns() noexcept {
 inline std::span<const quest_t> quests() noexcept {
   return {data_quests, static_cast<std::size_t>(data_n_quests)};
 }
+inline std::span<const DATA_STR> quest_stages(const quest_t& q) noexcept {
+  return {data_quest_stages + q.first_stage, q.n_stages};
+}
 inline std::span<const interact_actor_t> interact_actors() noexcept {
   return {data_interact_actors, static_cast<std::size_t>(data_n_interact_actors)};
 }
@@ -231,7 +241,7 @@ inline std::span<const railowner_t> rail_owners() noexcept {
 inline std::span<const uint32_t> action_guides() noexcept {
   return {data_action_guides, static_cast<std::size_t>(data_n_action_guides)};
 }
-inline std::span<const char* const> bottle_names() noexcept {
+inline std::span<const DATA_STR> bottle_names() noexcept {
   return {data_bottle_names, static_cast<std::size_t>(data_n_bottle_contents)};
 }
 inline std::span<const uint32_t> bottle_values() noexcept {

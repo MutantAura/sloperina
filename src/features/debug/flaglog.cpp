@@ -20,9 +20,7 @@
 #include "platform/time.hpp"
 #include "render/cpu_ui.hpp"
 
-extern "C" {
 #include "game/generated/flagnames.h"
-}
 
 #ifndef PACKAGE_VERSION
 #define PACKAGE_VERSION "dev"

@@ -3,13 +3,17 @@
 
 #include <stdint.h>
 
+#include "strref.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
+extern const char memfilefields_strs[];
+
 typedef struct {
   uint32_t hash;
-  const char *name;
+  GZ_STR(memfilefields_strs) name;
 } memfilefield_t;
 
 extern const memfilefield_t memfilefields[];

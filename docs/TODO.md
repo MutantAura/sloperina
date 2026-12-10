@@ -72,12 +72,8 @@ Suggested order: **1 → 7 (P1/P3/P6 quick wins) → 4 (core additions) → 3 �
     `745 KiB`, `subsdk9` `1.2M` → `1.1M`) and passed `.init_array` + `lib/imports.txt` checks; surfaced one
     `-Wstringop-overflow=` warning in `app/remote_game.cpp:238` (`trace_text` → `StringSink::append`) to
     inspect before enabling LTO by default.
-- [ ] **B15 — Link-time guards for `.fini_array` and `.data` bloat.** Pair with P1 and P3 in
-  `Makefile:98-109`:
-  - Reject non-empty `.fini_array` with the same `readelf -S` check used for `.init_array`.
-  - Add a guard checking `nm -S` for any non-generated `.data` symbol `> 4096` bytes (or total non-generated
-    `.data` above budget) so accidental non-zero default initializers can't silently push large structs out
-    of `.bss` again.
+- [x] **B15 — Link-time guards for `.fini_array` and `.data` bloat.** The `ootgz.elf` rule rejects any
+  `.data` object of 4 KiB or more (`nm -S`). `.fini_array` is discarded by the linker script (P3).
 
 Not recommended: **ETL** (containers hold internal pointers → non-zero init → `.data`, conflicts with the
 `.bss`/`constinit` rules in §1.2/§4.1) and **{fmt}** (`FMT_THROW` paths call `abort` under
@@ -295,90 +291,43 @@ Not recommended: **ETL** (containers hold internal pointers → non-zero init �
 Measured against `bin/ootgz.elf` (`5eeb46b`): `.text` `936 KiB`, `.rodata` `791 KiB`, `.rela.dyn` `351 KiB`
 (14,977 relocations), `.data` `1,088 KiB`, `.fini_array` `72 B` (9 entries), `.bss` `8.59 MiB`.
 
-- [ ] **P1 — Move ~888 KiB of accidentally-initialized globals from `.data` to `.bss`.** Over 80% of `.data`
-  is zero-filled buffers pushed out of `.bss` by a handful of non-zero default member initializers. Zero-init
-  each offending field (matching `g_menu`'s `visible_rows_ = 0` and `TripleBuffer`'s XOR pattern) and add the
-  B15 link-time guard:
-  - `render/overlay3d.cpp:8` `g_overlay3d_channel` (**632.2 KiB**): `Overlay3DList::fade = 1.0f` and
-    `hit_fade = 1.0f` (`render/overlay3d.hpp:82-83`) defeat `TripleBuffer`'s `.bss` encoding. Default both to
-    `0.0f` — `publish_overlay3d()` (`app/runtime.cpp:547-548, 560-561`) already writes both on every publish.
-    (If any unit test constructs a standalone `Overlay3DList`, set `fade = hit_fade = 1.0f` in `clear()` or
-    treat `fade == 0` only when explicitly set.)
-  - `features/views/interactview.cpp:130` `g` (**133.6 KiB**): `Region::half = 0.01f` (`:90`),
-    `Shown::front = {0.0f, 1.0f}` (`:98`), `Shown::side = {1.0f, 0.0f}` (`:99`). Default to `0.0f`; these
-    arrays (`shown[kMaxActors]`, `was[kMaxActors]`) are populated before read.
-  - `features/views/hitview.cpp:205` `g` (**50.3 KiB**): single `bool outline = true;` (`:197`). Flip to
-    `bool no_outline = false;` (or initialize in `on_init()`).
-  - `features/debug/placer.cpp:155` `g` (**22.6 KiB**): `cycle_at = -1` (`:136`), `place_at = -1` (`:140`),
-    `places_at = -1` (`:143`). Store 1-based indices (`0` = none) or initialize in `on_init()`.
-  - `app/remote.cpp:26` `g_remote` (**17.3 KiB**): `RemoteController::Talk::choose = -1` (`app/remote.hpp:96`).
-    Store `choose_plus_one = 0` (`0` = plain talk) or set `choose = -1` when starting talk.
-  - `features/views/guardview.cpp:137` `g` (**5.2 KiB**): `Guard::front_z = 1.0f` (`:106`). Zero-init;
-    populated per guard on scan.
-  - `features/views/drownview.cpp:141` `g` (**3.7 KiB**): `active = -1`, `last_index = -1`, `since = 1000`,
-    `lock_index = -1` (`:124-126, 129`). Zero-init and set sentinels in `on_init()` (or use `bool` /
-    1-based indices).
-  - `render/game_image.cpp:139` `g_slots` (**2.0 KiB**): `IconMeta::box = {0, 0, 1, 1}` (`:136`). Zero-init
-    and set `{0, 0, 1, 1}` when a slot is populated (or treat `box[2] == 0` as full-quad).
-  - `features/saves/memfile_actors.cpp:111` `g_cucco_scratch` (**2.0 KiB**): check `MemfileCucco` default
-    initializers (or fold into P5).
-- [ ] **P2 — Eliminate ~11,500+ `.rela.dyn` relocations in generated C tables (~272 KiB `.rela.dyn` +
-  ~165 KiB `.data` → `.rodata`).** Under `-fPIC`, every `const char*` in `src/game/generated/*.c` costs 8 B
-  in writable `.data` + 24 B in `.rela.dyn` (processed by `rtld` on every launch). Top 8 tables alone =
-  11,588 relocations (77% of `.rela.dyn`): `flagnames` (5,268), `actor_names` (1,856),
-  `data_interact_clients` (1,241), `data_spawns` (966), `memfilefields` (794), `data_interact_actors` (615),
-  `flagchoices` (429), `data_places` (419).
-  - Update `tools/gendata.py` and `tools/actornames.py` to emit a single packed `const char kStrs[] = "...\0..."`
-    per generated `.c` file (deduplicating identical strings) and store `uint32_t name_off` (or `uint16_t`
-    where the blob is `< 64 KiB`, with `0` = empty/null) instead of `const char*`.
-  - Keep existing C/C++ call sites mostly unchanged by exposing tiny `static inline const char*` accessors in
-    `src/game/generated/{flagnames,actornames,memfilefields,data}.h` (`flagname()` and `flagchoice()` in
-    `flagnames.h` already encapsulate the lookup).
-  - Expected win: ~272 KiB removed from `.rela.dyn`, ~165 KiB moved from writable `.data` to `.rodata`,
-    30–50% smaller table structs in `.rodata`, and faster `rtld` startup.
-- [ ] **P3 — Eliminate non-empty `.fini_array` (9 entries).** `ZstdDict::~ZstdDict`, 5× `GameBuf::~GameBuf`,
-  and 3 `_GLOBAL__sub_D_*` (`render/game_font.cpp`, `render/nvn_hook.cpp`, `features/saves/memfile.cpp`)
-  register global destructors that can never meaningfully run in a Switch subsdk.
-  - Add a tiny `template <typename T> class Immortal` (or `NoDestroy<T>`) in `core/alloc.hpp`: a `union { T val_; }`
-    with a `constexpr` constructor and trivial empty `~Immortal() = default` (preserving `constinit` and
-    `.bss` placement while suppressing `.fini_array` registration).
-  - Wrap module-lifetime `GameBuf` and `ZstdDict` globals (`game/romfs.cpp:98-99`, `render/game_font.cpp:24,91,93`,
-    `render/game_image.cpp:140,271`, `render/ui_shader.cpp:22`, `render/gpu/gpu_context.cpp:179,183,248`,
-    `render/scene_depth.cpp:119,126`, plus `nvn_hook.cpp`/`memfile.cpp` globals).
-  - Enforce `.fini_array == 0` in `Makefile` (B15).
-- [ ] **P4 — Shrink `g_menu` `.bss` footprint (`2.52 MiB` → `~0.4–1.0 MiB`).** `g_menu` (`app/ui/menu.cpp:23`)
-  is `kMaxMenuPages` (256) × `kMaxItemsPerPage` (64) = 16,384 `MenuItem` slots × 160 B (`app/ui/menu.hpp:22-23,
-  155-175`), where `MenuItemPayload` is 112 B (dominated by `DynamicValueData`'s three `SmallFn<..., 24>` and
-  `ChoiceData`'s 104 B). There are only ~142 static `.submenu()`/`create_page()` call sites (fewer unique
-  pages) and most pages hold 5–15 items.
-  - Quick win: measure actual peak page count via `test_settings`/`nativepreview` and tighten `kMaxMenuPages`
-    (e.g. `256` → `128` saves `1.26 MiB` immediately) and shrink `SmallFn` sizes in `DynamicValueData` /
-    `ChoiceData` where captures are `<= 8` or `<= 16` bytes.
-  - Deeper win: store static page items in a single flat `FixedVec<MenuItem, 2048>` with `{u16 first, u16 count}`
-    per `MenuPage`, plus a small fixed-size slot pool (e.g. 4–8 × 64 items) for dynamic `rebuild_page()`
-    pages (browsers/actors/watches). Cuts `g_menu` to ~350–500 KiB.
-- [ ] **P5 — Share or reuse static scratch buffers (~250 KiB `.bss`).**
-  - `features/saves/memfile_actors.cpp:108-111` keeps `g_actor_bb_scratch` (128 KiB), `g_actor_scratch`
-    (20 KiB), `g_cucco_scratch` (2 KiB), plus `g_scalar_scratch` (20 KiB) permanently in `.bss` even though
-    they are only live during memfile save/load. Allocate them transiently from a shared scratch arena or
-    union them with other mutually-exclusive save/load buffers.
-  - `render/game_image.cpp:148-149` keeps `g_sums` (64 KiB) + `g_counts` (8 KiB) permanently in `.bss` for
-    icon downsampling; reuse a shared decode scratch buffer (e.g. with `game_font.cpp`'s scratch) or compute
-    per-row/tile.
-- [ ] **P6 — Avoid 215 KiB full-capacity copies in `TripleBuffer::write_buf_carry()` on paused frames.**
-  In `app/runtime.cpp:540-551`, `publish_overlay3d()` calls `ch.write_buf_carry()` on every paused frame,
-  which executes `slots_[write_idx_] = slots_[last_idx_]` (`core/triple_buffer.hpp:26`). Because `FixedVec`
-  uses default copy assignment, this copies all **215 KiB** of `Overlay3DList` (all 2,048 `OverlayLine` +
-  3,072 `OverlayTri` slots) even when 0 primitives are active — and even when `g_ov_fade <= 0.0f` right
-  before calling `kept.clear()` at `:546`.
-  - Short-circuit `g_ov_fade <= 0.0f` in `publish_overlay3d()` before `write_buf_carry()`: grab `ch.write_buf()`,
-    call `clear()`, publish once when fade reaches `0`, and skip re-publishing on subsequent paused frames
-    while faded out.
-  - Add a `copy_active_from(const T& src)` method on `FixedVec` (copies only `size_` active elements + `size_`)
-    and use it in `Overlay3DList::copy_active_from` / `CpuUiFrame::copy_active_from` (or let
-    `TripleBuffer::write_buf_carry()` call `copy_active_from` when `T` provides it via a `requires` clause).
-    Cuts paused-frame copy work from 215 KiB down to only active elements (often ~200 B).
-- [ ] **P7 — Recover `.text` growth from sections 5–6.** The Switch `.text` went from 951,468 to 959,532 bytes
-  (+7.9 KiB) over R1–R10, then to 960,172 over M5–M9 (M5's tables −1.1 KiB; the M8/M9 splits +1.8 KiB). Compare per-object sizes against the section 4 build to find which helpers
-  are inlined at every call site (`GameEnv::follow`'s `initializer_list` loop, `read_opt`/`read_or`,
-  `PerActorSet`, `ensure_dir_path`, `reply_err`'s variadic `cat`) and move the large ones out of line.
+After P1–P6 (`.text` / `.rodata` / `.rela.dyn` / `.data` / `.bss` in bytes): 960,172 / 810,662 / 364,896 /
+1,117,080 / 9,008,760 → 938,188 / 883,590 / 61,968 / 39,480 / 7,841,304, with no `.fini_array`.
+
+- [x] **P1 — Move accidentally-initialized globals from `.data` to `.bss`.** Zero defaults, with the sentinels
+  set where the state starts:
+  - `Overlay3DList::fade` / `hit_fade` are `0` (every publish sets both).
+  - interactview: `Model::half` is set to `0.01f` in `read_model`; `Shown::front` / `side` start zero (set on
+    every scan).
+  - hitview: `outline = true` → `no_outline = false`; `BudgetedOverlay::style_` defaults to all zeros.
+  - placer: `cycle_at` / `place_at` / `places_at` are set to `-1` in `start()`; `normal` starts zero
+    (`settle()` sets it).
+  - `RemoteController::Talk` gains `choosing` (`choose` is `0` unless set); `tool_paused_at_` holds
+    1 + the frame (0 for never); `Condition::metres` is set to `10` in `parse_condition`.
+  - guardview `Guard::front_z` starts zero (set on every scan).
+  - drownview: `Counter` defaults are zero and the counters are made with `{.last = -1, .quiet = 1000}`;
+    `active` / `last_index` / `since` / `lock_index` are set in the new `on_init()`.
+  - game_image `IconMeta::box` starts zero; `game_image_icon_box` gives the full quad until it is computed.
+  - `g_cucco_scratch` went with P5.
+- [x] **P2 — Generated tables without relocations.** `tools/gendata.py` (`StringPool`) and
+  `tools/actornames.py` (`write()`) put each generated file's strings in one char array and store `uint32_t`
+  offsets (0 for none). `strref.h` gives C++ a `Str<strs>` that converts to `const char*` and
+  `std::string_view`. Quest stages are `first_stage` into `data_quest_stages` (`quest_stages(q)`).
+  `flagname()` / `flagchoice()` are C++-only now. The `extern "C"` wrappers around the generated includes
+  were dropped (the headers have their own). Relocations 14,977 → 2,578.
+- [x] **P3 — No `.fini_array`.** `lib/ootgz.ld` discards `.fini_array` and `.text.exit`: the module is
+  never unloaded, so no global destructor can run. (An `Immortal<T>` wrapper cannot hold a `T` with a
+  non-trivial destructor in a `constinit` union before C++26.)
+- [x] **P4 — Shrink `g_menu`.** Page items are `MenuItems`: up to 8 chunks of 8 items from one pool of
+  512 chunks (`g_items`, 640 KiB) shared by every page; `clear()` gives a page's chunks back and `reset()`
+  empties the pool. `g_menu` 2.52 MiB → 28 KiB. The features' menus need 291 chunks (204 pages, 1,614
+  items, at most 37 on a page); `kMaxMenuPages` stays 256.
+- [x] **P5 — Share capture scratch.** `game_scratch()` (`core/alloc.hpp`) is a `ScratchArena` over one
+  152 KiB `.bss` block; `ScratchArena::array<T>(n)` carves value-initialized arrays from it. The memfile
+  actor, held-actor and session-field captures and the icon downsampling take their buffers from it
+  (246 KiB of separate buffers before).
+- [x] **P6 — Paused-frame overlay copies only used elements.** `FixedVec::assign_active` and
+  `Overlay3DList::copy_active_from`; `TripleBuffer::write_buf_carry()` uses `copy_active_from` when `T` has
+  one. Once the overlays have faded out while paused, one empty frame is published and no more until unpaused.
+- [x] **P7 — Recover `.text` growth from sections 5–6.** After P1–P6 `.text` is 938,188 bytes, below the
+  section 4 build (951,468), so no helpers were moved out of line.

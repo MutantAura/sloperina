@@ -19,10 +19,15 @@ class TripleBuffer : NonCopyable {
   // Game thread: the back buffer pre-filled with the last published snapshot, for publishing a
   // partial update (e.g. only the menu while frame advance holds the game) without the recycled
   // slot's older contents flashing on screen. The last published slot is only ever read by the
-  // render thread until this thread publishes again, so copying from it here is race-free.
+  // render thread until this thread publishes again, so copying from it here is race-free. A T with
+  // copy_active_from copies with it.
   T& write_buf_carry() noexcept {
-    if (published_)
-      slots_[write_idx_] = slots_[last_idx_];
+    if (published_) {
+      if constexpr (requires(T& to, const T& from) { to.copy_active_from(from); })
+        slots_[write_idx_].copy_active_from(slots_[last_idx_]);
+      else
+        slots_[write_idx_] = slots_[last_idx_];
+    }
     return slots_[write_idx_];
   }
 

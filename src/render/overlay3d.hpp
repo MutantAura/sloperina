@@ -80,8 +80,8 @@ struct Overlay3DList {
   FixedVec<OverlayBar, kMaxOverlayBars> bars{};
   FixedVec<OverlayLabel, kMaxOverlayLabels> labels{};
   // Every alpha is multiplied by fade, and that of the `hit` lines and faces by hit_fade too.
-  f32 fade = 1.0f;
-  f32 hit_fade = 1.0f;
+  f32 fade = 0.0f;
+  f32 hit_fade = 0.0f;
 
   void clear() noexcept {
     has_camera = false;
@@ -90,6 +90,19 @@ struct Overlay3DList {
     tris.clear();
     bars.clear();
     labels.clear();
+  }
+
+  // Copies o, its lists' elements only.
+  void copy_active_from(const Overlay3DList& o) noexcept {
+    view_proj = o.view_proj;
+    has_camera = o.has_camera;
+    link_box = o.link_box;
+    lines.assign_active(o.lines);
+    tris.assign_active(o.tris);
+    bars.assign_active(o.bars);
+    labels.assign_active(o.labels);
+    fade = o.fade;
+    hit_fade = o.hit_fade;
   }
 };
 
@@ -187,7 +200,7 @@ class BudgetedOverlay {
 
   Overlay3D* ov_ = nullptr;
   bool xray_ = false;
-  Style style_{};
+  Style style_{0, 0, 0.0f, 0.0f};
   usize lines_ = 0;
   usize faces_ = 0;
 };

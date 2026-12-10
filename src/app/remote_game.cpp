@@ -93,6 +93,7 @@ bool has_control() noexcept {
 bool parse_condition(std::string_view args, Condition& c, i32& max) noexcept {
   std::string_view rest = trim_ascii(args);
   c = Condition{};
+  c.metres = 10.0f;
   c.kind = until_kind(next_token(rest));
   if (auto pos = game::link_drawn_pos(); pos.has_value())
     c.from = *pos;

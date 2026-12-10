@@ -83,9 +83,9 @@ void QuestsFeature::on_menu(app::MenuBuilder& root) noexcept {
         const auto& q = data_quests[i];
         sub.submenu(q.label, [&, i](app::MenuBuilder& qm) {
           for (int s = 0; s < q.n_stages; ++s) {
-            qm.action(q.stages[s], [i, s]() noexcept {
+            qm.action(game::data::quest_stages(q)[s], [i, s]() noexcept {
               const auto& quest = data_quests[i];
-              (void)g_quests.set_stage(quest, murmur3(quest.stages[s]));
+              (void)g_quests.set_stage(quest, murmur3(game::data::quest_stages(quest)[s]));
             });
           }
         });

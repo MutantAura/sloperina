@@ -5,20 +5,29 @@
 
 #include <stdint.h>
 
+#include "strref.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-typedef struct { uint32_t hash; const char *name; } flagname_t;               /* sorted by hash */
-typedef struct { uint32_t field, choice; const char *name; } flagchoice_t;    /* sorted by field, then choice */
+extern const char flagnames_strs[];
+
+typedef struct { uint32_t hash; GZ_STR(flagnames_strs) name; } flagname_t;               /* sorted by hash */
+typedef struct { uint32_t field, choice; GZ_STR(flagnames_strs) name; } flagchoice_t;    /* sorted by field, then choice */
 
 extern const int flagnames_count;
 extern const flagname_t flagnames[];
 extern const int flagchoices_count;
 extern const flagchoice_t flagchoices[];
 
+#ifdef __cplusplus
+}
+
+#include <span>
+
 /* the field's name, or 0 if it isn't known */
-static inline const char *flagname(uint32_t hash) {
+inline const char* flagname(uint32_t hash) {
   int lo = 0, hi = flagnames_count;
   while (lo < hi) {
     int mid = lo + (hi - lo) / 2;
@@ -29,7 +38,7 @@ static inline const char *flagname(uint32_t hash) {
   return 0;
 }
 /* an Enum field's choice name, or 0 */
-static inline const char *flagchoice(uint32_t field, uint32_t choice) {
+inline const char* flagchoice(uint32_t field, uint32_t choice) {
   int lo = 0, hi = flagchoices_count;
   while (lo < hi) {
     int mid = lo + (hi - lo) / 2;
@@ -43,11 +52,6 @@ static inline const char *flagchoice(uint32_t field, uint32_t choice) {
   }
   return 0;
 }
-
-#ifdef __cplusplus
-}
-
-#include <span>
 
 namespace gz::game::data {
 inline std::span<const flagname_t> flag_names() noexcept {

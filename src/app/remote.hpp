@@ -93,7 +93,8 @@ class RemoteController {
   struct Talk {
     bool active = false;
     bool past_choice = false;  // a choice that was up when talk started is still up
-    i32 choose = -1;           // -1: plain talk
+    bool choosing = false;     // choose rather than plain talk
+    i32 choose = 0;
     i32 left = 0, frames = 0, gap = 0, quiet = 0, messages = 0;
     FixedString<96> msg{};
   };
@@ -155,7 +156,7 @@ class RemoteController {
   bool script_held_ = false;    // the game is held by this script's pause or step
   bool run_wanted_ = false;
   bool run_waiting_ = false;
-  u32 tool_paused_at_ = 0xFFFFFFFFu;  // the last frame a camera tool had the world stopped
+  u32 tool_paused_at_ = 0;  // 1 + the last frame a camera tool had the world stopped, 0 for never
 
   Talk talk_{};
   i32 trace_left_ = 0;

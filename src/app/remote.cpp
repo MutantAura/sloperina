@@ -189,7 +189,7 @@ bool RemoteController::verb_step(std::string_view args, StringSink& out) noexcep
 }
 
 bool RemoteController::verb_run(std::string_view /*args*/, StringSink& out) noexcept {
-  const bool tool_paused = game::frame_counter() - tool_paused_at_ <= 1;
+  const bool tool_paused = tool_paused_at_ != 0 && game::frame_counter() + 1 - tool_paused_at_ <= 1;
   if (!held_ && !tool_paused) {
     out.cat("running\n");
   } else {
@@ -232,6 +232,7 @@ bool RemoteController::verb_choose(std::string_view args, StringSink& out) noexc
     return reply_err(out, "choose: no choice is up (dialog ", game::dialog_state_name(d.state), ")");
   talk_ = Talk{};
   talk_.active = true;
+  talk_.choosing = true;
   talk_.choose = static_cast<i32>(*n);
   talk_.left = remote::kUntilDefaultFrames;
   deferred_ = true;
@@ -562,7 +563,7 @@ void RemoteController::choose_frame(i32 state, i32 cursor) noexcept {
 void RemoteController::talk_frame() noexcept {
   game::Dialog d;
   (void)game::read_dialog(d);
-  if (talk_.choose >= 0) {
+  if (talk_.choosing) {
     choose_frame(static_cast<i32>(d.state), d.cursor);
     return;
   }
@@ -846,7 +847,7 @@ bool RemoteController::take_run() noexcept {
 }
 
 void RemoteController::paused_by_tool() noexcept {
-  tool_paused_at_ = game::frame_counter();
+  tool_paused_at_ = game::frame_counter() + 1;
   if (!pause_wanted_)
     return;
   pause_wanted_ = false;

@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <memory>
+#include <new>
 #include <span>
 #include <utility>
 
@@ -150,11 +151,29 @@ class ScratchArena : NonCopyable {
     return p;
   }
 
+  // n value-initialized Ts, or an empty span when they don't fit.
+  template <typename T>
+  std::span<T> array(usize n) noexcept {
+    void* p = alloc(sizeof(T) * n, alignof(T) < 16 ? 16 : alignof(T));
+    if (!p)
+      return {};
+    T* items = static_cast<T*>(p);
+    for (usize i = 0; i < n; ++i)
+      ::new (static_cast<void*>(items + i)) T{};
+    return {items, n};
+  }
+
  private:
   u8* base_;
   usize capacity_;
   usize offset_;
 };
+
+// Scratch for work on the game thread that is done with it before it returns: one user at a time.
+inline constexpr usize kGameScratchBytes = 152u << 10;
+alignas(16) inline constinit std::array<u8, kGameScratchBytes> g_game_scratch{};
+
+inline ScratchArena game_scratch() noexcept { return {g_game_scratch.data(), g_game_scratch.size()}; }
 
 // Fixed-size .bss memory pool with first-fit coalescing free list.
 template <usize CapacityBytes>

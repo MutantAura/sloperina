@@ -209,11 +209,37 @@ def category(name):
     return WC_OTHER
 
 
+class StringPool:
+    """The strings of one generated file, packed into one char array (`name`). A string is its offset there; offset 0
+    is NULL."""
+
+    def __init__(self, name):
+        self.name = name
+        self.offsets = {}
+        self.parts = []
+        self.size = 1
+
+    def ref(self, text):
+        if text is None:
+            return 0
+        text = text.replace("’", "'")  # the menu font has no curly apostrophe
+        if text not in self.offsets:
+            self.offsets[text] = self.size
+            self.parts.append(text)
+            self.size += len(text.encode("utf-8")) + 1
+        return self.offsets[text]
+
+    def lines(self):
+        """The definition of the char array."""
+        return [f"const char {self.name}[] ="] + ['  "\\0"'] + [f'  {json.dumps(t)[:-1]}\\0"' for t in self.parts] + [";"]
+
+
+STRS = None
+
+
 def c_string(text):
-    """A C string literal (or NULL); the menu font has no curly apostrophe."""
-    if text is None:
-        return "NULL"
-    return json.dumps(text.replace("’", "'"))
+    """The offset of a string (0 for None) in the string array of the file being written."""
+    return f"{STRS.ref(text)}u"
 
 
 def c_float(value):
@@ -305,12 +331,12 @@ def write_items(out):
     for kind, title in ITEM_SCREEN:
         if kind == "trade":
             trade_kind = "IK_TRADE_CHILD" if title == "child" else "IK_TRADE_ADULT"
-            out.write(f"  {{ {c_string(title + ' trade')}, {trade_kind}, {NO_FIELD}, 0, NULL, 0, NULL }},")
+            out.write(f"  {{ {c_string(title + ' trade')}, {trade_kind}, {NO_FIELD}, 0, 0, 0, 0 }},")
         elif kind == "ocarina":
-            out.write(f'  {{ "ocarina", IK_OCARINA, {NO_FIELD}, 0, NULL, 0, NULL }},')
+            out.write(f"  {{ {c_string('ocarina')}, IK_OCARINA, {NO_FIELD}, 0, 0, 0, 0 }},")
         elif kind == "acquired":
             out.write(f"  {{ {c_string(label_of(title))}, IK_ACQUIRED, {NO_FIELD}, {out.acquired_hash(title)}, "
-                      f"NULL, 0, NULL }},")
+                      f"0, 0, 0 }},")
         else:
             out.write(out.inv_item(title, "IK_OWNED"))
     out.end_array("data_items")
@@ -355,7 +381,7 @@ def write_quest_status(out):
         label = label_of(dungeon).replace("ganon castle", "ganon's castle")
         out.write(f"  {{ {c_string(label)}, {out.field_hash(f'{dungeon} small keys'):#010x} }},")
     out.end_array("data_small_keys")
-    out.write(f'const number_t data_skulltulas = {{ "skulltulas", {out.field_hash("Gold Skulltula tokens"):#010x} }};')
+    out.write(f'const number_t data_skulltulas = {{ {c_string("skulltulas")}, {out.field_hash("Gold Skulltula tokens"):#010x} }};')
     out.write("const flag_t data_double_defense = " + out.flag("double defense", ["link/Abilities/Double defense"])
               + ";")
     agony = out.flag("stone of agony", ["equipment/Effects & appearance/Stone of Agony equipped"], "Agony Stone")
@@ -375,7 +401,7 @@ def write_bottles_and_abilities(out):
     names = ", ".join(c_string(name.lower()) for _, name in choices)
     values = ", ".join(f"{value:#010x}" for value, _ in choices)
     acquired = ", ".join(out.acquired_hash(BOTTLE_ACQ.get(name, "")) for _, name in choices)
-    out.write("const char *const data_bottle_names[] = { " + names + " };")
+    out.write("const uint32_t data_bottle_names[] = { " + names + " };")
     out.write("const uint32_t data_bottle_values[] = { " + values + " };")
     out.write("const uint32_t data_bottle_acquired[] = { " + acquired + " };")
     out.write(f"const int data_n_bottle_contents = {len(choices)};")
@@ -392,14 +418,15 @@ def write_bottles_and_abilities(out):
 def write_story(out, story):
     """The quests (sorted by label) with their stages, and the tutorial (action guide) fields. Returns the quests."""
     quests = sorted(story["quests"].items(), key=lambda item: quest_label(item[1]["name"]))
-    for i, (_, quest) in enumerate(quests):
-        stages = ", ".join(c_string(stage) for stage in quest["stages"])
-        out.write(f"static const char *const stages_{i}[] = {{ " + stages + " };")
+    stages = ", ".join(c_string(stage) for _, quest in quests for stage in quest["stages"])
+    out.write("const uint32_t data_quest_stages[] = { " + stages + " };")
     out.write("const quest_t data_quests[] = {")
-    for i, (hash_hex, quest) in enumerate(quests):
+    first = 0
+    for hash_hex, quest in quests:
         key = murmur3(quest["name"].removeprefix("Step_"))  # the ChallengeMgr's name for the quest (FINDINGS 9.13)
         out.write(f"  {{ {c_string(quest_label(quest['name']))}, {int(hash_hex, 16):#010x}, {key:#010x}, "
-                  f"{len(quest['stages'])}, stages_{i} }},")
+                  f"{len(quest['stages'])}, {first} }},")
+        first += len(quest["stages"])
     out.end_array("data_quests")
     guides = story["action_guides"]
     guide_hashes = ", ".join(f"{int(hash_hex, 16):#010x}" for hash_hex in guides.values())
@@ -471,7 +498,7 @@ def spawn_label(position, source, map_name):
 
 def write_warps(out, warps, starters):
     """The warp menu: maps by category then label, each with its spawns. Returns (maps, spawns)."""
-    out.write("const char *const data_warp_categories[WC_COUNT] = { "
+    out.write("const uint32_t data_warp_categories[WC_COUNT] = { "
               + ", ".join(c_string(name) for name in CATEGORIES) + " };")
     spawns, maps = [], []
     for map_category in range(len(CATEGORIES)):
@@ -653,6 +680,8 @@ def write_flag_names():
         choices |= {(int(key, 16), murmur3(stage), stage) for stage in quest.get("stages", [])}
     names = sorted(named.items())
     choices = sorted(choices)
+    global STRS
+    STRS = StringPool("flagnames_strs")
     lines = ["/* Generated by tools/gendata.py from gamedata_fields.json and story.json. Don't edit by hand. */",
              '#include "flagnames.h"', "",
              f"const int flagnames_count = {len(names)};",
@@ -660,7 +689,7 @@ def write_flag_names():
     lines += [f"  {{ 0x{h:08x}u, {c_string(n)} }}," for h, n in names]
     lines += ["};", "", f"const int flagchoices_count = {len(choices)};", "const flagchoice_t flagchoices[] = {"]
     lines += [f"  {{ 0x{f:08x}u, 0x{c:08x}u, {c_string(n)} }}," for f, c, n in choices]
-    lines += ["};"]
+    lines += ["};", ""] + STRS.lines()
     (ROOT / "src/game/generated/flagnames.c").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"src/game/generated/flagnames.c: {len(names)} flag names, {len(choices)} Enum choices")
 
@@ -684,12 +713,14 @@ def write_session_fields():
               if f.get("n") and f["t"] in SESSION_TYPES and f.get("s") == -1
               and not f["n"].startswith(SESSION_SKIP_PREFIXES) and not any(w in f["n"] for w in SESSION_SKIP_WORDS)]
     names = sorted({int(f["h"], 16): f["n"] for f in fields}.items())
+    global STRS
+    STRS = StringPool("memfilefields_strs")
     lines = ["/* Generated by tools/gendata.py from gamedata_fields.json. Don't edit by hand. */",
              '#include "memfilefields.h"', "",
              f"const int memfilefields_count = {len(names)};",
              "const memfilefield_t memfilefields[] = {"]
     lines += [f"  {{ 0x{h:08x}u, {c_string(n)} }}," for h, n in names]
-    lines += ["};"]
+    lines += ["};", ""] + STRS.lines()
     (ROOT / "src/game/generated/memfilefields.c").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"src/game/generated/memfilefields.c: {len(names)} session fields")
 
@@ -701,10 +732,11 @@ def main():
     warps = read_json("warps.json")
     starters = read_json("spawn_starters.json")
     out = DataWriter(field_hashes, extra)
+    global STRS
+    STRS = StringPool("data_strs")
 
     out.lines += ["/* Generated by tools/gendata.py from field_hashes.json, extra_fields.json, story.json,",
-                  " * warps.json, airwalls.json, exits.json, places.json, rails.json and interactions.json. Don't edit by hand. */", '#include "data.h"', "",
-                  "#define NULL ((void *)0)", ""]
+                  " * warps.json, airwalls.json, exits.json, places.json, rails.json and interactions.json. Don't edit by hand. */", '#include "data.h"', ""]
     write_items(out)
     write_quest_status(out)
     write_bottles_and_abilities(out)
@@ -721,6 +753,7 @@ def main():
     missing += [title for title in GEAR if title not in out.fields]
     if missing:
         sys.exit(f"missing fields: {missing}")
+    out.lines += STRS.lines()
     (ROOT / "src/game/generated/data.c").write_text("\n".join(out.lines) + "\n", encoding="utf-8")
     print(f"src/game/generated/data.c: {len(maps)} maps, {len(spawns)} spawns, {len(quests)} quests, "
           f"{len(walls)} air walls in {len(airwall_maps)} maps, {len(exits)} loading zones in {len(exit_maps)} maps, "

@@ -32,9 +32,7 @@
 #include "platform/log.hpp"
 #include "render/cpu_ui.hpp"
 
-extern "C" {
 #include "game/generated/memfilefields.h"
-}
 
 #ifndef PACKAGE_VERSION
 #define PACKAGE_VERSION "dev"
@@ -117,8 +115,7 @@ constinit MemfileStore g_memfile_store{};
 // 4 MiB pool kept outside MemfileFeature so its zero-initialized backing stays in .bss.
 constinit MemfilePool g_memfile_pool{};
 
-// Scratch buffer for capturing session fields before allocating exact PoolBuf.
-constinit std::array<SessionScalar, 1024> g_scalar_scratch{};
+constexpr usize kSessionScalarsMax = 1024;
 
 uptr gd_file0_desc(const game::GameEnv& env, uptr& mgr_out, u32& buf_size_out) noexcept {
   auto gd = game::active_gamedata();
@@ -274,10 +271,12 @@ void capture_session_fields(MemfileSlot& st, MemfilePool& pool) noexcept {
   if (!gd.has_value())
     return;
 
+  auto scratch = game_scratch();
+  const auto scalars = scratch.array<SessionScalar>(kSessionScalarsMax);
   u32 n = 0;
-  const int total = memfilefields_count < static_cast<int>(g_scalar_scratch.size())
+  const int total = memfilefields_count < static_cast<int>(scalars.size())
                         ? memfilefields_count
-                        : static_cast<int>(g_scalar_scratch.size());
+                        : static_cast<int>(scalars.size());
   for (int i = 0; i < total; ++i) {
     const u32 hash = memfilefields[i].hash;
     SessionScalar sc{};
@@ -286,7 +285,7 @@ void capture_session_fields(MemfileSlot& st, MemfilePool& pool) noexcept {
       sc.kind = static_cast<u8>(kind);
       sc.width = sizeof(v);
       std::memcpy(sc.val.data(), &v, sizeof(v));
-      g_scalar_scratch[n++] = sc;
+      scalars[n++] = sc;
     };
     if (auto b = gd->get_bool(hash); b.has_value())
       put(SessionKind::Bool, static_cast<u8>(*b ? 1u : 0u));
@@ -300,7 +299,7 @@ void capture_session_fields(MemfileSlot& st, MemfilePool& pool) noexcept {
   if (n > 0) {
     st.s_scalars = MemfileBuf::alloc_array<SessionScalar>(pool, n);
     if (st.s_scalars) {
-      std::memcpy(st.s_scalars.data(), g_scalar_scratch.data(), n * sizeof(SessionScalar));
+      std::memcpy(st.s_scalars.data(), scalars.data(), n * sizeof(SessionScalar));
       st.s_scalar_count = n;
     }
   }

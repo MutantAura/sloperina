@@ -35,7 +35,7 @@ void trigger_spawn_warp(int map_idx, int spawn_idx) noexcept {
     return;
   const auto& m = data_warp_maps[map_idx];
   const auto& s = data_spawns[spawn_idx];
-  platform::log_printf("warp to %s", m.label);
+  platform::log_printf("warp to %s", static_cast<const char*>(m.label));
   age_feature().prepare_warp();
   g_warp.start_warp(m.name, s.pos, s.starter != 0,
                     s.event ? std::string_view(s.event) : std::string_view{}, false);

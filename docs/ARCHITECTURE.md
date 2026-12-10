@@ -25,8 +25,8 @@ The module remains a freestanding, zero-runtime Horizon shared object (`-shared 
 | Standard | `-std=c++23` | `std::expected`, `deducing this`, `if consteval`, `std::to_underlying`, `std::byteswap`, `<bit>`, `<span>`. |
 | No exceptions / RTTI | `-fno-exceptions -fno-rtti` | No unwind tables (`-fno-unwind-tables -fno-asynchronous-unwind-tables`), no `__cxa_throw` / `libstdc++` runtime dependency. |
 | No static init guards or atexit | `-fno-threadsafe-statics -fno-use-cxa-atexit` | Eliminates `__cxa_guard_acquire` / `__cxa_atexit` imports; safe during `DT_INIT`. |
-| Explicit initialization only | **`constinit` globals + explicit `init()`** | Never rely on `.init_array` running before/after `DT_INIT` under Horizon `rtld`. Build check rejects non-empty `.init_array` in `ootgz.elf`. |
-| `.bss` zero-init discipline | Keep large arrays all-zero & outside polymorphic globals | Any non-zero default or vtable pointer puts a `constinit` object into `.data` (bloating `subsdk9` on disk). Use XOR-encoded zero-init (see `TripleBuffer<T>`) and store large feature buffers in separate plain `.bss` globals rather than inside `Feature` subclasses. |
+| Explicit initialization only | **`constinit` globals + explicit `init()`** | Never rely on `.init_array` running before/after `DT_INIT` under Horizon `rtld`. Build check rejects non-empty `.init_array` in `ootgz.elf`. The linker script discards `.fini_array` and `.text.exit`: the module is never unloaded, so global destructors never run. |
+| `.bss` zero-init discipline | Keep large arrays all-zero & outside polymorphic globals | Any non-zero default or vtable pointer puts a `constinit` object into `.data` (bloating `subsdk9` on disk). Use XOR-encoded zero-init (see `TripleBuffer<T>`) and store large feature buffers in separate plain `.bss` globals rather than inside `Feature` subclasses. Build check rejects any `.data` object of 4 KiB or more. |
 | No hidden heap allocations | Omit global `operator new` / `operator delete` & use `protected: ~Interface() = default;` | `lib/imports.txt` rejects any accidental allocation or deleting destructor (`_ZdlPv`/`_ZdlPvm`). Every dynamic allocation names its allocator explicitly (`FixedPool` / `PoolBuf`, `ScratchArena`, or `GameBuf` backed by `main`'s `aligned_alloc`/`free`), preventing silent `nnMain` heap exhaustion. |
 | Strict import allowlist | `lib/imports.txt` check on `ootgz.elf` | Keeps the existing link-time guarantee that every `UND` symbol (currently 38 total) is verified exported by `main` or `sdk` on both `1.0.0` and `1.1.1`. |
 | Safe `sdk` libc imports | Expand `lib/imports.txt` only with **ABI-safe pure functions** | `sdk` (musl-based) exports pure functions (`memchr`, `memcmp`, `memcpy`, `memmove`, `memset`, `strlen`, `snprintf`, `vsnprintf`, `sinf`, `cosf`, `tanf`, `atan2f`, `hypotf`, etc.). **Never** import functions whose types differ between devkitA64's newlib headers and Nintendo's musl `sdk` (`FILE*`, `struct stat`, `struct tm`, `errno`, `pthread_*`, `<ctype.h>` macros). |
@@ -82,8 +82,8 @@ src/
 │   ├── types.hpp                 # u8..u64, i8..i64, f32, f64, usize, Result<T, E>, Err, to_optional, GZ_TRY, NonCopyable
 │   ├── math.hpp                  # Vec2, Vec3, Vec4, Mat34, Mat44, kPi/kTwoPi/kDegToRad/kRadToDeg, is_bounded, fast_sqrtf
 │   ├── string.hpp                # StringSink (cat with Hex/Fixed/Pad), FixedString<N>, sv_slice, copy_to_array, cstr_view, trim/iequals/istarts_with/icontains, parse_u64/i64
-│   ├── containers.hpp            # FixedVec<T, N> (remove_at/erase_if/find/insert_evict_front), RingBuf<T, N>, BitFlags<E>
-│   ├── alloc.hpp                 # ScopeExit, ScopedHandle, GameBuf, ScratchArena, FixedPool<N>, PoolBuf<N>
+│   ├── containers.hpp            # FixedVec<T, N> (remove_at/erase_if/find/insert_evict_front/assign_active), RingBuf<T, N>, BitFlags<E>
+│   ├── alloc.hpp                 # ScopeExit, ScopedHandle, GameBuf, ScratchArena (array<T>), game_scratch(), FixedPool<N>, PoolBuf<N>
 │   ├── binary.hpp                # BinaryReader / BinaryWriter (bounds-checked LE/BE ser/de via std::byteswap), load_le<T> / store_le, bytes_of
 │   ├── text_formats.hpp          # LineTokenizer, IniEntry, parse_ini_line
 │   ├── hash.hpp                  # constexpr MurmurHash3_32 (compile-time & runtime GameData field hashes)
@@ -134,7 +134,7 @@ src/
 │   ├── safety_mgr.hpp / .cpp     # GameSafetyMgr vtable lookup & applied safety settings
 │   ├── nav_state.hpp / .cpp      # UIMgr message window & active screen inspection
 │   ├── game_patch.hpp / .cpp     # Runtime RomFS/pack file patching framework
-│   └── generated/                # Generated C11 tables (tools/gendata.py, actornames.py) + C++23 std::span adapters
+│   └── generated/                # Generated C11 tables (tools/gendata.py, actornames.py) + C++23 std::span adapters; strref.h: Str<strs>
 │       ├── data.h / .c
 │       ├── flagnames.h / .c
 │       ├── actornames.h / .c
@@ -173,7 +173,7 @@ src/
 │   ├── job_queue.hpp / .cpp      # Keyed one-step-per-frame deferred JobQueue (dedup/replace/cancel)
 │   ├── binds.hpp / .cpp          # Command enum, chord state machine, rebinding
 │   ├── ui/                       # Declarative menu framework
-│   │   ├── menu.hpp / .cpp       # SmallFn<Sig, 24>, std::variant MenuItemPayload, navigation, scrolling, editing
+│   │   ├── menu.hpp / .cpp       # SmallFn<Sig, 24>, std::variant MenuItemPayload, MenuItems (shared chunk pool), navigation, scrolling, editing
 │   │   ├── builder.hpp           # Fluent/lambda MenuBuilder (auto-merging submenu, toggle, choice, enum choice, action),
 │   │   │                         # environment_page()
 │   │   └── osk.hpp / .cpp        # On-screen keyboard (gz grid + swkbd bridge)
@@ -277,7 +277,7 @@ tests/                            # Real C++23 host unit tests (14 suites linkin
   - `FixedPool<N>` encapsulates the 4 MiB `.bss` pool (from `memfile.c`), paired with RAII `PoolBuf<N>` (with optional `aligned_alloc` fallback when the fixed pool is full).
   - `GameBuf` wraps `aligned_alloc` / `free` from `main` as a move-only RAII buffer, eliminating manual leak paths.
 - **Bounds-checked serialization (`core/binary.hpp`):** `BinaryReader` / `BinaryWriter` operate on `std::span<const u8>` / `std::span<u8>` with typed `read_le<T>()`/`read_be<T>()`/`write_le<T>()`/`write_be<T>()` (using `std::byteswap`) and automatic cursor/EOF checking.
-- **Lock-free, all-zero `.bss` render handoff (`core/triple_buffer.hpp`):** Generic `TripleBuffer<T>` template whose slot indices are XOR-encoded (`shared_` encodes `slot ^ 1`, `read_idx_` encodes `slot ^ 2`) so the entire object zero-initializes into `.bss` instead of bloating `.data`.
+- **Lock-free, all-zero `.bss` render handoff (`core/triple_buffer.hpp`):** Generic `TripleBuffer<T>` template whose slot indices are XOR-encoded (`shared_` encodes `slot ^ 1`, `read_idx_` encodes `slot ^ 2`) so the entire object zero-initializes into `.bss` instead of bloating `.data`. `write_buf_carry()` copies the last snapshot with `T::copy_active_from` when `T` has one (`Overlay3DList` copies only its lists' used elements).
 - **3D Math (`core/math.hpp`):** Value types `Vec2`, `Vec3`, `Vec4`, `Mat34`, `Mat44` with `constexpr` operators (`+`, `-`, `*`, `dot`, `cross`, `len_sq`, `bounded`), the `kPi` family of angle constants, `is_bounded`, and `fast_sqrtf` (`__builtin_sqrtf` under `-fno-math-errno`, avoiding a `sqrtf` import). Clamping and absolute values use `std::clamp` / `std::abs`.
 
 ### 3.2 Layer 1 (`platform/`) — Horizon OS & Native `nn::` Interop
@@ -296,7 +296,7 @@ tests/                            # Real C++23 host unit tests (14 suites linkin
   - `GameEnv` bundles `platform::IMemory*`, `main_base`, and `const BuildOffsets*`, accessed via `game::active_env()` (bindable to `FakeMemory` in host tests), plus `call_game<Sig>(main_base, offset, args...)` for direct engine calls.
 - **Typed game facades (`game/*.hpp`):**
   - `GameData` (paired with `consteval GdField<T>` / `GdTraits<T>` typed handles) and `CameraSteer` are classes; the remaining subsystems (`link`, `actors`, `pouch`, `events`, `phive`, `pause_mgr`, `safety_mgr`, `nav_state`, `game_patch`, `romfs`) are exposed as cohesive free-function namespaces over `active_env()`.
-  - Generated lookup tables live in `src/game/generated/*.{h,c}` with typed C++23 `std::span` adapters in `gz::game::data::*`.
+  - Generated lookup tables live in `src/game/generated/*.{h,c}` with typed C++23 `std::span` adapters in `gz::game::data::*`. Each generated `.c` keeps its strings in one char array (`data_strs`, `flagnames_strs`, `memfilefields_strs`, `actornames_strs`) and a string field is its `uint32_t` offset there (0 for none); C++ sees the field as `Str<strs>` (`strref.h`), which converts to `const char*` (nullptr for none) and `std::string_view`. The tables hold no pointers, so they sit in `.rodata` with no relocations.
 
 ### 3.4 Layer 3 (`render/`) — NVN2 & Unified 3D/2D Presentation
 - **Strict thread separation:** Game-thread code never calls NVN directly. It writes frame snapshots into all-zero `.bss` `TripleBuffer<T>` channels (`CpuUiFrame`, `Overlay3DList`), and the NVN present hook (`nvn_hook.cpp`) consumes the latest complete snapshot on the render thread.
@@ -360,6 +360,7 @@ Concrete freestanding, NVN, and architectural notes to keep in mind for ongoing 
   - Keep every alternative inside a `std::variant` state machine trivially copyable/destructible (store owning `PoolBuf`s as sibling members on the feature rather than inside a variant state). Non-trivial `std::variant` states cause GCC under `-fno-exceptions` to emit `valueless_by_exception` -> `abort()` calls inside `std::visit`, which fail the `lib/imports.txt` allowlist check.
 - **Container safety traps caught by host tests:**
   - `ScratchArena::alloc()` must align the absolute address `base_ + offset_`, not just `offset_`.
+  - `game_scratch()` is a `ScratchArena` over one 152 KiB `.bss` block shared by game-thread work that is done with it before returning (memfile captures, icon downsampling); only one user may hold it at a time.
   - `FixedString::assign(view)` is now self-alias-safe via `std::memmove` (and a temp copy under `if consteval`); prefer `FixedString::pop_back()` / `FixedVec::pop_back()` for single-element truncation.
   - `GamePtr<void>::read`/`write` must template on `U = T` to avoid forming `const void&` during class instantiation.
 

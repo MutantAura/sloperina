@@ -530,6 +530,7 @@ constinit f32 g_ov_fade = 1.0f;
 constinit f32 g_ov_hit_fade = 1.0f;
 constinit bool g_ov_started = false;
 constinit bool g_ov_was_paused = false;
+constinit bool g_ov_cleared = false;  // an empty overlay frame is published while paused
 
 f32 fade_toward(f32 v, bool up) noexcept {
   constexpr f32 kStep = 1.0f / kOverlayFadeFrames;
@@ -560,9 +561,15 @@ void publish_overlay3d() noexcept {
     g_ov_fade = fade_toward(g_ov_fade, !world_overlays_hidden());
     g_ov_hit_fade = fade_toward(g_ov_hit_fade, false);
     render::scene_depth_set_keep_last(g_ov_fade > 0.0f);
+    if (g_ov_fade <= 0.0f) {
+      if (g_ov_cleared)
+        return;
+      ch.write_buf().clear();
+      g_ov_cleared = true;
+      ch.publish();
+      return;
+    }
     auto& kept = ch.write_buf_carry();
-    if (g_ov_fade <= 0.0f)
-      kept.clear();
     kept.fade = g_ov_fade;
     kept.hit_fade = g_ov_hit_fade;
     ch.publish();
@@ -570,6 +577,7 @@ void publish_overlay3d() noexcept {
   }
 
   render::scene_depth_set_keep_last(false);
+  g_ov_cleared = false;
   g_ov_fade = g_ov_started ? fade_toward(g_ov_fade, true) : 1.0f;
   g_ov_hit_fade = g_ov_started ? fade_toward(g_ov_hit_fade, true) : 1.0f;
   g_ov_started = true;

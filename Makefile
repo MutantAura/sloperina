@@ -106,6 +106,9 @@ $(BINDIR)/ootgz.elf: $(OBJS) $(LDSCRIPT) | $(BINDIR)
 	  echo "error: non-empty .init_array (0x$$init_sz bytes) — use constinit + explicit init()"; \
 	  rm -f $@; exit 1; \
 	fi
+	@# Reject .data objects of 4 KiB or more (a non-zero default member initializer keeps a global out of .bss).
+	@big=$$($(TOOLS)nm -S -C $@ | awk '($$3=="d" || $$3=="D") && substr($$2, 1, length($$2) - 3) !~ /^0*$$/ {print $$2, $$4}'); \
+	if [ -n "$$big" ]; then echo "error: .data objects of 4 KiB or more (zero-initialise them to keep them in .bss):"; echo "$$big"; rm -f $@; exit 1; fi
 	@# Reject undefined symbols the game's loader cannot resolve.
 	@missing=$$($(TOOLS)readelf --dyn-syms -W $@ | awk '$$7=="UND" && $$8!="" {print $$8}' | LC_ALL=C sort -u | LC_ALL=C comm -23 - lib/imports.txt); \
 	if [ -n "$$missing" ]; then echo "error: not defined, and not a known import (lib/imports.txt):"; echo "$$missing"; rm -f $@; exit 1; fi

@@ -17,9 +17,7 @@
 #include "platform/log.hpp"
 #include "render/cpu_ui.hpp"
 
-extern "C" {
 #include "game/generated/actornames.h"
-}
 
 namespace gz::features {
 

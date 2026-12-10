@@ -19,9 +19,7 @@
 #include "render/overlay3d.hpp"
 #include "render/overlay_palette.hpp"
 
-extern "C" {
 #include "game/generated/data.h"
-}
 
 // A guard is any actor whose parameter table has a SecurityGuardParam of its own. While on duty
 // its AI finds Link with one of two sights, chosen by AlertMode.UseCustomLOS:
@@ -99,7 +97,7 @@ struct Guard {
   Vec3 feet{};
   Vec3 head{};
   std::array<f32, 9> rows{};  // the head's rotation, rows
-  f32 front_x = 0.0f, front_z = 1.0f;
+  f32 front_x = 0.0f, front_z = 0.0f;
   Sight find{}, alert{};
   f32 close = 0.0f;
   u32 verb = 0;

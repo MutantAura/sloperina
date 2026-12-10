@@ -134,7 +134,7 @@ constexpr std::array<GamePic, 10> kPriorityIcons = {{
 struct IconMeta {
   std::atomic<bool> ready{false};
   std::atomic<bool> lost{false};
-  std::array<f32, 4> box = {0.0f, 0.0f, 1.0f, 1.0f};
+  std::array<f32, 4> box{};  // all 0 until computed
 };
 
 constinit std::array<IconMeta, kIconAtlasSlots> g_slots{};
@@ -144,10 +144,6 @@ constinit bool g_alloc_failed = false;
 constinit usize g_priority_cursor = 0;
 constinit usize g_scan_cursor = 0;
 constinit std::atomic<u32> g_atlas_version{0};
-
-// Scratch accumulation buffers for 64x64 alpha-weighted downsampling (game thread only).
-constinit std::array<u32, kIconSizePx * kIconSizePx * 4> g_sums{};
-constinit std::array<u16, kIconSizePx * kIconSizePx> g_counts{};
 
 constexpr f32 clamp01(f32 v) noexcept { return std::clamp(v, 0.0f, 1.0f); }
 
@@ -217,8 +213,12 @@ void decode_astc_icon_blocks(const u8* src, u64 data_size, i32 tex_w, i32 tex_h,
   const i32 gob_h = 1 << (layout0 & 7u);
   const u64 per = 512ull * static_cast<u64>(gob_h);
 
-  std::memset(g_sums.data(), 0, sizeof(g_sums));
-  std::memset(g_counts.data(), 0, sizeof(g_counts));
+  // Alpha-weighted sums and texel counts for each pixel of the 64x64 icon.
+  auto scratch = game_scratch();
+  const auto sums = scratch.array<u32>(kIconSizePx * kIconSizePx * 4);
+  const auto counts = scratch.array<u16>(kIconSizePx * kIconSizePx);
+  if (sums.empty() || counts.empty())
+    return;
 
   std::array<u8, 64> texels{};
   for (u64 off = 0; off + 16u <= data_size; off += 16u) {
@@ -249,21 +249,21 @@ void decode_astc_icon_blocks(const u8* src, u64 data_size, i32 tex_w, i32 tex_h,
       const usize t = static_cast<usize>(i) * 4u;
       const u32 a = texels[t + 3u];
       for (usize c = 0; c < 3; ++c)
-        g_sums[at * 4u + c] += static_cast<u32>(texels[t + c]) * a;
-      g_sums[at * 4u + 3u] += a;
-      ++g_counts[at];
+        sums[at * 4u + c] += static_cast<u32>(texels[t + c]) * a;
+      sums[at * 4u + 3u] += a;
+      ++counts[at];
     }
   }
 
   for (usize i = 0; i < static_cast<usize>(kIconSizePx * kIconSizePx); ++i) {
-    const u32 cnt = g_counts[i];
-    const u32 a_sum = g_sums[i * 4u + 3u];
+    const u32 cnt = counts[i];
+    const u32 a_sum = sums[i * 4u + 3u];
     u8* out = dst_rgba + i * 4u;
     if (cnt == 0 || a_sum == 0) {
       out[0] = out[1] = out[2] = out[3] = 0u;
     } else {
       for (usize c = 0; c < 3; ++c)
-        out[c] = static_cast<u8>((g_sums[i * 4u + c] + a_sum / 2u) / a_sum);
+        out[c] = static_cast<u8>((sums[i * 4u + c] + a_sum / 2u) / a_sum);
       out[3] = static_cast<u8>((a_sum + cnt / 2u) / cnt);
     }
   }
@@ -561,7 +561,7 @@ void game_image_frame() noexcept {
 
 std::array<f32, 4> game_image_icon_box(GamePic pic) noexcept {
   const i32 slot = game_image_icon_slot(pic);
-  if (slot < 0 || slot >= kIconAtlasSlots)
+  if (slot < 0 || slot >= kIconAtlasSlots || g_slots[static_cast<usize>(slot)].box[2] <= 0.0f)
     return {0.0f, 0.0f, 1.0f, 1.0f};
   return g_slots[static_cast<usize>(slot)].box;
 }

@@ -188,7 +188,7 @@ struct State {
   FixedVec<Seen, kMaxSeen> seen{};
   u32 link_number = 0;
   render::BudgetedOverlay out{};
-  bool outline = true;
+  bool no_outline = false;
   bool camera_inside = false;
   Cam cam{};
   std::array<u8, kBodiesPerBlock * kBodySize> block{};
@@ -474,7 +474,7 @@ void walk(const game::GameEnv& env, const HitViewFeature& f, Vec3 link_pos, uptr
 // --- drawing ---
 
 void line(Vec3 a, Vec3 b, u32 colour) noexcept {
-  if (g.outline)
+  if (!g.no_outline)
     g.out.line(a, b, colour);
 }
 
@@ -699,7 +699,7 @@ void draw(const game::GameEnv& env, const HitViewFeature& hv, const Found& f) no
   const u32 colour = kKindColour[f.kind];
   const i32 style = hv.style[kKindPart[f.kind]];
   const bool fill = style == kHitFill || style == kHitOff;
-  g.outline = !fill;
+  g.no_outline = fill;
   if (n == 1) {
     const Vec3 c = to_world(f.m, local[0]);
     if (fill)
@@ -756,7 +756,7 @@ void guard_shape(Vec3 c, f32 fx, f32 fz, f32 deg) noexcept {
           c + (f * std::cos(t) + (u * std::cos(p) + v * std::sin(p)) * std::sin(t)) * kGuardRadius;
     }
   }
-  g.outline = true;
+  g.no_outline = false;
   for (usize k = 0; k < kGuardAround; ++k) {
     const usize k1 = (k + 1) % kGuardAround;
     for (usize r = 0; r < kGuardRings; ++r) {

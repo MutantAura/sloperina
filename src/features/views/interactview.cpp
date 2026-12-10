@@ -21,9 +21,7 @@
 #include "render/overlay3d.hpp"
 #include "render/overlay_palette.hpp"
 
-extern "C" {
 #include "game/generated/data.h"
-}
 
 // What A does near an actor comes from its attention clients (data_interact_*): each an action and
 // areas that must all hold. A fan "from Link" is in front of him (the actor within its radius and
@@ -83,7 +81,7 @@ struct Region {
 struct Model {
   Vec3 lo{};
   Vec3 hi{};
-  f32 half = 0.01f;
+  f32 half = 0.0f;
 };
 
 struct Shown {
@@ -91,8 +89,8 @@ struct Shown {
   const interact_actor_t* row = nullptr;
   Model model{};
   Vec3 pos{};
-  f32 front[2] = {0.0f, 1.0f};
-  f32 side[2] = {1.0f, 0.0f};
+  f32 front[2]{};
+  f32 side[2]{};
   int n_clients = 0;
   std::array<Region, kMaxClients> regions{};
   std::array<Region, kMaxClients> held{};
@@ -135,7 +133,7 @@ const interact_actor_t* row_of(std::string_view name) noexcept {
   int lo = 0, hi = data_n_interact_actors - 1;
   while (lo <= hi) {
     const int mid = (lo + hi) / 2;
-    const int c = name.compare(data_interact_actors[mid].actor);
+    const int c = name.compare(static_cast<std::string_view>(data_interact_actors[mid].actor));
     if (c == 0)
       return &data_interact_actors[mid];
     if (c < 0)
@@ -188,6 +186,7 @@ uptr attention_actor(u32 slot) noexcept {
 // Its model box; one the game wouldn't take (inside out, or not a model's) counts as none.
 Model read_model(uptr actor) noexcept {
   Model m{};
+  m.half = 0.01f;
   std::array<f32, 6> box{};
   if (!mem() || !mem()->read_bytes(actor + kActorModelBox,
                                    bytes_of(box)))

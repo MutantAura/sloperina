@@ -56,6 +56,13 @@ class FixedVec {
     --count_;
   }
 
+  // Copies the elements of o, leaving the rest of the capacity as it was.
+  constexpr void assign_active(const FixedVec& o) noexcept {
+    for (usize i = 0; i < o.count_; ++i)
+      data_[i] = o.data_[i];
+    count_ = o.count_;
+  }
+
   // Drops the elements from index n on.
   constexpr void truncate(usize n) noexcept {
     if (n < count_)

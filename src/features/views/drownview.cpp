@@ -87,9 +87,9 @@ struct Counter {
   uptr node = 0;
   u16 index = 0;
   bool frames = false;  // a frame counter (counts up), else a generic counter (counts down)
-  f32 last = -1.0f;
+  f32 last = 0.0f;
   f32 delta = 0.0f;
-  int quiet = 1000;  // frames since it changed
+  int quiet = 0;  // frames since it changed
 };
 
 struct Info {
@@ -121,12 +121,12 @@ struct State {
   u64 watched_id = 0;
   FixedString<64> watched_pack{};
   int watched_rebind = 0;
-  int active = -1;      // the counter running now (its slot in the info)
-  int last_index = -1;  // the node index of the last one that ran
-  int since = 1000;     // frames since one ran
+  int active = 0;      // the counter running now (its slot in the info), -1 for none
+  int last_index = 0;  // the node index of the last one that ran, -1 for none
+  int since = 0;       // frames since one ran
   int jumps = 0;
   bool locked = false;
-  int lock_index = -1;
+  int lock_index = 0;
   f32 lock_value = 0.0f;
   std::array<f32, kRateFrames> rate{};
   usize n_rate = 0, rate_at = 0;
@@ -233,7 +233,7 @@ void find_counters(const game::GameEnv& env, Info& in, uptr unit) noexcept {
     if (!mapped(env, node, 0x58) || env.read_ptr(node + kNodeUnit) != unit)
       continue;
     Counter& c = in.counters[in.n_counters++];
-    c = Counter{};
+    c = Counter{.last = -1.0f, .quiet = 1000};
     c.node = node;
     c.index = env.mem->read<u16>(node + kNodeIndex).value_or(0);
     c.frames = g_scan[w] == frames;
@@ -818,6 +818,11 @@ bool DrownViewFeature::active() const noexcept {
     if (g.shown[i].actor)
       return true;
   return false;
+}
+
+void DrownViewFeature::on_init() noexcept {
+  reset_watch_history(0);
+  g.lock_index = -1;
 }
 
 void DrownViewFeature::on_frame(bool /*menu_open*/) noexcept {

@@ -2,166 +2,164 @@
  * warps.json, airwalls.json, exits.json, places.json, rails.json and interactions.json. Don't edit by hand. */
 #include "data.h"
 
-#define NULL ((void *)0)
-
 const inv_item_t data_items[] = {
-  { "deku sticks", IK_ACQUIRED, { 0, FT_NONE }, 0xc4e21ac2, NULL, 0, NULL },
-  { "fairy slingshot", IK_OWNED, { 0x80d34ce9, FT_INT }, 0x0ec22ee1, "SlingShot", 0, NULL },
-  { "boomerang", IK_OWNED, { 0xa1d76d31, FT_INT }, 0x7f4ce38d, "Boomerang", 0, NULL },
-  { "deku nuts", IK_ACQUIRED, { 0, FT_NONE }, 0x00c2ee37, NULL, 0, NULL },
-  { "bombs", IK_ACQUIRED, { 0, FT_NONE }, 0x2bb00768, NULL, 0, NULL },
-  { "bombchus", IK_ACQUIRED, { 0, FT_NONE }, 0x5ab49c8e, NULL, 0, NULL },
-  { "hammer", IK_OWNED, { 0x1aafdb66, FT_INT }, 0x7227efd8, "Hammer", 0, NULL },
-  { "hookshot", IK_OWNED, { 0x8573d2cd, FT_INT }, 0xff98ed58, "Hookshot", 0, NULL },
-  { "longshot", IK_OWNED, { 0x8499ea34, FT_INT }, 0x38aea3bb, "Longshot", 0, NULL },
-  { "fairy bow", IK_OWNED, { 0x938d56bf, FT_INT }, 0x69ec28be, "Bow", 0, NULL },
-  { "arrow fire", IK_OWNED, { 0x5e529ab9, FT_INT }, 0x4db7eae0, "FireArrow", 0, NULL },
-  { "arrow ice", IK_OWNED, { 0x40735a8d, FT_INT }, 0x5c8f3099, "IceArrow", 0, NULL },
-  { "arrow light", IK_OWNED, { 0xbfb285c8, FT_INT }, 0x8637bab4, "LightArrow", 0, NULL },
-  { "magic bean", IK_ACQUIRED, { 0, FT_NONE }, 0x6d39c600, NULL, 0, NULL },
-  { "din's fire", IK_OWNED, { 0xb796c16d, FT_INT }, 0xfa04e611, "DinFire", 0, NULL },
-  { "farore's wind", IK_OWNED, { 0x47f2ca87, FT_INT }, 0xffabf058, "FaroreWind", 0, NULL },
-  { "nayru's love", IK_OWNED, { 0xf0828cd0, FT_INT }, 0x00b44241, "NayruLove", 0, NULL },
-  { "child trade", IK_TRADE_CHILD, { 0, FT_NONE }, 0, NULL, 0, NULL },
-  { "adult trade", IK_TRADE_ADULT, { 0, FT_NONE }, 0, NULL, 0, NULL },
-  { "lens of truth", IK_OWNED, { 0x49d1c374, FT_INT }, 0x7fe2a5b2, "GlassTruth", 0, NULL },
-  { "gerudo membership card", IK_OWNED, { 0xfeb4d56b, FT_INT }, 0x0e6264c7, NULL, 0, NULL },
-  { "ocarina", IK_OCARINA, { 0, FT_NONE }, 0, NULL, 0, NULL },
+  { 1u, IK_ACQUIRED, { 0, FT_NONE }, 0xc4e21ac2, 0, 0, 0 },
+  { 13u, IK_OWNED, { 0x80d34ce9, FT_INT }, 0x0ec22ee1, 29u, 0, 0u },
+  { 39u, IK_OWNED, { 0xa1d76d31, FT_INT }, 0x7f4ce38d, 49u, 0, 0u },
+  { 59u, IK_ACQUIRED, { 0, FT_NONE }, 0x00c2ee37, 0, 0, 0 },
+  { 69u, IK_ACQUIRED, { 0, FT_NONE }, 0x2bb00768, 0, 0, 0 },
+  { 75u, IK_ACQUIRED, { 0, FT_NONE }, 0x5ab49c8e, 0, 0, 0 },
+  { 84u, IK_OWNED, { 0x1aafdb66, FT_INT }, 0x7227efd8, 91u, 0, 0u },
+  { 98u, IK_OWNED, { 0x8573d2cd, FT_INT }, 0xff98ed58, 107u, 0, 0u },
+  { 116u, IK_OWNED, { 0x8499ea34, FT_INT }, 0x38aea3bb, 125u, 0, 0u },
+  { 134u, IK_OWNED, { 0x938d56bf, FT_INT }, 0x69ec28be, 144u, 0, 0u },
+  { 148u, IK_OWNED, { 0x5e529ab9, FT_INT }, 0x4db7eae0, 159u, 0, 0u },
+  { 169u, IK_OWNED, { 0x40735a8d, FT_INT }, 0x5c8f3099, 179u, 0, 0u },
+  { 188u, IK_OWNED, { 0xbfb285c8, FT_INT }, 0x8637bab4, 200u, 0, 0u },
+  { 211u, IK_ACQUIRED, { 0, FT_NONE }, 0x6d39c600, 0, 0, 0 },
+  { 222u, IK_OWNED, { 0xb796c16d, FT_INT }, 0xfa04e611, 233u, 0, 0u },
+  { 241u, IK_OWNED, { 0x47f2ca87, FT_INT }, 0xffabf058, 255u, 0, 0u },
+  { 266u, IK_OWNED, { 0xf0828cd0, FT_INT }, 0x00b44241, 279u, 0, 0u },
+  { 289u, IK_TRADE_CHILD, { 0, FT_NONE }, 0, 0, 0, 0 },
+  { 301u, IK_TRADE_ADULT, { 0, FT_NONE }, 0, 0, 0, 0 },
+  { 313u, IK_OWNED, { 0x49d1c374, FT_INT }, 0x7fe2a5b2, 327u, 0, 0u },
+  { 338u, IK_OWNED, { 0xfeb4d56b, FT_INT }, 0x0e6264c7, 0u, 0, 0u },
+  { 361u, IK_OCARINA, { 0, FT_NONE }, 0, 0, 0, 0 },
 };
 const int data_n_items = sizeof(data_items) / sizeof(*data_items);
 
 const inv_item_t data_gear[] = {
-  { "kokiri sword", IK_OWNED, { 0xeeb495b9, FT_INT }, 0x405d8a0f, NULL, GD_STR_SWORD, "Weapon_Sword_Kokiri" },
-  { "master sword", IK_OWNED, { 0xf1c45294, FT_INT }, 0x7ae38e5b, NULL, GD_STR_SWORD, "Weapon_Sword_Master" },
-  { "giant's knife", IK_OWNED, { 0x396a5c02, FT_INT }, 0x1e824efa, NULL, GD_STR_SWORD, "Weapon_Sword_Giant" },
-  { "broken giant's knife", IK_OWNED, { 0x8d02f5ea, FT_INT }, 0x720df203, NULL, GD_STR_SWORD, "Weapon_Sword_BrokenGiant" },
-  { "biggoron's sword", IK_OWNED, { 0xb0b3e399, FT_INT }, 0x33466812, NULL, GD_STR_SWORD, "Weapon_Sword_Biggoron" },
-  { "deku shield", IK_OWNED, { 0x7ca64f23, FT_INT }, 0x5217da1e, NULL, GD_STR_SHIELD, "Weapon_Shield_Deku" },
-  { "hylian shield", IK_OWNED, { 0x08befd3a, FT_INT }, 0x2f817d54, NULL, GD_STR_SHIELD, "Weapon_Shield_Hylian" },
-  { "mirror shield", IK_OWNED, { 0xf58e0e2f, FT_INT }, 0x75e94e42, NULL, GD_STR_SHIELD, "Weapon_Shield_Mirror" },
-  { "goron tunic", IK_OWNED, { 0x21ecbd19, FT_INT }, 0xae5611af, NULL, GD_STR_TUNIC, "Armor_Adult_Goron" },
-  { "zora tunic", IK_OWNED, { 0xb816af94, FT_INT }, 0x4f5a929c, NULL, GD_STR_TUNIC, "Armor_Adult_Zora" },
-  { "iron boots", IK_OWNED, { 0x2bad189a, FT_INT }, 0x5fa190e6, "HeavyBoot", GD_STR_BOOTS, "Armor_Adult_HeavyBoot" },
-  { "hover boots", IK_OWNED, { 0xc9220366, FT_INT }, 0x1109c920, "HoverBoot", GD_STR_BOOTS, "Armor_Adult_HoverBoot" },
-  { "fairy ocarina", IK_OWNED, { 0xb7df60f1, FT_INT }, 0x42bd296f, NULL, 0, NULL },
-  { "ocarina of time", IK_OWNED, { 0x54e2a3d1, FT_INT }, 0x1da2c511, NULL, 0, NULL },
+  { 369u, IK_OWNED, { 0xeeb495b9, FT_INT }, 0x405d8a0f, 0u, GD_STR_SWORD, 382u },
+  { 402u, IK_OWNED, { 0xf1c45294, FT_INT }, 0x7ae38e5b, 0u, GD_STR_SWORD, 415u },
+  { 435u, IK_OWNED, { 0x396a5c02, FT_INT }, 0x1e824efa, 0u, GD_STR_SWORD, 449u },
+  { 468u, IK_OWNED, { 0x8d02f5ea, FT_INT }, 0x720df203, 0u, GD_STR_SWORD, 489u },
+  { 514u, IK_OWNED, { 0xb0b3e399, FT_INT }, 0x33466812, 0u, GD_STR_SWORD, 531u },
+  { 553u, IK_OWNED, { 0x7ca64f23, FT_INT }, 0x5217da1e, 0u, GD_STR_SHIELD, 565u },
+  { 584u, IK_OWNED, { 0x08befd3a, FT_INT }, 0x2f817d54, 0u, GD_STR_SHIELD, 598u },
+  { 619u, IK_OWNED, { 0xf58e0e2f, FT_INT }, 0x75e94e42, 0u, GD_STR_SHIELD, 633u },
+  { 654u, IK_OWNED, { 0x21ecbd19, FT_INT }, 0xae5611af, 0u, GD_STR_TUNIC, 666u },
+  { 684u, IK_OWNED, { 0xb816af94, FT_INT }, 0x4f5a929c, 0u, GD_STR_TUNIC, 695u },
+  { 712u, IK_OWNED, { 0x2bad189a, FT_INT }, 0x5fa190e6, 723u, GD_STR_BOOTS, 733u },
+  { 755u, IK_OWNED, { 0xc9220366, FT_INT }, 0x1109c920, 767u, GD_STR_BOOTS, 777u },
+  { 799u, IK_OWNED, { 0xb7df60f1, FT_INT }, 0x42bd296f, 0u, 0, 0u },
+  { 813u, IK_OWNED, { 0x54e2a3d1, FT_INT }, 0x1da2c511, 0u, 0, 0u },
 };
 const int data_n_gear = sizeof(data_gear) / sizeof(*data_gear);
 
 const pouch_one_t data_masks[] = {
-  { "keaton mask", "Armor_Child_Mask_Keaton", "KeatonMask" },
-  { "skull mask", "Armor_Child_Mask_Skull", "SkullMask" },
-  { "spooky mask", "Armor_Child_Mask_Spooky", "SpookyMask" },
-  { "bunny hood", "Armor_Child_Mask_Bunny", "BunnyMask" },
-  { "goron mask", "Armor_Child_Mask_Goron", "GoronMask" },
-  { "zora mask", "Armor_Child_Mask_Zora", "ZoraMask" },
-  { "gerudo mask", "Armor_Child_Mask_Gerudo", "GerudoMask" },
-  { "truth mask", "Armor_Child_Mask_Truth", "TruthMask" },
+  { 829u, 841u, 865u },
+  { 876u, 887u, 910u },
+  { 920u, 932u, 956u },
+  { 967u, 978u, 1001u },
+  { 1011u, 1022u, 1045u },
+  { 1055u, 1065u, 1087u },
+  { 1096u, 1108u, 1132u },
+  { 1143u, 1154u, 1177u },
 };
 const int data_n_masks = sizeof(data_masks) / sizeof(*data_masks);
 
 const pouch_one_t data_amiibo_masks[] = {
-  { "fairy-kid mask", "Armor_Child_Mask_Amiibo0", NULL },
-  { "princess mask", "Armor_Child_Mask_Amiibo1", NULL },
+  { 1187u, 1202u, 0u },
+  { 1227u, 1241u, 0u },
 };
 const int data_n_amiibo_masks = sizeof(data_amiibo_masks) / sizeof(*data_amiibo_masks);
 
 const pouch_one_t data_trade_child[] = {
-  { "weird egg", "Item_WeirdEgg", "WeirdEgg" },
-  { "cucco", "Item_AlarmCucco", "AlarmCucco" },
-  { "zelda's letter", "Item_ZeldaLetter", "ZeldaLetter" },
+  { 1266u, 1276u, 1290u },
+  { 1299u, 1305u, 1321u },
+  { 1332u, 1347u, 1364u },
 };
 const int data_n_trade_child = sizeof(data_trade_child) / sizeof(*data_trade_child);
 
 const pouch_one_t data_trade_adult[] = {
-  { "pocket egg", "Item_PocketEgg", "PocketEgg" },
-  { "pocket cucco", "Item_PocketCucco", "PocketCucco" },
-  { "cojiro", "Item_CojiroCucco", "CojiroCucco" },
-  { "odd mushroom", "Item_OddMushroom", "OddMushroom" },
-  { "odd potion", "Item_OddPowder", "OddPowder" },
-  { "poacher's saw", "Item_PoacherSaw", "PoacherSaw" },
-  { "broken sword", "Item_BrokenSword", "BrokenSword" },
-  { "prescription", "Item_Prescription", "Prescription" },
-  { "eyeball frog", "Item_EyeballFrog", "EyeballFrog" },
-  { "eye drops", "Item_EyeDrop", "EyeDrop" },
-  { "claim check", "Item_ClaimCheck", "ClaimCheck" },
+  { 1376u, 1387u, 1402u },
+  { 1412u, 1425u, 1442u },
+  { 1454u, 1461u, 1478u },
+  { 1490u, 1503u, 1520u },
+  { 1532u, 1543u, 1558u },
+  { 1568u, 1582u, 1598u },
+  { 1609u, 1622u, 1639u },
+  { 1651u, 1664u, 1682u },
+  { 1695u, 1708u, 1725u },
+  { 1737u, 1747u, 1760u },
+  { 1768u, 1780u, 1796u },
 };
 const int data_n_trade_adult = sizeof(data_trade_adult) / sizeof(*data_trade_adult);
 
 const ammo_t data_ammo[] = {
-  { "deku sticks", 0xb9494411, 0x457616b0, 0, 0xc4e21ac2 },
-  { "deku nuts", 0xf30d9f54, 0x735b00f7, 0, 0x00c2ee37 },
-  { "deku seeds", 0x5fadf7fc, 0xae8cc742, 0, 0x4d779571 },
-  { "bombs", 0xdb1bcd4f, 0xe753508b, 0, 0x2bb00768 },
-  { "arrows", 0x518ec74b, 0x418db791, 0, 0x572701ea },
-  { "bombchus", 0xdf7c517a, 0x00000000, 50, 0x5ab49c8e },
-  { "magic beans", 0xb003124d, 0x00000000, 10, 0x6d39c600 },
+  { 1u, 0xb9494411, 0x457616b0, 0, 0xc4e21ac2 },
+  { 59u, 0xf30d9f54, 0x735b00f7, 0, 0x00c2ee37 },
+  { 1807u, 0x5fadf7fc, 0xae8cc742, 0, 0x4d779571 },
+  { 69u, 0xdb1bcd4f, 0xe753508b, 0, 0x2bb00768 },
+  { 1818u, 0x518ec74b, 0x418db791, 0, 0x572701ea },
+  { 75u, 0xdf7c517a, 0x00000000, 50, 0x5ab49c8e },
+  { 1825u, 0xb003124d, 0x00000000, 10, 0x6d39c600 },
 };
 const int data_n_ammo = sizeof(data_ammo) / sizeof(*data_ammo);
 
 const flag_t data_quest_items[] = {
-  { "kokiri emerald", { { 0x110b83ec, FT_BOOL }, { 0xcbd1e58c, FT_INT } }, 0 },
-  { "goron ruby", { { 0x8908d6ad, FT_BOOL }, { 0x7d69ad47, FT_INT } }, 0 },
-  { "zora sapphire", { { 0xeec383f5, FT_BOOL }, { 0xb8e3bf45, FT_INT } }, 0 },
-  { "forest medallion", { { 0xfcd8d653, FT_BOOL }, { 0x692d57cb, FT_INT } }, 0 },
-  { "fire medallion", { { 0x103a0dc7, FT_BOOL }, { 0x5ce254a6, FT_INT } }, 0 },
-  { "water medallion", { { 0xcf64e780, FT_BOOL }, { 0x0151a68f, FT_INT } }, 0 },
-  { "spirit medallion", { { 0xe269df38, FT_BOOL }, { 0x0c7a5fd0, FT_INT } }, 0 },
-  { "shadow medallion", { { 0x12d63ac6, FT_BOOL }, { 0x204d2063, FT_INT } }, 0 },
-  { "light medallion", { { 0x9026c187, FT_BOOL }, { 0x235c7d9a, FT_INT } }, 0 },
+  { 1837u, { { 0x110b83ec, FT_BOOL }, { 0xcbd1e58c, FT_INT } }, 0 },
+  { 1852u, { { 0x8908d6ad, FT_BOOL }, { 0x7d69ad47, FT_INT } }, 0 },
+  { 1863u, { { 0xeec383f5, FT_BOOL }, { 0xb8e3bf45, FT_INT } }, 0 },
+  { 1877u, { { 0xfcd8d653, FT_BOOL }, { 0x692d57cb, FT_INT } }, 0 },
+  { 1894u, { { 0x103a0dc7, FT_BOOL }, { 0x5ce254a6, FT_INT } }, 0 },
+  { 1909u, { { 0xcf64e780, FT_BOOL }, { 0x0151a68f, FT_INT } }, 0 },
+  { 1925u, { { 0xe269df38, FT_BOOL }, { 0x0c7a5fd0, FT_INT } }, 0 },
+  { 1942u, { { 0x12d63ac6, FT_BOOL }, { 0x204d2063, FT_INT } }, 0 },
+  { 1959u, { { 0x9026c187, FT_BOOL }, { 0x235c7d9a, FT_INT } }, 0 },
 };
 const int data_n_quest_items = sizeof(data_quest_items) / sizeof(*data_quest_items);
 
 const flag_t data_songs[] = {
-  { "zelda's lullaby", { { 0x01c20002, FT_BOOL }, { 0, FT_NONE } }, 0 },
-  { "epona's song", { { 0xb492ac33, FT_BOOL }, { 0, FT_NONE } }, 0 },
-  { "saria's song", { { 0xd3f8bfcc, FT_BOOL }, { 0, FT_NONE } }, 0 },
-  { "sun's song", { { 0x165dd1ad, FT_BOOL }, { 0, FT_NONE } }, 0 },
-  { "song of time", { { 0x03b3450e, FT_BOOL }, { 0, FT_NONE } }, 0 },
-  { "song of storms", { { 0x2b39dd4f, FT_BOOL }, { 0, FT_NONE } }, 0 },
-  { "scarecrow's song", { { 0x5e86fb4d, FT_BOOL }, { 0, FT_NONE } }, 0 },
-  { "minuet of forest", { { 0xdc0a0b54, FT_BOOL }, { 0, FT_NONE } }, 0 },
-  { "bolero of fire", { { 0x49041ab9, FT_BOOL }, { 0, FT_NONE } }, 0 },
-  { "serenade of water", { { 0x3fa63986, FT_BOOL }, { 0, FT_NONE } }, 0 },
-  { "requiem of spirit", { { 0x802a36a8, FT_BOOL }, { 0, FT_NONE } }, 0 },
-  { "nocturne of shadow", { { 0xc2fb95f4, FT_BOOL }, { 0, FT_NONE } }, 0 },
-  { "prelude of light", { { 0xd6320ba4, FT_BOOL }, { 0, FT_NONE } }, 0 },
+  { 1975u, { { 0x01c20002, FT_BOOL }, { 0, FT_NONE } }, 0 },
+  { 1991u, { { 0xb492ac33, FT_BOOL }, { 0, FT_NONE } }, 0 },
+  { 2004u, { { 0xd3f8bfcc, FT_BOOL }, { 0, FT_NONE } }, 0 },
+  { 2017u, { { 0x165dd1ad, FT_BOOL }, { 0, FT_NONE } }, 0 },
+  { 2028u, { { 0x03b3450e, FT_BOOL }, { 0, FT_NONE } }, 0 },
+  { 2041u, { { 0x2b39dd4f, FT_BOOL }, { 0, FT_NONE } }, 0 },
+  { 2056u, { { 0x5e86fb4d, FT_BOOL }, { 0, FT_NONE } }, 0 },
+  { 2073u, { { 0xdc0a0b54, FT_BOOL }, { 0, FT_NONE } }, 0 },
+  { 2090u, { { 0x49041ab9, FT_BOOL }, { 0, FT_NONE } }, 0 },
+  { 2105u, { { 0x3fa63986, FT_BOOL }, { 0, FT_NONE } }, 0 },
+  { 2123u, { { 0x802a36a8, FT_BOOL }, { 0, FT_NONE } }, 0 },
+  { 2141u, { { 0xc2fb95f4, FT_BOOL }, { 0, FT_NONE } }, 0 },
+  { 2160u, { { 0xd6320ba4, FT_BOOL }, { 0, FT_NONE } }, 0 },
 };
 const int data_n_songs = sizeof(data_songs) / sizeof(*data_songs);
 
 const dungeon_t data_dungeons[] = {
-  { "deku tree", { { "map", { { 0x89787395, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { "compass", { { 0x06c51ff2, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { "boss key", { { 0xf6995cee, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
-  { "dodongo's cavern", { { "map", { { 0xa52c3a19, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { "compass", { { 0x8b93edf9, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { "boss key", { { 0xfaabc084, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
-  { "jabu-jabu", { { "map", { { 0xfcadd210, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { "compass", { { 0x9a2218db, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { "boss key", { { 0x656bd5ee, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
-  { "forest temple", { { "map", { { 0xe704f9b4, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { "compass", { { 0xf240eeb2, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { "boss key", { { 0x427333a0, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
-  { "fire temple", { { "map", { { 0x5b3ac0ba, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { "compass", { { 0x0aa068b6, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { "boss key", { { 0xb72d73df, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
-  { "water temple", { { "map", { { 0x4a4402ab, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { "compass", { { 0x2e82c8fe, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { "boss key", { { 0x79daf80a, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
-  { "shadow temple", { { "map", { { 0xf6177b93, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { "compass", { { 0x1e2feec5, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { "boss key", { { 0xc33c66cf, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
-  { "spirit temple", { { "map", { { 0xb85002ba, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { "compass", { { 0x9bd1181c, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { "boss key", { { 0x1984c03f, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
-  { "bottom of well", { { "map", { { 0x77c47ec9, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { "compass", { { 0x9d6efaac, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { "boss key", { { 0x9402715c, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
-  { "ice cavern", { { "map", { { 0x322f2a94, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { "compass", { { 0xea1846e6, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { "boss key", { { 0x275f4512, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
-  { "gerudo training", { { "map", { { 0x4b36041e, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { "compass", { { 0x3d9a2750, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { "boss key", { { 0x6d155841, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
-  { "gerudo fortress", { { "map", { { 0xbcaad6ce, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { "compass", { { 0x5eb80679, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { "boss key", { { 0x95fbcb7c, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
-  { "ganon's castle", { { "map", { { 0x9bbc0c4a, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { "compass", { { 0xc4d4734e, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { "boss key", { { 0x2fd59293, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
-  { "final battle", { { "map", { { 0xb3b65c1a, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { "compass", { { 0x874493ce, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { "boss key", { { 0x6d0fea11, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
+  { 2198u, { { 2177u, { { 0x89787395, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { 2181u, { { 0x06c51ff2, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { 2189u, { { 0xf6995cee, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
+  { 2208u, { { 2177u, { { 0xa52c3a19, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { 2181u, { { 0x8b93edf9, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { 2189u, { { 0xfaabc084, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
+  { 2225u, { { 2177u, { { 0xfcadd210, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { 2181u, { { 0x9a2218db, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { 2189u, { { 0x656bd5ee, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
+  { 2235u, { { 2177u, { { 0xe704f9b4, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { 2181u, { { 0xf240eeb2, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { 2189u, { { 0x427333a0, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
+  { 2249u, { { 2177u, { { 0x5b3ac0ba, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { 2181u, { { 0x0aa068b6, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { 2189u, { { 0xb72d73df, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
+  { 2261u, { { 2177u, { { 0x4a4402ab, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { 2181u, { { 0x2e82c8fe, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { 2189u, { { 0x79daf80a, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
+  { 2274u, { { 2177u, { { 0xf6177b93, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { 2181u, { { 0x1e2feec5, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { 2189u, { { 0xc33c66cf, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
+  { 2288u, { { 2177u, { { 0xb85002ba, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { 2181u, { { 0x9bd1181c, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { 2189u, { { 0x1984c03f, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
+  { 2302u, { { 2177u, { { 0x77c47ec9, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { 2181u, { { 0x9d6efaac, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { 2189u, { { 0x9402715c, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
+  { 2317u, { { 2177u, { { 0x322f2a94, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { 2181u, { { 0xea1846e6, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { 2189u, { { 0x275f4512, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
+  { 2328u, { { 2177u, { { 0x4b36041e, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { 2181u, { { 0x3d9a2750, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { 2189u, { { 0x6d155841, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
+  { 2344u, { { 2177u, { { 0xbcaad6ce, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { 2181u, { { 0x5eb80679, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { 2189u, { { 0x95fbcb7c, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
+  { 2360u, { { 2177u, { { 0x9bbc0c4a, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { 2181u, { { 0xc4d4734e, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { 2189u, { { 0x2fd59293, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
+  { 2375u, { { 2177u, { { 0xb3b65c1a, FT_BOOL }, { 0, FT_NONE } }, 0xffe25805 }, { 2181u, { { 0x874493ce, FT_BOOL }, { 0, FT_NONE } }, 0x14fcc563 }, { 2189u, { { 0x6d0fea11, FT_BOOL }, { 0, FT_NONE } }, 0x6ac27606 } } },
 };
 const int data_n_dungeons = sizeof(data_dungeons) / sizeof(*data_dungeons);
 
 const number_t data_small_keys[] = {
-  { "forest temple", 0x90237092 },
-  { "fire temple", 0x1df11487 },
-  { "water temple", 0x877bdcee },
-  { "shadow temple", 0x5edda9e3 },
-  { "spirit temple", 0x79eeec8e },
-  { "bottom of the well", 0x7dd79d10 },
-  { "gerudo training ground", 0xea9786f5 },
-  { "inside ganon's castle", 0xfbfd2910 },
+  { 2235u, 0x90237092 },
+  { 2249u, 0x1df11487 },
+  { 2261u, 0x877bdcee },
+  { 2274u, 0x5edda9e3 },
+  { 2288u, 0x79eeec8e },
+  { 2388u, 0x7dd79d10 },
+  { 2407u, 0xea9786f5 },
+  { 2430u, 0xfbfd2910 },
 };
 const int data_n_small_keys = sizeof(data_small_keys) / sizeof(*data_small_keys);
 
-const number_t data_skulltulas = { "skulltulas", 0x04735978 };
-const flag_t data_double_defense = { "double defense", { { 0x56bbe07c, FT_BOOL }, { 0, FT_NONE } }, 0 };
-const flag_t data_agony = { "stone of agony", { { 0x58bda396, FT_BOOL }, { 0, FT_NONE } }, 0xdd587ed8 };
+const number_t data_skulltulas = { 2452u, 0x04735978 };
+const flag_t data_double_defense = { 2463u, { { 0x56bbe07c, FT_BOOL }, { 0, FT_NONE } }, 0 };
+const flag_t data_agony = { 2478u, { { 0x58bda396, FT_BOOL }, { 0, FT_NONE } }, 0xdd587ed8 };
 
 const bottle_t data_bottles[5] = {
   { { 0xd53ce3a7, FT_INT }, 0xf39ce410, 0x7d48df76 },
@@ -170,7 +168,7 @@ const bottle_t data_bottles[5] = {
   { { 0x5324f9d3, FT_INT }, 0xb7f052ce, 0xe4c1b1fc },
   { { 0xc92b16be, FT_INT }, 0xe27b136d, 0x365e1953 },
 };
-const char *const data_bottle_names[] = { "empty", "red potion", "green potion", "blue potion", "blue fire", "fish", "letter", "big poe", "poe", "bug", "fairy", "max milk", "half milk" };
+const uint32_t data_bottle_names[] = { 2493u, 2499u, 2510u, 2523u, 2535u, 2545u, 2550u, 2557u, 2565u, 2569u, 2573u, 2579u, 2588u };
 const uint32_t data_bottle_values[] = { 0xbe69de49, 0xeaba6067, 0x049d37c1, 0xf383d6e5, 0x1c293517, 0x1e834ef8, 0x0f24e808, 0xcdc21471, 0x02084f9e, 0x74d62ecb, 0x6f49e357, 0x73356827, 0xeef6e4b0 };
 const uint32_t data_bottle_acquired[] = { 0x00000000, 0xd8ffafd1, 0x75abc14b, 0xea0729fe, 0x53db16a6, 0xb46a0394, 0x170b5df2, 0x03463ab6, 0xf2001cfd, 0xcf2d3db4, 0x124c4d3a, 0xf1232980, 0x21fe9ffa };
 const int data_n_bottle_contents = 13;
@@ -181,77 +179,43 @@ const uint32_t data_strength_values[4] = { 0xb6eede09, 0xd9e40095, 0xb6a1ccdf, 0
 const field_t data_diving_depth = { 0x61466c21, FT_FLOAT };
 const float data_scale_depths[3] = { 3.0f, 6.0f, 9.0f };
 
-static const char *const stages_0[] = { "NotReady", "Ready", "Step01", "Step01_00", "Step01_00_01", "Step01_00_02", "Step01_00_03", "Step01_01", "Step01_02", "Step02", "Complete" };
-static const char *const stages_1[] = { "NotReady", "Ready", "StartSubEvent", "WaitEggHatch", "EggHatched", "Step01", "Step01_01", "Step02", "Step03", "Step03_01", "Step03_02", "Step03_03", "Step04", "Step05", "Step05_01", "Step06", "Step06_01", "Step06_02", "Step06_03", "Step07", "Step08", "Step08_01", "Step09", "Step09_01", "Step10", "Step11", "Complete" };
-static const char *const stages_2[] = { "NotReady", "Ready", "Retry", "Playing", "Finish", "Complete" };
-static const char *const stages_3[] = { "NotReady", "Ready", "Retry", "Playing", "Finish", "Complete" };
-static const char *const stages_4[] = { "NotReady", "Ready", "Reset", "Step01", "Step02", "Step03", "Step04", "Step05", "Step06", "Step07", "Step08", "Step09", "Step10", "Step11", "Step12", "Step13", "Complete" };
-static const char *const stages_5[] = { "NotReady", "Ready", "Playing", "PlayingSecond", "Finish", "FinishAfterTalk", "Dropout", "Courseout", "RetryCheck", "Complete" };
-static const char *const stages_6[] = { "NotReady", "Ready", "Step01", "Step02", "Step03", "Step04", "Step05", "Step06", "Step07", "Step08", "Step09", "Complete" };
-static const char *const stages_7[] = { "NotReady", "Ready", "GoInside", "MeetBoss", "GoToBossRoom", "DefeatBoss", "GoToWarpPoint", "Complete" };
-static const char *const stages_8[] = { "NotReady", "Ready", "Step01", "Step02", "Step03", "Complete" };
-static const char *const stages_9[] = { "NotReady", "Ready", "KakarikoVillageNpc", "KakarikoVillageLetter", "DeathMtTrailIn", "DeathMtTrailNpc", "GoronCityIn", "GoronCityDarniaroomNpcTalk01", "GoronCityDarniaroomOpen", "GoronCityDarniaTalk", "DarniaRoomKokiriTalk", "KokiriForestNPCTalk", "KokiriForestFire", "KokiriForestIn", "SariaMelodyGet", "SariaMelodyPlay", "DodongoCavernOpne", "DungeonStart", "BossBattle", "EscapeDungeon", "Complete" };
-static const char *const stages_10[] = { "NotReady", "Ready", "Step01", "Step02", "Step2_1", "Srep2_1_1", "Step2_2", "Step03", "Step04", "Step05", "Step06", "Complete" };
-static const char *const stages_11[] = { "NotReady", "Ready", "GuideToLonLonRanch", "GuideToLonLonRanchAdult", "ReadyForGetEponaSong", "AfterGetEponaSong", "ReadyForGambleRace", "AfterTalkMalon", "GambleRacePlaying", "AfterWonGambleRace", "Complete" };
-static const char *const stages_12[] = { "NotReady", "Ready", "Retry", "Playing", "GetReady", "Finish", "Complete" };
-static const char *const stages_13[] = { "NotReady", "Ready", "Step01", "Complete" };
-static const char *const stages_14[] = { "NotReady", "Ready", "StopDaruniaJr", "TalkDaruniaJr", "MoveStatue", "EnterCrater", "MeetSheik", "EnterTemple", "MeetDarunia", "GetBossKey", "MeetBoss", "DefeatBoss", "GoToWarpPoint", "Complete" };
-static const char *const stages_15[] = { "NotReady", "Ready", "Step01", "Complete" };
-static const char *const stages_16[] = { "NotReady", "Ready", "Step01", "Step02", "Step03", "Step04", "Step05", "Step06", "Step06_1_0", "Step06_1_1", "Step06_1_2", "Step06_2", "Step07", "Step08", "Step09", "Complete" };
-static const char *const stages_17[] = { "NotReady", "Ready", "Step01", "Step02", "Step03", "Complete" };
-static const char *const stages_18[] = { "NotReady", "Ready", "Step00", "Step01", "Complete" };
-static const char *const stages_19[] = { "NotReady", "Ready", "MeetPierre", "MeetBonooru", "IntoThePast", "PlayScarecrowSong", "IntoTheFuture", "Complete" };
-static const char *const stages_20[] = { "NotReady", "Ready", "ReadyForGetStormSong", "step02", "step03", "BeforeBossRoom", "step04", "step05", "Complete" };
-static const char *const stages_21[] = { "NotReady", "Ready", "Playing", "Complete" };
-static const char *const stages_22[] = { "NotReady", "Ready", "Retry", "Playing", "Finish", "Complete" };
-static const char *const stages_23[] = { "NotReady", "Ready", "Playing", "Complete" };
-static const char *const stages_24[] = { "NotReady", "Ready", "Step01", "Step02", "Step03", "Step03_Impa", "Step04", "Step05", "Step05_01", "Step06", "Step07", "Step08", "Step09", "Step10", "Step11", "Step12", "Step13", "Step13_01", "Step14", "Complete" };
-static const char *const stages_25[] = { "NotReady", "Ready", "Step01", "Step02", "Step03", "Complete" };
-static const char *const stages_26[] = { "NotReady", "Ready", "UntilRentMaskOfKeaton", "Step01_Hint", "Step01", "Step02", "UntilRentMaskOfSkull", "Step03_Hint", "Step03", "Step04", "UntilRentMaskOfSpooky", "Step05_Hint", "Step05", "Step06", "UntilRentMaskOfBunny", "Step07_Hint", "Step07", "Step08", "Complete" };
-static const char *const stages_27[] = { "NotReady", "Ready", "GoToTopOfMountain", "GoToFountain", "GetFairyBreath", "GoToHyruleCastle", "Complete" };
-static const char *const stages_28[] = { "NotReady", "Ready", "Playing", "Complete" };
-static const char *const stages_29[] = { "NotReady", "Ready", "GoToDungeon", "GotGlassTruth", "GetGlassTruth", "MeetBoss", "BattleOnShip", "BeforeBossRoom", "DefeatBoss", "GoToWarpPoint", "Complete" };
-static const char *const stages_30[] = { "NotReady", "Ready", "Playing", "Complete" };
-static const char *const stages_31[] = { "NotReady", "Ready", "CollectToken", "Finish", "Complete" };
-static const char *const stages_32[] = { "NotReady", "Ready", "Step01", "Step02", "Step03", "Step04", "Step05", "Step05_01", "Step05_02", "Step05_03", "Step06", "Step07", "Step07_pre00", "Step07_00", "Step08", "Step08_01", "Step09", "Step09_01", "Step10", "Complete" };
-static const char *const stages_33[] = { "NotReady", "Ready", "Step00", "Step01", "Step03", "Step04", "Step05", "Step06", "Step07", "Step07_00", "Step07_1", "Step07_1_Safety", "Step07_2", "Step08", "Complete" };
-static const char *const stages_34[] = { "NotReady", "Ready", "Step01", "Step02", "Step02_01", "Step03", "Step03_01", "Step03_02", "Step04", "Complete" };
+const uint32_t data_quest_stages[] = { 2598u, 2607u, 2613u, 2620u, 2630u, 2643u, 2656u, 2669u, 2679u, 2689u, 2696u, 2598u, 2607u, 2705u, 2719u, 2732u, 2613u, 2669u, 2689u, 2743u, 2750u, 2760u, 2770u, 2780u, 2787u, 2794u, 2804u, 2811u, 2821u, 2831u, 2841u, 2848u, 2855u, 2865u, 2872u, 2882u, 2889u, 2696u, 2598u, 2607u, 2896u, 2902u, 2910u, 2696u, 2598u, 2607u, 2896u, 2902u, 2910u, 2696u, 2598u, 2607u, 2917u, 2613u, 2689u, 2743u, 2780u, 2787u, 2804u, 2841u, 2848u, 2865u, 2882u, 2889u, 2923u, 2930u, 2696u, 2598u, 2607u, 2902u, 2937u, 2910u, 2951u, 2967u, 2975u, 2985u, 2696u, 2598u, 2607u, 2613u, 2689u, 2743u, 2780u, 2787u, 2804u, 2841u, 2848u, 2865u, 2696u, 2598u, 2607u, 2996u, 3005u, 3014u, 3027u, 3038u, 2696u, 2598u, 2607u, 2613u, 2689u, 2743u, 2696u, 2598u, 2607u, 3052u, 3071u, 3093u, 3108u, 3124u, 3136u, 3165u, 3189u, 3209u, 3230u, 3250u, 3267u, 3282u, 3297u, 3313u, 3331u, 3344u, 3355u, 2696u, 2598u, 2607u, 2613u, 2689u, 3369u, 3377u, 3387u, 2743u, 2780u, 2787u, 2804u, 2696u, 2598u, 2607u, 3395u, 3414u, 3438u, 3459u, 3477u, 3496u, 3511u, 3529u, 2696u, 2598u, 2607u, 2896u, 2902u, 3548u, 2910u, 2696u, 2598u, 2607u, 2613u, 2696u, 2598u, 2607u, 3557u, 3571u, 3585u, 3596u, 3608u, 3618u, 3630u, 3642u, 3005u, 3027u, 3038u, 2696u, 2598u, 2607u, 2613u, 2696u, 2598u, 2607u, 2613u, 2689u, 2743u, 2780u, 2787u, 2804u, 3653u, 3664u, 3675u, 3686u, 2841u, 2848u, 2865u, 2696u, 2598u, 2607u, 2613u, 2689u, 2743u, 2696u, 2598u, 2607u, 3695u, 2613u, 2696u, 2598u, 2607u, 3702u, 3713u, 3725u, 3737u, 3755u, 2696u, 2598u, 2607u, 3769u, 3790u, 3797u, 3804u, 3819u, 3826u, 2696u, 2598u, 2607u, 2902u, 2696u, 2598u, 2607u, 2896u, 2902u, 2910u, 2696u, 2598u, 2607u, 2902u, 2696u, 2598u, 2607u, 2613u, 2689u, 2743u, 3833u, 2780u, 2787u, 2794u, 2804u, 2841u, 2848u, 2865u, 2882u, 2889u, 2923u, 2930u, 3845u, 3855u, 2696u, 2598u, 2607u, 2613u, 2689u, 2743u, 2696u, 2598u, 2607u, 3862u, 3884u, 2613u, 2689u, 3896u, 3917u, 2743u, 2780u, 3929u, 3951u, 2787u, 2804u, 3963u, 3984u, 2841u, 2848u, 2696u, 2598u, 2607u, 3996u, 4014u, 4027u, 4042u, 2696u, 2598u, 2607u, 2902u, 2696u, 2598u, 2607u, 4059u, 4071u, 4085u, 3005u, 4099u, 3804u, 3027u, 3038u, 2696u, 2598u, 2607u, 2902u, 2696u, 2598u, 2607u, 4112u, 2910u, 2696u, 2598u, 2607u, 2613u, 2689u, 2743u, 2780u, 2787u, 2794u, 4125u, 4135u, 2804u, 2841u, 4145u, 4158u, 2848u, 2855u, 2865u, 2872u, 2882u, 2696u, 2598u, 2607u, 3695u, 2613u, 2743u, 2780u, 2787u, 2804u, 2841u, 4158u, 4168u, 4177u, 4193u, 2848u, 2696u, 2598u, 2607u, 2613u, 2689u, 4202u, 2743u, 2750u, 2760u, 2780u, 2696u };
 const quest_t data_quests[] = {
-  { "all sage", 0x003694b5, 0xf670c96d, 11, stages_0 },
-  { "biggoron sword", 0x26a2e01c, 0x01e5c1d7, 27, stages_1 },
-  { "bombchu bowling", 0x7a6d0096, 0x2354b32e, 6, stages_2 },
-  { "boss rush", 0xbe19d91a, 0x81fbc769, 6, stages_3 },
-  { "castle escape", 0x4661f050, 0x85d427a2, 17, stages_4 },
-  { "dampe race", 0xe73daf62, 0xd62f4eb5, 10, stages_5 },
-  { "defeat ganon", 0x746f47c0, 0xe5d9eddf, 12, stages_6 },
-  { "deku tree", 0x7d776b61, 0x628de7a6, 8, stages_7 },
-  { "diving", 0xa4ed3902, 0xd0f9a468, 6, stages_8 },
-  { "dodongo's cavern", 0x1002b466, 0xe4c584e6, 21, stages_9 },
-  { "door of time", 0x378913ca, 0xe8dafe6c, 12, stages_10 },
-  { "epona", 0x92431c55, 0xe873ce22, 11, stages_11 },
-  { "find out cucco", 0x3e7d10c0, 0xadf1c7f1, 7, stages_12 },
-  { "find richard", 0x93e84ee3, 0xe4c8e6f3, 4, stages_13 },
-  { "fire temple", 0xeea87aec, 0x533999f4, 14, stages_14 },
-  { "fishing", 0xf6e99816, 0xa0ad3cc0, 4, stages_15 },
-  { "forest temple", 0xa9632cca, 0x5a2be4b5, 16, stages_16 },
-  { "get fire arrow", 0x110f26e4, 0xf5884fdc, 6, stages_17 },
-  { "get ice arrow", 0xf7176a52, 0x0e2d3104, 5, stages_18 },
-  { "get scarecrow", 0x9472302b, 0xcdef377e, 8, stages_19 },
-  { "get storm song", 0x7a5b9537, 0x7caec227, 9, stages_20 },
-  { "ghost shop", 0x6e9b2539, 0x225c5bdb, 4, stages_21 },
-  { "hit target", 0xa3404532, 0xb0442d73, 6, stages_22 },
-  { "horse race", 0xd601ee20, 0x7c0bf603, 4, stages_23 },
-  { "jabu-jabu", 0x5bca02a6, 0x0aa38424, 20, stages_24 },
-  { "kokiri sword", 0x3372689b, 0x4dbca27f, 6, stages_25 },
-  { "mask salesman", 0xea010310, 0x201d1a42, 19, stages_26 },
-  { "meet great fairy", 0x682d1169, 0xcc0f9296, 7, stages_27 },
-  { "running race", 0xf6eb33a1, 0x05e27143, 4, stages_28 },
-  { "shadow temple", 0x7a91dbd5, 0x408de331, 11, stages_29 },
-  { "skull kid song", 0x474f4ca5, 0x081372d9, 4, stages_30 },
-  { "skulltulas", 0x8c5e9f84, 0xee58b789, 5, stages_31 },
-  { "spirit temple", 0x19189e9d, 0x6371358d, 20, stages_32 },
-  { "water temple", 0x560a64af, 0x5cdfdeba, 15, stages_33 },
-  { "zelda / castle", 0xdb89c1a9, 0xd2cfb5a3, 10, stages_34 },
+  { 4212u, 0x003694b5, 0xf670c96d, 11, 0 },
+  { 4221u, 0x26a2e01c, 0x01e5c1d7, 27, 11 },
+  { 4236u, 0x7a6d0096, 0x2354b32e, 6, 38 },
+  { 4252u, 0xbe19d91a, 0x81fbc769, 6, 44 },
+  { 4262u, 0x4661f050, 0x85d427a2, 17, 50 },
+  { 4276u, 0xe73daf62, 0xd62f4eb5, 10, 67 },
+  { 4287u, 0x746f47c0, 0xe5d9eddf, 12, 77 },
+  { 2198u, 0x7d776b61, 0x628de7a6, 8, 89 },
+  { 4300u, 0xa4ed3902, 0xd0f9a468, 6, 97 },
+  { 2208u, 0x1002b466, 0xe4c584e6, 21, 103 },
+  { 4307u, 0x378913ca, 0xe8dafe6c, 12, 124 },
+  { 4320u, 0x92431c55, 0xe873ce22, 11, 136 },
+  { 4326u, 0x3e7d10c0, 0xadf1c7f1, 7, 147 },
+  { 4341u, 0x93e84ee3, 0xe4c8e6f3, 4, 154 },
+  { 2249u, 0xeea87aec, 0x533999f4, 14, 158 },
+  { 4354u, 0xf6e99816, 0xa0ad3cc0, 4, 172 },
+  { 2235u, 0xa9632cca, 0x5a2be4b5, 16, 176 },
+  { 4362u, 0x110f26e4, 0xf5884fdc, 6, 192 },
+  { 4377u, 0xf7176a52, 0x0e2d3104, 5, 198 },
+  { 4391u, 0x9472302b, 0xcdef377e, 8, 203 },
+  { 4405u, 0x7a5b9537, 0x7caec227, 9, 211 },
+  { 4420u, 0x6e9b2539, 0x225c5bdb, 4, 220 },
+  { 4431u, 0xa3404532, 0xb0442d73, 6, 224 },
+  { 4442u, 0xd601ee20, 0x7c0bf603, 4, 230 },
+  { 2225u, 0x5bca02a6, 0x0aa38424, 20, 234 },
+  { 369u, 0x3372689b, 0x4dbca27f, 6, 254 },
+  { 4453u, 0xea010310, 0x201d1a42, 19, 260 },
+  { 4467u, 0x682d1169, 0xcc0f9296, 7, 279 },
+  { 4484u, 0xf6eb33a1, 0x05e27143, 4, 286 },
+  { 2274u, 0x7a91dbd5, 0x408de331, 11, 290 },
+  { 4497u, 0x474f4ca5, 0x081372d9, 4, 301 },
+  { 2452u, 0x8c5e9f84, 0xee58b789, 5, 305 },
+  { 2288u, 0x19189e9d, 0x6371358d, 20, 310 },
+  { 2261u, 0x560a64af, 0x5cdfdeba, 15, 330 },
+  { 4512u, 0xdb89c1a9, 0xd2cfb5a3, 10, 345 },
 };
 const int data_n_quests = sizeof(data_quests) / sizeof(*data_quests);
 
@@ -259,414 +223,414 @@ const uint32_t data_action_guides[] = { 0x4d77f1cb, 0xb366350a, 0x0501b2c9, 0xa7
 const int data_n_action_guides = sizeof(data_action_guides) / sizeof(*data_action_guides);
 const uint32_t data_action_guide_navi = 0x7be57cb0;
 
-const char *const data_warp_categories[WC_COUNT] = { "overworld (child)", "overworld (adult)", "dungeons", "boss & battle rooms", "other" };
+const uint32_t data_warp_categories[WC_COUNT] = { 4527u, 4545u, 4563u, 4572u, 4592u };
 const warp_map_t data_warp_maps[] = {
-  { "DeathMountainCrater_Child", "death mountain crater", 0, 0, 0, 7 },
-  { "DeathMountainTrail_Child", "death mountain trail", 0, 0, 7, 5 },
-  { "DesertColossus_Child", "desert colossus", 0, 0, 12, 5 },
-  { "GerudoValley_Child", "gerudo valley", 0, 0, 17, 4 },
-  { "GoronCity_Child", "goron city", 0, 0, 21, 5 },
-  { "Graveyard_Child", "graveyard", 0, 0, 26, 5 },
-  { "HountedWasteland_Child", "haunted wasteland", 0, 0, 31, 1 },
-  { "HyruleCastle", "hyrule castle", 0, 0, 32, 1 },
-  { "HyruleField_Child", "hyrule field", 0, 0, 33, 21 },
-  { "KakarikoVillage_Child", "kakariko village", 0, 0, 54, 6 },
-  { "KokiriForest_Child", "kokiri forest", 0, 0, 60, 7 },
-  { "LostWood_Child", "lost woods", 0, 0, 67, 6 },
-  { "Market_Child", "market", 0, 0, 73, 9 },
-  { "SacredForestMeadow_Child", "sacred forest meadow", 0, 0, 82, 3 },
-  { "ZoraDomain_Child", "zora's domain", 0, 0, 85, 5 },
-  { "ZoraFountain_Child", "zora's fountain", 0, 0, 90, 3 },
-  { "ZoraRiver_Child", "zora's river", 0, 0, 93, 5 },
-  { "DeathMountainCrater_Adult", "death mountain crater", 1, 0, 98, 7 },
-  { "DeathMountainTrail_Adult", "death mountain trail", 1, 0, 105, 5 },
-  { "DesertColossus_Adult", "desert colossus", 1, 0, 110, 5 },
-  { "GanonCastle", "ganon's castle", 1, 0, 115, 2 },
-  { "GerudoFortress_Adult", "gerudo fortress", 1, 0, 117, 3 },
-  { "GerudoValley_Adult", "gerudo valley", 1, 0, 120, 6 },
-  { "GoronCity_Adult", "goron city", 1, 0, 126, 5 },
-  { "Graveyard_Adult", "graveyard", 1, 0, 131, 5 },
-  { "HountedWasteland_Adult", "haunted wasteland", 1, 0, 136, 2 },
-  { "HyruleField_Adult", "hyrule field", 1, 0, 138, 20 },
-  { "KakarikoVillage_Adult_Alternative", "kakariko village (alternative)", 1, 0, 158, 7 },
-  { "KakarikoVillage_Adult", "kakariko village", 1, 0, 165, 7 },
-  { "KokiriForest_Adult", "kokiri forest", 1, 0, 172, 6 },
-  { "LostWood_Adult", "lost woods", 1, 0, 178, 6 },
-  { "Market_Adult", "market", 1, 0, 184, 3 },
-  { "SacredForestMeadow_Adult", "sacred forest meadow", 1, 0, 187, 3 },
-  { "ZoraDomain_Adult_Alternative", "zora's domain (alternative)", 1, 0, 190, 4 },
-  { "ZoraDomain_Adult", "zora's domain", 1, 0, 194, 4 },
-  { "ZoraFountain_Adult", "zora's fountain", 1, 0, 198, 4 },
-  { "ZoraRiver_Adult", "zora's river", 1, 0, 202, 5 },
-  { "BottomOfTheWell", "bottom of the well", 2, 1, 207, 3 },
-  { "CrumblingGanonCastle", "crumbling ganon's castle", 2, 1, 210, 11 },
-  { "DodongoCavern", "dodongo cavern", 2, 1, 221, 2 },
-  { "FireTemple", "fire temple", 2, 1, 223, 3 },
-  { "ForestTemple", "forest temple", 2, 1, 226, 3 },
-  { "GerudoTrainingGround", "gerudo training ground", 2, 1, 229, 2 },
-  { "IceCavern", "ice cavern", 2, 1, 231, 4 },
-  { "InsideGanonCastle", "inside ganon's castle", 2, 1, 235, 2 },
-  { "InsideJabuJabuBelly", "inside jabu jabu belly", 2, 1, 237, 3 },
-  { "InsideTheDekuTree", "inside the deku tree", 2, 1, 240, 3 },
-  { "ShadowTemple", "shadow temple", 2, 1, 243, 4 },
-  { "SpiritTemple", "spirit temple", 2, 1, 247, 4 },
-  { "WaterTemple", "water temple", 2, 1, 251, 4 },
-  { "BarinadeStage", "barinade stage", 3, 0, 255, 2 },
-  { "BigOctoStage", "big octo stage", 3, 0, 257, 2 },
-  { "BongoBongoStage", "bongo bongo stage", 3, 0, 259, 3 },
-  { "BossRushIntervalRoom", "boss rush interval room", 3, 0, 262, 2 },
-  { "DarkLinkStage", "dark link stage", 3, 0, 264, 2 },
-  { "DeadHandStage", "dead hand stage", 3, 0, 266, 2 },
-  { "DinolfosStage", "dinolfos stage", 3, 0, 268, 2 },
-  { "DodongoStage", "dodongo stage", 3, 0, 270, 3 },
-  { "FinalBattleField", "final battle field", 3, 0, 273, 4 },
-  { "FlareDancerStage", "flare dancer stage", 3, 0, 277, 2 },
-  { "GanonStage", "ganon stage", 3, 0, 279, 3 },
-  { "GanondorfStage", "ganondorf stage", 3, 0, 282, 2 },
-  { "GerudoThiefStage", "gerudo thief stage", 3, 0, 284, 2 },
-  { "GohmaStage", "gohma stage", 3, 0, 286, 4 },
-  { "IronKnuckleBlackStage", "iron knuckle black stage", 3, 0, 290, 2 },
-  { "IronKnuckleWhiteStage", "iron knuckle white stage", 3, 0, 292, 2 },
-  { "LizalfosStage", "lizalfos stage", 3, 0, 294, 2 },
-  { "MegStage", "meg stage", 3, 0, 296, 2 },
-  { "MorphaStage", "morpha stage", 3, 0, 298, 2 },
-  { "NaboruStage", "naboru stage", 3, 0, 300, 2 },
-  { "PhantomGanonStage", "phantom ganon stage", 3, 0, 302, 3 },
-  { "StalfosStage", "stalfos stage", 3, 0, 305, 2 },
-  { "StalfosWeakStage", "stalfos weak stage", 3, 0, 307, 2 },
-  { "TwinrovaStage", "twinrova stage", 3, 0, 309, 2 },
-  { "VolvagiaStage", "volvagia stage", 3, 0, 311, 4 },
-  { "WolfosStage", "wolfos stage", 3, 0, 315, 2 },
-  { "WolfosWhiteStage", "wolfos white stage", 3, 0, 317, 2 },
-  { "Demo_ShootingLocation_Tapestry_ED", "demo shooting location tapestry ed", 4, 0, 319, 1 },
-  { "EnemyMuseum", "hall of fallen foes", 4, 0, 320, 1 },
-  { "SageRoom", "sage room", 4, 0, 321, 1 },
+  { 4598u, 4624u, 0, 0, 0, 7 },
+  { 4646u, 4671u, 0, 0, 7, 5 },
+  { 4692u, 4713u, 0, 0, 12, 5 },
+  { 4729u, 4748u, 0, 0, 17, 4 },
+  { 4762u, 4778u, 0, 0, 21, 5 },
+  { 4789u, 4805u, 0, 0, 26, 5 },
+  { 4815u, 4838u, 0, 0, 31, 1 },
+  { 4856u, 4869u, 0, 0, 32, 1 },
+  { 4883u, 4901u, 0, 0, 33, 21 },
+  { 4914u, 4936u, 0, 0, 54, 6 },
+  { 4953u, 4972u, 0, 0, 60, 7 },
+  { 4986u, 5001u, 0, 0, 67, 6 },
+  { 5012u, 5025u, 0, 0, 73, 9 },
+  { 5032u, 5057u, 0, 0, 82, 3 },
+  { 5078u, 5095u, 0, 0, 85, 5 },
+  { 5109u, 5128u, 0, 0, 90, 3 },
+  { 5144u, 5160u, 0, 0, 93, 5 },
+  { 5173u, 4624u, 1, 0, 98, 7 },
+  { 5199u, 4671u, 1, 0, 105, 5 },
+  { 5224u, 4713u, 1, 0, 110, 5 },
+  { 5245u, 2360u, 1, 0, 115, 2 },
+  { 5257u, 2344u, 1, 0, 117, 3 },
+  { 5278u, 4748u, 1, 0, 120, 6 },
+  { 5297u, 4778u, 1, 0, 126, 5 },
+  { 5313u, 4805u, 1, 0, 131, 5 },
+  { 5329u, 4838u, 1, 0, 136, 2 },
+  { 5352u, 4901u, 1, 0, 138, 20 },
+  { 5370u, 5404u, 1, 0, 158, 7 },
+  { 5435u, 4936u, 1, 0, 165, 7 },
+  { 5457u, 4972u, 1, 0, 172, 6 },
+  { 5476u, 5001u, 1, 0, 178, 6 },
+  { 5491u, 5025u, 1, 0, 184, 3 },
+  { 5504u, 5057u, 1, 0, 187, 3 },
+  { 5529u, 5558u, 1, 0, 190, 4 },
+  { 5586u, 5095u, 1, 0, 194, 4 },
+  { 5603u, 5128u, 1, 0, 198, 4 },
+  { 5622u, 5160u, 1, 0, 202, 5 },
+  { 5638u, 2388u, 2, 1, 207, 3 },
+  { 5654u, 5675u, 2, 1, 210, 11 },
+  { 5700u, 5714u, 2, 1, 221, 2 },
+  { 5729u, 2249u, 2, 1, 223, 3 },
+  { 5740u, 2235u, 2, 1, 226, 3 },
+  { 5753u, 2407u, 2, 1, 229, 2 },
+  { 5774u, 2317u, 2, 1, 231, 4 },
+  { 5784u, 2430u, 2, 1, 235, 2 },
+  { 5802u, 5822u, 2, 1, 237, 3 },
+  { 5845u, 5863u, 2, 1, 240, 3 },
+  { 5884u, 2274u, 2, 1, 243, 4 },
+  { 5897u, 2288u, 2, 1, 247, 4 },
+  { 5910u, 2261u, 2, 1, 251, 4 },
+  { 5922u, 5936u, 3, 0, 255, 2 },
+  { 5951u, 5964u, 3, 0, 257, 2 },
+  { 5979u, 5995u, 3, 0, 259, 3 },
+  { 6013u, 6034u, 3, 0, 262, 2 },
+  { 6058u, 6072u, 3, 0, 264, 2 },
+  { 6088u, 6102u, 3, 0, 266, 2 },
+  { 6118u, 6132u, 3, 0, 268, 2 },
+  { 6147u, 6160u, 3, 0, 270, 3 },
+  { 6174u, 6191u, 3, 0, 273, 4 },
+  { 6210u, 6227u, 3, 0, 277, 2 },
+  { 6246u, 6257u, 3, 0, 279, 3 },
+  { 6269u, 6284u, 3, 0, 282, 2 },
+  { 6300u, 6317u, 3, 0, 284, 2 },
+  { 6336u, 6347u, 3, 0, 286, 4 },
+  { 6359u, 6381u, 3, 0, 290, 2 },
+  { 6406u, 6428u, 3, 0, 292, 2 },
+  { 6453u, 6467u, 3, 0, 294, 2 },
+  { 6482u, 6491u, 3, 0, 296, 2 },
+  { 6501u, 6513u, 3, 0, 298, 2 },
+  { 6526u, 6538u, 3, 0, 300, 2 },
+  { 6551u, 6569u, 3, 0, 302, 3 },
+  { 6589u, 6602u, 3, 0, 305, 2 },
+  { 6616u, 6633u, 3, 0, 307, 2 },
+  { 6652u, 6666u, 3, 0, 309, 2 },
+  { 6681u, 6695u, 3, 0, 311, 4 },
+  { 6710u, 6722u, 3, 0, 315, 2 },
+  { 6735u, 6752u, 3, 0, 317, 2 },
+  { 6771u, 6805u, 4, 0, 319, 1 },
+  { 6840u, 6852u, 4, 0, 320, 1 },
+  { 6872u, 6881u, 4, 0, 321, 1 },
 };
 const int data_n_warp_maps = sizeof(data_warp_maps) / sizeof(*data_warp_maps);
 
 const spawn_t data_spawns[] = {
-  { "from goron city", "Crater_GoronCitySide", "DeathMountainCrater_Arrive", 1 },
-  { "from death mountain trail", "Crater_MountainTrailSide", "DeathMountainCrater_Arrive", 1 },
-  { "entrance position (fire temple)", "EntrancePos_FireTemple", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance position (goron city)", "EntrancePos_GoronCity", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance position (mountain trail)", "EntrancePos_MountainTrail", "Dm_SY_BancChangeArrive", 0 },
-  { "from playing bolero of fire", "FireBolero", "Dm_SY_BancChangeArrive", 0 },
-  { "outside of fire temple (from fire temple)", "OutsideOfFireTemple", "Dm_SY_BancChangeArrive_DeathMountainCrater_02", 1 },
-  { "dodongo cavern front", "DodongoCavernFront", "Dm_SY_BancChangeArrive", 0 },
-  { "from death mountain crater", "MountainTrail_CraterSide", "MountainTrail_ArriveFromDeathMountainCrater", 1 },
-  { "from dodongo cavern [needs boulder bombed]", "MountainTrail_DodongoCavernSide", "Dm_SY_BancChangeArrive_DeathMountainTrail_03", 1 },
-  { "from goron city", "MountainTrail_GoronCitySide", "Dm_SY_BancChangeArrive_DeathMountainTrail_02", 1 },
-  { "from kakariko village", "MountainTrail_KakarikoSide", "Dm_SY_BancChangeArrive_DeathMountainTrail_01", 1 },
-  { "from haunted wasteland", "DesertColossus_FromHountedWasteland", "Dm_SY_BancChangeArrive_DesertColossus_01", 1 },
-  { "from spirit temple entrance", "DesertColossus_FromSpiritTempleEntrance", "FromSpiritTemple_ArriveColossus", 1 },
-  { "from spirit temple left hand", "DesertColossus_FromSpiritTempleLeftHand", "Dm_SY_BancChangeArrive_SpiritTemple_02", 1 },
-  { "from spirit temple right hand", "DesertColossus_FromSpiritTempleRightHand", "Dm_SY_BancChangeArrive_SpiritTemple_01", 1 },
-  { "from playing requiem of spirit", "SpiritRequiem", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance (from hyrule field)", "GerudoValley_Entrance", "FromHyruleField_ArriveGerudoValley", 1 },
-  { "from lake hylia (from hyrule field)", "GerudoValley_FromLakeHylia", "Dm_SY_BancChangeArrive", 1 },
-  { "from lake hylia air", "GerudoValley_FromLakeHylia_Air", "Dm_SY_BancChangeArrive", 0 },
-  { "return from dream world", "ReturnFromDreamWorld", "Dm_SY_BancChangeArrive", 0 },
-  { "from death mountain crater", "GoronCity_CraterSide", "Dm_SY_BancChangeArrive", 1 },
-  { "from lost woods after [needs lost woods wall bombed]", "GoronCity_LostWoodSide_after", "Dm_SY_BancChangeArrive_GoronCity_02", 1 },
-  { "from lost woods before [needs lost woods wall bombed]", "GoronCity_LostWoodSide_before", "Dm_SY_BancChangeArrive_GoronCity_02_before", 1 },
-  { "from death mountain trail", "GoronCity_MountainTrailSide", "Dm_SY_BancChangeArrive_GoronCity_01", 1 },
-  { "return from dream world", "ReturnFromDreamWorld", "Dm_SY_BancChangeArrive", 0 },
-  { "front", "Front", "Dm_SY_BancChangeArrive", 0 },
-  { "from kakariko village", "GraveYard_KakarikoSide", "Dm_SY_BancChangeArrive_Graveyard_01", 1 },
-  { "from shadow temple", "GraveYard_ShadowTempleSide", "Dm_SY_BancChangeArrive_ShadowTemple_01", 1 },
-  { "rear", "Lear", "Dm_SY_BancChangeArrive", 0 },
-  { "from playing nocturne of shadow", "ShadowNocturne", "Dm_SY_BancChangeArrive", 0 },
-  { "from desert colossus", "HountedWasteland_FromDesertColossus", "FromColossus_ArriveWasteland", 1 },
-  { "entrance (from market)", "HyruleCastle_Entrance", "Dm_SY_BancChangeArrive_HyruleCastle_01", 1 },
-  { "door of time meet impa end position", "DoorOfTime_MeetImpa_EndPos", "Dm_SY_BancChangeArrive", 0 },
-  { "find cucco starting position", "FindCuccoStartPos", "Dm_SY_BancChangeArrive", 0 },
-  { "from lake hylia", "HyruleField_FromLakeHylia", "Dm_SY_BancChangeArrive", 0 },
-  { "in front of gerudo valley (from gerudo valley)", "HyruleField_FrontOfGerudoValley", "Dm_SY_BancChangeArrive_HyruleField_03", 1 },
-  { "in front of kakariko village (from kakariko village)", "HyruleField_FrontOfKakarikoVillage", "Dm_SY_BancChangeArrive_HyruleField_01", 1 },
-  { "in front of lost woods bridge (from kokiri forest)", "HyruleField_FrontOfLostWoodBridge", "Dm_SY_BancChangeArrive", 1 },
-  { "in front of market (from market)", "HyruleField_FrontOfMarket", "Dm_SY_BancChangeArrive_HyruleField_02", 1 },
-  { "in front of zora's river (from zora's river)", "HyruleField_FrontOfZoraRiver", "Dm_SY_BancChangeArrive_HyruleField_03_Land", 1 },
-  { "in front of zora's river under water (from zora's river)", "HyruleField_FrontOfZoraRiver_UnderWater", "Dm_SY_BancChangeArrive_ZoraRiver_01_Under", 1 },
-  { "lake hylia from gerudo valley (from gerudo valley)", "LakeHylia_FromGerudoValley", "Dm_SY_BancChangeArrive_LakeHylia_02", 1 },
-  { "lake hylia from gerudo valley air", "LakeHylia_FromGerudoValley_Air", "Dm_SY_BancChangeArrive", 0 },
-  { "mini game fishing player start", "MiniGame_Fishing_PlayerStart", "Dm_SY_BancChangeArrive", 0 },
-  { "outside of water temple (from water temple)", "OutsideOfWaterTemple", "Dm_SY_BancChangeArrive", 1 },
-  { "outside of water temple air", "OutsideOfWaterTemple_Air", "Dm_SY_BancChangeArrive", 0 },
-  { "return from dream world", "ReturnFromDreamWorld", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (door of time)", "StartPos_DoorOfTime", "Dm_SY_BancChangeArrive", 0 },
-  { "from playing serenade of water", "WaterSerenade", "Dm_SY_BancChangeArrive", 0 },
-  { "water temple entrance position", "WaterTempleEntrancePos", "Dm_SY_BancChangeArrive", 0 },
-  { "zora's domain entrance position", "ZoraDomainEntrancePos", "Dm_SY_BancChangeArrive", 0 },
-  { "zora lake hylia from zora's domain (from zora's domain)", "ZoraLakeHylia_FromZoraDomain", "Dm_SY_BancChangeArrive_LakeHylia_01", 1 },
-  { "zora lake hylia from zora's domain air", "ZoraLakeHylia_FromZoraDomain_Air", "Dm_SY_BancChangeArrive", 0 },
-  { "from mountain trail", "FromMountainTrail", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance (from hyrule field)", "KakarikoVillage_Entrance", "Dm_SY_BancChangeArrive_KakarikoVillage_01", 1 },
-  { "from graveyard", "Kakariko_GraveYardSide", "Dm_SY_BancChangeArrive", 1 },
-  { "from death mountain trail", "Kakariko_MountainTrailSide", "Dm_SY_BancChangeArrive_KakarikoVillage_02", 1 },
-  { "from bottom of the well", "Kakariko_WellSide", "Dm_SY_BancChangeArrive", 1 },
-  { "return from dream world", "ReturnFromDreamWorld", "Dm_SY_BancChangeArrive", 0 },
-  { "after deku wither", "After_DekuWither", "Dm_SY_BancChangeArrive", 0 },
-  { "front deku tree (from inside the deku tree)", "FrontDekuTree", "Dm_SY_BancChangeArrive_KokiriForest_01", 1 },
-  { "in front of lost woods (from lost woods)", "KokiriForest_FrontOfLostWood", "Dm_SY_BancChangeArrive", 1 },
-  { "lost woods bridge in front of hyrule field (from hyrule field)", "LostWoodBridge_FrontOfHyruleField", "Dm_SY_BancChangeArrive", 1 },
-  { "return from dream world", "ReturnFromDreamWorld", "Dm_SY_BancChangeArrive", 0 },
-  { "warp from deku tree", "WarpFromDekuTree", "Dm_SY_BancChangeArrive", 0 },
-  { "warp from deku tree 2", "WarpFromDekuTree_2", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance (from kokiri forest)", "LostWood_Entrance", "Get_StoneOfFire_ArriveFromKokiri", 1 },
-  { "in front of sacred forest meadow (from sacred forest meadow)", "LostWood_FrontOfSacredForestMeadow", "Dm_SY_BancChangeArrive_LostWood", 1 },
-  { "from goron city after [needs goron city wall bombed]", "LostWood_GoronCitySide_after", "Get_StoneOfFire_ArriveFromGoronCity", 1 },
-  { "from goron city before [needs goron city wall bombed]", "LostWood_GoronCitySide_before", "Get_StoneOfFire_ArriveFromGoronCity", 1 },
-  { "from zora's river", "LostWood_ZoraRiverSide", "Dm_SY_BancChangeArrive_LostWood_01", 1 },
-  { "from zora's river air", "LostWood_ZoraRiverSide_Air", "Dm_SY_BancChangeArrive", 0 },
-  { "bombchu bowling starting position", "BombchuBowlingStartPos", "Dm_SY_BancChangeArrive", 0 },
-  { "game over respawn", "GameOverRespawn", "Dm_SY_BancChangeArrive", 0 },
-  { "hit target starting position", "HitTargetStartPos", "Dm_SY_BancChangeArrive", 0 },
-  { "from playing prelude of light", "LightPrelude", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance (from hyrule field)", "Market_Entrance", "Dm_SY_BancChangeArrive_Market_02", 1 },
-  { "in front of hyrule castle (from hyrule castle)", "Market_FrontOfHyruleCastle", "Dm_SY_BancChangeArrive_Market_01", 1 },
-  { "mini game choice treasure restart position", "MiniGameChoiceTreasureRestartPos", "Dm_SY_BancChangeArrive", 0 },
-  { "return from dream world", "ReturnFromDreamWorld", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (market item bottle tutorial event)", "StartPos_Market_Item_Bottle_TutorialEvent", "Dm_SY_BancChangeArrive", 0 },
-  { "from playing minuet of forest", "ForestMinuet", "Dm_SY_BancChangeArrive", 0 },
-  { "outside of forest temple (from forest temple)", "OutsideOfForestTemple", "Dm_SY_BancChangeArrive_SacredForestMeadow_01", 1 },
-  { "in front of lost woods (from lost woods)", "SacredForestMeadow_FrontOfLostWood", "SacredForestMeadow_ArriveFromLostWood", 1 },
-  { "mini game diving player start", "MiniGame_Diving_PlayerStart", "Dm_SY_BancChangeArrive", 0 },
-  { "from lake hylia (from hyrule field)", "ZoraDomain_FromLakeHylia", "Dm_SY_BancChangeArrive_ZoraDomain_01", 1 },
-  { "from lake hylia air", "ZoraDomain_FromLakeHylia_Air", "Dm_SY_BancChangeArrive", 0 },
-  { "from zora's fountain", "ZoraDomain_FromZoraFountain", "Dm_SY_BancChangeArrive", 1 },
-  { "from zora's river", "ZoraDomain_FromZoraRiver", "Dm_SY_BancChangeArrive", 1 },
-  { "clear jabu jabu", "ClearJabuJabu", "Dm_SY_BancChangeArrive", 0 },
-  { "from inside jabu jabu belly", "ZoraFountain_FromInsideJabuJabuBelly", "Dm_SY_BancChangeArrive_ZoraFountain_01", 1 },
-  { "from zora's domain", "ZoraFountain_FromZoraDomain", "Dm_SY_BancChangeArrive", 1 },
-  { "entrance (from hyrule field)", "ZoraRiver_Entrance", "Dm_SY_BancChangeArrive", 1 },
-  { "entrance under water (from hyrule field)", "ZoraRiver_Entrance_UnderWater", "Dm_SY_BancChangeArrive_ZoraRiver_01_Under", 1 },
-  { "from zora's domain", "ZoraRiver_FromZoraDomain", "ZoraRiver_ArriveFromZoraDomain_Child", 1 },
-  { "from lost woods", "ZoraRiver_LostWoodSide", "ZoraRiver_ArriveFromLostWood_Child", 1 },
-  { "from lost woods air", "ZoraRiver_LostWoodSide_Air", "Dm_SY_BancChangeArrive", 0 },
-  { "from goron city", "Crater_GoronCitySide", "DeathMountainCrater_Arrive", 1 },
-  { "from death mountain trail", "Crater_MountainTrailSide", "DeathMountainCrater_Arrive", 1 },
-  { "entrance position (fire temple)", "EntrancePos_FireTemple", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance position (goron city)", "EntrancePos_GoronCity", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance position (mountain trail)", "EntrancePos_MountainTrail", "Dm_SY_BancChangeArrive", 0 },
-  { "from playing bolero of fire", "FireBolero", "Dm_SY_BancChangeArrive", 0 },
-  { "outside of fire temple (from fire temple)", "OutsideOfFireTemple", "Dm_SY_BancChangeArrive_DeathMountainCrater_02", 1 },
-  { "dodongo cavern front", "DodongoCavernFront", "Dm_SY_BancChangeArrive", 0 },
-  { "from death mountain crater", "MountainTrail_CraterSide", "MountainTrail_ArriveFromDeathMountainCrater", 1 },
-  { "from dodongo cavern [needs boulder bombed]", "MountainTrail_DodongoCavernSide", "Dm_SY_BancChangeArrive_DeathMountainTrail_03", 1 },
-  { "from goron city", "MountainTrail_GoronCitySide", "Dm_SY_BancChangeArrive_DeathMountainTrail_02", 1 },
-  { "from kakariko village", "MountainTrail_KakarikoSide", "Dm_SY_BancChangeArrive_DeathMountainTrail_01", 1 },
-  { "from haunted wasteland", "DesertColossus_FromHountedWasteland", "Dm_SY_BancChangeArrive_DesertColossus_01", 1 },
-  { "from spirit temple entrance", "DesertColossus_FromSpiritTempleEntrance", "FromSpiritTemple_ArriveColossus", 1 },
-  { "from spirit temple left hand", "DesertColossus_FromSpiritTempleLeftHand", "Dm_SY_BancChangeArrive_SpiritTemple_02", 1 },
-  { "from spirit temple right hand", "DesertColossus_FromSpiritTempleRightHand", "Dm_SY_BancChangeArrive_SpiritTemple_01", 1 },
-  { "from playing requiem of spirit", "SpiritRequiem", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance (from market)", "GanonCastleEntrance", "Dm_SY_BancChangeArrive_GanonCastle_01", 1 },
-  { "from inside ganon's castle", "GanonCastleEntrance_FromInside", "Dm_SY_BancChangeArrive_GanonCastle_02", 1 },
-  { "from gerudo training ground", "GerudoFortress_FromGerudoTrainingGround", "Dm_SY_BancChangeArrive_GerudoFortress_01", 1 },
-  { "from gerudo valley", "GerudoFortress_FromGerudoValley", "Dm_SY_BancChangeArrive_GerudoFortress_03", 1 },
-  { "from haunted wasteland", "GerudoFortress_FromHountedWasteland", "Dm_SY_BancChangeArrive_GerudoFortress_02", 1 },
-  { "entrance (from hyrule field)", "GerudoValley_Entrance", "FromHyruleField_ArriveGerudoValley", 1 },
-  { "from gerudo fortress", "GerudoValley_FromGerudoFortress", "Dm_SY_BancChangeArrive_GerudoValley_01", 1 },
-  { "from lake hylia (from hyrule field)", "GerudoValley_FromLakeHylia", "Dm_SY_BancChangeArrive", 1 },
-  { "from lake hylia air", "GerudoValley_FromLakeHylia_Air", "Dm_SY_BancChangeArrive", 0 },
-  { "return from dream world", "ReturnFromDreamWorld", "Dm_SY_BancChangeArrive", 0 },
-  { "running race position", "RunningRace_pos", "Dm_SY_BancChangeArrive", 0 },
-  { "from death mountain crater", "GoronCity_CraterSide", "Dm_SY_BancChangeArrive", 1 },
-  { "from lost woods after [needs lost woods wall bombed]", "GoronCity_LostWoodSide_after", "Dm_SY_BancChangeArrive_GoronCity_02", 1 },
-  { "from lost woods before [needs lost woods wall bombed]", "GoronCity_LostWoodSide_before", "Dm_SY_BancChangeArrive_GoronCity_02_before", 1 },
-  { "from death mountain trail", "GoronCity_MountainTrailSide", "Dm_SY_BancChangeArrive_GoronCity_01", 1 },
-  { "return from dream world", "ReturnFromDreamWorld", "Dm_SY_BancChangeArrive", 0 },
-  { "in front of dampe", "4", "Dm_SY_BancChangeArrive", 0 },
-  { "from kakariko village", "GraveYard_KakarikoSide", "Dm_SY_BancChangeArrive_Graveyard_01", 1 },
-  { "from kakariko windmill", "GraveYard_KakarikoWindmillSide", "Dm_SY_BancChangeArrive_UndetTheGrave_01", 1 },
-  { "from shadow temple", "GraveYard_ShadowTempleSide", "Dm_SY_BancChangeArrive_ShadowTemple_01", 1 },
-  { "from playing nocturne of shadow", "ShadowNocturne", "Dm_SY_BancChangeArrive", 0 },
-  { "from desert colossus", "HountedWasteland_FromDesertColossus", "FromColossus_ArriveWasteland", 1 },
-  { "from gerudo fortress", "HountedWasteland_FromGerudoFortress", "FromGerudoFortress_ArriveWateland", 1 },
-  { "from lake hylia", "HyruleField_FromLakeHylia", "Dm_SY_BancChangeArrive", 0 },
-  { "in front of gerudo valley (from gerudo valley)", "HyruleField_FrontOfGerudoValley", "Dm_SY_BancChangeArrive_HyruleField_03", 1 },
-  { "in front of kakariko village (from kakariko village)", "HyruleField_FrontOfKakarikoVillage", "Dm_SY_BancChangeArrive_HyruleField_01", 1 },
-  { "in front of lost woods bridge (from kokiri forest)", "HyruleField_FrontOfLostWoodBridge", "Dm_SY_BancChangeArrive", 1 },
-  { "in front of market (from market)", "HyruleField_FrontOfMarket", "Dm_SY_BancChangeArrive_HyruleField_02", 1 },
-  { "in front of zora's river (from zora's river)", "HyruleField_FrontOfZoraRiver", "Dm_SY_BancChangeArrive_HyruleField_03_Land", 1 },
-  { "in front of zora's river under water (from zora's river)", "HyruleField_FrontOfZoraRiver_UnderWater", "Dm_SY_BancChangeArrive_ZoraRiver_01_Under", 1 },
-  { "in front of zora's river under water air", "HyruleField_FrontOfZoraRiver_UnderWater_Air", "Dm_SY_BancChangeArrive", 0 },
-  { "lake hylia from gerudo valley (from gerudo valley)", "LakeHylia_FromGerudoValley", "Dm_SY_BancChangeArrive_LakeHylia_02", 1 },
-  { "lake hylia from gerudo valley air", "LakeHylia_FromGerudoValley_Air", "Dm_SY_BancChangeArrive", 0 },
-  { "mini game fishing player start", "MiniGame_Fishing_PlayerStart", "Dm_SY_BancChangeArrive", 0 },
-  { "outside of water temple (from water temple)", "OutsideOfWaterTemple", "Dm_SY_BancChangeArrive", 1 },
-  { "outside of water temple air", "OutsideOfWaterTemple_Air", "Dm_SY_BancChangeArrive", 0 },
-  { "return from dream world", "ReturnFromDreamWorld", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (get epona race)", "StartPos_Get_Epona_Race", "Dm_SY_BancChangeArrive", 0 },
-  { "from playing serenade of water", "WaterSerenade", "Dm_SY_BancChangeArrive", 0 },
-  { "water temple entrance position", "WaterTempleEntrancePos", "Dm_SY_BancChangeArrive", 0 },
-  { "zora's domain entrance position", "ZoraDomainEntrancePos", "Dm_SY_BancChangeArrive", 0 },
-  { "zora lake hylia from zora's domain (from zora's domain)", "ZoraLakeHylia_FromZoraDomain", "Dm_SY_BancChangeArrive_LakeHylia_01", 1 },
-  { "zora lake hylia from zora's domain air", "ZoraLakeHylia_FromZoraDomain_Air", "Dm_SY_BancChangeArrive", 0 },
-  { "hit target starting position", "HitTargetStartPos", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "KakarikoVillage_Entrance", "Dm_SY_BancChangeArrive", 1 },
-  { "windmill (from graveyard)", "KakarikoWindmill_GraveYardSide", "Dm_SY_BancChangeArrive", 1 },
-  { "from graveyard", "Kakariko_GraveYardSide", "Dm_SY_BancChangeArrive", 1 },
-  { "from mountain trail", "Kakariko_MountainTrailSide", "Dm_SY_BancChangeArrive", 1 },
-  { "from well", "Kakariko_WellSide", "Dm_SY_BancChangeArrive", 1 },
-  { "return from dream world", "ReturnFromDreamWorld", "Dm_SY_BancChangeArrive", 0 },
-  { "hit target starting position", "HitTargetStartPos", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance (from hyrule field)", "KakarikoVillage_Entrance", "Dm_SY_BancChangeArrive_KakarikoVillage_01", 1 },
-  { "windmill (from graveyard)", "KakarikoWindmill_GraveYardSide", "Dm_SY_BancChangeArrive_UnderTheGrave_02", 1 },
-  { "from graveyard", "Kakariko_GraveYardSide", "Dm_SY_BancChangeArrive", 1 },
-  { "from death mountain trail", "Kakariko_MountainTrailSide", "Dm_SY_BancChangeArrive_KakarikoVillage_02", 1 },
-  { "from bottom of the well", "Kakariko_WellSide", "Dm_SY_BancChangeArrive", 1 },
-  { "return from dream world", "ReturnFromDreamWorld", "Dm_SY_BancChangeArrive", 0 },
-  { "front deku tree (from inside the deku tree)", "FrontDekuTree", "Dm_SY_BancChangeArrive_KokiriForest_01", 1 },
-  { "in front of lost woods (from lost woods)", "KokiriForest_FrontOfLostWood", "Dm_SY_BancChangeArrive", 1 },
-  { "link's bed", "LinkBed", "Dm_SY_BancChangeArrive", 0 },
-  { "lost woods bridge in front of hyrule field (from hyrule field)", "LostWoodBridge_FrontOfHyruleField", "Dm_SY_BancChangeArrive", 1 },
-  { "return from dream world", "ReturnFromDreamWorld", "Dm_SY_BancChangeArrive", 0 },
-  { "warp from forest temple", "WarpFromForestTemple", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance (from kokiri forest)", "LostWood_Entrance", "Get_StoneOfFire_ArriveFromKokiri", 1 },
-  { "in front of sacred forest meadow (from sacred forest meadow)", "LostWood_FrontOfSacredForestMeadow", "Dm_SY_BancChangeArrive_LostWood", 1 },
-  { "from goron city after [needs goron city wall bombed]", "LostWood_GoronCitySide_after", "Get_StoneOfFire_ArriveFromGoronCity", 1 },
-  { "from goron city before [needs goron city wall bombed]", "LostWood_GoronCitySide_before", "Get_StoneOfFire_ArriveFromGoronCity", 1 },
-  { "from zora's river", "LostWood_ZoraRiverSide", "Dm_SY_BancChangeArrive_LostWood_01", 1 },
-  { "from zora's river air", "LostWood_ZoraRiverSide_Air", "Dm_SY_BancChangeArrive", 0 },
-  { "from playing prelude of light", "LightPrelude", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance (from hyrule field)", "Market_Entrance", "Dm_SY_BancChangeArrive_Market_02", 1 },
-  { "from ganon's castle", "Market_Entrance_FromCastle", "Dm_SY_BancChangeArrive_Market_03", 1 },
-  { "from playing minuet of forest", "ForestMinuet", "Dm_SY_BancChangeArrive", 0 },
-  { "outside of forest temple (from forest temple)", "OutsideOfForestTemple", "Dm_SY_BancChangeArrive_SacredForestMeadow_01", 1 },
-  { "in front of lost woods (from lost woods)", "SacredForestMeadow_FrontOfLostWood", "SacredForestMeadow_ArriveFromLostWood", 1 },
-  { "from lake hylia", "ZoraDomain_FromLakeHylia", "Dm_SY_BancChangeArrive", 1 },
-  { "from lake hylia air", "ZoraDomain_FromLakeHylia_Air", "Dm_SY_BancChangeArrive", 0 },
-  { "from zora's fountain", "ZoraDomain_FromZoraFountain", "Dm_SY_BancChangeArrive", 1 },
-  { "from zora's river", "ZoraDomain_FromZoraRiver", "Dm_SY_BancChangeArrive", 1 },
-  { "from lake hylia (from hyrule field)", "ZoraDomain_FromLakeHylia", "Dm_SY_BancChangeArrive_ZoraDomain_01", 1 },
-  { "from lake hylia air", "ZoraDomain_FromLakeHylia_Air", "Dm_SY_BancChangeArrive", 0 },
-  { "from zora's fountain", "ZoraDomain_FromZoraFountain", "Dm_SY_BancChangeArrive", 1 },
-  { "from zora's river", "ZoraDomain_FromZoraRiver", "Dm_SY_BancChangeArrive", 1 },
-  { "from ice cavern", "ZoraFountain_FromIceCavern", "Dm_SY_BancChangeArrive_IceCaven_02", 1 },
-  { "from ice cavern backdoor", "ZoraFountain_FromIceCavern_Backdoor", "Dm_SY_BancChangeArrive_IceCaven_01", 1 },
-  { "from ice cavern backdoor air", "ZoraFountain_FromIceCavern_Backdoor_Air", "Dm_SY_BancChangeArrive", 0 },
-  { "from zora's domain", "ZoraFountain_FromZoraDomain", "Dm_SY_BancChangeArrive", 1 },
-  { "entrance (from hyrule field)", "ZoraRiver_Entrance", "Dm_SY_BancChangeArrive", 1 },
-  { "entrance under water (from hyrule field)", "ZoraRiver_Entrance_UnderWater", "Dm_SY_BancChangeArrive_ZoraRiver_01_Under", 1 },
-  { "from zora's domain", "ZoraRiver_FromZoraDomain", "ZoraRiver_ArriveFromZoraDomain_Child", 1 },
-  { "from lost woods", "ZoraRiver_LostWoodSide", "ZoraRiver_ArriveFromLostWood_Child", 1 },
-  { "from lost woods air", "ZoraRiver_LostWoodSide_Air", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (get storm song)", "StartPos_SubEvent_GetStormSong", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (get storm song before boss room)", "StartPos_SubEvent_GetStormSong_BeforeBossRoom", "Dm_SY_BancChangeArrive", 0 },
-  { "from kakariko village", "Well_KakarikoSide", "Dm_SY_BancChangeArrive", 1 },
-  { "back entrance", "BackEntrance", "Dm_SY_BancChangeArrive", 1 },
-  { "starting position", "CrumblingGanonCastle_StartPos", "Dm_SY_BancChangeArrive", 1 },
-  { "restart position 1", "RestartPos1", "Dm_SY_BancChangeArrive", 0 },
-  { "restart position 2", "RestartPos2", "Dm_SY_BancChangeArrive", 0 },
-  { "restart position 3", "RestartPos3", "Dm_SY_BancChangeArrive", 0 },
-  { "restart position 4", "RestartPos4", "Dm_SY_BancChangeArrive", 0 },
-  { "restart position 5", "RestartPos5", "Dm_SY_BancChangeArrive", 0 },
-  { "restart position 6", "RestartPos6", "Dm_SY_BancChangeArrive", 0 },
-  { "restart position 7", "RestartPos7", "Dm_SY_BancChangeArrive", 0 },
-  { "restart position (ganondorf boss battle)", "RestartPos_Ganondorf_BossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (defeat ganon)", "StartPos_Defeat_Ganon", "Dm_SY_BancChangeArrive", 0 },
-  { "from death mountain trail", "DodongoCavern_MountainTrailSide", "Dm_SY_BancChangeArrive", 1 },
-  { "starting position (get stone of fire)", "StartPos_Get_StoneOfFire", "Dm_SY_BancChangeArrive", 0 },
-  { "boss defeat", "BossDefeat", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance (from death mountain crater)", "FireTemple", "Dm_SY_BancChangeArrive", 1 },
-  { "starting position (sage of fire)", "StartPos_SageOfFire", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance (from sacred forest meadow)", "ForestTemple", "Dm_SY_BancChangeArrive", 1 },
-  { "starting position (sage of forest)", "StartPos_SageOfForest", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (sage of forest step 06)", "StartPos_SageOfForest_Step06", "Dm_SY_BancChangeArrive", 0 },
-  { "from gerudo fortress", "GerudoTrainingGround_FromGerudoFortress", "FromGerudoFortress_ArriveTrainingGround", 1 },
-  { "from gerudo fortress air", "GerudoTrainingGround_FromGerudoFortress_Air", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance position 2", "EntrancePos2", "Dm_SY_BancChangeArrive", 0 },
-  { "from zora's fountain", "IceCavern_FromZoraFountain", "SageOfWater_Arrival_IceCavern", 1 },
-  { "from zora's fountain backdoor", "IceCavern_FromZoraFountain_Backdoor", "SageOfWater_Arrival_IceCavern", 1 },
-  { "from zora's fountain backdoor air", "IceCavern_FromZoraFountain_Backdoor_Air", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance (from ganon's castle)", "Entrance", "Dm_SY_BancChangeArrive_InsideGanonCastle_01", 1 },
-  { "starting position (defeat ganon)", "StartPos_Defeat_Ganon", "Dm_SY_BancChangeArrive", 0 },
-  { "from zora's fountain", "InsideJabuJabuBelly_FromZoraFountain", "Dm_SY_BancChangeArrive", 1 },
-  { "starting position (get stone of water middle boss)", "StartPos_Get_StoneOfWater_MiddleBoss", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (stone of water)", "StartPos_StoneOfWater", "Dm_SY_BancChangeArrive", 0 },
-  { "defeat boss", "DefeatBoss", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance (from kokiri forest)", "Entrance", "Dm_SY_BancChangeArrive_InsideTheDekuTree_01", 1 },
-  { "starting position (get stone of forest)", "StartPos_Get_StoneOfForest", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance (from graveyard)", "Entrance", "ShadowTemple_Arrive", 1 },
-  { "starting position (sage of shadow)", "StartPos_SageOfShadow", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (sage of shadow battle on ship)", "StartPos_SageOfShadow_BattleOnShip", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (sage of shadow before boss room)", "StartPos_SageOfShadow_BeforeBossRoom", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance (from desert colossus)", "SpiritTemple_Entrance", "FromColossus_ArriveSpiritTemple", 1 },
-  { "from left hand (from desert colossus)", "SpiritTemple_FromLeftHand", "Dm_SY_BancChangeArrive", 1 },
-  { "from right hand (from desert colossus)", "SpiritTemple_FromRightHand", "Dm_SY_BancChangeArrive", 1 },
-  { "starting position (sage of spirit)", "StartPos_SageOfSpirit", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (sage of water)", "StartPos_SageOfWater", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (sage of water middle boss)", "StartPos_SageOfWater_MiddleBoss", "Dm_SY_BancChangeArrive", 0 },
-  { "from lake hylia (from hyrule field)", "WaterTemple_FromLakeHylia", "SageOfWater_Arrival_WaterTemple", 1 },
-  { "from lake hylia air", "WaterTemple_FromLakeHylia_Air", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "BarinadeStage", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (boss rush)", "StartPos_SubEvent_AllBossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "BigOctoStage", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (boss rush)", "StartPos_SubEvent_AllBossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "BongoBongoStage", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (sage of shadow)", "StartPos_SageOfShadow", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (boss rush)", "StartPos_SubEvent_AllBossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "BossRush", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (boss rush)", "StartPos_SubEvent_AllBossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "DarkLinkStage", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (boss rush)", "StartPos_SubEvent_AllBossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "DeadHandStage", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (boss rush)", "StartPos_SubEvent_AllBossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "DinolfosStage", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (boss rush)", "StartPos_SubEvent_AllBossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "DodongoStage", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (get stone of fire)", "StartPos_Get_StoneOfFire", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (boss rush)", "StartPos_SubEvent_AllBossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance (from crumbling ganon's castle)", "FinalBattleField_Entrance", "InsideGanonCaslte_Dungeon_Escape", 1 },
-  { "restart position (ganondorf boss battle)", "RestartPos_Ganondorf_BossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (defeat ganon)", "StartPos_Defeat_Ganon", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (defeat ganon in battle)", "StartPos_Defeat_Ganon_InBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "FlareDancerStage", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (boss rush)", "StartPos_SubEvent_AllBossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "GanonStage", "Dm_SY_BancChangeArrive", 0 },
-  { "restart position (ganondorf boss battle)", "RestartPos_Ganondorf_BossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (boss rush)", "StartPos_SubEvent_AllBossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "GanondorfStage", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (boss rush)", "StartPos_SubEvent_AllBossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "GerudoThiefStage", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (boss rush)", "StartPos_SubEvent_AllBossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "defeat boss", "DefeatBoss", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "GohmaStage", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (get stone of forest)", "StartPos_Get_StoneOfForest", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (boss rush)", "StartPos_SubEvent_AllBossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "IronKnuckleBlackStage", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (boss rush)", "StartPos_SubEvent_AllBossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "IronKnuckleWhiteStage", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (boss rush)", "StartPos_SubEvent_AllBossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "LizalfosStage", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (boss rush)", "StartPos_SubEvent_AllBossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "MegStage", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (boss rush)", "StartPos_SubEvent_AllBossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "MorphaStage", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (boss rush)", "StartPos_SubEvent_AllBossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "NaboruStage", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (boss rush)", "StartPos_SubEvent_AllBossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "PhantomGanonStage", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (sage of forest)", "StartPos_SageOfForest", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (boss rush)", "StartPos_SubEvent_AllBossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "StalfosStage", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (boss rush)", "StartPos_SubEvent_AllBossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "StalfosWeakStage", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (boss rush)", "StartPos_SubEvent_AllBossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (boss rush)", "StartPos_SubEvent_AllBossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "TwinrovaStage", "Dm_SY_BancChangeArrive", 0 },
-  { "boss defeat", "BossDefeat", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (sage of fire)", "StartPos_SageOfFire", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (boss rush)", "StartPos_SubEvent_AllBossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "VolvagiaStage", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (boss rush)", "StartPos_SubEvent_AllBossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "WolfosStage", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position (boss rush)", "StartPos_SubEvent_AllBossBattle", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "WolfosWhiteStage", "Dm_SY_BancChangeArrive", 0 },
-  { "ending", "Ending", "Dm_SY_BancChangeArrive", 0 },
-  { "entrance", "EnemyMusuem", "Dm_SY_BancChangeArrive", 0 },
-  { "starting position", "StartPos", "Dm_SY_BancChangeArrive", 0 },
+  { 6891u, 6907u, 6928u, 1 },
+  { 6955u, 6981u, 6928u, 1 },
+  { 7006u, 7038u, 7061u, 0 },
+  { 7084u, 7115u, 7061u, 0 },
+  { 7137u, 7172u, 7061u, 0 },
+  { 7198u, 7226u, 7061u, 0 },
+  { 7237u, 7279u, 7299u, 1 },
+  { 7345u, 7366u, 7061u, 0 },
+  { 7385u, 7412u, 7437u, 1 },
+  { 7481u, 7524u, 7556u, 1 },
+  { 6891u, 7601u, 7629u, 1 },
+  { 7674u, 7696u, 7723u, 1 },
+  { 7768u, 7791u, 7827u, 1 },
+  { 7868u, 7896u, 7936u, 1 },
+  { 7968u, 7997u, 8037u, 1 },
+  { 8076u, 8106u, 8147u, 1 },
+  { 8186u, 8217u, 7061u, 0 },
+  { 8231u, 8260u, 8282u, 1 },
+  { 8317u, 8353u, 7061u, 1 },
+  { 8380u, 8400u, 7061u, 0 },
+  { 8431u, 8455u, 7061u, 0 },
+  { 7385u, 8476u, 7061u, 1 },
+  { 8497u, 8550u, 8579u, 1 },
+  { 8615u, 8669u, 8699u, 1 },
+  { 6955u, 8742u, 8770u, 1 },
+  { 8431u, 8455u, 7061u, 0 },
+  { 8806u, 8812u, 7061u, 0 },
+  { 7674u, 8818u, 8841u, 1 },
+  { 8877u, 8896u, 8923u, 1 },
+  { 8962u, 8967u, 7061u, 0 },
+  { 8972u, 9004u, 7061u, 0 },
+  { 9019u, 9040u, 9076u, 1 },
+  { 9105u, 9128u, 9150u, 1 },
+  { 9189u, 9225u, 7061u, 0 },
+  { 9252u, 9281u, 7061u, 0 },
+  { 9299u, 9315u, 7061u, 0 },
+  { 9341u, 9388u, 9420u, 1 },
+  { 9458u, 9511u, 9546u, 1 },
+  { 9584u, 9635u, 7061u, 1 },
+  { 9669u, 9702u, 9728u, 1 },
+  { 9766u, 9811u, 9840u, 1 },
+  { 9883u, 9940u, 9980u, 1 },
+  { 10022u, 10073u, 10100u, 1 },
+  { 10136u, 10170u, 7061u, 0 },
+  { 10201u, 10232u, 7061u, 0 },
+  { 10261u, 10305u, 7061u, 1 },
+  { 10326u, 10354u, 7061u, 0 },
+  { 8431u, 8455u, 7061u, 0 },
+  { 10379u, 10412u, 7061u, 0 },
+  { 10432u, 10463u, 7061u, 0 },
+  { 10477u, 10508u, 7061u, 0 },
+  { 10531u, 10563u, 7061u, 0 },
+  { 10585u, 10641u, 10670u, 1 },
+  { 10706u, 10745u, 7061u, 0 },
+  { 10778u, 10798u, 7061u, 0 },
+  { 8231u, 10816u, 10841u, 1 },
+  { 10883u, 10898u, 7061u, 1 },
+  { 6955u, 10921u, 10948u, 1 },
+  { 10990u, 11014u, 7061u, 1 },
+  { 8431u, 8455u, 7061u, 0 },
+  { 11032u, 11050u, 7061u, 0 },
+  { 11067u, 11111u, 11125u, 1 },
+  { 11164u, 11205u, 7061u, 1 },
+  { 11234u, 11297u, 7061u, 1 },
+  { 8431u, 8455u, 7061u, 0 },
+  { 11331u, 11351u, 7061u, 0 },
+  { 11368u, 11390u, 7061u, 0 },
+  { 11409u, 11439u, 11457u, 1 },
+  { 11490u, 11551u, 11586u, 1 },
+  { 11618u, 11671u, 11700u, 1 },
+  { 11736u, 11790u, 11700u, 1 },
+  { 11820u, 11838u, 11861u, 1 },
+  { 11896u, 11918u, 7061u, 0 },
+  { 11945u, 11979u, 7061u, 0 },
+  { 12002u, 12020u, 7061u, 0 },
+  { 12036u, 12065u, 7061u, 0 },
+  { 12083u, 12113u, 7061u, 0 },
+  { 8231u, 12126u, 12142u, 1 },
+  { 12175u, 12222u, 12249u, 1 },
+  { 12282u, 12325u, 7061u, 0 },
+  { 8431u, 8455u, 7061u, 0 },
+  { 12358u, 12412u, 7061u, 0 },
+  { 12454u, 12484u, 7061u, 0 },
+  { 12497u, 12543u, 12565u, 1 },
+  { 11164u, 12610u, 12645u, 1 },
+  { 12683u, 12713u, 7061u, 0 },
+  { 8317u, 12741u, 12766u, 1 },
+  { 8380u, 12803u, 7061u, 0 },
+  { 12832u, 12853u, 7061u, 1 },
+  { 11820u, 12881u, 7061u, 1 },
+  { 12906u, 12922u, 7061u, 0 },
+  { 12936u, 12964u, 13001u, 1 },
+  { 13040u, 13059u, 7061u, 1 },
+  { 8231u, 13087u, 7061u, 1 },
+  { 13106u, 13147u, 9980u, 1 },
+  { 13040u, 13177u, 13202u, 1 },
+  { 13239u, 13255u, 13278u, 1 },
+  { 13313u, 13333u, 7061u, 0 },
+  { 6891u, 6907u, 6928u, 1 },
+  { 6955u, 6981u, 6928u, 1 },
+  { 7006u, 7038u, 7061u, 0 },
+  { 7084u, 7115u, 7061u, 0 },
+  { 7137u, 7172u, 7061u, 0 },
+  { 7198u, 7226u, 7061u, 0 },
+  { 7237u, 7279u, 7299u, 1 },
+  { 7345u, 7366u, 7061u, 0 },
+  { 7385u, 7412u, 7437u, 1 },
+  { 7481u, 7524u, 7556u, 1 },
+  { 6891u, 7601u, 7629u, 1 },
+  { 7674u, 7696u, 7723u, 1 },
+  { 7768u, 7791u, 7827u, 1 },
+  { 7868u, 7896u, 7936u, 1 },
+  { 7968u, 7997u, 8037u, 1 },
+  { 8076u, 8106u, 8147u, 1 },
+  { 8186u, 8217u, 7061u, 0 },
+  { 9105u, 13360u, 13380u, 1 },
+  { 13418u, 13445u, 13476u, 1 },
+  { 13514u, 13542u, 13582u, 1 },
+  { 13623u, 13642u, 13674u, 1 },
+  { 7768u, 13715u, 13751u, 1 },
+  { 8231u, 8260u, 8282u, 1 },
+  { 13792u, 13813u, 13845u, 1 },
+  { 8317u, 8353u, 7061u, 1 },
+  { 8380u, 8400u, 7061u, 0 },
+  { 8431u, 8455u, 7061u, 0 },
+  { 13884u, 13906u, 7061u, 0 },
+  { 7385u, 8476u, 7061u, 1 },
+  { 8497u, 8550u, 8579u, 1 },
+  { 8615u, 8669u, 8699u, 1 },
+  { 6955u, 8742u, 8770u, 1 },
+  { 8431u, 8455u, 7061u, 0 },
+  { 13922u, 13940u, 7061u, 0 },
+  { 7674u, 8818u, 8841u, 1 },
+  { 13942u, 13965u, 13996u, 1 },
+  { 8877u, 8896u, 8923u, 1 },
+  { 8972u, 9004u, 7061u, 0 },
+  { 9019u, 9040u, 9076u, 1 },
+  { 13792u, 14036u, 14072u, 1 },
+  { 9299u, 9315u, 7061u, 0 },
+  { 9341u, 9388u, 9420u, 1 },
+  { 9458u, 9511u, 9546u, 1 },
+  { 9584u, 9635u, 7061u, 1 },
+  { 9669u, 9702u, 9728u, 1 },
+  { 9766u, 9811u, 9840u, 1 },
+  { 9883u, 9940u, 9980u, 1 },
+  { 14106u, 14147u, 7061u, 0 },
+  { 10022u, 10073u, 10100u, 1 },
+  { 10136u, 10170u, 7061u, 0 },
+  { 10201u, 10232u, 7061u, 0 },
+  { 10261u, 10305u, 7061u, 1 },
+  { 10326u, 10354u, 7061u, 0 },
+  { 8431u, 8455u, 7061u, 0 },
+  { 14191u, 14226u, 7061u, 0 },
+  { 10432u, 10463u, 7061u, 0 },
+  { 10477u, 10508u, 7061u, 0 },
+  { 10531u, 10563u, 7061u, 0 },
+  { 10585u, 10641u, 10670u, 1 },
+  { 10706u, 10745u, 7061u, 0 },
+  { 12036u, 12065u, 7061u, 0 },
+  { 14250u, 10816u, 7061u, 1 },
+  { 14259u, 14285u, 7061u, 1 },
+  { 10883u, 10898u, 7061u, 1 },
+  { 10778u, 10921u, 7061u, 1 },
+  { 14316u, 11014u, 7061u, 1 },
+  { 8431u, 8455u, 7061u, 0 },
+  { 12036u, 12065u, 7061u, 0 },
+  { 8231u, 10816u, 10841u, 1 },
+  { 14259u, 14285u, 14326u, 1 },
+  { 10883u, 10898u, 7061u, 1 },
+  { 6955u, 10921u, 10948u, 1 },
+  { 10990u, 11014u, 7061u, 1 },
+  { 8431u, 8455u, 7061u, 0 },
+  { 11067u, 11111u, 11125u, 1 },
+  { 11164u, 11205u, 7061u, 1 },
+  { 14366u, 14377u, 7061u, 0 },
+  { 11234u, 11297u, 7061u, 1 },
+  { 8431u, 8455u, 7061u, 0 },
+  { 14385u, 14409u, 7061u, 0 },
+  { 11409u, 11439u, 11457u, 1 },
+  { 11490u, 11551u, 11586u, 1 },
+  { 11618u, 11671u, 11700u, 1 },
+  { 11736u, 11790u, 11700u, 1 },
+  { 11820u, 11838u, 11861u, 1 },
+  { 11896u, 11918u, 7061u, 0 },
+  { 12083u, 12113u, 7061u, 0 },
+  { 8231u, 12126u, 12142u, 1 },
+  { 14430u, 14450u, 14477u, 1 },
+  { 12454u, 12484u, 7061u, 0 },
+  { 12497u, 12543u, 12565u, 1 },
+  { 11164u, 12610u, 12645u, 1 },
+  { 9299u, 12741u, 7061u, 1 },
+  { 8380u, 12803u, 7061u, 0 },
+  { 12832u, 12853u, 7061u, 1 },
+  { 11820u, 12881u, 7061u, 1 },
+  { 8317u, 12741u, 12766u, 1 },
+  { 8380u, 12803u, 7061u, 0 },
+  { 12832u, 12853u, 7061u, 1 },
+  { 11820u, 12881u, 7061u, 1 },
+  { 14510u, 14526u, 14553u, 1 },
+  { 14588u, 14613u, 14649u, 1 },
+  { 14684u, 14713u, 7061u, 0 },
+  { 13040u, 13059u, 7061u, 1 },
+  { 8231u, 13087u, 7061u, 1 },
+  { 13106u, 13147u, 9980u, 1 },
+  { 13040u, 13177u, 13202u, 1 },
+  { 13239u, 13255u, 13278u, 1 },
+  { 13313u, 13333u, 7061u, 0 },
+  { 14753u, 14788u, 7061u, 0 },
+  { 14819u, 14871u, 7061u, 0 },
+  { 7674u, 14917u, 7061u, 1 },
+  { 14935u, 14949u, 7061u, 1 },
+  { 14962u, 14980u, 7061u, 1 },
+  { 15010u, 15029u, 7061u, 0 },
+  { 15041u, 15060u, 7061u, 0 },
+  { 15072u, 15091u, 7061u, 0 },
+  { 15103u, 15122u, 7061u, 0 },
+  { 15134u, 15153u, 7061u, 0 },
+  { 15165u, 15184u, 7061u, 0 },
+  { 15196u, 15215u, 7061u, 0 },
+  { 15227u, 15268u, 7061u, 0 },
+  { 15300u, 15333u, 7061u, 0 },
+  { 6955u, 15355u, 7061u, 1 },
+  { 15387u, 15425u, 7061u, 0 },
+  { 15450u, 15462u, 7061u, 0 },
+  { 15473u, 5729u, 7061u, 1 },
+  { 15511u, 15544u, 7061u, 0 },
+  { 15564u, 5740u, 7061u, 1 },
+  { 15601u, 15636u, 7061u, 0 },
+  { 15658u, 15701u, 7061u, 0 },
+  { 13792u, 15730u, 15770u, 1 },
+  { 15810u, 15835u, 7061u, 0 },
+  { 15879u, 15899u, 7061u, 0 },
+  { 12832u, 15912u, 15939u, 1 },
+  { 15969u, 15999u, 15939u, 1 },
+  { 16035u, 16069u, 7061u, 0 },
+  { 16109u, 16140u, 16149u, 1 },
+  { 15300u, 15333u, 7061u, 0 },
+  { 12832u, 16193u, 7061u, 1 },
+  { 16230u, 16281u, 7061u, 0 },
+  { 16318u, 16353u, 7061u, 0 },
+  { 16375u, 3027u, 7061u, 0 },
+  { 11409u, 16140u, 16387u, 1 },
+  { 16431u, 16471u, 7061u, 0 },
+  { 16498u, 16140u, 16524u, 1 },
+  { 16544u, 16579u, 7061u, 0 },
+  { 16601u, 16651u, 7061u, 0 },
+  { 16686u, 16738u, 7061u, 0 },
+  { 16775u, 16807u, 16829u, 1 },
+  { 16861u, 16899u, 7061u, 1 },
+  { 16925u, 16964u, 7061u, 1 },
+  { 16991u, 17026u, 7061u, 0 },
+  { 17048u, 17082u, 7061u, 0 },
+  { 17103u, 17149u, 7061u, 0 },
+  { 8317u, 17181u, 17207u, 1 },
+  { 8380u, 17239u, 7061u, 0 },
+  { 14250u, 5922u, 7061u, 0 },
+  { 17269u, 17299u, 7061u, 0 },
+  { 14250u, 5951u, 7061u, 0 },
+  { 17269u, 17299u, 7061u, 0 },
+  { 14250u, 5979u, 7061u, 0 },
+  { 16544u, 16579u, 7061u, 0 },
+  { 17269u, 17299u, 7061u, 0 },
+  { 14250u, 17331u, 7061u, 0 },
+  { 17269u, 17299u, 7061u, 0 },
+  { 14250u, 6058u, 7061u, 0 },
+  { 17269u, 17299u, 7061u, 0 },
+  { 14250u, 6088u, 7061u, 0 },
+  { 17269u, 17299u, 7061u, 0 },
+  { 14250u, 6118u, 7061u, 0 },
+  { 17269u, 17299u, 7061u, 0 },
+  { 14250u, 6147u, 7061u, 0 },
+  { 15387u, 15425u, 7061u, 0 },
+  { 17269u, 17299u, 7061u, 0 },
+  { 17340u, 17381u, 17407u, 1 },
+  { 15227u, 15268u, 7061u, 0 },
+  { 15300u, 15333u, 7061u, 0 },
+  { 17440u, 17483u, 7061u, 0 },
+  { 14250u, 6210u, 7061u, 0 },
+  { 17269u, 17299u, 7061u, 0 },
+  { 14250u, 6246u, 7061u, 0 },
+  { 15227u, 15268u, 7061u, 0 },
+  { 17269u, 17299u, 7061u, 0 },
+  { 14250u, 6269u, 7061u, 0 },
+  { 17269u, 17299u, 7061u, 0 },
+  { 14250u, 6300u, 7061u, 0 },
+  { 17269u, 17299u, 7061u, 0 },
+  { 16375u, 3027u, 7061u, 0 },
+  { 14250u, 6336u, 7061u, 0 },
+  { 16431u, 16471u, 7061u, 0 },
+  { 17269u, 17299u, 7061u, 0 },
+  { 14250u, 6359u, 7061u, 0 },
+  { 17269u, 17299u, 7061u, 0 },
+  { 14250u, 6406u, 7061u, 0 },
+  { 17269u, 17299u, 7061u, 0 },
+  { 14250u, 6453u, 7061u, 0 },
+  { 17269u, 17299u, 7061u, 0 },
+  { 14250u, 6482u, 7061u, 0 },
+  { 17269u, 17299u, 7061u, 0 },
+  { 14250u, 6501u, 7061u, 0 },
+  { 17269u, 17299u, 7061u, 0 },
+  { 14250u, 6526u, 7061u, 0 },
+  { 17269u, 17299u, 7061u, 0 },
+  { 14250u, 6551u, 7061u, 0 },
+  { 15601u, 15636u, 7061u, 0 },
+  { 17269u, 17299u, 7061u, 0 },
+  { 14250u, 6589u, 7061u, 0 },
+  { 17269u, 17299u, 7061u, 0 },
+  { 14250u, 6616u, 7061u, 0 },
+  { 17269u, 17299u, 7061u, 0 },
+  { 17269u, 17299u, 7061u, 0 },
+  { 14250u, 6652u, 7061u, 0 },
+  { 15450u, 15462u, 7061u, 0 },
+  { 15511u, 15544u, 7061u, 0 },
+  { 17269u, 17299u, 7061u, 0 },
+  { 14250u, 6681u, 7061u, 0 },
+  { 17269u, 17299u, 7061u, 0 },
+  { 14250u, 6710u, 7061u, 0 },
+  { 17269u, 17299u, 7061u, 0 },
+  { 14250u, 6735u, 7061u, 0 },
+  { 17514u, 17521u, 7061u, 0 },
+  { 14250u, 17528u, 7061u, 0 },
+  { 14962u, 17540u, 7061u, 0 },
 };
 const int data_n_spawns = sizeof(data_spawns) / sizeof(*data_spawns);
 
@@ -8191,77 +8155,77 @@ const airwall_t data_airwalls[] = {
   { { 10.5443f, 103.0f, -54.8609f }, { 3.14159f, 0.349066f, 3.14159f }, { 3.6f, 6.0f, 7.6f }, 3880, 1, 1 },
 };
 const airmap_t data_airmaps[] = {
-  { "BarinadeStage", 0, 10 },
-  { "BigOctoStage", 10, 31 },
-  { "BongoBongoStage", 41, 2 },
-  { "BossRushIntervalRoom", 43, 42 },
-  { "BottomOfTheWell", 85, 101 },
-  { "CrumblingGanonCastle", 186, 8 },
-  { "DarkLinkStage", 194, 10 },
-  { "DeathMountainCrater_Adult", 204, 27 },
-  { "DeathMountainCrater_Child", 231, 36 },
-  { "DeathMountainTrail_Adult", 267, 76 },
-  { "DeathMountainTrail_Child", 343, 70 },
-  { "DesertColossus_Adult", 413, 22 },
-  { "DesertColossus_Child", 435, 22 },
-  { "DodongoCavern", 457, 237 },
-  { "FinalBattleField", 694, 11 },
-  { "FireTemple", 705, 129 },
-  { "FlareDancerStage", 834, 4 },
-  { "ForestTemple", 838, 69 },
-  { "GanonCastle", 907, 3 },
-  { "GanonStage", 910, 11 },
-  { "GanondorfStage", 921, 25 },
-  { "GerudoFortress_Adult", 946, 194 },
-  { "GerudoTrainingGround", 1140, 54 },
-  { "GerudoValley_Adult", 1194, 39 },
-  { "GerudoValley_Child", 1233, 41 },
-  { "GohmaStage", 1274, 1 },
-  { "GoronCity_Adult", 1275, 29 },
-  { "GoronCity_Child", 1304, 41 },
-  { "Graveyard_Adult", 1345, 68 },
-  { "Graveyard_Child", 1413, 58 },
-  { "HountedWasteland_Adult", 1471, 2 },
-  { "HountedWasteland_Child", 1473, 2 },
-  { "HyruleCastle", 1475, 33 },
-  { "HyruleField_Adult", 1508, 262 },
-  { "HyruleField_Child", 1770, 259 },
-  { "IceCavern", 2029, 42 },
-  { "InsideGanonCastle", 2071, 101 },
-  { "InsideJabuJabuBelly", 2172, 231 },
-  { "InsideTheDekuTree", 2403, 100 },
-  { "IronKnuckleBlackStage", 2503, 4 },
-  { "IronKnuckleWhiteStage", 2507, 4 },
-  { "KakarikoVillage_Adult", 2511, 56 },
-  { "KakarikoVillage_Adult_Alternative", 2567, 54 },
-  { "KakarikoVillage_Child", 2621, 55 },
-  { "KokiriForest_Adult", 2676, 38 },
-  { "KokiriForest_Child", 2714, 35 },
-  { "LizalfosStage", 2749, 12 },
-  { "LostWood_Adult", 2761, 70 },
-  { "LostWood_Child", 2831, 63 },
-  { "Market_Adult", 2894, 34 },
-  { "Market_Child", 2928, 64 },
-  { "MegStage", 2992, 14 },
-  { "MorphaStage", 3006, 2 },
-  { "NaboruStage", 3008, 3 },
-  { "PhantomGanonStage", 3011, 2 },
-  { "SacredForestMeadow_Adult", 3013, 35 },
-  { "SacredForestMeadow_Child", 3048, 40 },
-  { "ShadowTemple", 3088, 57 },
-  { "SpiritTemple", 3145, 118 },
-  { "StalfosStage", 3263, 10 },
-  { "StalfosWeakStage", 3273, 4 },
-  { "VolvagiaStage", 3277, 1 },
-  { "WaterTemple", 3278, 133 },
-  { "WolfosWhiteStage", 3411, 7 },
-  { "ZoraDomain_Adult", 3418, 25 },
-  { "ZoraDomain_Adult_Alternative", 3443, 27 },
-  { "ZoraDomain_Child", 3470, 30 },
-  { "ZoraFountain_Adult", 3500, 9 },
-  { "ZoraFountain_Child", 3509, 7 },
-  { "ZoraRiver_Adult", 3516, 54 },
-  { "ZoraRiver_Child", 3570, 65 },
+  { 5922u, 0, 10 },
+  { 5951u, 10, 31 },
+  { 5979u, 41, 2 },
+  { 6013u, 43, 42 },
+  { 5638u, 85, 101 },
+  { 5654u, 186, 8 },
+  { 6058u, 194, 10 },
+  { 5173u, 204, 27 },
+  { 4598u, 231, 36 },
+  { 5199u, 267, 76 },
+  { 4646u, 343, 70 },
+  { 5224u, 413, 22 },
+  { 4692u, 435, 22 },
+  { 5700u, 457, 237 },
+  { 6174u, 694, 11 },
+  { 5729u, 705, 129 },
+  { 6210u, 834, 4 },
+  { 5740u, 838, 69 },
+  { 5245u, 907, 3 },
+  { 6246u, 910, 11 },
+  { 6269u, 921, 25 },
+  { 5257u, 946, 194 },
+  { 5753u, 1140, 54 },
+  { 5278u, 1194, 39 },
+  { 4729u, 1233, 41 },
+  { 6336u, 1274, 1 },
+  { 5297u, 1275, 29 },
+  { 4762u, 1304, 41 },
+  { 5313u, 1345, 68 },
+  { 4789u, 1413, 58 },
+  { 5329u, 1471, 2 },
+  { 4815u, 1473, 2 },
+  { 4856u, 1475, 33 },
+  { 5352u, 1508, 262 },
+  { 4883u, 1770, 259 },
+  { 5774u, 2029, 42 },
+  { 5784u, 2071, 101 },
+  { 5802u, 2172, 231 },
+  { 5845u, 2403, 100 },
+  { 6359u, 2503, 4 },
+  { 6406u, 2507, 4 },
+  { 5435u, 2511, 56 },
+  { 5370u, 2567, 54 },
+  { 4914u, 2621, 55 },
+  { 5457u, 2676, 38 },
+  { 4953u, 2714, 35 },
+  { 6453u, 2749, 12 },
+  { 5476u, 2761, 70 },
+  { 4986u, 2831, 63 },
+  { 5491u, 2894, 34 },
+  { 5012u, 2928, 64 },
+  { 6482u, 2992, 14 },
+  { 6501u, 3006, 2 },
+  { 6526u, 3008, 3 },
+  { 6551u, 3011, 2 },
+  { 5504u, 3013, 35 },
+  { 5032u, 3048, 40 },
+  { 5884u, 3088, 57 },
+  { 5897u, 3145, 118 },
+  { 6589u, 3263, 10 },
+  { 6616u, 3273, 4 },
+  { 6681u, 3277, 1 },
+  { 5910u, 3278, 133 },
+  { 6735u, 3411, 7 },
+  { 5586u, 3418, 25 },
+  { 5529u, 3443, 27 },
+  { 5078u, 3470, 30 },
+  { 5603u, 3500, 9 },
+  { 5109u, 3509, 7 },
+  { 5622u, 3516, 54 },
+  { 5144u, 3570, 65 },
 };
 const int data_n_airmaps = sizeof(data_airmaps) / sizeof(*data_airmaps);
 
@@ -8572,528 +8536,528 @@ const airwall_t data_exits[] = {
   { { 122.567f, 117.5f, -9.08922f }, { -3.14159f, -8.74228e-08f, 3.14159f }, { 1.0496f, 1.27338f, 1.7826f }, 150, 1, 0 },
 };
 const airmap_t data_exitmaps[] = {
-  { "BottomOfTheWell", 0, 1 },
-  { "DeathMountainCrater_Adult", 1, 3 },
-  { "DeathMountainCrater_Child", 4, 3 },
-  { "DeathMountainTrail_Adult", 7, 4 },
-  { "DeathMountainTrail_Child", 11, 4 },
-  { "DesertColossus_Adult", 15, 4 },
-  { "DesertColossus_Child", 19, 4 },
-  { "DodongoCavern", 23, 1 },
-  { "FireTemple", 24, 1 },
-  { "ForestTemple", 25, 1 },
-  { "GanonCastle", 26, 2 },
-  { "GerudoFortress_Adult", 28, 3 },
-  { "GerudoTrainingGround", 31, 1 },
-  { "GerudoValley_Adult", 32, 3 },
-  { "GerudoValley_Child", 35, 2 },
-  { "GoronCity_Adult", 37, 2 },
-  { "GoronCity_Child", 39, 2 },
-  { "Graveyard_Adult", 41, 3 },
-  { "Graveyard_Child", 44, 2 },
-  { "HountedWasteland_Adult", 46, 2 },
-  { "HountedWasteland_Child", 48, 1 },
-  { "HyruleCastle", 49, 1 },
-  { "HyruleField_Adult", 50, 9 },
-  { "HyruleField_Child", 59, 9 },
-  { "IceCavern", 68, 2 },
-  { "InsideGanonCastle", 70, 1 },
-  { "InsideJabuJabuBelly", 71, 1 },
-  { "InsideTheDekuTree", 72, 1 },
-  { "KakarikoVillage_Adult", 73, 5 },
-  { "KakarikoVillage_Adult_Alternative", 78, 5 },
-  { "KakarikoVillage_Child", 83, 4 },
-  { "KokiriForest_Adult", 87, 3 },
-  { "KokiriForest_Child", 90, 3 },
-  { "LostWood_Adult", 93, 12 },
-  { "LostWood_Child", 105, 12 },
-  { "Market_Adult", 117, 2 },
-  { "Market_Child", 119, 2 },
-  { "SacredForestMeadow_Adult", 121, 2 },
-  { "SacredForestMeadow_Child", 123, 2 },
-  { "ShadowTemple", 125, 1 },
-  { "SpiritTemple", 126, 3 },
-  { "WaterTemple", 129, 1 },
-  { "ZoraDomain_Adult", 130, 3 },
-  { "ZoraDomain_Adult_Alternative", 133, 3 },
-  { "ZoraDomain_Child", 136, 3 },
-  { "ZoraFountain_Adult", 139, 3 },
-  { "ZoraFountain_Child", 142, 1 },
-  { "ZoraRiver_Adult", 143, 4 },
-  { "ZoraRiver_Child", 147, 4 },
+  { 5638u, 0, 1 },
+  { 5173u, 1, 3 },
+  { 4598u, 4, 3 },
+  { 5199u, 7, 4 },
+  { 4646u, 11, 4 },
+  { 5224u, 15, 4 },
+  { 4692u, 19, 4 },
+  { 5700u, 23, 1 },
+  { 5729u, 24, 1 },
+  { 5740u, 25, 1 },
+  { 5245u, 26, 2 },
+  { 5257u, 28, 3 },
+  { 5753u, 31, 1 },
+  { 5278u, 32, 3 },
+  { 4729u, 35, 2 },
+  { 5297u, 37, 2 },
+  { 4762u, 39, 2 },
+  { 5313u, 41, 3 },
+  { 4789u, 44, 2 },
+  { 5329u, 46, 2 },
+  { 4815u, 48, 1 },
+  { 4856u, 49, 1 },
+  { 5352u, 50, 9 },
+  { 4883u, 59, 9 },
+  { 5774u, 68, 2 },
+  { 5784u, 70, 1 },
+  { 5802u, 71, 1 },
+  { 5845u, 72, 1 },
+  { 5435u, 73, 5 },
+  { 5370u, 78, 5 },
+  { 4914u, 83, 4 },
+  { 5457u, 87, 3 },
+  { 4953u, 90, 3 },
+  { 5476u, 93, 12 },
+  { 4986u, 105, 12 },
+  { 5491u, 117, 2 },
+  { 5012u, 119, 2 },
+  { 5504u, 121, 2 },
+  { 5032u, 123, 2 },
+  { 5884u, 125, 1 },
+  { 5897u, 126, 3 },
+  { 5910u, 129, 1 },
+  { 5586u, 130, 3 },
+  { 5529u, 133, 3 },
+  { 5078u, 136, 3 },
+  { 5603u, 139, 3 },
+  { 5109u, 142, 1 },
+  { 5622u, 143, 4 },
+  { 5144u, 147, 4 },
 };
 const int data_n_exitmaps = sizeof(data_exitmaps) / sizeof(*data_exitmaps);
 
 const place_t data_places[] = {
-  { "interior", PLACE_INTERIOR, { 27.468f, 98.095f, -50.909f } },
-  { "interior", PLACE_INTERIOR, { 30.636f, 107.335f, -54.381f } },
-  { "interior", PLACE_INTERIOR, { 39.28f, 99.444f, -63.578f } },
-  { "interior", PLACE_INTERIOR, { 41.44f, 110.026f, -86.977f } },
-  { "interior", PLACE_INTERIOR, { 41.728f, 100.795f, -84.311f } },
-  { "interior", PLACE_INTERIOR, { 42.062f, 113.33f, -113.187f } },
-  { "interior", PLACE_INTERIOR, { 43.55f, 108.892f, -76.378f } },
-  { "interior", PLACE_INTERIOR, { -32.557f, 111.08f, -92.958f } },
-  { "interior", PLACE_INTERIOR, { -32.506f, 93.589f, -92.334f } },
-  { "room 0: skulltula", PLACE_ROOM, { 0.085f, 106.0f, 34.403f } },
-  { "room 1: chest x7, skulltula x2", PLACE_ROOM, { -0.271f, 100.0f, -14.113f } },
-  { "room 2: skulltula, chest", PLACE_ROOM, { -1.206f, 101.307f, -71.909f } },
-  { "room 3: keese x4, gibdo x3", PLACE_ROOM, { -54.451f, 100.0f, -18.499f } },
-  { "room 4: keese x4, gold skulltula", PLACE_ROOM, { 8.335f, 99.981f, -27.803f } },
-  { "room 5: deku baba, gold skulltula", PLACE_ROOM, { -7.978f, 100.0f, -27.421f } },
-  { "room 6: fire keese x3, beamos", PLACE_ROOM, { 27.271f, 100.004f, -29.088f } },
-  { "room 7: like like, gold skulltula", PLACE_ROOM, { 26.502f, 99.997f, -15.726f } },
-  { "room 8: chest", PLACE_ROOM, { 0.105f, 92.309f, -102.516f } },
-  { "room 9: redead x3, chest", PLACE_ROOM, { 1.747f, 90.84f, -20.103f } },
-  { "room 10", PLACE_ROOM, { -26.304f, 99.996f, -8.757f } },
-  { "room 11: chest", PLACE_ROOM, { -0.049f, 102.17f, -94.985f } },
-  { "room 12", PLACE_ROOM, { 8.105f, 97.601f, -81.628f } },
-  { "grotto: dinolfos x2, chest", PLACE_GROTTO, { -66.283f, 70.786f, 4.522f } },
-  { "grotto", PLACE_GROTTO, { -50.534f, 117.369f, 0.531f } },
-  { "grotto", PLACE_GROTTO, { -17.381f, 124.901f, 52.577f } },
-  { "grotto: dinolfos x2, chest", PLACE_GROTTO, { -66.283f, 70.786f, 4.522f } },
-  { "grotto", PLACE_GROTTO, { -50.534f, 117.369f, 0.531f } },
-  { "grotto", PLACE_GROTTO, { -17.381f, 124.901f, 52.577f } },
-  { "grotto", PLACE_GROTTO, { -13.379f, 140.075f, -6.785f } },
-  { "grotto: baby dodongo x5", PLACE_GROTTO, { -1.649f, 59.053f, -26.118f } },
-  { "grotto", PLACE_GROTTO, { -13.379f, 140.075f, -6.785f } },
-  { "grotto: baby dodongo x5", PLACE_GROTTO, { -1.649f, 59.053f, -26.118f } },
-  { "grotto: skullwalltula x5, beamos", PLACE_GROTTO, { -127.285f, 77.491f, -34.969f } },
-  { "grotto", PLACE_GROTTO, { -115.503f, 93.923f, -26.681f } },
-  { "grotto: skullwalltula x5, beamos", PLACE_GROTTO, { -127.285f, 77.491f, -34.969f } },
-  { "grotto", PLACE_GROTTO, { -115.503f, 93.923f, -26.681f } },
-  { "room 0", PLACE_ROOM, { 0.0f, 101.75f, 28.0f } },
-  { "room 1: beamos x3, chest x3", PLACE_ROOM, { -0.0f, 100.0f, -23.5f } },
-  { "room 2: baby dodongo x6, gold skulltula", PLACE_ROOM, { 58.0f, 98.5f, -9.0f } },
-  { "room 3: keese x3, gold skulltula", PLACE_ROOM, { 64.0f, 97.25f, 10.0f } },
-  { "room 4: keese x2", PLACE_ROOM, { 92.5f, 101.302f, -17.01f } },
-  { "room 5: middle boss lizalfos x2, chest", PLACE_ROOM, { 88.0f, 109.425f, -52.0f } },
-  { "room 6", PLACE_ROOM, { 62.5f, 100.5f, -75.0f } },
-  { "room 7: business scrubs", PLACE_ROOM, { 62.5f, 101.526f, -90.5f } },
-  { "room 8: dodongo x3", PLACE_ROOM, { 42.0f, 100.0f, -52.0f } },
-  { "room 9", PLACE_ROOM, { 36.0f, 101.5f, -23.0f } },
-  { "room 10: skullwalltula, chest", PLACE_ROOM, { -49.0f, 103.2f, -37.75f } },
-  { "room 11: amos, chest", PLACE_ROOM, { -49.0f, 104.021f, -5.0f } },
-  { "room 12: amos x3, fire keese x2", PLACE_ROOM, { -49.0f, 114.315f, -8.0f } },
-  { "room 13: chest x2", PLACE_ROOM, { 46.5f, 112.25f, -16.5f } },
-  { "room 14", PLACE_ROOM, { 73.75f, 116.275f, -6.6f } },
-  { "room 15: baby dodongo x3", PLACE_ROOM, { 99.0f, 115.25f, -9.0f } },
-  { "room 16: middle boss lizalfos x2, chest", PLACE_ROOM, { 110.0f, 115.775f, -28.0f } },
-  { "room 17", PLACE_ROOM, { 73.75f, 113.775f, -23.0f } },
-  { "room 18: dodongo x2, gold skulltula", PLACE_ROOM, { 21.0f, 112.0f, -51.0f } },
-  { "room 19: fire keese x4", PLACE_ROOM, { -7.0f, 95.5f, -80.0f } },
-  { "room 20: baby dodongo x3, amos", PLACE_ROOM, { -41.25f, 96.99f, -104.25f } },
-  { "room 21", PLACE_ROOM, { 24.0f, 92.4f, -78.0f } },
-  { "room 22: dungeon boss dodongo", PLACE_ROOM, { 24.0f, 73.0f, -60.5f } },
-  { "room 0: fire keese x2", PLACE_ROOM, { 0.0f, 103.555f, 12.25f } },
-  { "room 1: red bubble x8, fire keese x4", PLACE_ROOM, { 41.423f, 105.0f, -5.116f } },
-  { "room 2: chest", PLACE_ROOM, { -25.5f, 105.0f, 0.0f } },
-  { "room 3: middle boss flare dancer, chest", PLACE_ROOM, { -6.971f, 106.485f, -33.385f } },
-  { "room 4: torch slug x3, chest", PLACE_ROOM, { 93.039f, 141.05f, 8.391f } },
-  { "room 5: torch slug x3, chest x3", PLACE_ROOM, { 56.158f, 151.423f, -2.511f } },
-  { "room 6", PLACE_ROOM, { 42.075f, 147.085f, 0.332f } },
-  { "room 7: gold skulltula", PLACE_ROOM, { 37.868f, 179.841f, -13.123f } },
-  { "room 8: red bubble x4, chest x3", PLACE_ROOM, { 41.757f, 186.998f, 0.187f } },
-  { "room 9", PLACE_ROOM, { -28.064f, 170.273f, -0.008f } },
-  { "room 10: fire keese x4, tricky door x3", PLACE_ROOM, { -29.532f, 160.196f, 0.015f } },
-  { "room 11: chest", PLACE_ROOM, { -44.5f, 145.2f, 0.0f } },
-  { "room 12", PLACE_ROOM, { -68.084f, 182.138f, 9.258f } },
-  { "room 13: fire keese x3, chest", PLACE_ROOM, { -43.724f, 189.5f, -0.069f } },
-  { "room 14: fire keese x4", PLACE_ROOM, { -44.5f, 180.735f, -19.6f } },
-  { "room 15: torch slug x6", PLACE_ROOM, { 4.175f, 100.164f, -9.542f } },
-  { "room 16: red bubble x10, chest", PLACE_ROOM, { 24.034f, 147.028f, 0.0f } },
-  { "room 17: chest", PLACE_ROOM, { -7.052f, 100.207f, -10.801f } },
-  { "room 18: crazy floor tile x5, like like", PLACE_ROOM, { 10.627f, 100.0f, -31.03f } },
-  { "room 19: crazy floor tile x8, like like", PLACE_ROOM, { 57.0f, 113.8f, -46.06f } },
-  { "room 21: keese x4", PLACE_ROOM, { 90.0f, 112.113f, 0.0f } },
-  { "room 22: chest", PLACE_ROOM, { 39.0f, 105.0f, 47.53f } },
-  { "room 24: middle boss flare dancer", PLACE_ROOM, { -71.954f, 151.216f, 2.361f } },
-  { "room 25", PLACE_ROOM, { -29.532f, 153.291f, 0.015f } },
-  { "room 27: torch slug", PLACE_ROOM, { -57.543f, 180.193f, -19.637f } },
-  { "room 33: dungeon boss volvagia", PLACE_ROOM, { -65.5f, 105.0f, -0.0f } },
-  { "room 0: wolfos x4, chest", PLACE_ROOM, { 0.085f, 103.441f, 59.701f } },
-  { "room 1: skulltula", PLACE_ROOM, { -0.07f, 102.595f, 34.8f } },
-  { "room 2: gold skulltula, middle boss poe meg", PLACE_ROOM, { 0.0f, 104.501f, -3.5f } },
-  { "room 3: blue bubble", PLACE_ROOM, { -0.07f, 106.426f, -39.42f } },
-  { "room 4: stalfos weak x2, chest", PLACE_ROOM, { -0.096f, 105.5f, -55.909f } },
-  { "room 5: blue bubble", PLACE_ROOM, { -34.82f, 103.51f, 0.0f } },
-  { "room 6: blue bubble", PLACE_ROOM, { -60.923f, 113.102f, 5.669f } },
-  { "room 7: wallmaster", PLACE_ROOM, { -60.923f, 109.398f, 5.669f } },
-  { "room 8: chest", PLACE_ROOM, { -60.923f, 114.13f, 5.669f } },
-  { "room 9: blue bubble x2", PLACE_ROOM, { -60.923f, 126.466f, 5.669f } },
-  { "room 10", PLACE_ROOM, { -56.4f, 124.7f, -34.492f } },
-  { "room 11: wallmaster", PLACE_ROOM, { -56.4f, 126.355f, -59.487f } },
-  { "room 12: skullwalltula x3, deku baba x2", PLACE_ROOM, { -30.269f, 99.0f, -27.646f } },
-  { "room 14: deku baba x2, octorok", PLACE_ROOM, { 24.649f, 99.992f, -24.55f } },
-  { "room 15: chest", PLACE_ROOM, { -7.629f, 88.025f, -39.998f } },
-  { "room 16: poe joelle, chest", PLACE_ROOM, { -30.916f, 125.525f, -59.484f } },
-  { "room 17: stalfos weak x3, chest", PLACE_ROOM, { 0.13f, 118.575f, -59.4f } },
-  { "room 18: poe beth, chest", PLACE_ROOM, { 28.87f, 125.525f, -59.49f } },
-  { "room 19: wallmaster", PLACE_ROOM, { 56.977f, 124.668f, -59.363f } },
-  { "room 20: green bubble x2", PLACE_ROOM, { 56.727f, 124.985f, -32.124f } },
-  { "room 21: blue bubble x2", PLACE_ROOM, { -56.433f, 107.306f, -59.401f } },
-  { "room 22: floormaster, chest", PLACE_ROOM, { -65.674f, 107.0f, -26.766f } },
-  { "room 23", PLACE_ROOM, { 56.541f, 124.574f, 3.309f } },
-  { "room 24: skulltula x3, chest", PLACE_ROOM, { 54.524f, 103.997f, -36.296f } },
-  { "room 25: poe amy", PLACE_ROOM, { 56.75f, 103.944f, 0.2f } },
-  { "room 26", PLACE_ROOM, { 35.65f, 105.532f, 0.229f } },
-  { "room 27: chest, skulltula", PLACE_ROOM, { -0.07f, 61.771f, -14.658f } },
-  { "room 29: dungeon boss phantom ganon", PLACE_ROOM, { -0.181f, 74.707f, -62.765f } },
-  { "interior", PLACE_INTERIOR, { 0.06f, 171.05f, -24.63f } },
-  { "interior", PLACE_INTERIOR, { -28.01f, 104.79f, -94.365f } },
-  { "interior: gerudo", PLACE_INTERIOR, { -26.71f, 118.41f, -110.41f } },
-  { "interior", PLACE_INTERIOR, { 11.229f, 115.58f, -51.561f } },
-  { "interior", PLACE_INTERIOR, { 12.834f, 120.466f, -86.903f } },
-  { "interior", PLACE_INTERIOR, { 13.17f, 118.924f, -30.423f } },
-  { "interior", PLACE_INTERIOR, { 13.665f, 120.43f, -95.058f } },
-  { "interior", PLACE_INTERIOR, { 20.41f, 127.449f, -30.926f } },
-  { "interior", PLACE_INTERIOR, { 21.988f, 117.44f, -69.945f } },
-  { "interior", PLACE_INTERIOR, { 22.235f, 109.82f, -54.295f } },
-  { "interior", PLACE_INTERIOR, { 25.456f, 117.5f, -51.45f } },
-  { "interior", PLACE_INTERIOR, { 33.245f, 124.974f, -81.961f } },
-  { "interior", PLACE_INTERIOR, { 37.455f, 131.4f, -83.05f } },
-  { "interior: gerudo", PLACE_INTERIOR, { 41.934f, 112.6f, -69.188f } },
-  { "interior", PLACE_INTERIOR, { 46.96f, 125.98f, -50.44f } },
-  { "interior", PLACE_INTERIOR, { 49.237f, 131.28f, -89.527f } },
-  { "interior", PLACE_INTERIOR, { 52.463f, 114.992f, 63.074f } },
-  { "interior", PLACE_INTERIOR, { 56.608f, 133.43f, -38.16f } },
-  { "interior", PLACE_INTERIOR, { 59.099f, 133.5f, -65.468f } },
-  { "interior", PLACE_INTERIOR, { 59.116f, 133.44f, -54.716f } },
-  { "interior: gerudo", PLACE_INTERIOR, { 61.163f, 115.469f, -51.523f } },
-  { "interior: gerudo", PLACE_INTERIOR, { 71.804f, 114.875f, 42.603f } },
-  { "room 0: chest x2", PLACE_ROOM, { -1.833f, 99.25f, -6.095f } },
-  { "room 1: stalfos x4, chest", PLACE_ROOM, { -47.05f, 97.75f, -5.13f } },
-  { "room 2", PLACE_ROOM, { -46.769f, 98.0f, -42.965f } },
-  { "room 3: wolfos x4, wolfos white x4", PLACE_ROOM, { -47.123f, 103.975f, -85.33f } },
-  { "room 4: chest", PLACE_ROOM, { -2.207f, 108.207f, -82.212f } },
-  { "room 5: fire keese x2, chest x2", PLACE_ROOM, { 43.349f, 98.359f, -82.401f } },
-  { "room 6: red bubble x2", PLACE_ROOM, { 43.152f, 94.025f, -48.449f } },
-  { "room 7: dinolfos x2, beamos", PLACE_ROOM, { 44.417f, 98.525f, -5.365f } },
-  { "room 8: chest x8", PLACE_ROOM, { -1.423f, 98.01f, -47.96f } },
-  { "room 9: shell blade x2, chest", PLACE_ROOM, { 68.906f, 94.762f, -43.946f } },
-  { "room 10: chest x5, like like x3", PLACE_ROOM, { -47.508f, 103.975f, -126.192f } },
-  { "grotto: octorok x3", PLACE_GROTTO, { 11.478f, -18.098f, 36.451f } },
-  { "interior: hylian x4, running man", PLACE_INTERIOR, { -38.085f, 100.9f, -22.038f } },
-  { "grotto: octorok x3", PLACE_GROTTO, { 11.478f, -18.098f, 36.451f } },
-  { "grotto: chest x2", PLACE_GROTTO, { -51.674f, 95.195f, 26.314f } },
-  { "grotto: chest x2", PLACE_GROTTO, { -51.674f, 95.195f, 26.314f } },
-  { "interior", PLACE_INTERIOR, { -14.441f, 99.768f, 20.774f } },
-  { "interior: dampe", PLACE_INTERIOR, { -14.441f, 99.768f, 20.774f } },
-  { "grotto: gold skulltula", PLACE_GROTTO, { 39.179f, 101.121f, -116.209f } },
-  { "grotto: skulltula", PLACE_GROTTO, { -258.317f, 120.739f, 137.923f } },
-  { "grotto: chest", PLACE_GROTTO, { -212.572f, 98.523f, 450.578f } },
-  { "grotto", PLACE_GROTTO, { -204.728f, 101.803f, 455.479f } },
-  { "grotto: skulltula", PLACE_GROTTO, { -156.063f, 125.123f, 338.411f } },
-  { "grotto: gold skulltula", PLACE_GROTTO, { -147.79f, 129.925f, 322.422f } },
-  { "grotto: blue tektite", PLACE_GROTTO, { -97.982f, 129.384f, 17.096f } },
-  { "grotto", PLACE_GROTTO, { -13.227f, 137.722f, 169.493f } },
-  { "grotto", PLACE_GROTTO, { 39.867f, 134.17f, 26.58f } },
-  { "grotto", PLACE_GROTTO, { 39.922f, 130.612f, 342.298f } },
-  { "grotto: redead x2, chest", PLACE_GROTTO, { 154.183f, 136.522f, 18.672f } },
-  { "grotto", PLACE_GROTTO, { 163.273f, 155.738f, 27.385f } },
-  { "grotto", PLACE_GROTTO, { 179.819f, 142.728f, 190.498f } },
-  { "interior", PLACE_INTERIOR, { -292.755f, 129.541f, 595.625f } },
-  { "interior", PLACE_INTERIOR, { -176.137f, 128.265f, 417.081f } },
-  { "interior: hylian", PLACE_INTERIOR, { -175.582f, 137.122f, 417.5f } },
-  { "interior", PLACE_INTERIOR, { -154.147f, 150.577f, 267.123f } },
-  { "interior", PLACE_INTERIOR, { -146.131f, 150.21f, 268.865f } },
-  { "interior", PLACE_INTERIOR, { -145.33f, 159.341f, 268.7f } },
-  { "interior", PLACE_INTERIOR, { -96.938f, 137.674f, 490.796f } },
-  { "interior: talon", PLACE_INTERIOR, { -56.257f, 150.545f, 210.705f } },
-  { "grotto: skulltula", PLACE_GROTTO, { -258.317f, 120.739f, 137.923f } },
-  { "grotto: chest", PLACE_GROTTO, { -212.572f, 98.523f, 450.578f } },
-  { "grotto", PLACE_GROTTO, { -204.728f, 101.803f, 455.479f } },
-  { "grotto: skulltula", PLACE_GROTTO, { -156.063f, 125.123f, 338.411f } },
-  { "grotto: gold skulltula", PLACE_GROTTO, { -147.79f, 129.925f, 322.422f } },
-  { "grotto: blue tektite", PLACE_GROTTO, { -97.982f, 129.384f, 17.096f } },
-  { "grotto", PLACE_GROTTO, { -36.408f, 150.658f, 290.698f } },
-  { "grotto", PLACE_GROTTO, { -13.227f, 137.722f, 169.493f } },
-  { "grotto", PLACE_GROTTO, { 39.867f, 134.17f, 26.58f } },
-  { "grotto", PLACE_GROTTO, { 39.922f, 130.612f, 342.298f } },
-  { "grotto: redead x2, chest", PLACE_GROTTO, { 154.183f, 136.522f, 18.672f } },
-  { "grotto", PLACE_GROTTO, { 163.273f, 155.738f, 27.385f } },
-  { "grotto", PLACE_GROTTO, { 179.819f, 142.728f, 190.498f } },
-  { "interior", PLACE_INTERIOR, { -292.755f, 129.541f, 595.625f } },
-  { "interior", PLACE_INTERIOR, { -176.137f, 128.265f, 417.081f } },
-  { "interior: hylian", PLACE_INTERIOR, { -175.582f, 137.122f, 417.5f } },
-  { "interior", PLACE_INTERIOR, { -154.147f, 150.577f, 267.123f } },
-  { "interior", PLACE_INTERIOR, { -146.131f, 150.21f, 268.865f } },
-  { "interior", PLACE_INTERIOR, { -145.33f, 159.341f, 268.7f } },
-  { "interior", PLACE_INTERIOR, { -96.938f, 137.674f, 490.796f } },
-  { "interior: talon", PLACE_INTERIOR, { -56.257f, 150.545f, 210.705f } },
-  { "room 0", PLACE_ROOM, { 17.343f, 102.305f, 79.769f } },
-  { "room 1: freezard fixed x3", PLACE_ROOM, { 0.0f, 99.75f, 35.91f } },
-  { "room 2", PLACE_ROOM, { 2.147f, 103.055f, 12.3f } },
-  { "room 3: flying pot ice cavern x2, gold skulltula", PLACE_ROOM, { 7.292f, 105.233f, -13.354f } },
-  { "room 4: freezard fixed", PLACE_ROOM, { 41.005f, 104.3f, 3.649f } },
-  { "room 5: keese ice x3, freezard x3", PLACE_ROOM, { 18.431f, 103.32f, -57.667f } },
-  { "room 6: keese x3, chest", PLACE_ROOM, { 80.599f, 103.023f, 4.528f } },
-  { "room 7", PLACE_ROOM, { -13.721f, 100.66f, -17.499f } },
-  { "room 8: keese ice x3, chest", PLACE_ROOM, { -32.063f, 100.0f, -20.411f } },
-  { "room 9: freezard fixed x2", PLACE_ROOM, { -41.751f, 105.806f, 8.038f } },
-  { "room 10: wolfos white, chest", PLACE_ROOM, { -46.225f, 109.615f, 36.646f } },
-  { "room 11", PLACE_ROOM, { -50.742f, 113.111f, 62.736f } },
-  { "room 0: beamos for high place x2", PLACE_ROOM, { -0.066f, 106.0f, 39.895f } },
-  { "room 1", PLACE_ROOM, { -0.226f, 109.396f, -20.523f } },
-  { "room 2: wolfos x2, chest", PLACE_ROOM, { 23.035f, 103.248f, 19.135f } },
-  { "room 3: beamos", PLACE_ROOM, { 36.487f, 102.75f, 42.18f } },
-  { "room 4", PLACE_ROOM, { 47.52f, 102.9f, 62.111f } },
-  { "room 5: chest x2, freezard x2", PLACE_ROOM, { 50.184f, 104.639f, -21.0f } },
-  { "room 6", PLACE_ROOM, { 78.361f, 97.745f, -20.893f } },
-  { "room 7", PLACE_ROOM, { 101.813f, 99.745f, -20.995f } },
-  { "room 8: chest x2, green bubble x2", PLACE_ROOM, { 38.586f, 103.9f, -88.865f } },
-  { "room 9", PLACE_ROOM, { 65.837f, 105.4f, -135.912f } },
-  { "room 10: red bubble x4, torch slug", PLACE_ROOM, { -30.464f, 103.708f, -73.805f } },
-  { "room 11", PLACE_ROOM, { -52.592f, 103.975f, -103.921f } },
-  { "room 12: chest x7, keese truth x3", PLACE_ROOM, { -45.559f, 99.763f, -21.041f } },
-  { "room 13: chest x2", PLACE_ROOM, { -52.206f, 99.947f, -21.056f } },
-  { "room 14", PLACE_ROOM, { -67.516f, 106.449f, -21.015f } },
-  { "room 15: wallmaster", PLACE_ROOM, { -83.547f, 102.708f, -20.999f } },
-  { "room 16: beamos, amos", PLACE_ROOM, { -22.279f, 103.938f, 18.59f } },
-  { "room 17: floormaster x9, wallmaster x3", PLACE_ROOM, { -30.064f, 107.068f, 37.419f } },
-  { "room 18", PLACE_ROOM, { -38.083f, 105.012f, 51.368f } },
-  { "room 19: fire keese x4", PLACE_ROOM, { -0.011f, 129.906f, -19.683f } },
-  { "room 20: dinolfos x2", PLACE_ROOM, { 0.391f, 136.247f, -24.428f } },
-  { "room 21", PLACE_ROOM, { 18.559f, 137.247f, -24.673f } },
-  { "room 22: stalfos x2", PLACE_ROOM, { 0.205f, 142.96f, -25.003f } },
-  { "room 23", PLACE_ROOM, { 0.051f, 144.247f, -6.418f } },
-  { "room 24: iron knuckle black, iron knuckle white", PLACE_ROOM, { 0.094f, 151.156f, -24.656f } },
-  { "room 25", PLACE_ROOM, { -24.088f, 150.647f, -24.626f } },
-  { "room 62", PLACE_ROOM, { -0.03f, 156.622f, -45.681f } },
-  { "room 63: dungeon boss ganondorf", PLACE_ROOM, { 0.049f, 156.599f, -26.618f } },
-  { "room 0: octorok x2", PLACE_ROOM, { -0.162f, 92.0f, -8.627f } },
-  { "room 1: biri x2", PLACE_ROOM, { 0.556f, 91.536f, -42.488f } },
-  { "room 2: biri x4, bari x3", PLACE_ROOM, { 0.057f, 91.1f, -80.638f } },
-  { "room 3: biri x4, gold skulltula x2", PLACE_ROOM, { -0.877f, 82.211f, -79.868f } },
-  { "room 4: octorok", PLACE_ROOM, { -22.881f, 99.811f, -59.955f } },
-  { "room 5: biri x4, gold skulltula", PLACE_ROOM, { 31.893f, 107.526f, -53.703f } },
-  { "room 6: biri x2, middle boss big octo", PLACE_ROOM, { -32.39f, 85.851f, -93.351f } },
-  { "room 7: tailpasaran x5", PLACE_ROOM, { 0.59f, 92.353f, -141.61f } },
-  { "room 8: stinger x2, tentacle green", PLACE_ROOM, { 0.66f, 93.435f, -192.551f } },
-  { "room 9: stinger x4, chest", PLACE_ROOM, { -29.728f, 92.349f, -131.89f } },
-  { "room 10: tentacle red", PLACE_ROOM, { 36.991f, 95.759f, -138.94f } },
-  { "room 11: biri x4, tentacle blue", PLACE_ROOM, { -28.819f, 92.718f, -181.028f } },
-  { "room 12: shabom x9, chest", PLACE_ROOM, { 24.237f, 92.423f, -176.728f } },
-  { "room 13: octorok x2, chest", PLACE_ROOM, { -28.802f, 82.129f, -56.123f } },
-  { "room 14: shabom x4, stinger x2", PLACE_ROOM, { 29.0f, 76.672f, -59.641f } },
-  { "room 15: dungeon boss barinade", PLACE_ROOM, { 42.34f, 102.133f, -112.495f } },
-  { "room 16", PLACE_ROOM, { 42.748f, 101.041f, -77.999f } },
-  { "room 17", PLACE_ROOM, { 0.5f, 98.473f, -46.06f } },
-  { "room 18: octorok, business scrubs", PLACE_ROOM, { 0.565f, 75.5f, -42.488f } },
-  { "room 0: skullwalltula x3, deku baba x3", PLACE_ROOM, { 0.0f, 103.367f, 0.0f } },
-  { "room 1: deku scrub", PLACE_ROOM, { -21.5f, 109.3f, 9.511f } },
-  { "room 2: chest x2, skullwalltula", PLACE_ROOM, { -40.443f, 112.095f, 11.469f } },
-  { "room 3: deku baba x2, chest x2", PLACE_ROOM, { -37.851f, 120.289f, 0.0f } },
-  { "room 4: deku baba x3, gold skulltula x2", PLACE_ROOM, { -18.5f, 78.362f, 2.5f } },
-  { "room 5: deku scrub", PLACE_ROOM, { -9.211f, 78.362f, 26.577f } },
-  { "room 6", PLACE_ROOM, { -30.154f, 78.669f, 37.004f } },
-  { "room 7: deku baba withered x2, deku baba", PLACE_ROOM, { -57.5f, 82.269f, 40.0f } },
-  { "room 8: gohma egg x3, deku baba withered", PLACE_ROOM, { -61.997f, 82.308f, 14.283f } },
-  { "room 9: deku scrub brothers x3", PLACE_ROOM, { -27.836f, 52.802f, 20.278f } },
-  { "room 10: gohma", PLACE_ROOM, { 19.314f, 53.04f, 67.634f } },
-  { "room 11: skulltula, gold skulltula", PLACE_ROOM, { -78.087f, 82.269f, -3.574f } },
-  { "interior", PLACE_INTERIOR, { 0.0f, 143.97f, -3.96f } },
-  { "grotto", PLACE_GROTTO, { -19.98f, 102.046f, 66.0f } },
-  { "interior: hylian", PLACE_INTERIOR, { -72.638f, 103.495f, 6.538f } },
-  { "interior", PLACE_INTERIOR, { -61.728f, 98.352f, 62.744f } },
-  { "interior: hylian x3", PLACE_INTERIOR, { -50.723f, 96.724f, 29.996f } },
-  { "interior", PLACE_INTERIOR, { -45.306f, 104.752f, 99.256f } },
-  { "interior", PLACE_INTERIOR, { -39.138f, 106.405f, 8.476f } },
-  { "interior", PLACE_INTERIOR, { -28.935f, 103.055f, 29.195f } },
-  { "interior: hylian", PLACE_INTERIOR, { -25.473f, 102.686f, 75.599f } },
-  { "interior", PLACE_INTERIOR, { 1.439f, 104.68f, 44.267f } },
-  { "grotto", PLACE_GROTTO, { -19.98f, 102.046f, 66.0f } },
-  { "interior: hylian", PLACE_INTERIOR, { -72.638f, 103.495f, 6.538f } },
-  { "interior", PLACE_INTERIOR, { -61.728f, 98.352f, 62.744f } },
-  { "interior: hylian x3", PLACE_INTERIOR, { -50.723f, 96.724f, 29.996f } },
-  { "interior", PLACE_INTERIOR, { -45.306f, 104.752f, 99.256f } },
-  { "interior", PLACE_INTERIOR, { -39.138f, 106.405f, 8.476f } },
-  { "interior", PLACE_INTERIOR, { -28.935f, 103.055f, 29.195f } },
-  { "interior: hylian", PLACE_INTERIOR, { -25.473f, 102.686f, 75.599f } },
-  { "interior", PLACE_INTERIOR, { 1.439f, 104.68f, 44.267f } },
-  { "grotto", PLACE_GROTTO, { -19.98f, 102.046f, 66.0f } },
-  { "interior", PLACE_INTERIOR, { -72.638f, 103.495f, 6.538f } },
-  { "interior", PLACE_INTERIOR, { -61.468f, 98.4f, 62.811f } },
-  { "interior: hylian", PLACE_INTERIOR, { -50.723f, 96.724f, 29.996f } },
-  { "interior", PLACE_INTERIOR, { -45.306f, 104.752f, 99.256f } },
-  { "interior: hylian", PLACE_INTERIOR, { -39.138f, 106.405f, 8.476f } },
-  { "interior", PLACE_INTERIOR, { -28.935f, 103.055f, 29.195f } },
-  { "interior: hylian", PLACE_INTERIOR, { -25.473f, 102.686f, 75.599f } },
-  { "interior", PLACE_INTERIOR, { 1.439f, 104.68f, 44.267f } },
-  { "grotto: deku scrub brothers x3, chest", PLACE_GROTTO, { -51.934f, 104.454f, -62.823f } },
-  { "interior: kokiri x3", PLACE_INTERIOR, { -78.322f, 117.136f, -16.331f } },
-  { "interior: kokiri", PLACE_INTERIOR, { -51.718f, 112.201f, -39.889f } },
-  { "interior", PLACE_INTERIOR, { -44.684f, 118.75f, 15.639f } },
-  { "interior", PLACE_INTERIOR, { -10.241f, 111.732f, 18.278f } },
-  { "interior: kokiri", PLACE_INTERIOR, { -2.035f, 110.139f, -24.458f } },
-  { "interior: kokiri", PLACE_INTERIOR, { 13.898f, 109.946f, 18.429f } },
-  { "grotto: deku scrub brothers x3, chest", PLACE_GROTTO, { -51.934f, 104.454f, -62.823f } },
-  { "interior: kokiri x3", PLACE_INTERIOR, { -78.322f, 117.136f, -16.331f } },
-  { "interior", PLACE_INTERIOR, { -51.718f, 112.201f, -39.889f } },
-  { "interior", PLACE_INTERIOR, { -44.684f, 118.75f, 15.639f } },
-  { "interior", PLACE_INTERIOR, { -10.241f, 111.732f, 18.278f } },
-  { "interior: kokiri x3", PLACE_INTERIOR, { -2.035f, 110.139f, -24.458f } },
-  { "interior: kokiri", PLACE_INTERIOR, { 13.898f, 109.946f, 18.429f } },
-  { "grotto: scrub forest stage elder", PLACE_GROTTO, { 3.801f, 86.348f, -47.5f } },
-  { "grotto", PLACE_GROTTO, { 20.5f, 86.271f, -75.65f } },
-  { "grotto", PLACE_GROTTO, { 27.792f, 86.273f, -28.265f } },
-  { "grotto: scrub forest stage elder", PLACE_GROTTO, { 3.801f, 86.348f, -47.5f } },
-  { "grotto", PLACE_GROTTO, { 20.5f, 86.271f, -75.65f } },
-  { "grotto", PLACE_GROTTO, { 27.792f, 86.273f, -28.265f } },
-  { "interior", PLACE_INTERIOR, { 9.047f, 100.048f, 28.017f } },
-  { "interior", PLACE_INTERIOR, { 10.119f, 100.161f, 39.565f } },
-  { "interior", PLACE_INTERIOR, { -59.548f, 97.262f, 0.232f } },
-  { "interior", PLACE_INTERIOR, { -52.789f, 97.334f, 22.913f } },
-  { "interior", PLACE_INTERIOR, { -43.668f, 101.469f, -13.667f } },
-  { "interior: hylian", PLACE_INTERIOR, { -25.341f, 99.969f, 6.494f } },
-  { "interior", PLACE_INTERIOR, { -12.756f, 100.083f, 28.618f } },
-  { "interior: hylian", PLACE_INTERIOR, { 8.951f, 100.255f, -16.322f } },
-  { "interior", PLACE_INTERIOR, { 9.047f, 100.048f, 28.017f } },
-  { "interior", PLACE_INTERIOR, { 10.119f, 100.161f, 39.565f } },
-  { "interior: hylian x4, goron", PLACE_INTERIOR, { 18.026f, 100.111f, 11.0f } },
-  { "grotto: wolfos x2, chest", PLACE_GROTTO, { -3.369f, 82.785f, 64.505f } },
-  { "grotto", PLACE_GROTTO, { 5.007f, 97.242f, -81.83f } },
-  { "grotto: wolfos x2, chest", PLACE_GROTTO, { -3.369f, 82.785f, 64.505f } },
-  { "grotto", PLACE_GROTTO, { 5.007f, 97.242f, -81.83f } },
-  { "room 0", PLACE_ROOM, { 13.871f, 90.429f, 45.509f } },
-  { "room 1", PLACE_ROOM, { 42.884f, 89.988f, 1.043f } },
-  { "room 2: flying pot shadow temple, wallmaster", PLACE_ROOM, { -3.525f, 90.4f, -4.674f } },
-  { "room 3: keese x2, redead", PLACE_ROOM, { 2.737f, 90.425f, -23.435f } },
-  { "room 4: chest", PLACE_ROOM, { -72.65f, 90.946f, -10.198f } },
-  { "room 5: beamos", PLACE_ROOM, { 77.389f, 87.187f, 1.457f } },
-  { "room 6: chest", PLACE_ROOM, { 83.503f, 87.187f, -23.585f } },
-  { "room 7: gibdo x2, chest", PLACE_ROOM, { 84.239f, 87.187f, 19.36f } },
-  { "room 8: skulltula x4", PLACE_ROOM, { 106.47f, 75.425f, 17.429f } },
-  { "room 9: beamos, red bubble", PLACE_ROOM, { 80.0f, 65.516f, 71.417f } },
-  { "room 10: fire keese x3, like like", PLACE_ROOM, { 145.355f, 61.438f, 96.818f } },
-  { "room 11: chest x2, gold skulltula", PLACE_ROOM, { 19.231f, 56.4f, 92.104f } },
-  { "room 12: redead x2", PLACE_ROOM, { 56.945f, 52.5f, 33.934f } },
-  { "room 13: keese x2, fire keese x2", PLACE_ROOM, { 30.961f, 59.298f, 32.906f } },
-  { "room 14: skulltula, gold skulltula", PLACE_ROOM, { 83.737f, 52.0f, 6.325f } },
-  { "room 15: redead x2, chest", PLACE_ROOM, { 124.51f, 52.0f, 6.691f } },
-  { "room 16: flying pot shadow temple x2, gibdo x2", PLACE_ROOM, { 109.658f, 52.0f, -18.798f } },
-  { "room 17: stalfos x2, gold skulltula", PLACE_ROOM, { 7.836f, 42.0f, -58.365f } },
-  { "room 18: floormaster x2", PLACE_ROOM, { -181.609f, 41.288f, -43.558f } },
-  { "room 19: chest x2, redead x2", PLACE_ROOM, { -181.793f, 41.288f, -66.991f } },
-  { "room 20: gold skulltula", PLACE_ROOM, { -217.952f, 41.279f, -43.585f } },
-  { "room 21: floormaster truth, chest", PLACE_ROOM, { -181.677f, 41.796f, -17.485f } },
-  { "room 22", PLACE_ROOM, { -138.555f, 42.277f, 5.226f } },
-  { "room 23", PLACE_ROOM, { -138.441f, 41.998f, 27.216f } },
-  { "room 24: dungeon boss bongo bongo", PLACE_ROOM, { -138.568f, -11.06f, 29.302f } },
-  { "room 26", PLACE_ROOM, { -43.519f, 90.425f, -9.828f } },
-  { "room 29", PLACE_ROOM, { 109.658f, 43.577f, -18.798f } },
-  { "room 30: flying pot shadow temple x2", PLACE_ROOM, { 13.871f, 90.429f, 15.241f } },
-  { "room 31: chest x2, gold skulltula", PLACE_ROOM, { 175.657f, 61.438f, 96.818f } },
-  { "room 0: flying pot spirit temple x4, amos x2", PLACE_ROOM, { 0.0f, 100.0f, -10.0f } },
-  { "room 1: keese x2, fire keese x2", PLACE_ROOM, { -33.567f, 104.831f, -30.384f } },
-  { "room 2: flying pot spirit temple x2, green bubble x2", PLACE_ROOM, { -52.08f, 104.748f, -52.854f } },
-  { "room 3: anubis", PLACE_ROOM, { -33.381f, 104.683f, -78.735f } },
-  { "room 4: keese x4, fire keese", PLACE_ROOM, { -15.323f, 104.739f, -52.306f } },
-  { "room 5", PLACE_ROOM, { -33.6f, 104.75f, -49.5f } },
-  { "room 6: skullwalltula x4, lizalfos x2", PLACE_ROOM, { -32.204f, 119.473f, -47.5f } },
-  { "room 7: chest x2, gold skulltula x2", PLACE_ROOM, { 0.0f, 120.744f, -59.151f } },
-  { "room 8", PLACE_ROOM, { -19.443f, 129.69f, -30.181f } },
-  { "room 9: beamos for high place x3, chest", PLACE_ROOM, { -44.154f, 130.794f, -21.832f } },
-  { "room 10: gold skulltula", PLACE_ROOM, { -55.767f, 132.803f, 2.545f } },
-  { "room 11: iron knuckle silver", PLACE_ROOM, { -55.89f, 132.077f, 21.791f } },
-  { "room 12", PLACE_ROOM, { -55.656f, 133.701f, 39.213f } },
-  { "room 13: beamos", PLACE_ROOM, { 33.57f, 104.749f, -30.737f } },
-  { "room 14: wolfos, chest", PLACE_ROOM, { 18.093f, 105.0f, -48.415f } },
-  { "room 15: gold skulltula", PLACE_ROOM, { 48.845f, 100.243f, -54.799f } },
-  { "room 16: like like, chest", PLACE_ROOM, { 48.889f, 100.244f, -77.8f } },
-  { "room 17: flying pot spirit temple x2, like like", PLACE_ROOM, { 33.5f, 105.0f, -49.0f } },
-  { "room 18: chest x2, floormaster truth", PLACE_ROOM, { 35.4f, 119.15f, -47.54f } },
-  { "room 19", PLACE_ROOM, { -0.48f, 112.85f, -39.971f } },
-  { "room 20: beamos", PLACE_ROOM, { 20.238f, 129.352f, -30.306f } },
-  { "room 21: anubis x3, beamos", PLACE_ROOM, { 38.634f, 129.957f, -22.962f } },
-  { "room 22: amos x3", PLACE_ROOM, { 55.761f, 130.0f, -23.237f } },
-  { "room 23: chest x2", PLACE_ROOM, { 55.854f, 132.1f, 0.293f } },
-  { "room 24: iron knuckle silver", PLACE_ROOM, { 55.609f, 132.212f, 21.787f } },
-  { "room 25", PLACE_ROOM, { 55.718f, 133.483f, 43.752f } },
-  { "room 26: chest", PLACE_ROOM, { 55.8f, 131.528f, -47.204f } },
-  { "room 27: beamos for high place x2, lizalfos x2", PLACE_ROOM, { 17.073f, 139.0f, -22.719f } },
-  { "room 28", PLACE_ROOM, { 19.838f, 154.04f, -47.968f } },
-  { "room 29: tricky door spirit temple x6, torch slug x4", PLACE_ROOM, { 19.8f, 152.906f, -65.053f } },
-  { "room 30: flying pot spirit temple x4", PLACE_ROOM, { -0.082f, 153.115f, -49.979f } },
-  { "room 31: bubble white x3, dinolfos x2", PLACE_ROOM, { -20.956f, 157.041f, -26.864f } },
-  { "room 32: middle boss iron knuckle nabooru", PLACE_ROOM, { 0.14f, 137.453f, -88.942f } },
-  { "room 33: dungeon boss koume, dungeon boss kotake", PLACE_ROOM, { 0.157f, 153.397f, -157.844f } },
-  { "room 0: blue tektite x2, spike x2", PLACE_ROOM, { -6.262f, 100.0f, -15.403f } },
-  { "room 1: gold skulltula", PLACE_ROOM, { -4.5f, 111.482f, -1.96f } },
-  { "room 2: spike x3, chest", PLACE_ROOM, { 0.0f, 89.034f, -1.96f } },
-  { "room 3: blue tektite x2, like like", PLACE_ROOM, { -36.5f, 101.0f, 19.925f } },
-  { "room 4: stinger under water x4, chest", PLACE_ROOM, { 36.2f, 115.134f, -23.91f } },
-  { "room 5: keese x2", PLACE_ROOM, { -47.972f, 113.725f, -4.394f } },
-  { "room 6: blue tektite x6", PLACE_ROOM, { -81.929f, 122.243f, -19.39f } },
-  { "room 7: chest", PLACE_ROOM, { -78.0f, 129.319f, -108.78f } },
-  { "room 8: shell blade x3, chest", PLACE_ROOM, { -36.0f, 100.0f, -19.6f } },
-  { "room 10: blue tektite x3", PLACE_ROOM, { -26.0f, 125.874f, 3.43f } },
-  { "room 11", PLACE_ROOM, { -4.242f, 129.307f, -54.257f } },
-  { "room 12: blue tektite x6", PLACE_ROOM, { -4.5f, 100.0f, -73.5f } },
-  { "room 14: stinger under water x5", PLACE_ROOM, { -4.5f, 98.5f, -114.17f } },
-  { "room 15: blue tektite x3, chest", PLACE_ROOM, { 14.886f, 103.0f, -98.0f } },
-  { "room 17: chest", PLACE_ROOM, { 25.897f, 106.93f, -4.21f } },
-  { "room 18: spike x3, chest", PLACE_ROOM, { 40.106f, 100.0f, -4.41f } },
-  { "room 20: chest", PLACE_ROOM, { -6.5f, 113.062f, -43.61f } },
-  { "room 21: gold skulltula", PLACE_ROOM, { -59.0f, 110.25f, -70.0f } },
-  { "room 22: middle boss dark link", PLACE_ROOM, { -78.0f, 127.001f, -64.19f } },
-  { "room 23: dungeon boss morpha", PLACE_ROOM, { -4.524f, 131.933f, -88.264f } },
-  { "room 24: shell blade x2, gold skulltula", PLACE_ROOM, { 20.0f, 102.5f, -66.64f } },
-  { "room 25: shell blade x3, gold skulltula", PLACE_ROOM, { 43.0f, 110.637f, -4.5f } },
-  { "grotto", PLACE_GROTTO, { 16.987f, 100.238f, -18.261f } },
-  { "grotto", PLACE_GROTTO, { 16.987f, 100.238f, -18.261f } },
-  { "grotto", PLACE_GROTTO, { 16.987f, 100.238f, -18.261f } },
-  { "grotto", PLACE_GROTTO, { 5.176f, 114.225f, -16.274f } },
-  { "grotto", PLACE_GROTTO, { 5.176f, 114.225f, -16.274f } },
+  { 17549u, PLACE_INTERIOR, { 27.468f, 98.095f, -50.909f } },
+  { 17549u, PLACE_INTERIOR, { 30.636f, 107.335f, -54.381f } },
+  { 17549u, PLACE_INTERIOR, { 39.28f, 99.444f, -63.578f } },
+  { 17549u, PLACE_INTERIOR, { 41.44f, 110.026f, -86.977f } },
+  { 17549u, PLACE_INTERIOR, { 41.728f, 100.795f, -84.311f } },
+  { 17549u, PLACE_INTERIOR, { 42.062f, 113.33f, -113.187f } },
+  { 17549u, PLACE_INTERIOR, { 43.55f, 108.892f, -76.378f } },
+  { 17549u, PLACE_INTERIOR, { -32.557f, 111.08f, -92.958f } },
+  { 17549u, PLACE_INTERIOR, { -32.506f, 93.589f, -92.334f } },
+  { 17558u, PLACE_ROOM, { 0.085f, 106.0f, 34.403f } },
+  { 17576u, PLACE_ROOM, { -0.271f, 100.0f, -14.113f } },
+  { 17607u, PLACE_ROOM, { -1.206f, 101.307f, -71.909f } },
+  { 17632u, PLACE_ROOM, { -54.451f, 100.0f, -18.499f } },
+  { 17659u, PLACE_ROOM, { 8.335f, 99.981f, -27.803f } },
+  { 17692u, PLACE_ROOM, { -7.978f, 100.0f, -27.421f } },
+  { 17726u, PLACE_ROOM, { 27.271f, 100.004f, -29.088f } },
+  { 17756u, PLACE_ROOM, { 26.502f, 99.997f, -15.726f } },
+  { 17790u, PLACE_ROOM, { 0.105f, 92.309f, -102.516f } },
+  { 17804u, PLACE_ROOM, { 1.747f, 90.84f, -20.103f } },
+  { 17829u, PLACE_ROOM, { -26.304f, 99.996f, -8.757f } },
+  { 17837u, PLACE_ROOM, { -0.049f, 102.17f, -94.985f } },
+  { 17852u, PLACE_ROOM, { 8.105f, 97.601f, -81.628f } },
+  { 17860u, PLACE_GROTTO, { -66.283f, 70.786f, 4.522f } },
+  { 17887u, PLACE_GROTTO, { -50.534f, 117.369f, 0.531f } },
+  { 17887u, PLACE_GROTTO, { -17.381f, 124.901f, 52.577f } },
+  { 17860u, PLACE_GROTTO, { -66.283f, 70.786f, 4.522f } },
+  { 17887u, PLACE_GROTTO, { -50.534f, 117.369f, 0.531f } },
+  { 17887u, PLACE_GROTTO, { -17.381f, 124.901f, 52.577f } },
+  { 17887u, PLACE_GROTTO, { -13.379f, 140.075f, -6.785f } },
+  { 17894u, PLACE_GROTTO, { -1.649f, 59.053f, -26.118f } },
+  { 17887u, PLACE_GROTTO, { -13.379f, 140.075f, -6.785f } },
+  { 17894u, PLACE_GROTTO, { -1.649f, 59.053f, -26.118f } },
+  { 17918u, PLACE_GROTTO, { -127.285f, 77.491f, -34.969f } },
+  { 17887u, PLACE_GROTTO, { -115.503f, 93.923f, -26.681f } },
+  { 17918u, PLACE_GROTTO, { -127.285f, 77.491f, -34.969f } },
+  { 17887u, PLACE_GROTTO, { -115.503f, 93.923f, -26.681f } },
+  { 17951u, PLACE_ROOM, { 0.0f, 101.75f, 28.0f } },
+  { 17958u, PLACE_ROOM, { -0.0f, 100.0f, -23.5f } },
+  { 17986u, PLACE_ROOM, { 58.0f, 98.5f, -9.0f } },
+  { 18026u, PLACE_ROOM, { 64.0f, 97.25f, 10.0f } },
+  { 18059u, PLACE_ROOM, { 92.5f, 101.302f, -17.01f } },
+  { 18076u, PLACE_ROOM, { 88.0f, 109.425f, -52.0f } },
+  { 18115u, PLACE_ROOM, { 62.5f, 100.5f, -75.0f } },
+  { 18122u, PLACE_ROOM, { 62.5f, 101.526f, -90.5f } },
+  { 18146u, PLACE_ROOM, { 42.0f, 100.0f, -52.0f } },
+  { 18165u, PLACE_ROOM, { 36.0f, 101.5f, -23.0f } },
+  { 18172u, PLACE_ROOM, { -49.0f, 103.2f, -37.75f } },
+  { 18202u, PLACE_ROOM, { -49.0f, 104.021f, -5.0f } },
+  { 18223u, PLACE_ROOM, { -49.0f, 114.315f, -8.0f } },
+  { 18255u, PLACE_ROOM, { 46.5f, 112.25f, -16.5f } },
+  { 18273u, PLACE_ROOM, { 73.75f, 116.275f, -6.6f } },
+  { 18281u, PLACE_ROOM, { 99.0f, 115.25f, -9.0f } },
+  { 18306u, PLACE_ROOM, { 110.0f, 115.775f, -28.0f } },
+  { 18346u, PLACE_ROOM, { 73.75f, 113.775f, -23.0f } },
+  { 18354u, PLACE_ROOM, { 21.0f, 112.0f, -51.0f } },
+  { 18390u, PLACE_ROOM, { -7.0f, 95.5f, -80.0f } },
+  { 18413u, PLACE_ROOM, { -41.25f, 96.99f, -104.25f } },
+  { 18444u, PLACE_ROOM, { 24.0f, 92.4f, -78.0f } },
+  { 18452u, PLACE_ROOM, { 24.0f, 73.0f, -60.5f } },
+  { 18482u, PLACE_ROOM, { 0.0f, 103.555f, 12.25f } },
+  { 18504u, PLACE_ROOM, { 41.423f, 105.0f, -5.116f } },
+  { 18541u, PLACE_ROOM, { -25.5f, 105.0f, 0.0f } },
+  { 18555u, PLACE_ROOM, { -6.971f, 106.485f, -33.385f } },
+  { 18595u, PLACE_ROOM, { 93.039f, 141.05f, 8.391f } },
+  { 18624u, PLACE_ROOM, { 56.158f, 151.423f, -2.511f } },
+  { 18115u, PLACE_ROOM, { 42.075f, 147.085f, 0.332f } },
+  { 18656u, PLACE_ROOM, { 37.868f, 179.841f, -13.123f } },
+  { 18679u, PLACE_ROOM, { 41.757f, 186.998f, 0.187f } },
+  { 18165u, PLACE_ROOM, { -28.064f, 170.273f, -0.008f } },
+  { 18711u, PLACE_ROOM, { -29.532f, 160.196f, 0.015f } },
+  { 17837u, PLACE_ROOM, { -44.5f, 145.2f, 0.0f } },
+  { 17852u, PLACE_ROOM, { -68.084f, 182.138f, 9.258f } },
+  { 18750u, PLACE_ROOM, { -43.724f, 189.5f, -0.069f } },
+  { 18780u, PLACE_ROOM, { -44.5f, 180.735f, -19.6f } },
+  { 18803u, PLACE_ROOM, { 4.175f, 100.164f, -9.542f } },
+  { 18826u, PLACE_ROOM, { 24.034f, 147.028f, 0.0f } },
+  { 18857u, PLACE_ROOM, { -7.052f, 100.207f, -10.801f } },
+  { 18872u, PLACE_ROOM, { 10.627f, 100.0f, -31.03f } },
+  { 18912u, PLACE_ROOM, { 57.0f, 113.8f, -46.06f } },
+  { 18952u, PLACE_ROOM, { 90.0f, 112.113f, 0.0f } },
+  { 18970u, PLACE_ROOM, { 39.0f, 105.0f, 47.53f } },
+  { 18985u, PLACE_ROOM, { -71.954f, 151.216f, 2.361f } },
+  { 19019u, PLACE_ROOM, { -29.532f, 153.291f, 0.015f } },
+  { 19027u, PLACE_ROOM, { -57.543f, 180.193f, -19.637f } },
+  { 19047u, PLACE_ROOM, { -65.5f, 105.0f, -0.0f } },
+  { 19078u, PLACE_ROOM, { 0.085f, 103.441f, 59.701f } },
+  { 19103u, PLACE_ROOM, { -0.07f, 102.595f, 34.8f } },
+  { 19121u, PLACE_ROOM, { 0.0f, 104.501f, -3.5f } },
+  { 19165u, PLACE_ROOM, { -0.07f, 106.426f, -39.42f } },
+  { 19185u, PLACE_ROOM, { -0.096f, 105.5f, -55.909f } },
+  { 19216u, PLACE_ROOM, { -34.82f, 103.51f, 0.0f } },
+  { 19236u, PLACE_ROOM, { -60.923f, 113.102f, 5.669f } },
+  { 19256u, PLACE_ROOM, { -60.923f, 109.398f, 5.669f } },
+  { 17790u, PLACE_ROOM, { -60.923f, 114.13f, 5.669f } },
+  { 19275u, PLACE_ROOM, { -60.923f, 126.466f, 5.669f } },
+  { 17829u, PLACE_ROOM, { -56.4f, 124.7f, -34.492f } },
+  { 19298u, PLACE_ROOM, { -56.4f, 126.355f, -59.487f } },
+  { 19318u, PLACE_ROOM, { -30.269f, 99.0f, -27.646f } },
+  { 19358u, PLACE_ROOM, { 24.649f, 99.992f, -24.55f } },
+  { 19389u, PLACE_ROOM, { -7.629f, 88.025f, -39.998f } },
+  { 19404u, PLACE_ROOM, { -30.916f, 125.525f, -59.484f } },
+  { 19431u, PLACE_ROOM, { 0.13f, 118.575f, -59.4f } },
+  { 19463u, PLACE_ROOM, { 28.87f, 125.525f, -59.49f } },
+  { 19488u, PLACE_ROOM, { 56.977f, 124.668f, -59.363f } },
+  { 19508u, PLACE_ROOM, { 56.727f, 124.985f, -32.124f } },
+  { 19533u, PLACE_ROOM, { -56.433f, 107.306f, -59.401f } },
+  { 19557u, PLACE_ROOM, { -65.674f, 107.0f, -26.766f } },
+  { 19585u, PLACE_ROOM, { 56.541f, 124.574f, 3.309f } },
+  { 19593u, PLACE_ROOM, { 54.524f, 103.997f, -36.296f } },
+  { 19622u, PLACE_ROOM, { 56.75f, 103.944f, 0.2f } },
+  { 19639u, PLACE_ROOM, { 35.65f, 105.532f, 0.229f } },
+  { 19647u, PLACE_ROOM, { -0.07f, 61.771f, -14.658f } },
+  { 19673u, PLACE_ROOM, { -0.181f, 74.707f, -62.765f } },
+  { 17549u, PLACE_INTERIOR, { 0.06f, 171.05f, -24.63f } },
+  { 17549u, PLACE_INTERIOR, { -28.01f, 104.79f, -94.365f } },
+  { 19709u, PLACE_INTERIOR, { -26.71f, 118.41f, -110.41f } },
+  { 17549u, PLACE_INTERIOR, { 11.229f, 115.58f, -51.561f } },
+  { 17549u, PLACE_INTERIOR, { 12.834f, 120.466f, -86.903f } },
+  { 17549u, PLACE_INTERIOR, { 13.17f, 118.924f, -30.423f } },
+  { 17549u, PLACE_INTERIOR, { 13.665f, 120.43f, -95.058f } },
+  { 17549u, PLACE_INTERIOR, { 20.41f, 127.449f, -30.926f } },
+  { 17549u, PLACE_INTERIOR, { 21.988f, 117.44f, -69.945f } },
+  { 17549u, PLACE_INTERIOR, { 22.235f, 109.82f, -54.295f } },
+  { 17549u, PLACE_INTERIOR, { 25.456f, 117.5f, -51.45f } },
+  { 17549u, PLACE_INTERIOR, { 33.245f, 124.974f, -81.961f } },
+  { 17549u, PLACE_INTERIOR, { 37.455f, 131.4f, -83.05f } },
+  { 19709u, PLACE_INTERIOR, { 41.934f, 112.6f, -69.188f } },
+  { 17549u, PLACE_INTERIOR, { 46.96f, 125.98f, -50.44f } },
+  { 17549u, PLACE_INTERIOR, { 49.237f, 131.28f, -89.527f } },
+  { 17549u, PLACE_INTERIOR, { 52.463f, 114.992f, 63.074f } },
+  { 17549u, PLACE_INTERIOR, { 56.608f, 133.43f, -38.16f } },
+  { 17549u, PLACE_INTERIOR, { 59.099f, 133.5f, -65.468f } },
+  { 17549u, PLACE_INTERIOR, { 59.116f, 133.44f, -54.716f } },
+  { 19709u, PLACE_INTERIOR, { 61.163f, 115.469f, -51.523f } },
+  { 19709u, PLACE_INTERIOR, { 71.804f, 114.875f, 42.603f } },
+  { 19726u, PLACE_ROOM, { -1.833f, 99.25f, -6.095f } },
+  { 19743u, PLACE_ROOM, { -47.05f, 97.75f, -5.13f } },
+  { 19769u, PLACE_ROOM, { -46.769f, 98.0f, -42.965f } },
+  { 19776u, PLACE_ROOM, { -47.123f, 103.975f, -85.33f } },
+  { 19811u, PLACE_ROOM, { -2.207f, 108.207f, -82.212f } },
+  { 19825u, PLACE_ROOM, { 43.349f, 98.359f, -82.401f } },
+  { 19857u, PLACE_ROOM, { 43.152f, 94.025f, -48.449f } },
+  { 19879u, PLACE_ROOM, { 44.417f, 98.525f, -5.365f } },
+  { 19907u, PLACE_ROOM, { -1.423f, 98.01f, -47.96f } },
+  { 19924u, PLACE_ROOM, { 68.906f, 94.762f, -43.946f } },
+  { 19954u, PLACE_ROOM, { -47.508f, 103.975f, -126.192f } },
+  { 19986u, PLACE_GROTTO, { 11.478f, -18.098f, 36.451f } },
+  { 20005u, PLACE_INTERIOR, { -38.085f, 100.9f, -22.038f } },
+  { 19986u, PLACE_GROTTO, { 11.478f, -18.098f, 36.451f } },
+  { 20038u, PLACE_GROTTO, { -51.674f, 95.195f, 26.314f } },
+  { 20038u, PLACE_GROTTO, { -51.674f, 95.195f, 26.314f } },
+  { 17549u, PLACE_INTERIOR, { -14.441f, 99.768f, 20.774f } },
+  { 20055u, PLACE_INTERIOR, { -14.441f, 99.768f, 20.774f } },
+  { 20071u, PLACE_GROTTO, { 39.179f, 101.121f, -116.209f } },
+  { 20094u, PLACE_GROTTO, { -258.317f, 120.739f, 137.923f } },
+  { 20112u, PLACE_GROTTO, { -212.572f, 98.523f, 450.578f } },
+  { 17887u, PLACE_GROTTO, { -204.728f, 101.803f, 455.479f } },
+  { 20094u, PLACE_GROTTO, { -156.063f, 125.123f, 338.411f } },
+  { 20071u, PLACE_GROTTO, { -147.79f, 129.925f, 322.422f } },
+  { 20126u, PLACE_GROTTO, { -97.982f, 129.384f, 17.096f } },
+  { 17887u, PLACE_GROTTO, { -13.227f, 137.722f, 169.493f } },
+  { 17887u, PLACE_GROTTO, { 39.867f, 134.17f, 26.58f } },
+  { 17887u, PLACE_GROTTO, { 39.922f, 130.612f, 342.298f } },
+  { 20147u, PLACE_GROTTO, { 154.183f, 136.522f, 18.672f } },
+  { 17887u, PLACE_GROTTO, { 163.273f, 155.738f, 27.385f } },
+  { 17887u, PLACE_GROTTO, { 179.819f, 142.728f, 190.498f } },
+  { 17549u, PLACE_INTERIOR, { -292.755f, 129.541f, 595.625f } },
+  { 17549u, PLACE_INTERIOR, { -176.137f, 128.265f, 417.081f } },
+  { 20172u, PLACE_INTERIOR, { -175.582f, 137.122f, 417.5f } },
+  { 17549u, PLACE_INTERIOR, { -154.147f, 150.577f, 267.123f } },
+  { 17549u, PLACE_INTERIOR, { -146.131f, 150.21f, 268.865f } },
+  { 17549u, PLACE_INTERIOR, { -145.33f, 159.341f, 268.7f } },
+  { 17549u, PLACE_INTERIOR, { -96.938f, 137.674f, 490.796f } },
+  { 20189u, PLACE_INTERIOR, { -56.257f, 150.545f, 210.705f } },
+  { 20094u, PLACE_GROTTO, { -258.317f, 120.739f, 137.923f } },
+  { 20112u, PLACE_GROTTO, { -212.572f, 98.523f, 450.578f } },
+  { 17887u, PLACE_GROTTO, { -204.728f, 101.803f, 455.479f } },
+  { 20094u, PLACE_GROTTO, { -156.063f, 125.123f, 338.411f } },
+  { 20071u, PLACE_GROTTO, { -147.79f, 129.925f, 322.422f } },
+  { 20126u, PLACE_GROTTO, { -97.982f, 129.384f, 17.096f } },
+  { 17887u, PLACE_GROTTO, { -36.408f, 150.658f, 290.698f } },
+  { 17887u, PLACE_GROTTO, { -13.227f, 137.722f, 169.493f } },
+  { 17887u, PLACE_GROTTO, { 39.867f, 134.17f, 26.58f } },
+  { 17887u, PLACE_GROTTO, { 39.922f, 130.612f, 342.298f } },
+  { 20147u, PLACE_GROTTO, { 154.183f, 136.522f, 18.672f } },
+  { 17887u, PLACE_GROTTO, { 163.273f, 155.738f, 27.385f } },
+  { 17887u, PLACE_GROTTO, { 179.819f, 142.728f, 190.498f } },
+  { 17549u, PLACE_INTERIOR, { -292.755f, 129.541f, 595.625f } },
+  { 17549u, PLACE_INTERIOR, { -176.137f, 128.265f, 417.081f } },
+  { 20172u, PLACE_INTERIOR, { -175.582f, 137.122f, 417.5f } },
+  { 17549u, PLACE_INTERIOR, { -154.147f, 150.577f, 267.123f } },
+  { 17549u, PLACE_INTERIOR, { -146.131f, 150.21f, 268.865f } },
+  { 17549u, PLACE_INTERIOR, { -145.33f, 159.341f, 268.7f } },
+  { 17549u, PLACE_INTERIOR, { -96.938f, 137.674f, 490.796f } },
+  { 20189u, PLACE_INTERIOR, { -56.257f, 150.545f, 210.705f } },
+  { 17951u, PLACE_ROOM, { 17.343f, 102.305f, 79.769f } },
+  { 20205u, PLACE_ROOM, { 0.0f, 99.75f, 35.91f } },
+  { 19769u, PLACE_ROOM, { 2.147f, 103.055f, 12.3f } },
+  { 20231u, PLACE_ROOM, { 7.292f, 105.233f, -13.354f } },
+  { 20280u, PLACE_ROOM, { 41.005f, 104.3f, 3.649f } },
+  { 20303u, PLACE_ROOM, { 18.431f, 103.32f, -57.667f } },
+  { 20337u, PLACE_ROOM, { 80.599f, 103.023f, 4.528f } },
+  { 20361u, PLACE_ROOM, { -13.721f, 100.66f, -17.499f } },
+  { 20368u, PLACE_ROOM, { -32.063f, 100.0f, -20.411f } },
+  { 20396u, PLACE_ROOM, { -41.751f, 105.806f, 8.038f } },
+  { 20422u, PLACE_ROOM, { -46.225f, 109.615f, 36.646f } },
+  { 20451u, PLACE_ROOM, { -50.742f, 113.111f, 62.736f } },
+  { 20459u, PLACE_ROOM, { -0.066f, 106.0f, 39.895f } },
+  { 20492u, PLACE_ROOM, { -0.226f, 109.396f, -20.523f } },
+  { 20499u, PLACE_ROOM, { 23.035f, 103.248f, 19.135f } },
+  { 20524u, PLACE_ROOM, { 36.487f, 102.75f, 42.18f } },
+  { 20539u, PLACE_ROOM, { 47.52f, 102.9f, 62.111f } },
+  { 20546u, PLACE_ROOM, { 50.184f, 104.639f, -21.0f } },
+  { 18115u, PLACE_ROOM, { 78.361f, 97.745f, -20.893f } },
+  { 20361u, PLACE_ROOM, { 101.813f, 99.745f, -20.995f } },
+  { 20576u, PLACE_ROOM, { 38.586f, 103.9f, -88.865f } },
+  { 18165u, PLACE_ROOM, { 65.837f, 105.4f, -135.912f } },
+  { 20610u, PLACE_ROOM, { -30.464f, 103.708f, -73.805f } },
+  { 20451u, PLACE_ROOM, { -52.592f, 103.975f, -103.921f } },
+  { 20645u, PLACE_ROOM, { -45.559f, 99.763f, -21.041f } },
+  { 18255u, PLACE_ROOM, { -52.206f, 99.947f, -21.056f } },
+  { 18273u, PLACE_ROOM, { -67.516f, 106.449f, -21.015f } },
+  { 20679u, PLACE_ROOM, { -83.547f, 102.708f, -20.999f } },
+  { 20699u, PLACE_ROOM, { -22.279f, 103.938f, 18.59f } },
+  { 20721u, PLACE_ROOM, { -30.064f, 107.068f, 37.419f } },
+  { 20760u, PLACE_ROOM, { -38.083f, 105.012f, 51.368f } },
+  { 18390u, PLACE_ROOM, { -0.011f, 129.906f, -19.683f } },
+  { 20768u, PLACE_ROOM, { 0.391f, 136.247f, -24.428f } },
+  { 18444u, PLACE_ROOM, { 18.559f, 137.247f, -24.673f } },
+  { 20789u, PLACE_ROOM, { 0.205f, 142.96f, -25.003f } },
+  { 19585u, PLACE_ROOM, { 0.051f, 144.247f, -6.418f } },
+  { 20809u, PLACE_ROOM, { 0.094f, 151.156f, -24.656f } },
+  { 19019u, PLACE_ROOM, { -24.088f, 150.647f, -24.626f } },
+  { 20857u, PLACE_ROOM, { -0.03f, 156.622f, -45.681f } },
+  { 20865u, PLACE_ROOM, { 0.049f, 156.599f, -26.618f } },
+  { 20897u, PLACE_ROOM, { -0.162f, 92.0f, -8.627f } },
+  { 20916u, PLACE_ROOM, { 0.556f, 91.536f, -42.488f } },
+  { 20932u, PLACE_ROOM, { 0.057f, 91.1f, -80.638f } },
+  { 20957u, PLACE_ROOM, { -0.877f, 82.211f, -79.868f } },
+  { 20992u, PLACE_ROOM, { -22.881f, 99.811f, -59.955f } },
+  { 21008u, PLACE_ROOM, { 31.893f, 107.526f, -53.703f } },
+  { 21040u, PLACE_ROOM, { -32.39f, 85.851f, -93.351f } },
+  { 21078u, PLACE_ROOM, { 0.59f, 92.353f, -141.61f } },
+  { 21101u, PLACE_ROOM, { 0.66f, 93.435f, -192.551f } },
+  { 21136u, PLACE_ROOM, { -29.728f, 92.349f, -131.89f } },
+  { 21162u, PLACE_ROOM, { 36.991f, 95.759f, -138.94f } },
+  { 21184u, PLACE_ROOM, { -28.819f, 92.718f, -181.028f } },
+  { 21216u, PLACE_ROOM, { 24.237f, 92.423f, -176.728f } },
+  { 21242u, PLACE_ROOM, { -28.802f, 82.129f, -56.123f } },
+  { 21269u, PLACE_ROOM, { 29.0f, 76.672f, -59.641f } },
+  { 21300u, PLACE_ROOM, { 42.34f, 102.133f, -112.495f } },
+  { 21331u, PLACE_ROOM, { 42.748f, 101.041f, -77.999f } },
+  { 18346u, PLACE_ROOM, { 0.5f, 98.473f, -46.06f } },
+  { 21339u, PLACE_ROOM, { 0.565f, 75.5f, -42.488f } },
+  { 21373u, PLACE_ROOM, { 0.0f, 103.367f, 0.0f } },
+  { 21412u, PLACE_ROOM, { -21.5f, 109.3f, 9.511f } },
+  { 21431u, PLACE_ROOM, { -40.443f, 112.095f, 11.469f } },
+  { 21463u, PLACE_ROOM, { -37.851f, 120.289f, 0.0f } },
+  { 21494u, PLACE_ROOM, { -18.5f, 78.362f, 2.5f } },
+  { 21534u, PLACE_ROOM, { -9.211f, 78.362f, 26.577f } },
+  { 18115u, PLACE_ROOM, { -30.154f, 78.669f, 37.004f } },
+  { 21553u, PLACE_ROOM, { -57.5f, 82.269f, 40.0f } },
+  { 21594u, PLACE_ROOM, { -61.997f, 82.308f, 14.283f } },
+  { 21635u, PLACE_ROOM, { -27.836f, 52.802f, 20.278f } },
+  { 21666u, PLACE_ROOM, { 19.314f, 53.04f, 67.634f } },
+  { 21681u, PLACE_ROOM, { -78.087f, 82.269f, -3.574f } },
+  { 17549u, PLACE_INTERIOR, { 0.0f, 143.97f, -3.96f } },
+  { 17887u, PLACE_GROTTO, { -19.98f, 102.046f, 66.0f } },
+  { 20172u, PLACE_INTERIOR, { -72.638f, 103.495f, 6.538f } },
+  { 17549u, PLACE_INTERIOR, { -61.728f, 98.352f, 62.744f } },
+  { 21716u, PLACE_INTERIOR, { -50.723f, 96.724f, 29.996f } },
+  { 17549u, PLACE_INTERIOR, { -45.306f, 104.752f, 99.256f } },
+  { 17549u, PLACE_INTERIOR, { -39.138f, 106.405f, 8.476f } },
+  { 17549u, PLACE_INTERIOR, { -28.935f, 103.055f, 29.195f } },
+  { 20172u, PLACE_INTERIOR, { -25.473f, 102.686f, 75.599f } },
+  { 17549u, PLACE_INTERIOR, { 1.439f, 104.68f, 44.267f } },
+  { 17887u, PLACE_GROTTO, { -19.98f, 102.046f, 66.0f } },
+  { 20172u, PLACE_INTERIOR, { -72.638f, 103.495f, 6.538f } },
+  { 17549u, PLACE_INTERIOR, { -61.728f, 98.352f, 62.744f } },
+  { 21716u, PLACE_INTERIOR, { -50.723f, 96.724f, 29.996f } },
+  { 17549u, PLACE_INTERIOR, { -45.306f, 104.752f, 99.256f } },
+  { 17549u, PLACE_INTERIOR, { -39.138f, 106.405f, 8.476f } },
+  { 17549u, PLACE_INTERIOR, { -28.935f, 103.055f, 29.195f } },
+  { 20172u, PLACE_INTERIOR, { -25.473f, 102.686f, 75.599f } },
+  { 17549u, PLACE_INTERIOR, { 1.439f, 104.68f, 44.267f } },
+  { 17887u, PLACE_GROTTO, { -19.98f, 102.046f, 66.0f } },
+  { 17549u, PLACE_INTERIOR, { -72.638f, 103.495f, 6.538f } },
+  { 17549u, PLACE_INTERIOR, { -61.468f, 98.4f, 62.811f } },
+  { 20172u, PLACE_INTERIOR, { -50.723f, 96.724f, 29.996f } },
+  { 17549u, PLACE_INTERIOR, { -45.306f, 104.752f, 99.256f } },
+  { 20172u, PLACE_INTERIOR, { -39.138f, 106.405f, 8.476f } },
+  { 17549u, PLACE_INTERIOR, { -28.935f, 103.055f, 29.195f } },
+  { 20172u, PLACE_INTERIOR, { -25.473f, 102.686f, 75.599f } },
+  { 17549u, PLACE_INTERIOR, { 1.439f, 104.68f, 44.267f } },
+  { 21736u, PLACE_GROTTO, { -51.934f, 104.454f, -62.823f } },
+  { 21774u, PLACE_INTERIOR, { -78.322f, 117.136f, -16.331f } },
+  { 21794u, PLACE_INTERIOR, { -51.718f, 112.201f, -39.889f } },
+  { 17549u, PLACE_INTERIOR, { -44.684f, 118.75f, 15.639f } },
+  { 17549u, PLACE_INTERIOR, { -10.241f, 111.732f, 18.278f } },
+  { 21794u, PLACE_INTERIOR, { -2.035f, 110.139f, -24.458f } },
+  { 21794u, PLACE_INTERIOR, { 13.898f, 109.946f, 18.429f } },
+  { 21736u, PLACE_GROTTO, { -51.934f, 104.454f, -62.823f } },
+  { 21774u, PLACE_INTERIOR, { -78.322f, 117.136f, -16.331f } },
+  { 17549u, PLACE_INTERIOR, { -51.718f, 112.201f, -39.889f } },
+  { 17549u, PLACE_INTERIOR, { -44.684f, 118.75f, 15.639f } },
+  { 17549u, PLACE_INTERIOR, { -10.241f, 111.732f, 18.278f } },
+  { 21774u, PLACE_INTERIOR, { -2.035f, 110.139f, -24.458f } },
+  { 21794u, PLACE_INTERIOR, { 13.898f, 109.946f, 18.429f } },
+  { 21811u, PLACE_GROTTO, { 3.801f, 86.348f, -47.5f } },
+  { 17887u, PLACE_GROTTO, { 20.5f, 86.271f, -75.65f } },
+  { 17887u, PLACE_GROTTO, { 27.792f, 86.273f, -28.265f } },
+  { 21811u, PLACE_GROTTO, { 3.801f, 86.348f, -47.5f } },
+  { 17887u, PLACE_GROTTO, { 20.5f, 86.271f, -75.65f } },
+  { 17887u, PLACE_GROTTO, { 27.792f, 86.273f, -28.265f } },
+  { 17549u, PLACE_INTERIOR, { 9.047f, 100.048f, 28.017f } },
+  { 17549u, PLACE_INTERIOR, { 10.119f, 100.161f, 39.565f } },
+  { 17549u, PLACE_INTERIOR, { -59.548f, 97.262f, 0.232f } },
+  { 17549u, PLACE_INTERIOR, { -52.789f, 97.334f, 22.913f } },
+  { 17549u, PLACE_INTERIOR, { -43.668f, 101.469f, -13.667f } },
+  { 20172u, PLACE_INTERIOR, { -25.341f, 99.969f, 6.494f } },
+  { 17549u, PLACE_INTERIOR, { -12.756f, 100.083f, 28.618f } },
+  { 20172u, PLACE_INTERIOR, { 8.951f, 100.255f, -16.322f } },
+  { 17549u, PLACE_INTERIOR, { 9.047f, 100.048f, 28.017f } },
+  { 17549u, PLACE_INTERIOR, { 10.119f, 100.161f, 39.565f } },
+  { 21844u, PLACE_INTERIOR, { 18.026f, 100.111f, 11.0f } },
+  { 21871u, PLACE_GROTTO, { -3.369f, 82.785f, 64.505f } },
+  { 17887u, PLACE_GROTTO, { 5.007f, 97.242f, -81.83f } },
+  { 21871u, PLACE_GROTTO, { -3.369f, 82.785f, 64.505f } },
+  { 17887u, PLACE_GROTTO, { 5.007f, 97.242f, -81.83f } },
+  { 17951u, PLACE_ROOM, { 13.871f, 90.429f, 45.509f } },
+  { 20492u, PLACE_ROOM, { 42.884f, 89.988f, 1.043f } },
+  { 21896u, PLACE_ROOM, { -3.525f, 90.4f, -4.674f } },
+  { 21941u, PLACE_ROOM, { 2.737f, 90.425f, -23.435f } },
+  { 19811u, PLACE_ROOM, { -72.65f, 90.946f, -10.198f } },
+  { 21966u, PLACE_ROOM, { 77.389f, 87.187f, 1.457f } },
+  { 21981u, PLACE_ROOM, { 83.503f, 87.187f, -23.585f } },
+  { 21995u, PLACE_ROOM, { 84.239f, 87.187f, 19.36f } },
+  { 22019u, PLACE_ROOM, { 106.47f, 75.425f, 17.429f } },
+  { 22040u, PLACE_ROOM, { 80.0f, 65.516f, 71.417f } },
+  { 22067u, PLACE_ROOM, { 145.355f, 61.438f, 96.818f } },
+  { 22101u, PLACE_ROOM, { 19.231f, 56.4f, 92.104f } },
+  { 22135u, PLACE_ROOM, { 56.945f, 52.5f, 33.934f } },
+  { 22154u, PLACE_ROOM, { 30.961f, 59.298f, 32.906f } },
+  { 22187u, PLACE_ROOM, { 83.737f, 52.0f, 6.325f } },
+  { 22222u, PLACE_ROOM, { 124.51f, 52.0f, 6.691f } },
+  { 22248u, PLACE_ROOM, { 109.658f, 52.0f, -18.798f } },
+  { 22295u, PLACE_ROOM, { 7.836f, 42.0f, -58.365f } },
+  { 22331u, PLACE_ROOM, { -181.609f, 41.288f, -43.558f } },
+  { 22355u, PLACE_ROOM, { -181.793f, 41.288f, -66.991f } },
+  { 22384u, PLACE_ROOM, { -217.952f, 41.279f, -43.585f } },
+  { 22408u, PLACE_ROOM, { -181.677f, 41.796f, -17.485f } },
+  { 22442u, PLACE_ROOM, { -138.555f, 42.277f, 5.226f } },
+  { 19585u, PLACE_ROOM, { -138.441f, 41.998f, 27.216f } },
+  { 22450u, PLACE_ROOM, { -138.568f, -11.06f, 29.302f } },
+  { 19639u, PLACE_ROOM, { -43.519f, 90.425f, -9.828f } },
+  { 22484u, PLACE_ROOM, { 109.658f, 43.577f, -18.798f } },
+  { 22492u, PLACE_ROOM, { 13.871f, 90.429f, 15.241f } },
+  { 22529u, PLACE_ROOM, { 175.657f, 61.438f, 96.818f } },
+  { 22563u, PLACE_ROOM, { 0.0f, 100.0f, -10.0f } },
+  { 22608u, PLACE_ROOM, { -33.567f, 104.831f, -30.384f } },
+  { 22640u, PLACE_ROOM, { -52.08f, 104.748f, -52.854f } },
+  { 22693u, PLACE_ROOM, { -33.381f, 104.683f, -78.735f } },
+  { 22708u, PLACE_ROOM, { -15.323f, 104.739f, -52.306f } },
+  { 22737u, PLACE_ROOM, { -33.6f, 104.75f, -49.5f } },
+  { 22744u, PLACE_ROOM, { -32.204f, 119.473f, -47.5f } },
+  { 22782u, PLACE_ROOM, { 0.0f, 120.744f, -59.151f } },
+  { 22818u, PLACE_ROOM, { -19.443f, 129.69f, -30.181f } },
+  { 22825u, PLACE_ROOM, { -44.154f, 130.794f, -21.832f } },
+  { 22865u, PLACE_ROOM, { -55.767f, 132.803f, 2.545f } },
+  { 22889u, PLACE_ROOM, { -55.89f, 132.077f, 21.791f } },
+  { 17852u, PLACE_ROOM, { -55.656f, 133.701f, 39.213f } },
+  { 22918u, PLACE_ROOM, { 33.57f, 104.749f, -30.737f } },
+  { 22934u, PLACE_ROOM, { 18.093f, 105.0f, -48.415f } },
+  { 22957u, PLACE_ROOM, { 48.845f, 100.243f, -54.799f } },
+  { 22981u, PLACE_ROOM, { 48.889f, 100.244f, -77.8f } },
+  { 23007u, PLACE_ROOM, { 33.5f, 105.0f, -49.0f } },
+  { 23055u, PLACE_ROOM, { 35.4f, 119.15f, -47.54f } },
+  { 23092u, PLACE_ROOM, { -0.48f, 112.85f, -39.971f } },
+  { 23100u, PLACE_ROOM, { 20.238f, 129.352f, -30.306f } },
+  { 23116u, PLACE_ROOM, { 38.634f, 129.957f, -22.962f } },
+  { 23143u, PLACE_ROOM, { 55.761f, 130.0f, -23.237f } },
+  { 23160u, PLACE_ROOM, { 55.854f, 132.1f, 0.293f } },
+  { 23178u, PLACE_ROOM, { 55.609f, 132.212f, 21.787f } },
+  { 19019u, PLACE_ROOM, { 55.718f, 133.483f, 43.752f } },
+  { 23207u, PLACE_ROOM, { 55.8f, 131.528f, -47.204f } },
+  { 23222u, PLACE_ROOM, { 17.073f, 139.0f, -22.719f } },
+  { 23269u, PLACE_ROOM, { 19.838f, 154.04f, -47.968f } },
+  { 23277u, PLACE_ROOM, { 19.8f, 152.906f, -65.053f } },
+  { 23330u, PLACE_ROOM, { -0.082f, 153.115f, -49.979f } },
+  { 23367u, PLACE_ROOM, { -20.956f, 157.041f, -26.864f } },
+  { 23405u, PLACE_ROOM, { 0.14f, 137.453f, -88.942f } },
+  { 23447u, PLACE_ROOM, { 0.157f, 153.397f, -157.844f } },
+  { 23496u, PLACE_ROOM, { -6.262f, 100.0f, -15.403f } },
+  { 23530u, PLACE_ROOM, { -4.5f, 111.482f, -1.96f } },
+  { 23553u, PLACE_ROOM, { 0.0f, 89.034f, -1.96f } },
+  { 23577u, PLACE_ROOM, { -36.5f, 101.0f, 19.925f } },
+  { 23612u, PLACE_ROOM, { 36.2f, 115.134f, -23.91f } },
+  { 23650u, PLACE_ROOM, { -47.972f, 113.725f, -4.394f } },
+  { 23667u, PLACE_ROOM, { -81.929f, 122.243f, -19.39f } },
+  { 23691u, PLACE_ROOM, { -78.0f, 129.319f, -108.78f } },
+  { 23705u, PLACE_ROOM, { -36.0f, 100.0f, -19.6f } },
+  { 23735u, PLACE_ROOM, { -26.0f, 125.874f, 3.43f } },
+  { 20451u, PLACE_ROOM, { -4.242f, 129.307f, -54.257f } },
+  { 23760u, PLACE_ROOM, { -4.5f, 100.0f, -73.5f } },
+  { 23785u, PLACE_ROOM, { -4.5f, 98.5f, -114.17f } },
+  { 23817u, PLACE_ROOM, { 14.886f, 103.0f, -98.0f } },
+  { 18857u, PLACE_ROOM, { 25.897f, 106.93f, -4.21f } },
+  { 23849u, PLACE_ROOM, { 40.106f, 100.0f, -4.41f } },
+  { 23874u, PLACE_ROOM, { -6.5f, 113.062f, -43.61f } },
+  { 23889u, PLACE_ROOM, { -59.0f, 110.25f, -70.0f } },
+  { 23913u, PLACE_ROOM, { -78.0f, 127.001f, -64.19f } },
+  { 23944u, PLACE_ROOM, { -4.524f, 131.933f, -88.264f } },
+  { 23973u, PLACE_ROOM, { 20.0f, 102.5f, -66.64f } },
+  { 24013u, PLACE_ROOM, { 43.0f, 110.637f, -4.5f } },
+  { 17887u, PLACE_GROTTO, { 16.987f, 100.238f, -18.261f } },
+  { 17887u, PLACE_GROTTO, { 16.987f, 100.238f, -18.261f } },
+  { 17887u, PLACE_GROTTO, { 16.987f, 100.238f, -18.261f } },
+  { 17887u, PLACE_GROTTO, { 5.176f, 114.225f, -16.274f } },
+  { 17887u, PLACE_GROTTO, { 5.176f, 114.225f, -16.274f } },
 };
 const airmap_t data_placemaps[] = {
-  { "BarinadeStage", 0, 7 },
-  { "BigOctoStage", 7, 2 },
-  { "BottomOfTheWell", 9, 13 },
-  { "DeathMountainCrater_Adult", 22, 3 },
-  { "DeathMountainCrater_Child", 25, 3 },
-  { "DeathMountainTrail_Adult", 28, 2 },
-  { "DeathMountainTrail_Child", 30, 2 },
-  { "DesertColossus_Adult", 32, 2 },
-  { "DesertColossus_Child", 34, 2 },
-  { "DodongoCavern", 36, 23 },
-  { "FireTemple", 59, 26 },
-  { "ForestTemple", 85, 28 },
-  { "GanondorfStage", 113, 1 },
-  { "GerudoFortress_Adult", 114, 21 },
-  { "GerudoTrainingGround", 135, 11 },
-  { "GerudoValley_Adult", 146, 2 },
-  { "GerudoValley_Child", 148, 1 },
-  { "GoronCity_Adult", 149, 1 },
-  { "GoronCity_Child", 150, 1 },
-  { "Graveyard_Adult", 151, 1 },
-  { "Graveyard_Child", 152, 1 },
-  { "HyruleCastle", 153, 1 },
-  { "HyruleField_Adult", 154, 20 },
-  { "HyruleField_Child", 174, 21 },
-  { "IceCavern", 195, 12 },
-  { "InsideGanonCastle", 207, 28 },
-  { "InsideJabuJabuBelly", 235, 19 },
-  { "InsideTheDekuTree", 254, 12 },
-  { "IronKnuckleBlackStage", 266, 1 },
-  { "KakarikoVillage_Adult", 267, 9 },
-  { "KakarikoVillage_Adult_Alternative", 276, 9 },
-  { "KakarikoVillage_Child", 285, 9 },
-  { "KokiriForest_Adult", 294, 7 },
-  { "KokiriForest_Child", 301, 7 },
-  { "LostWood_Adult", 308, 3 },
-  { "LostWood_Child", 311, 3 },
-  { "Market_Adult", 314, 2 },
-  { "Market_Child", 316, 9 },
-  { "SacredForestMeadow_Adult", 325, 2 },
-  { "SacredForestMeadow_Child", 327, 2 },
-  { "ShadowTemple", 329, 29 },
-  { "SpiritTemple", 358, 34 },
-  { "WaterTemple", 392, 22 },
-  { "ZoraDomain_Adult", 414, 1 },
-  { "ZoraDomain_Adult_Alternative", 415, 1 },
-  { "ZoraDomain_Child", 416, 1 },
-  { "ZoraRiver_Adult", 417, 1 },
-  { "ZoraRiver_Child", 418, 1 },
+  { 5922u, 0, 7 },
+  { 5951u, 7, 2 },
+  { 5638u, 9, 13 },
+  { 5173u, 22, 3 },
+  { 4598u, 25, 3 },
+  { 5199u, 28, 2 },
+  { 4646u, 30, 2 },
+  { 5224u, 32, 2 },
+  { 4692u, 34, 2 },
+  { 5700u, 36, 23 },
+  { 5729u, 59, 26 },
+  { 5740u, 85, 28 },
+  { 6269u, 113, 1 },
+  { 5257u, 114, 21 },
+  { 5753u, 135, 11 },
+  { 5278u, 146, 2 },
+  { 4729u, 148, 1 },
+  { 5297u, 149, 1 },
+  { 4762u, 150, 1 },
+  { 5313u, 151, 1 },
+  { 4789u, 152, 1 },
+  { 4856u, 153, 1 },
+  { 5352u, 154, 20 },
+  { 4883u, 174, 21 },
+  { 5774u, 195, 12 },
+  { 5784u, 207, 28 },
+  { 5802u, 235, 19 },
+  { 5845u, 254, 12 },
+  { 6359u, 266, 1 },
+  { 5435u, 267, 9 },
+  { 5370u, 276, 9 },
+  { 4914u, 285, 9 },
+  { 5457u, 294, 7 },
+  { 4953u, 301, 7 },
+  { 5476u, 308, 3 },
+  { 4986u, 311, 3 },
+  { 5491u, 314, 2 },
+  { 5012u, 316, 9 },
+  { 5504u, 325, 2 },
+  { 5032u, 327, 2 },
+  { 5884u, 329, 29 },
+  { 5897u, 358, 34 },
+  { 5910u, 392, 22 },
+  { 5586u, 414, 1 },
+  { 5529u, 415, 1 },
+  { 5078u, 416, 1 },
+  { 5622u, 417, 1 },
+  { 5144u, 418, 1 },
 };
 const int data_n_placemaps = sizeof(data_placemaps) / sizeof(*data_placemaps);
 
@@ -10689,51 +10653,51 @@ const rail_t data_rails[] = {
   { 1390, 15, 1 },
 };
 const railmap_t data_railmaps[] = {
-  { "CrumblingGanonCastle", 0, 11 },
-  { "DeathMountainCrater_Adult", 11, 1 },
-  { "DeathMountainCrater_Child", 12, 1 },
-  { "DeathMountainTrail_Adult", 13, 1 },
-  { "DeathMountainTrail_Child", 14, 2 },
-  { "DesertColossus_Adult", 16, 1 },
-  { "DesertColossus_Child", 17, 1 },
-  { "DodongoCavern", 18, 2 },
-  { "FireTemple", 20, 16 },
-  { "ForestTemple", 36, 2 },
-  { "GerudoFortress_Adult", 38, 13 },
-  { "GerudoTrainingGround", 51, 2 },
-  { "GerudoValley_Adult", 53, 1 },
-  { "GerudoValley_Child", 54, 3 },
-  { "GoronCity_Adult", 57, 1 },
-  { "GoronCity_Child", 58, 1 },
-  { "Graveyard_Adult", 59, 4 },
-  { "Graveyard_Child", 63, 3 },
-  { "HountedWasteland_Adult", 66, 1 },
-  { "HountedWasteland_Child", 67, 1 },
-  { "HyruleCastle", 68, 3 },
-  { "HyruleField_Adult", 71, 23 },
-  { "HyruleField_Child", 94, 2 },
-  { "InsideGanonCastle", 96, 7 },
-  { "InsideJabuJabuBelly", 103, 2 },
-  { "KakarikoVillage_Adult", 105, 4 },
-  { "KakarikoVillage_Adult_Alternative", 109, 4 },
-  { "KakarikoVillage_Child", 113, 1 },
-  { "KokiriForest_Adult", 114, 1 },
-  { "KokiriForest_Child", 115, 2 },
-  { "LostWood_Adult", 117, 2 },
-  { "LostWood_Child", 119, 2 },
-  { "Market_Child", 121, 24 },
-  { "PhantomGanonStage", 145, 2 },
-  { "SacredForestMeadow_Adult", 147, 5 },
-  { "ShadowTemple", 152, 11 },
-  { "SpiritTemple", 163, 3 },
-  { "StalfosStage", 166, 1 },
-  { "WaterTemple", 167, 4 },
-  { "ZoraDomain_Adult", 171, 3 },
-  { "ZoraDomain_Adult_Alternative", 174, 3 },
-  { "ZoraDomain_Child", 177, 2 },
-  { "ZoraFountain_Adult", 179, 1 },
-  { "ZoraRiver_Adult", 180, 1 },
-  { "ZoraRiver_Child", 181, 1 },
+  { 5654u, 0, 11 },
+  { 5173u, 11, 1 },
+  { 4598u, 12, 1 },
+  { 5199u, 13, 1 },
+  { 4646u, 14, 2 },
+  { 5224u, 16, 1 },
+  { 4692u, 17, 1 },
+  { 5700u, 18, 2 },
+  { 5729u, 20, 16 },
+  { 5740u, 36, 2 },
+  { 5257u, 38, 13 },
+  { 5753u, 51, 2 },
+  { 5278u, 53, 1 },
+  { 4729u, 54, 3 },
+  { 5297u, 57, 1 },
+  { 4762u, 58, 1 },
+  { 5313u, 59, 4 },
+  { 4789u, 63, 3 },
+  { 5329u, 66, 1 },
+  { 4815u, 67, 1 },
+  { 4856u, 68, 3 },
+  { 5352u, 71, 23 },
+  { 4883u, 94, 2 },
+  { 5784u, 96, 7 },
+  { 5802u, 103, 2 },
+  { 5435u, 105, 4 },
+  { 5370u, 109, 4 },
+  { 4914u, 113, 1 },
+  { 5457u, 114, 1 },
+  { 4953u, 115, 2 },
+  { 5476u, 117, 2 },
+  { 4986u, 119, 2 },
+  { 5012u, 121, 24 },
+  { 6551u, 145, 2 },
+  { 5504u, 147, 5 },
+  { 5884u, 152, 11 },
+  { 5897u, 163, 3 },
+  { 6589u, 166, 1 },
+  { 5910u, 167, 4 },
+  { 5586u, 171, 3 },
+  { 5529u, 174, 3 },
+  { 5078u, 177, 2 },
+  { 5603u, 179, 1 },
+  { 5622u, 180, 1 },
+  { 5144u, 181, 1 },
 };
 const int data_n_railmaps = sizeof(data_railmaps) / sizeof(*data_railmaps);
 const railowner_t data_rail_owners[] = {
@@ -12629,1863 +12593,3603 @@ const interact_area_t data_interact_areas[] = {
   { 0, 0, 1, 0.02f, 0.1f, 180.0f, 1.5f, -0.2f, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
 };
 const interact_client_t data_interact_clients[] = {
-  { "Talk", 0, 0, 1 },
-  { "Talk", 1, 1, 1 },
-  { "Talk", 0, 2, 1 },
-  { "Talk", 1, 3, 1 },
-  { "Talk", 0, 4, 1 },
-  { "Talk", 1, 5, 1 },
-  { "Talk", 0, 6, 1 },
-  { "Talk", 1, 7, 1 },
-  { "Lift", 0, 8, 1 },
-  { "Lift", 0, 9, 1 },
-  { "Lift", 0, 10, 1 },
-  { "Lift", 0, 11, 1 },
-  { "Lift", 0, 12, 1 },
-  { "Lift", 0, 13, 1 },
-  { "Lift", 0, 14, 1 },
-  { "BringAlong", 0, 15, 1 },
-  { "BringAlong", 1, 16, 1 },
-  { "BringAlong", 0, 17, 1 },
-  { "BringAlong", 1, 18, 1 },
-  { "BringAlong", 0, 19, 1 },
-  { "BringAlong", 1, 20, 1 },
-  { "BringAlong", 0, 21, 1 },
-  { "BringAlong", 1, 22, 1 },
-  { "BringAlong", 0, 23, 1 },
-  { "BringAlong", 1, 24, 1 },
-  { "BringAlong", 0, 25, 1 },
-  { "BringAlong", 1, 26, 1 },
-  { "Ride", 0, 27, 2 },
-  { "Ride", 0, 29, 2 },
-  { "Ride", 0, 31, 2 },
-  { "Ride", 0, 33, 2 },
-  { "BlueFishTarget", 0, 35, 1 },
-  { "Talk", 1, 36, 1 },
-  { "Talk", 0, 37, 2 },
-  { "Talk", 0, 39, 2 },
-  { "Talk", 0, 41, 2 },
-  { "Talk", 0, 43, 2 },
-  { "Talk", 0, 45, 2 },
-  { "Talk", 0, 47, 2 },
-  { "Talk", 0, 49, 2 },
-  { "Ride", 0, 51, 2 },
-  { "Ride", 0, 53, 2 },
-  { "Ride", 0, 55, 2 },
-  { "Ride", 0, 57, 2 },
-  { "Lift", 0, 59, 1 },
-  { "Check", 1, 60, 1 },
-  { "Check", 0, 61, 1 },
-  { "Check", 0, 62, 1 },
-  { "Check", 0, 63, 1 },
-  { "Check", 0, 64, 1 },
-  { "Check", 0, 65, 1 },
-  { "Check", 1, 66, 1 },
-  { "Check", 0, 67, 1 },
-  { "Check", 1, 68, 1 },
-  { "Check", 0, 69, 1 },
-  { "OpenChainLock", 0, 70, 2 },
-  { "Check", 0, 72, 2 },
-  { "Check", 1, 74, 1 },
-  { "Grab", 0, 75, 2 },
-  { "Grab", 0, 77, 2 },
-  { "Grab", 0, 79, 2 },
-  { "Grab", 0, 81, 2 },
-  { "Grab", 0, 83, 2 },
-  { "Grab", 0, 85, 2 },
-  { "Grab", 0, 87, 2 },
-  { "Grab", 0, 89, 2 },
-  { "Check", 1, 91, 1 },
-  { "Check", 0, 92, 1 },
-  { "Talk", 0, 93, 1 },
-  { "Talk", 1, 94, 1 },
-  { "Talk", 0, 95, 1 },
-  { "Talk", 1, 96, 1 },
-  { "Talk", 0, 97, 1 },
-  { "Talk", 1, 98, 1 },
-  { "Talk", 0, 99, 1 },
-  { "Talk", 1, 100, 1 },
-  { "OpenDoor", 0, 101, 2 },
-  { "OpenDoor", 0, 103, 2 },
-  { "Check", 0, 105, 2 },
-  { "Check", 0, 107, 2 },
-  { "Check", 0, 109, 2 },
-  { "Check", 0, 111, 2 },
-  { "Check", 0, 113, 2 },
-  { "Check", 0, 115, 2 },
-  { "Check", 0, 117, 2 },
-  { "Check", 0, 119, 2 },
-  { "Check", 0, 121, 2 },
-  { "Check", 0, 123, 2 },
-  { "Check", 0, 125, 2 },
-  { "Check", 0, 127, 2 },
-  { "Check", 0, 129, 2 },
-  { "Check", 0, 131, 2 },
-  { "Check", 0, 133, 2 },
-  { "Check", 0, 135, 2 },
-  { "Check", 0, 137, 2 },
-  { "Check", 0, 139, 2 },
-  { "Check", 0, 141, 2 },
-  { "Check", 0, 143, 2 },
-  { "Check", 0, 145, 2 },
-  { "Check", 0, 147, 2 },
-  { "Check", 0, 149, 2 },
-  { "Take", 0, 151, 1 },
-  { "Lift", 0, 152, 1 },
-  { "Lift", 0, 153, 1 },
-  { "Lift", 0, 154, 1 },
-  { "Lift", 0, 155, 1 },
-  { "Lift", 0, 156, 1 },
-  { "Check", 0, 157, 2 },
-  { "Check", 1, 159, 1 },
-  { "Check", 0, 160, 2 },
-  { "Check", 1, 162, 1 },
-  { "Check", 0, 163, 2 },
-  { "Check", 1, 165, 1 },
-  { "Check", 0, 166, 2 },
-  { "Check", 1, 168, 1 },
-  { "Check", 0, 169, 2 },
-  { "Check", 1, 171, 1 },
-  { "Check", 0, 172, 2 },
-  { "Check", 1, 174, 1 },
-  { "Check", 0, 175, 2 },
-  { "Check", 1, 177, 1 },
-  { "Check", 0, 178, 2 },
-  { "Check", 1, 180, 1 },
-  { "Check", 1, 181, 1 },
-  { "Check", 0, 182, 2 },
-  { "Talk", 0, 184, 2 },
-  { "Talk", 1, 186, 2 },
-  { "Talk", 0, 188, 1 },
-  { "Talk", 1, 189, 1 },
-  { "Talk", 0, 190, 1 },
-  { "Talk", 1, 191, 1 },
-  { "Talk", 0, 192, 1 },
-  { "Talk", 1, 193, 1 },
-  { "Talk", 0, 194, 1 },
-  { "Talk", 1, 195, 1 },
-  { "Talk", 0, 196, 1 },
-  { "Talk", 1, 197, 1 },
-  { "Talk", 0, 198, 1 },
-  { "Talk", 1, 199, 1 },
-  { "Talk", 0, 200, 1 },
-  { "Talk", 1, 201, 1 },
-  { "Talk", 0, 202, 1 },
-  { "Talk", 1, 203, 1 },
-  { "Talk", 0, 204, 1 },
-  { "Talk", 1, 205, 1 },
-  { "Talk", 0, 206, 1 },
-  { "Talk", 1, 207, 1 },
-  { "Talk", 0, 208, 2 },
-  { "Talk", 1, 210, 2 },
-  { "Talk", 0, 212, 1 },
-  { "Talk", 1, 213, 1 },
-  { "Talk", 0, 214, 1 },
-  { "Talk", 1, 215, 1 },
-  { "Talk", 0, 216, 1 },
-  { "Talk", 1, 217, 1 },
-  { "Talk", 0, 218, 1 },
-  { "Talk", 1, 219, 1 },
-  { "Talk", 0, 220, 1 },
-  { "Talk", 1, 221, 1 },
-  { "Talk", 0, 222, 1 },
-  { "Talk", 1, 223, 1 },
-  { "Talk", 0, 224, 1 },
-  { "Talk", 1, 225, 1 },
-  { "Talk", 0, 226, 1 },
-  { "Talk", 1, 227, 1 },
-  { "Talk", 0, 228, 1 },
-  { "Talk", 1, 229, 1 },
-  { "Talk", 0, 230, 1 },
-  { "Talk", 1, 231, 1 },
-  { "Talk", 0, 232, 1 },
-  { "Talk", 1, 233, 1 },
-  { "Talk", 0, 234, 1 },
-  { "Talk", 1, 235, 1 },
-  { "Talk", 0, 236, 1 },
-  { "Talk", 1, 237, 1 },
-  { "Talk", 0, 238, 1 },
-  { "Talk", 1, 239, 1 },
-  { "Talk", 0, 240, 1 },
-  { "Talk", 1, 241, 1 },
-  { "Talk", 0, 242, 1 },
-  { "Talk", 1, 243, 1 },
-  { "Talk", 0, 244, 1 },
-  { "Talk", 1, 245, 1 },
-  { "Talk", 0, 246, 1 },
-  { "Talk", 1, 247, 1 },
-  { "Talk", 0, 248, 1 },
-  { "Talk", 1, 249, 1 },
-  { "Talk", 0, 250, 1 },
-  { "Talk", 1, 251, 1 },
-  { "Talk", 0, 252, 1 },
-  { "Talk", 1, 253, 1 },
-  { "Talk", 0, 254, 1 },
-  { "Talk", 1, 255, 1 },
-  { "Talk", 0, 256, 1 },
-  { "Talk", 1, 257, 1 },
-  { "Talk", 0, 258, 1 },
-  { "Talk", 1, 259, 1 },
-  { "Talk", 0, 260, 1 },
-  { "Talk", 1, 261, 1 },
-  { "Talk", 0, 262, 1 },
-  { "Talk", 1, 263, 1 },
-  { "Talk", 0, 264, 1 },
-  { "Talk", 1, 265, 1 },
-  { "Talk", 0, 266, 1 },
-  { "Talk", 1, 267, 1 },
-  { "Talk", 0, 268, 1 },
-  { "Talk", 1, 269, 1 },
-  { "Talk", 0, 270, 1 },
-  { "Talk", 1, 271, 1 },
-  { "Talk", 0, 272, 1 },
-  { "Talk", 1, 273, 1 },
-  { "Talk", 0, 274, 1 },
-  { "Talk", 1, 275, 1 },
-  { "Talk", 0, 276, 1 },
-  { "Talk", 1, 277, 1 },
-  { "Talk", 0, 278, 1 },
-  { "Talk", 1, 279, 1 },
-  { "Talk", 0, 280, 1 },
-  { "Talk", 1, 281, 1 },
-  { "Talk", 0, 282, 1 },
-  { "Talk", 1, 283, 1 },
-  { "Talk", 0, 284, 1 },
-  { "Talk", 1, 285, 1 },
-  { "Check", 0, 286, 1 },
-  { "Check", 1, 287, 1 },
-  { "Talk", 0, 288, 1 },
-  { "Talk", 1, 289, 1 },
-  { "Check", 0, 290, 1 },
-  { "Check", 1, 291, 1 },
-  { "Talk", 0, 292, 1 },
-  { "Talk", 1, 293, 1 },
-  { "Check", 0, 294, 1 },
-  { "Check", 1, 295, 1 },
-  { "Talk", 0, 296, 1 },
-  { "Talk", 1, 297, 1 },
-  { "Talk", 0, 298, 1 },
-  { "Talk", 1, 299, 1 },
-  { "Talk", 0, 300, 1 },
-  { "Talk", 1, 301, 1 },
-  { "Talk", 0, 302, 1 },
-  { "Talk", 1, 303, 1 },
-  { "Talk", 0, 304, 1 },
-  { "Talk", 1, 305, 1 },
-  { "Talk", 0, 306, 1 },
-  { "Talk", 1, 307, 1 },
-  { "Talk", 0, 308, 1 },
-  { "Talk", 1, 309, 1 },
-  { "Talk", 0, 310, 1 },
-  { "Talk", 1, 311, 1 },
-  { "Talk", 0, 312, 1 },
-  { "Talk", 1, 313, 1 },
-  { "Talk", 0, 314, 1 },
-  { "Talk", 1, 315, 1 },
-  { "Talk", 0, 316, 1 },
-  { "Talk", 1, 317, 1 },
-  { "Talk", 0, 318, 1 },
-  { "Talk", 1, 319, 1 },
-  { "Talk", 0, 320, 1 },
-  { "Talk", 1, 321, 1 },
-  { "Talk", 0, 322, 2 },
-  { "Talk", 1, 324, 2 },
-  { "Talk", 0, 326, 2 },
-  { "Talk", 1, 328, 2 },
-  { "Talk", 0, 330, 1 },
-  { "Talk", 1, 331, 1 },
-  { "Talk", 0, 332, 1 },
-  { "Talk", 1, 333, 1 },
-  { "Talk", 0, 334, 1 },
-  { "Talk", 1, 335, 1 },
-  { "Talk", 0, 336, 1 },
-  { "Talk", 1, 337, 1 },
-  { "Talk", 0, 338, 1 },
-  { "Talk", 1, 339, 1 },
-  { "Talk", 0, 340, 1 },
-  { "Talk", 1, 341, 1 },
-  { "Talk", 0, 342, 1 },
-  { "Talk", 1, 343, 1 },
-  { "Talk", 0, 344, 1 },
-  { "Talk", 1, 345, 1 },
-  { "Talk", 0, 346, 1 },
-  { "Talk", 1, 347, 1 },
-  { "Talk", 0, 348, 1 },
-  { "Talk", 1, 349, 1 },
-  { "Talk", 0, 350, 1 },
-  { "Talk", 1, 351, 1 },
-  { "Talk", 0, 352, 1 },
-  { "Talk", 1, 353, 1 },
-  { "Talk", 0, 354, 1 },
-  { "Talk", 1, 355, 1 },
-  { "Talk", 0, 356, 1 },
-  { "Talk", 1, 357, 1 },
-  { "Talk", 0, 358, 1 },
-  { "Talk", 1, 359, 1 },
-  { "Talk", 0, 360, 1 },
-  { "Talk", 1, 361, 1 },
-  { "Talk", 0, 362, 1 },
-  { "Talk", 1, 363, 1 },
-  { "Talk", 0, 364, 1 },
-  { "Talk", 1, 365, 1 },
-  { "Talk", 0, 366, 1 },
-  { "Talk", 1, 367, 1 },
-  { "Talk", 0, 368, 1 },
-  { "Talk", 1, 369, 1 },
-  { "Talk", 0, 370, 1 },
-  { "Talk", 1, 371, 1 },
-  { "Talk", 0, 372, 1 },
-  { "Talk", 1, 373, 1 },
-  { "Talk", 0, 374, 1 },
-  { "Talk", 1, 375, 1 },
-  { "Talk", 0, 376, 1 },
-  { "Talk", 1, 377, 1 },
-  { "Talk", 0, 378, 1 },
-  { "Talk", 1, 379, 1 },
-  { "Talk", 0, 380, 1 },
-  { "Talk", 1, 381, 1 },
-  { "Talk", 0, 382, 1 },
-  { "Talk", 1, 383, 1 },
-  { "Talk", 0, 384, 1 },
-  { "Talk", 1, 385, 1 },
-  { "Talk", 0, 386, 1 },
-  { "Talk", 1, 387, 1 },
-  { "Talk", 0, 388, 1 },
-  { "Talk", 1, 389, 1 },
-  { "Talk", 0, 390, 1 },
-  { "Talk", 1, 391, 1 },
-  { "Talk", 0, 392, 1 },
-  { "Talk", 1, 393, 1 },
-  { "Talk", 0, 394, 1 },
-  { "Talk", 1, 395, 1 },
-  { "Talk", 0, 396, 1 },
-  { "Talk", 1, 397, 1 },
-  { "Talk", 0, 398, 1 },
-  { "Talk", 1, 399, 1 },
-  { "Talk", 0, 400, 1 },
-  { "Talk", 1, 401, 1 },
-  { "Talk", 0, 402, 1 },
-  { "Talk", 1, 403, 1 },
-  { "Talk", 0, 404, 1 },
-  { "Talk", 1, 405, 1 },
-  { "Talk", 0, 406, 1 },
-  { "Talk", 1, 407, 1 },
-  { "Talk", 0, 408, 1 },
-  { "Talk", 1, 409, 1 },
-  { "Talk", 0, 410, 1 },
-  { "Talk", 1, 411, 1 },
-  { "Talk", 0, 412, 1 },
-  { "Talk", 1, 413, 1 },
-  { "Talk", 0, 414, 1 },
-  { "Talk", 1, 415, 1 },
-  { "Talk", 0, 416, 1 },
-  { "Talk", 1, 417, 1 },
-  { "Talk", 0, 418, 1 },
-  { "Talk", 1, 419, 1 },
-  { "Talk", 0, 420, 1 },
-  { "Talk", 1, 421, 1 },
-  { "Talk", 0, 422, 2 },
-  { "Talk", 1, 424, 2 },
-  { "Talk", 0, 426, 1 },
-  { "Talk", 1, 427, 1 },
-  { "Talk", 0, 428, 2 },
-  { "Talk", 1, 430, 2 },
-  { "Talk", 0, 432, 2 },
-  { "Talk", 1, 434, 2 },
-  { "Talk", 0, 436, 1 },
-  { "Talk", 1, 437, 1 },
-  { "Talk", 0, 438, 1 },
-  { "Talk", 1, 439, 1 },
-  { "Talk", 0, 440, 3 },
-  { "Talk", 1, 443, 3 },
-  { "Talk", 0, 446, 2 },
-  { "Talk", 1, 448, 2 },
-  { "Talk", 0, 450, 1 },
-  { "Talk", 1, 451, 1 },
-  { "Talk", 0, 452, 2 },
-  { "Talk", 1, 454, 2 },
-  { "Talk", 0, 456, 2 },
-  { "Talk", 1, 458, 2 },
-  { "Talk", 0, 460, 1 },
-  { "Talk", 1, 461, 1 },
-  { "Talk", 0, 462, 1 },
-  { "Talk", 1, 463, 1 },
-  { "Talk", 0, 464, 1 },
-  { "Talk", 1, 465, 1 },
-  { "Talk", 0, 466, 1 },
-  { "Talk", 1, 467, 1 },
-  { "Talk", 0, 468, 1 },
-  { "Talk", 1, 469, 1 },
-  { "Talk", 0, 470, 1 },
-  { "Talk", 1, 471, 1 },
-  { "Talk", 0, 472, 1 },
-  { "Talk", 1, 473, 1 },
-  { "Talk", 0, 474, 1 },
-  { "Talk", 1, 475, 1 },
-  { "Talk", 0, 476, 1 },
-  { "Talk", 1, 477, 1 },
-  { "Talk", 0, 478, 1 },
-  { "Talk", 1, 479, 1 },
-  { "Talk", 0, 480, 1 },
-  { "Talk", 1, 481, 1 },
-  { "Talk", 0, 482, 1 },
-  { "Talk", 1, 483, 1 },
-  { "Talk", 0, 484, 1 },
-  { "Talk", 1, 485, 1 },
-  { "Talk", 0, 486, 1 },
-  { "Talk", 1, 487, 1 },
-  { "Talk", 0, 488, 1 },
-  { "Talk", 1, 489, 1 },
-  { "Talk", 0, 490, 1 },
-  { "Talk", 1, 491, 1 },
-  { "Talk", 0, 492, 1 },
-  { "Talk", 1, 493, 1 },
-  { "Talk", 0, 494, 1 },
-  { "Talk", 1, 495, 1 },
-  { "Talk", 0, 496, 1 },
-  { "Talk", 1, 497, 1 },
-  { "Talk", 0, 498, 1 },
-  { "Talk", 1, 499, 1 },
-  { "Talk", 0, 500, 1 },
-  { "Talk", 1, 501, 1 },
-  { "Talk", 0, 502, 1 },
-  { "Talk", 1, 503, 1 },
-  { "Talk", 0, 504, 1 },
-  { "Talk", 1, 505, 1 },
-  { "Talk", 0, 506, 1 },
-  { "Talk", 1, 507, 1 },
-  { "Talk", 0, 508, 1 },
-  { "Talk", 1, 509, 1 },
-  { "Talk", 0, 510, 2 },
-  { "Talk", 1, 512, 2 },
-  { "Talk", 0, 514, 2 },
-  { "Talk", 1, 516, 2 },
-  { "Talk", 0, 518, 1 },
-  { "Talk", 1, 519, 1 },
-  { "Talk", 0, 520, 1 },
-  { "Talk", 1, 521, 1 },
-  { "Talk", 0, 522, 1 },
-  { "Talk", 1, 523, 1 },
-  { "Talk", 0, 524, 1 },
-  { "Talk", 1, 525, 1 },
-  { "Talk", 0, 526, 1 },
-  { "Talk", 1, 527, 1 },
-  { "Talk", 0, 528, 1 },
-  { "Talk", 1, 529, 1 },
-  { "Talk", 0, 530, 1 },
-  { "Talk", 1, 531, 1 },
-  { "Talk", 0, 532, 1 },
-  { "Talk", 1, 533, 1 },
-  { "Talk", 0, 534, 1 },
-  { "Talk", 1, 535, 1 },
-  { "Talk", 0, 536, 1 },
-  { "Talk", 1, 537, 1 },
-  { "Talk", 0, 538, 1 },
-  { "Talk", 1, 539, 1 },
-  { "Talk", 0, 540, 1 },
-  { "Talk", 1, 541, 1 },
-  { "Talk", 0, 542, 1 },
-  { "Talk", 1, 543, 1 },
-  { "Talk", 0, 544, 1 },
-  { "Talk", 1, 545, 1 },
-  { "Talk", 0, 546, 1 },
-  { "Talk", 1, 547, 1 },
-  { "Talk", 0, 548, 1 },
-  { "Talk", 1, 549, 1 },
-  { "Talk", 0, 550, 1 },
-  { "Talk", 1, 551, 1 },
-  { "Talk", 0, 552, 1 },
-  { "Talk", 1, 553, 1 },
-  { "Talk", 0, 554, 1 },
-  { "Talk", 1, 555, 1 },
-  { "Talk", 0, 556, 1 },
-  { "Talk", 1, 557, 1 },
-  { "Talk", 0, 558, 1 },
-  { "Talk", 1, 559, 1 },
-  { "Talk", 0, 560, 1 },
-  { "Talk", 1, 561, 1 },
-  { "Talk", 0, 562, 2 },
-  { "Talk", 1, 564, 2 },
-  { "Talk", 0, 566, 1 },
-  { "Talk", 1, 567, 1 },
-  { "Talk", 0, 568, 1 },
-  { "Talk", 0, 569, 1 },
-  { "Talk", 1, 570, 1 },
-  { "Talk", 0, 571, 1 },
-  { "Talk", 0, 572, 1 },
-  { "Talk", 1, 573, 1 },
-  { "Talk", 0, 574, 1 },
-  { "Talk", 1, 575, 1 },
-  { "Talk", 0, 576, 1 },
-  { "Talk", 1, 577, 1 },
-  { "Talk", 0, 578, 1 },
-  { "Talk", 1, 579, 1 },
-  { "Lift", 0, 580, 1 },
-  { "Lift", 0, 581, 1 },
-  { "Lift", 0, 582, 1 },
-  { "Talk", 0, 583, 1 },
-  { "Talk", 1, 584, 1 },
-  { "Talk", 0, 585, 1 },
-  { "Talk", 1, 586, 1 },
-  { "Talk", 0, 587, 1 },
-  { "Talk", 1, 588, 1 },
-  { "Talk", 1, 589, 1 },
-  { "Talk", 0, 590, 1 },
-  { "Talk", 0, 591, 1 },
-  { "Talk", 1, 592, 1 },
-  { "Talk", 0, 593, 1 },
-  { "Talk", 1, 594, 1 },
-  { "Talk", 0, 595, 1 },
-  { "Talk", 1, 596, 1 },
-  { "Talk", 0, 597, 1 },
-  { "Talk", 1, 598, 1 },
-  { "Talk", 0, 599, 1 },
-  { "Talk", 1, 600, 1 },
-  { "Talk", 0, 601, 1 },
-  { "Talk", 1, 602, 1 },
-  { "Talk", 0, 603, 1 },
-  { "Talk", 1, 604, 1 },
-  { "Talk", 0, 605, 1 },
-  { "Talk", 1, 606, 1 },
-  { "Talk", 0, 607, 1 },
-  { "Talk", 1, 608, 1 },
-  { "Talk", 0, 609, 1 },
-  { "Talk", 1, 610, 1 },
-  { "Talk", 0, 611, 1 },
-  { "Talk", 1, 612, 1 },
-  { "Talk", 1, 613, 1 },
-  { "Talk", 1, 614, 1 },
-  { "Talk", 0, 615, 1 },
-  { "Talk", 0, 616, 1 },
-  { "Talk", 1, 617, 1 },
-  { "Talk", 0, 618, 1 },
-  { "Talk", 1, 619, 1 },
-  { "Talk", 0, 620, 1 },
-  { "Talk", 1, 621, 1 },
-  { "Talk", 0, 622, 1 },
-  { "Talk", 1, 623, 1 },
-  { "Talk", 0, 624, 1 },
-  { "Talk", 1, 625, 1 },
-  { "Talk", 0, 626, 1 },
-  { "Talk", 1, 627, 1 },
-  { "Talk", 0, 628, 1 },
-  { "Talk", 1, 629, 1 },
-  { "Talk", 0, 630, 1 },
-  { "Talk", 1, 631, 1 },
-  { "Talk", 0, 632, 1 },
-  { "Talk", 1, 633, 1 },
-  { "Talk", 0, 634, 1 },
-  { "Talk", 1, 635, 1 },
-  { "Talk", 0, 636, 1 },
-  { "Talk", 1, 637, 1 },
-  { "Talk", 0, 638, 1 },
-  { "Talk", 1, 639, 1 },
-  { "Talk", 0, 640, 1 },
-  { "Talk", 1, 641, 1 },
-  { "Talk", 0, 642, 1 },
-  { "Talk", 1, 643, 1 },
-  { "Talk", 0, 644, 1 },
-  { "Talk", 1, 645, 1 },
-  { "Talk", 0, 646, 1 },
-  { "Talk", 1, 647, 1 },
-  { "Talk", 0, 648, 1 },
-  { "Talk", 1, 649, 1 },
-  { "Talk", 0, 650, 1 },
-  { "Talk", 1, 651, 1 },
-  { "Talk", 0, 652, 1 },
-  { "Talk", 1, 653, 1 },
-  { "Talk", 0, 654, 1 },
-  { "Talk", 1, 655, 1 },
-  { "Talk", 0, 656, 1 },
-  { "Talk", 1, 657, 1 },
-  { "Talk", 0, 658, 1 },
-  { "Talk", 1, 659, 1 },
-  { "Talk", 0, 660, 1 },
-  { "Talk", 1, 661, 1 },
-  { "Talk", 0, 662, 1 },
-  { "Talk", 1, 663, 1 },
-  { "Talk", 0, 664, 1 },
-  { "Talk", 1, 665, 1 },
-  { "Talk", 0, 666, 1 },
-  { "Talk", 1, 667, 1 },
-  { "Talk", 0, 668, 1 },
-  { "Talk", 1, 669, 1 },
-  { "Talk", 0, 670, 1 },
-  { "Talk", 1, 671, 1 },
-  { "Talk", 0, 672, 1 },
-  { "Talk", 1, 673, 1 },
-  { "Talk", 0, 674, 1 },
-  { "Talk", 1, 675, 1 },
-  { "Talk", 0, 676, 1 },
-  { "Talk", 1, 677, 1 },
-  { "Talk", 0, 678, 1 },
-  { "Talk", 1, 679, 1 },
-  { "Talk", 0, 680, 1 },
-  { "Talk", 1, 681, 1 },
-  { "Talk", 0, 682, 1 },
-  { "Talk", 1, 683, 1 },
-  { "Talk", 0, 684, 1 },
-  { "Talk", 1, 685, 1 },
-  { "Talk", 0, 686, 1 },
-  { "Talk", 1, 687, 1 },
-  { "Talk", 0, 688, 1 },
-  { "Talk", 1, 689, 1 },
-  { "Talk", 0, 690, 1 },
-  { "Talk", 1, 691, 1 },
-  { "Talk", 0, 692, 1 },
-  { "Talk", 1, 693, 1 },
-  { "Talk", 0, 694, 1 },
-  { "Talk", 1, 695, 1 },
-  { "Talk", 0, 696, 1 },
-  { "Talk", 1, 697, 1 },
-  { "Talk", 0, 698, 1 },
-  { "Talk", 1, 699, 1 },
-  { "Talk", 0, 700, 1 },
-  { "Talk", 1, 701, 1 },
-  { "Talk", 0, 702, 1 },
-  { "Talk", 1, 703, 1 },
-  { "Talk", 0, 704, 2 },
-  { "Talk", 1, 706, 2 },
-  { "Talk", 0, 708, 2 },
-  { "Talk", 1, 710, 2 },
-  { "Talk", 0, 712, 2 },
-  { "Talk", 1, 714, 2 },
-  { "Talk", 0, 716, 2 },
-  { "Talk", 1, 718, 2 },
-  { "Talk", 0, 720, 1 },
-  { "Talk", 1, 721, 1 },
-  { "Talk", 0, 722, 1 },
-  { "Talk", 1, 723, 1 },
-  { "Talk", 0, 724, 1 },
-  { "Talk", 1, 725, 1 },
-  { "Talk", 0, 726, 1 },
-  { "Talk", 1, 727, 1 },
-  { "Talk", 0, 728, 1 },
-  { "Talk", 1, 729, 1 },
-  { "Talk", 0, 730, 1 },
-  { "Talk", 1, 731, 1 },
-  { "Talk", 0, 732, 1 },
-  { "Talk", 1, 733, 1 },
-  { "Talk", 0, 734, 1 },
-  { "Talk", 1, 735, 1 },
-  { "Talk", 0, 736, 1 },
-  { "Talk", 1, 737, 1 },
-  { "Talk", 0, 738, 1 },
-  { "Talk", 1, 739, 1 },
-  { "Talk", 0, 740, 1 },
-  { "Talk", 1, 741, 1 },
-  { "Talk", 0, 742, 1 },
-  { "Talk", 1, 743, 1 },
-  { "Talk", 0, 744, 1 },
-  { "Talk", 1, 745, 1 },
-  { "Talk", 0, 746, 1 },
-  { "Talk", 1, 747, 1 },
-  { "Talk", 0, 748, 1 },
-  { "Talk", 1, 749, 1 },
-  { "Talk", 0, 750, 1 },
-  { "Talk", 1, 751, 1 },
-  { "Talk", 0, 752, 1 },
-  { "Talk", 1, 753, 1 },
-  { "Talk", 0, 754, 1 },
-  { "Talk", 1, 755, 1 },
-  { "Talk", 0, 756, 1 },
-  { "Talk", 1, 757, 1 },
-  { "Talk", 0, 758, 1 },
-  { "Talk", 1, 759, 1 },
-  { "Talk", 0, 760, 1 },
-  { "Talk", 1, 761, 1 },
-  { "Talk", 0, 762, 1 },
-  { "Talk", 1, 763, 1 },
-  { "Talk", 0, 764, 1 },
-  { "Talk", 1, 765, 1 },
-  { "Talk", 0, 766, 1 },
-  { "Talk", 1, 767, 1 },
-  { "Talk", 0, 768, 1 },
-  { "Talk", 1, 769, 1 },
-  { "Talk", 0, 770, 1 },
-  { "Talk", 1, 771, 1 },
-  { "Talk", 0, 772, 1 },
-  { "Talk", 1, 773, 1 },
-  { "Talk", 0, 774, 1 },
-  { "Talk", 1, 775, 1 },
-  { "Talk", 0, 776, 1 },
-  { "Talk", 1, 777, 1 },
-  { "Talk", 0, 778, 1 },
-  { "Talk", 1, 779, 1 },
-  { "Talk", 0, 780, 1 },
-  { "Talk", 1, 781, 1 },
-  { "Talk", 0, 782, 1 },
-  { "Talk", 1, 783, 1 },
-  { "Talk", 0, 784, 1 },
-  { "Talk", 1, 785, 1 },
-  { "Talk", 0, 786, 1 },
-  { "Talk", 1, 787, 1 },
-  { "Talk", 0, 788, 1 },
-  { "Talk", 1, 789, 1 },
-  { "Talk", 0, 790, 1 },
-  { "Talk", 1, 791, 1 },
-  { "Talk", 0, 792, 2 },
-  { "Talk", 1, 794, 2 },
-  { "Talk", 0, 796, 2 },
-  { "Talk", 1, 798, 2 },
-  { "Talk", 0, 800, 1 },
-  { "Talk", 1, 801, 1 },
-  { "Talk", 0, 802, 1 },
-  { "Talk", 1, 803, 1 },
-  { "Talk", 0, 804, 1 },
-  { "Talk", 1, 805, 1 },
-  { "Talk", 0, 806, 1 },
-  { "Talk", 1, 807, 1 },
-  { "Talk", 0, 808, 1 },
-  { "Talk", 1, 809, 1 },
-  { "Talk", 0, 810, 1 },
-  { "Talk", 1, 811, 1 },
-  { "Talk", 0, 812, 2 },
-  { "Talk", 1, 814, 2 },
-  { "Talk", 0, 816, 2 },
-  { "Talk", 1, 818, 2 },
-  { "Talk", 0, 820, 2 },
-  { "Talk", 1, 822, 2 },
-  { "Talk", 0, 824, 1 },
-  { "Talk", 1, 825, 1 },
-  { "Talk", 0, 826, 1 },
-  { "Talk", 1, 827, 1 },
-  { "Talk", 0, 828, 1 },
-  { "Talk", 1, 829, 1 },
-  { "Talk", 0, 830, 1 },
-  { "Talk", 1, 831, 1 },
-  { "Talk", 0, 832, 1 },
-  { "Talk", 1, 833, 1 },
-  { "Talk", 0, 834, 1 },
-  { "Talk", 1, 835, 1 },
-  { "Talk", 0, 836, 1 },
-  { "Talk", 1, 837, 1 },
-  { "Talk", 0, 838, 1 },
-  { "Talk", 1, 839, 1 },
-  { "Talk", 0, 840, 1 },
-  { "Talk", 1, 841, 1 },
-  { "Talk", 0, 842, 1 },
-  { "Talk", 1, 843, 1 },
-  { "Talk", 0, 844, 1 },
-  { "Talk", 1, 845, 1 },
-  { "Talk", 0, 846, 1 },
-  { "Talk", 1, 847, 1 },
-  { "Talk", 0, 848, 1 },
-  { "Talk", 1, 849, 1 },
-  { "Talk", 0, 850, 1 },
-  { "Talk", 1, 851, 1 },
-  { "Talk", 0, 852, 1 },
-  { "Talk", 1, 853, 1 },
-  { "Talk", 0, 854, 1 },
-  { "Talk", 1, 855, 1 },
-  { "Talk", 0, 856, 1 },
-  { "Talk", 1, 857, 1 },
-  { "Talk", 0, 858, 1 },
-  { "Talk", 1, 859, 1 },
-  { "Talk", 0, 860, 1 },
-  { "Talk", 1, 861, 1 },
-  { "Talk", 0, 862, 1 },
-  { "Talk", 1, 863, 1 },
-  { "Talk", 0, 864, 1 },
-  { "Talk", 1, 865, 1 },
-  { "Talk", 0, 866, 2 },
-  { "Talk", 1, 868, 2 },
-  { "Talk", 0, 870, 2 },
-  { "Talk", 1, 872, 2 },
-  { "Talk", 0, 874, 2 },
-  { "Talk", 1, 876, 2 },
-  { "Talk", 0, 878, 2 },
-  { "Talk", 1, 880, 2 },
-  { "Talk", 0, 882, 2 },
-  { "Talk", 1, 884, 2 },
-  { "Talk", 0, 886, 2 },
-  { "Talk", 0, 888, 2 },
-  { "Talk", 1, 890, 2 },
-  { "Talk", 1, 892, 2 },
-  { "Talk", 0, 894, 2 },
-  { "Talk", 0, 896, 1 },
-  { "Talk", 1, 897, 1 },
-  { "Talk", 0, 898, 1 },
-  { "Talk", 1, 899, 1 },
-  { "Lift", 0, 900, 1 },
-  { "Talk", 0, 901, 1 },
-  { "Talk", 1, 902, 1 },
-  { "Lift", 0, 903, 1 },
-  { "Talk", 0, 904, 1 },
-  { "Talk", 1, 905, 1 },
-  { "Talk", 0, 906, 1 },
-  { "Talk", 1, 907, 1 },
-  { "Grab", 0, 908, 2 },
-  { "Grab", 0, 910, 2 },
-  { "Grab", 0, 912, 2 },
-  { "Grab", 0, 914, 2 },
-  { "Take", 0, 916, 1 },
-  { "OpenChainLock", 0, 917, 2 },
-  { "OpenChainLock", 0, 919, 2 },
-  { "OpenChainLock", 0, 921, 2 },
-  { "OpenDoor", 0, 923, 2 },
-  { "OpenDoor", 0, 925, 2 },
-  { "OpenShutter", 0, 927, 2 },
-  { "OpenDoor", 0, 929, 2 },
-  { "OpenDoor", 0, 931, 2 },
-  { "OpenDoor", 0, 933, 2 },
-  { "OpenDoor", 0, 935, 2 },
-  { "Check", 0, 937, 2 },
-  { "Check", 0, 939, 2 },
-  { "OpenDoor", 0, 941, 2 },
-  { "OpenDoor", 0, 943, 2 },
-  { "OpenDoor", 0, 945, 2 },
-  { "Check", 0, 947, 2 },
-  { "Check", 0, 949, 2 },
-  { "OpenShutter", 0, 951, 2 },
-  { "OpenShutter", 0, 953, 2 },
-  { "Lift", 0, 955, 1 },
-  { "Lift", 0, 956, 1 },
-  { "Lift", 0, 957, 1 },
-  { "Lift", 0, 958, 1 },
-  { "Lift", 0, 959, 1 },
-  { "Lift", 0, 960, 1 },
-  { "Lift", 0, 961, 1 },
-  { "Lift", 0, 962, 1 },
-  { "Lift", 0, 963, 1 },
-  { "Lift", 0, 964, 1 },
-  { "Check", 0, 965, 1 },
-  { "Check", 1, 966, 1 },
-  { "Check", 0, 967, 2 },
-  { "Check", 1, 969, 1 },
-  { "Check", 0, 970, 2 },
-  { "Check", 1, 972, 1 },
-  { "Check", 0, 973, 2 },
-  { "Check", 1, 975, 1 },
-  { "Check", 0, 976, 2 },
-  { "Check", 1, 978, 1 },
-  { "OpenShutter", 0, 979, 2 },
-  { "OpenChainLock", 0, 981, 2 },
-  { "OpenChainLock", 0, 983, 2 },
-  { "OpenChainLock", 0, 985, 2 },
-  { "OpenDoor", 0, 987, 2 },
-  { "OpenDoor", 0, 989, 2 },
-  { "OpenDoor", 0, 991, 2 },
-  { "OpenDoor", 0, 993, 2 },
-  { "OpenDoor", 0, 995, 2 },
-  { "OpenDoor", 0, 997, 2 },
-  { "Check", 0, 999, 2 },
-  { "Check", 0, 1001, 2 },
-  { "OpenDoor", 0, 1003, 2 },
-  { "OpenDoor", 0, 1005, 2 },
-  { "OpenDoor", 0, 1007, 2 },
-  { "OpenDoor", 0, 1009, 2 },
-  { "OpenDoor", 0, 1011, 2 },
-  { "OpenDoor", 0, 1013, 2 },
-  { "OpenDoor", 0, 1015, 2 },
-  { "OpenDoor", 0, 1017, 2 },
-  { "OpenDoor", 0, 1019, 2 },
-  { "Check", 0, 1021, 2 },
-  { "Check", 0, 1023, 2 },
-  { "OpenDoor", 0, 1025, 2 },
-  { "OpenDoor", 0, 1027, 2 },
-  { "OpenDoor", 0, 1029, 2 },
-  { "Check", 0, 1031, 2 },
-  { "Check", 0, 1033, 2 },
-  { "OpenDoor", 0, 1035, 2 },
-  { "OpenDoor", 0, 1037, 2 },
-  { "OpenDoor", 0, 1039, 2 },
-  { "Check", 0, 1041, 2 },
-  { "Check", 0, 1043, 2 },
-  { "OpenDoor", 0, 1045, 2 },
-  { "OpenDoor", 0, 1047, 2 },
-  { "OpenDoor", 0, 1049, 2 },
-  { "Check", 0, 1051, 2 },
-  { "Check", 0, 1053, 2 },
-  { "OpenDoor", 0, 1055, 2 },
-  { "OpenDoor", 0, 1057, 2 },
-  { "OpenDoor", 0, 1059, 2 },
-  { "Check", 0, 1061, 2 },
-  { "Check", 0, 1063, 2 },
-  { "OpenDoor", 0, 1065, 2 },
-  { "OpenDoor", 0, 1067, 2 },
-  { "OpenDoor", 0, 1069, 2 },
-  { "Check", 0, 1071, 2 },
-  { "Check", 0, 1073, 2 },
-  { "OpenDoor", 0, 1075, 2 },
-  { "OpenDoor", 0, 1077, 2 },
-  { "OpenDoor", 0, 1079, 2 },
-  { "Check", 0, 1081, 2 },
-  { "Check", 0, 1083, 2 },
-  { "Check", 0, 1085, 2 },
-  { "Check", 1, 1087, 1 },
-  { "Check", 0, 1088, 2 },
-  { "Check", 1, 1090, 1 },
-  { "Check", 0, 1091, 2 },
-  { "Check", 1, 1093, 1 },
-  { "Touch", 0, 1094, 1 },
-  { "Touch", 0, 1095, 1 },
-  { "Touch", 0, 1096, 1 },
-  { "Touch", 0, 1097, 1 },
-  { "OpenShutter", 0, 1098, 2 },
-  { "Grab", 0, 1100, 2 },
-  { "Grab", 0, 1102, 2 },
-  { "Grab", 0, 1104, 2 },
-  { "Grab", 0, 1106, 2 },
-  { "Grab", 0, 1108, 2 },
-  { "Grab", 0, 1110, 2 },
-  { "Grab", 0, 1112, 2 },
-  { "Grab", 0, 1114, 2 },
-  { "OpenShutter", 0, 1116, 2 },
-  { "OpenShutter", 0, 1118, 2 },
-  { "OpenShutter", 0, 1120, 2 },
-  { "Grab", 0, 1122, 2 },
-  { "Grab", 0, 1124, 2 },
-  { "Grab", 0, 1126, 2 },
-  { "Grab", 0, 1128, 2 },
-  { "Grab", 0, 1130, 2 },
-  { "Grab", 0, 1132, 2 },
-  { "Grab", 0, 1134, 2 },
-  { "Grab", 0, 1136, 2 },
-  { "Grab", 0, 1138, 2 },
-  { "Grab", 0, 1140, 2 },
-  { "Grab", 0, 1142, 2 },
-  { "Grab", 0, 1144, 2 },
-  { "Grab", 0, 1146, 2 },
-  { "Grab", 0, 1148, 2 },
-  { "Grab", 0, 1150, 2 },
-  { "Grab", 0, 1152, 2 },
-  { "Grab", 0, 1154, 2 },
-  { "Grab", 0, 1156, 2 },
-  { "Grab", 0, 1158, 2 },
-  { "Grab", 0, 1160, 2 },
-  { "Grab", 0, 1162, 2 },
-  { "Grab", 0, 1164, 2 },
-  { "OpenShutter", 0, 1166, 2 },
-  { "OpenShutter", 0, 1168, 2 },
-  { "OpenDoor", 0, 1170, 2 },
-  { "PullOut", 0, 1172, 1 },
-  { "OpenDoor", 0, 1173, 2 },
-  { "Take", 0, 1175, 1 },
-  { "Check", 0, 1176, 2 },
-  { "Check", 1, 1178, 1 },
-  { "OpenShutter", 0, 1179, 2 },
-  { "OpenShutter", 0, 1181, 2 },
-  { "OpenShutter", 0, 1183, 2 },
-  { "OpenShutter", 0, 1185, 2 },
-  { "OpenDoor", 0, 1187, 2 },
-  { "OpenDoor", 0, 1189, 2 },
-  { "OpenDoor", 0, 1191, 2 },
-  { "Check", 0, 1193, 2 },
-  { "Check", 0, 1195, 2 },
-  { "Check", 0, 1197, 1 },
-  { "Check", 0, 1198, 1 },
-  { "Grab", 0, 1199, 2 },
-  { "Check", 0, 1201, 2 },
-  { "Check", 0, 1203, 1 },
-  { "Check", 1, 1204, 1 },
-  { "DiggingHoleTour", 0, 1205, 2 },
-  { "DiggingHoleTour", 1, 1207, 1 },
-  { "OpenDoor", 0, 1208, 2 },
-  { "OpenDoor", 0, 1210, 2 },
-  { "OpenDoor", 0, 1212, 2 },
-  { "Check", 0, 1214, 2 },
-  { "Check", 0, 1216, 2 },
-  { "Check", 0, 1218, 2 },
-  { "Check", 1, 1220, 2 },
-  { "Check", 0, 1222, 2 },
-  { "Check", 1, 1224, 1 },
-  { "Check", 0, 1225, 2 },
-  { "Check", 1, 1227, 1 },
-  { "Check", 0, 1228, 2 },
-  { "Check", 1, 1230, 1 },
-  { "Check", 0, 1231, 2 },
-  { "Check", 1, 1233, 2 },
-  { "Check", 0, 1235, 2 },
-  { "Check", 1, 1237, 1 },
-  { "Check", 0, 1238, 2 },
-  { "Check", 1, 1240, 1 },
-  { "Take", 0, 1241, 1 },
-  { "Take", 0, 1242, 1 },
-  { "Take", 0, 1243, 1 },
-  { "Take", 0, 1244, 1 },
-  { "Check", 0, 1245, 1 },
-  { "OpenChainLock", 0, 1246, 2 },
-  { "OpenShutter", 0, 1248, 2 },
-  { "OpenTreasureBox", 0, 1250, 2 },
-  { "OpenTreasureBox", 0, 1252, 2 },
-  { "Check", 0, 1254, 3 },
-  { "Check", 1, 1257, 2 },
-  { "Check", 0, 1259, 1 },
-  { "Check", 1, 1260, 1 },
-  { "Check", 0, 1261, 1 },
-  { "Check", 1, 1262, 1 },
-  { "OpenShutter", 0, 1263, 2 },
-  { "OpenShutter", 0, 1265, 2 },
-  { "OpenShutter", 0, 1267, 2 },
-  { "OpenShutter", 0, 1269, 2 },
-  { "OpenShutter", 0, 1271, 2 },
-  { "OpenShutter", 0, 1273, 2 },
-  { "OpenShutter", 0, 1275, 2 },
-  { "OpenDoor", 0, 1277, 2 },
-  { "OpenDoor", 0, 1279, 2 },
-  { "OpenDoor", 0, 1281, 2 },
-  { "OpenDoor", 0, 1283, 2 },
-  { "OpenDoor", 0, 1285, 2 },
-  { "OpenDoor", 0, 1287, 2 },
-  { "OpenDoor", 0, 1289, 2 },
-  { "Check", 0, 1291, 2 },
-  { "Check", 0, 1293, 2 },
-  { "OpenDoor", 0, 1295, 2 },
-  { "OpenDoor", 0, 1297, 2 },
-  { "OpenDoor", 0, 1299, 2 },
-  { "Check", 0, 1301, 2 },
-  { "Check", 0, 1303, 2 },
-  { "OpenDoor", 0, 1305, 2 },
-  { "OpenDoor", 0, 1307, 2 },
-  { "OpenDoor", 0, 1309, 2 },
-  { "Check", 0, 1311, 2 },
-  { "Check", 0, 1313, 2 },
-  { "OpenDoor", 0, 1315, 2 },
-  { "OpenDoor", 0, 1317, 2 },
-  { "OpenDoor", 0, 1319, 2 },
-  { "Check", 0, 1321, 2 },
-  { "Check", 0, 1323, 2 },
-  { "OpenDoor", 0, 1325, 2 },
-  { "OpenDoor", 0, 1327, 2 },
-  { "OpenDoor", 0, 1329, 2 },
-  { "OpenDoor", 0, 1331, 2 },
-  { "Check", 0, 1333, 1 },
-  { "Check", 1, 1334, 1 },
-  { "OpenDoor", 0, 1335, 2 },
-  { "OpenShutter", 0, 1337, 2 },
-  { "OpenForEvent", 0, 1339, 1 },
-  { "OpenDoor", 0, 1340, 2 },
-  { "OpenDoor", 0, 1342, 2 },
-  { "Check", 0, 1344, 2 },
-  { "Check", 1, 1346, 1 },
-  { "Check", 0, 1347, 2 },
-  { "Check", 1, 1349, 1 },
-  { "Check", 0, 1350, 2 },
-  { "Check", 1, 1352, 1 },
-  { "Check", 0, 1353, 2 },
-  { "Check", 1, 1355, 1 },
-  { "Check", 0, 1356, 2 },
-  { "Check", 1, 1358, 1 },
-  { "Check", 0, 1359, 2 },
-  { "Check", 1, 1361, 1 },
-  { "Check", 0, 1362, 2 },
-  { "Check", 1, 1364, 2 },
-  { "OpenDoor", 0, 1366, 2 },
-  { "OpenDoor", 0, 1368, 2 },
-  { "OpenDoor", 0, 1370, 2 },
-  { "OpenDoor", 0, 1372, 2 },
-  { "OpenDoor", 0, 1374, 2 },
-  { "Check", 0, 1376, 2 },
-  { "Check", 0, 1378, 2 },
-  { "Check", 0, 1380, 2 },
-  { "Check", 1, 1382, 1 },
-  { "Check", 0, 1383, 2 },
-  { "Check", 1, 1385, 1 },
-  { "Lift", 0, 1386, 1 },
-  { "Lift", 0, 1387, 1 },
-  { "Lift", 0, 1388, 1 },
-  { "Lift", 0, 1389, 1 },
-  { "Lift", 0, 1390, 1 },
-  { "Lift", 0, 1391, 1 },
-  { "Lift", 0, 1392, 2 },
-  { "Lift", 0, 1394, 2 },
-  { "Grab", 0, 1396, 2 },
-  { "Grab", 0, 1398, 2 },
-  { "Grab", 0, 1400, 2 },
-  { "Grab", 0, 1402, 2 },
-  { "OpenDoor", 0, 1404, 2 },
-  { "OpenDoor", 0, 1406, 2 },
-  { "OpenDoor", 0, 1408, 2 },
-  { "Check", 0, 1410, 2 },
-  { "Check", 0, 1412, 2 },
-  { "OpenDoor", 0, 1414, 2 },
-  { "OpenDoor", 0, 1416, 2 },
-  { "Lift", 0, 1418, 1 },
-  { "Lift", 0, 1419, 1 },
-  { "Grab", 0, 1420, 2 },
-  { "Grab", 0, 1422, 2 },
-  { "Grab", 0, 1424, 2 },
-  { "Grab", 0, 1426, 2 },
-  { "Grab", 0, 1428, 2 },
-  { "Grab", 0, 1430, 2 },
-  { "Grab", 0, 1432, 2 },
-  { "Grab", 0, 1434, 2 },
-  { "Grab", 0, 1436, 2 },
-  { "Grab", 0, 1438, 2 },
-  { "Grab", 0, 1440, 2 },
-  { "Grab", 0, 1442, 2 },
-  { "Lift", 0, 1444, 1 },
-  { "Lift", 0, 1445, 1 },
-  { "Lift", 0, 1446, 1 },
-  { "Lift", 0, 1447, 1 },
-  { "Lift", 0, 1448, 1 },
-  { "Lift", 0, 1449, 1 },
-  { "Check", 0, 1450, 1 },
-  { "Lift", 0, 1451, 1 },
-  { "Lift", 0, 1452, 1 },
-  { "Lift", 0, 1453, 1 },
-  { "Lift", 0, 1454, 1 },
-  { "Lift", 0, 1455, 1 },
-  { "Lift", 0, 1456, 1 },
-  { "Lift", 0, 1457, 1 },
-  { "Lift", 0, 1458, 1 },
-  { "Lift", 0, 1459, 1 },
-  { "Lift", 0, 1460, 1 },
-  { "Lift", 0, 1461, 1 },
-  { "Lift", 0, 1462, 1 },
-  { "Lift", 0, 1463, 1 },
-  { "Lift", 0, 1464, 1 },
-  { "Lift", 0, 1465, 1 },
-  { "Lift", 0, 1466, 1 },
-  { "Lift", 0, 1467, 1 },
-  { "Lift", 0, 1468, 1 },
-  { "Lift", 0, 1469, 1 },
-  { "Lift", 0, 1470, 1 },
-  { "Lift", 0, 1471, 1 },
-  { "Lift", 0, 1472, 1 },
-  { "Lift", 0, 1473, 1 },
-  { "Lift", 0, 1474, 1 },
-  { "Lift", 0, 1475, 1 },
-  { "Lift", 0, 1476, 1 },
-  { "Lift", 0, 1477, 1 },
-  { "Lift", 0, 1478, 1 },
-  { "Lift", 0, 1479, 1 },
-  { "Lift", 0, 1480, 1 },
-  { "Check", 0, 1481, 2 },
-  { "BlueFireTarget", 0, 1483, 1 },
-  { "Check", 0, 1484, 2 },
-  { "BlueFireTarget", 0, 1486, 1 },
-  { "Check", 0, 1487, 2 },
-  { "BlueFireTarget", 0, 1489, 1 },
-  { "Check", 0, 1490, 2 },
-  { "BlueFireTarget", 0, 1492, 1 },
-  { "Check", 0, 1493, 2 },
-  { "BlueFireTarget", 0, 1495, 1 },
-  { "Check", 0, 1496, 2 },
-  { "BlueFireTarget", 0, 1498, 1 },
-  { "Check", 0, 1499, 2 },
-  { "BlueFireTarget", 0, 1501, 1 },
-  { "Check", 0, 1502, 3 },
-  { "Check", 1, 1505, 2 },
-  { "Check", 0, 1507, 3 },
-  { "Check", 1, 1510, 2 },
-  { "OpenShutter", 0, 1512, 2 },
-  { "Grab", 0, 1514, 2 },
-  { "Check", 0, 1516, 2 },
-  { "Check", 1, 1518, 1 },
-  { "OpenShutter", 0, 1519, 2 },
-  { "OpenShutter", 0, 1521, 2 },
-  { "OpenShutter", 0, 1523, 2 },
-  { "Check", 0, 1525, 2 },
-  { "Check", 1, 1527, 2 },
-  { "Check", 0, 1529, 2 },
-  { "Check", 1, 1531, 2 },
-  { "Check", 0, 1533, 2 },
-  { "Check", 1, 1535, 1 },
-  { "Check", 0, 1536, 2 },
-  { "Check", 1, 1538, 1 },
-  { "Grab", 0, 1539, 2 },
-  { "Grab", 0, 1541, 2 },
-  { "Grab", 0, 1543, 2 },
-  { "Grab", 0, 1545, 2 },
-  { "UseBeansHole", 0, 1547, 1 },
-  { "Check", 0, 1548, 1 },
-  { "UseBeansHole", 0, 1549, 1 },
-  { "Check", 0, 1550, 1 },
-  { "Grab", 0, 1551, 2 },
-  { "Grab", 0, 1553, 2 },
-  { "Grab", 0, 1555, 2 },
-  { "OpenChainLock", 0, 1557, 2 },
-  { "Grab", 0, 1559, 2 },
-  { "Grab", 0, 1561, 2 },
-  { "Grab", 0, 1563, 2 },
-  { "Grab", 0, 1565, 2 },
-  { "Check", 0, 1567, 3 },
-  { "Check", 1, 1570, 1 },
-  { "Check", 0, 1571, 3 },
-  { "Check", 1, 1574, 1 },
-  { "OpenShutter", 0, 1575, 2 },
-  { "OpenShutter", 0, 1577, 2 },
-  { "OpenShutter", 0, 1579, 2 },
-  { "OpenShutter", 0, 1581, 2 },
-  { "Talk", 1, 1583, 1 },
-  { "Talk", 0, 1584, 1 },
-  { "Talk", 1, 1585, 1 },
-  { "Talk", 0, 1586, 1 },
-  { "Talk", 1, 1587, 1 },
-  { "Talk", 0, 1588, 1 },
-  { "Talk", 1, 1589, 1 },
-  { "Talk", 0, 1590, 1 },
-  { "Talk", 1, 1591, 1 },
-  { "Talk", 0, 1592, 1 },
-  { "Talk", 1, 1593, 1 },
-  { "Talk", 0, 1594, 1 },
-  { "Talk", 1, 1595, 1 },
-  { "Talk", 0, 1596, 1 },
-  { "OpenShutter", 0, 1597, 2 },
-  { "OpenShutter", 0, 1599, 2 },
-  { "OpenTreasureBox", 0, 1601, 2 },
-  { "OpenTreasureBox", 0, 1603, 2 },
-  { "OpenTreasureBox", 0, 1605, 2 },
-  { "OpenTreasureBox", 0, 1607, 2 },
-  { "OpenTreasureBox", 0, 1609, 2 },
-  { "OpenTreasureBox", 0, 1611, 2 },
-  { "OpenTreasureBox", 0, 1613, 2 },
-  { "OpenTreasureBox", 0, 1615, 2 },
-  { "OpenTreasureBox", 0, 1617, 2 },
-  { "OpenTreasureBox", 0, 1619, 2 },
-  { "OpenTreasureBox", 0, 1621, 2 },
-  { "PullOut", 0, 1623, 2 },
-  { "GrabSword", 0, 1625, 2 },
-  { "PutIn", 0, 1627, 2 },
-  { "Check", 0, 1629, 2 },
-  { "Check", 1, 1631, 1 },
-  { "Grab", 0, 1632, 2 },
-  { "Grab", 0, 1634, 2 },
-  { "Check", 0, 1636, 2 },
-  { "Check", 1, 1638, 1 },
-  { "Grab", 0, 1639, 2 },
-  { "OpenShutter", 0, 1641, 2 },
-  { "OpenShutter", 0, 1643, 2 },
-  { "OpenShutter", 0, 1645, 2 },
-  { "Check", 0, 1647, 2 },
-  { "Check", 1, 1649, 2 },
-  { "Check", 0, 1651, 1 },
-  { "Check", 1, 1652, 1 },
-  { "Check", 0, 1653, 2 },
-  { "Check", 1, 1655, 2 },
-  { "Check", 0, 1657, 2 },
-  { "Check", 1, 1659, 1 },
-  { "Check", 0, 1660, 2 },
-  { "Check", 1, 1662, 1 },
-  { "Check", 0, 1663, 2 },
-  { "Check", 1, 1665, 1 },
-  { "OpenShutter", 0, 1666, 2 },
-  { "Check", 0, 1668, 2 },
-  { "Check", 1, 1670, 1 },
-  { "Check", 0, 1671, 2 },
-  { "Check", 1, 1673, 1 },
-  { "Check", 0, 1674, 2 },
-  { "Check", 1, 1676, 1 },
-  { "Lift", 0, 1677, 1 },
-  { "Lift", 0, 1678, 1 },
+  { 24053u, 0, 0, 1 },
+  { 24053u, 1, 1, 1 },
+  { 24053u, 0, 2, 1 },
+  { 24053u, 1, 3, 1 },
+  { 24053u, 0, 4, 1 },
+  { 24053u, 1, 5, 1 },
+  { 24053u, 0, 6, 1 },
+  { 24053u, 1, 7, 1 },
+  { 24058u, 0, 8, 1 },
+  { 24058u, 0, 9, 1 },
+  { 24058u, 0, 10, 1 },
+  { 24058u, 0, 11, 1 },
+  { 24058u, 0, 12, 1 },
+  { 24058u, 0, 13, 1 },
+  { 24058u, 0, 14, 1 },
+  { 24063u, 0, 15, 1 },
+  { 24063u, 1, 16, 1 },
+  { 24063u, 0, 17, 1 },
+  { 24063u, 1, 18, 1 },
+  { 24063u, 0, 19, 1 },
+  { 24063u, 1, 20, 1 },
+  { 24063u, 0, 21, 1 },
+  { 24063u, 1, 22, 1 },
+  { 24063u, 0, 23, 1 },
+  { 24063u, 1, 24, 1 },
+  { 24063u, 0, 25, 1 },
+  { 24063u, 1, 26, 1 },
+  { 24074u, 0, 27, 2 },
+  { 24074u, 0, 29, 2 },
+  { 24074u, 0, 31, 2 },
+  { 24074u, 0, 33, 2 },
+  { 24079u, 0, 35, 1 },
+  { 24053u, 1, 36, 1 },
+  { 24053u, 0, 37, 2 },
+  { 24053u, 0, 39, 2 },
+  { 24053u, 0, 41, 2 },
+  { 24053u, 0, 43, 2 },
+  { 24053u, 0, 45, 2 },
+  { 24053u, 0, 47, 2 },
+  { 24053u, 0, 49, 2 },
+  { 24074u, 0, 51, 2 },
+  { 24074u, 0, 53, 2 },
+  { 24074u, 0, 55, 2 },
+  { 24074u, 0, 57, 2 },
+  { 24058u, 0, 59, 1 },
+  { 24094u, 1, 60, 1 },
+  { 24094u, 0, 61, 1 },
+  { 24094u, 0, 62, 1 },
+  { 24094u, 0, 63, 1 },
+  { 24094u, 0, 64, 1 },
+  { 24094u, 0, 65, 1 },
+  { 24094u, 1, 66, 1 },
+  { 24094u, 0, 67, 1 },
+  { 24094u, 1, 68, 1 },
+  { 24094u, 0, 69, 1 },
+  { 24100u, 0, 70, 2 },
+  { 24094u, 0, 72, 2 },
+  { 24094u, 1, 74, 1 },
+  { 24114u, 0, 75, 2 },
+  { 24114u, 0, 77, 2 },
+  { 24114u, 0, 79, 2 },
+  { 24114u, 0, 81, 2 },
+  { 24114u, 0, 83, 2 },
+  { 24114u, 0, 85, 2 },
+  { 24114u, 0, 87, 2 },
+  { 24114u, 0, 89, 2 },
+  { 24094u, 1, 91, 1 },
+  { 24094u, 0, 92, 1 },
+  { 24053u, 0, 93, 1 },
+  { 24053u, 1, 94, 1 },
+  { 24053u, 0, 95, 1 },
+  { 24053u, 1, 96, 1 },
+  { 24053u, 0, 97, 1 },
+  { 24053u, 1, 98, 1 },
+  { 24053u, 0, 99, 1 },
+  { 24053u, 1, 100, 1 },
+  { 24119u, 0, 101, 2 },
+  { 24119u, 0, 103, 2 },
+  { 24094u, 0, 105, 2 },
+  { 24094u, 0, 107, 2 },
+  { 24094u, 0, 109, 2 },
+  { 24094u, 0, 111, 2 },
+  { 24094u, 0, 113, 2 },
+  { 24094u, 0, 115, 2 },
+  { 24094u, 0, 117, 2 },
+  { 24094u, 0, 119, 2 },
+  { 24094u, 0, 121, 2 },
+  { 24094u, 0, 123, 2 },
+  { 24094u, 0, 125, 2 },
+  { 24094u, 0, 127, 2 },
+  { 24094u, 0, 129, 2 },
+  { 24094u, 0, 131, 2 },
+  { 24094u, 0, 133, 2 },
+  { 24094u, 0, 135, 2 },
+  { 24094u, 0, 137, 2 },
+  { 24094u, 0, 139, 2 },
+  { 24094u, 0, 141, 2 },
+  { 24094u, 0, 143, 2 },
+  { 24094u, 0, 145, 2 },
+  { 24094u, 0, 147, 2 },
+  { 24094u, 0, 149, 2 },
+  { 24128u, 0, 151, 1 },
+  { 24058u, 0, 152, 1 },
+  { 24058u, 0, 153, 1 },
+  { 24058u, 0, 154, 1 },
+  { 24058u, 0, 155, 1 },
+  { 24058u, 0, 156, 1 },
+  { 24094u, 0, 157, 2 },
+  { 24094u, 1, 159, 1 },
+  { 24094u, 0, 160, 2 },
+  { 24094u, 1, 162, 1 },
+  { 24094u, 0, 163, 2 },
+  { 24094u, 1, 165, 1 },
+  { 24094u, 0, 166, 2 },
+  { 24094u, 1, 168, 1 },
+  { 24094u, 0, 169, 2 },
+  { 24094u, 1, 171, 1 },
+  { 24094u, 0, 172, 2 },
+  { 24094u, 1, 174, 1 },
+  { 24094u, 0, 175, 2 },
+  { 24094u, 1, 177, 1 },
+  { 24094u, 0, 178, 2 },
+  { 24094u, 1, 180, 1 },
+  { 24094u, 1, 181, 1 },
+  { 24094u, 0, 182, 2 },
+  { 24053u, 0, 184, 2 },
+  { 24053u, 1, 186, 2 },
+  { 24053u, 0, 188, 1 },
+  { 24053u, 1, 189, 1 },
+  { 24053u, 0, 190, 1 },
+  { 24053u, 1, 191, 1 },
+  { 24053u, 0, 192, 1 },
+  { 24053u, 1, 193, 1 },
+  { 24053u, 0, 194, 1 },
+  { 24053u, 1, 195, 1 },
+  { 24053u, 0, 196, 1 },
+  { 24053u, 1, 197, 1 },
+  { 24053u, 0, 198, 1 },
+  { 24053u, 1, 199, 1 },
+  { 24053u, 0, 200, 1 },
+  { 24053u, 1, 201, 1 },
+  { 24053u, 0, 202, 1 },
+  { 24053u, 1, 203, 1 },
+  { 24053u, 0, 204, 1 },
+  { 24053u, 1, 205, 1 },
+  { 24053u, 0, 206, 1 },
+  { 24053u, 1, 207, 1 },
+  { 24053u, 0, 208, 2 },
+  { 24053u, 1, 210, 2 },
+  { 24053u, 0, 212, 1 },
+  { 24053u, 1, 213, 1 },
+  { 24053u, 0, 214, 1 },
+  { 24053u, 1, 215, 1 },
+  { 24053u, 0, 216, 1 },
+  { 24053u, 1, 217, 1 },
+  { 24053u, 0, 218, 1 },
+  { 24053u, 1, 219, 1 },
+  { 24053u, 0, 220, 1 },
+  { 24053u, 1, 221, 1 },
+  { 24053u, 0, 222, 1 },
+  { 24053u, 1, 223, 1 },
+  { 24053u, 0, 224, 1 },
+  { 24053u, 1, 225, 1 },
+  { 24053u, 0, 226, 1 },
+  { 24053u, 1, 227, 1 },
+  { 24053u, 0, 228, 1 },
+  { 24053u, 1, 229, 1 },
+  { 24053u, 0, 230, 1 },
+  { 24053u, 1, 231, 1 },
+  { 24053u, 0, 232, 1 },
+  { 24053u, 1, 233, 1 },
+  { 24053u, 0, 234, 1 },
+  { 24053u, 1, 235, 1 },
+  { 24053u, 0, 236, 1 },
+  { 24053u, 1, 237, 1 },
+  { 24053u, 0, 238, 1 },
+  { 24053u, 1, 239, 1 },
+  { 24053u, 0, 240, 1 },
+  { 24053u, 1, 241, 1 },
+  { 24053u, 0, 242, 1 },
+  { 24053u, 1, 243, 1 },
+  { 24053u, 0, 244, 1 },
+  { 24053u, 1, 245, 1 },
+  { 24053u, 0, 246, 1 },
+  { 24053u, 1, 247, 1 },
+  { 24053u, 0, 248, 1 },
+  { 24053u, 1, 249, 1 },
+  { 24053u, 0, 250, 1 },
+  { 24053u, 1, 251, 1 },
+  { 24053u, 0, 252, 1 },
+  { 24053u, 1, 253, 1 },
+  { 24053u, 0, 254, 1 },
+  { 24053u, 1, 255, 1 },
+  { 24053u, 0, 256, 1 },
+  { 24053u, 1, 257, 1 },
+  { 24053u, 0, 258, 1 },
+  { 24053u, 1, 259, 1 },
+  { 24053u, 0, 260, 1 },
+  { 24053u, 1, 261, 1 },
+  { 24053u, 0, 262, 1 },
+  { 24053u, 1, 263, 1 },
+  { 24053u, 0, 264, 1 },
+  { 24053u, 1, 265, 1 },
+  { 24053u, 0, 266, 1 },
+  { 24053u, 1, 267, 1 },
+  { 24053u, 0, 268, 1 },
+  { 24053u, 1, 269, 1 },
+  { 24053u, 0, 270, 1 },
+  { 24053u, 1, 271, 1 },
+  { 24053u, 0, 272, 1 },
+  { 24053u, 1, 273, 1 },
+  { 24053u, 0, 274, 1 },
+  { 24053u, 1, 275, 1 },
+  { 24053u, 0, 276, 1 },
+  { 24053u, 1, 277, 1 },
+  { 24053u, 0, 278, 1 },
+  { 24053u, 1, 279, 1 },
+  { 24053u, 0, 280, 1 },
+  { 24053u, 1, 281, 1 },
+  { 24053u, 0, 282, 1 },
+  { 24053u, 1, 283, 1 },
+  { 24053u, 0, 284, 1 },
+  { 24053u, 1, 285, 1 },
+  { 24094u, 0, 286, 1 },
+  { 24094u, 1, 287, 1 },
+  { 24053u, 0, 288, 1 },
+  { 24053u, 1, 289, 1 },
+  { 24094u, 0, 290, 1 },
+  { 24094u, 1, 291, 1 },
+  { 24053u, 0, 292, 1 },
+  { 24053u, 1, 293, 1 },
+  { 24094u, 0, 294, 1 },
+  { 24094u, 1, 295, 1 },
+  { 24053u, 0, 296, 1 },
+  { 24053u, 1, 297, 1 },
+  { 24053u, 0, 298, 1 },
+  { 24053u, 1, 299, 1 },
+  { 24053u, 0, 300, 1 },
+  { 24053u, 1, 301, 1 },
+  { 24053u, 0, 302, 1 },
+  { 24053u, 1, 303, 1 },
+  { 24053u, 0, 304, 1 },
+  { 24053u, 1, 305, 1 },
+  { 24053u, 0, 306, 1 },
+  { 24053u, 1, 307, 1 },
+  { 24053u, 0, 308, 1 },
+  { 24053u, 1, 309, 1 },
+  { 24053u, 0, 310, 1 },
+  { 24053u, 1, 311, 1 },
+  { 24053u, 0, 312, 1 },
+  { 24053u, 1, 313, 1 },
+  { 24053u, 0, 314, 1 },
+  { 24053u, 1, 315, 1 },
+  { 24053u, 0, 316, 1 },
+  { 24053u, 1, 317, 1 },
+  { 24053u, 0, 318, 1 },
+  { 24053u, 1, 319, 1 },
+  { 24053u, 0, 320, 1 },
+  { 24053u, 1, 321, 1 },
+  { 24053u, 0, 322, 2 },
+  { 24053u, 1, 324, 2 },
+  { 24053u, 0, 326, 2 },
+  { 24053u, 1, 328, 2 },
+  { 24053u, 0, 330, 1 },
+  { 24053u, 1, 331, 1 },
+  { 24053u, 0, 332, 1 },
+  { 24053u, 1, 333, 1 },
+  { 24053u, 0, 334, 1 },
+  { 24053u, 1, 335, 1 },
+  { 24053u, 0, 336, 1 },
+  { 24053u, 1, 337, 1 },
+  { 24053u, 0, 338, 1 },
+  { 24053u, 1, 339, 1 },
+  { 24053u, 0, 340, 1 },
+  { 24053u, 1, 341, 1 },
+  { 24053u, 0, 342, 1 },
+  { 24053u, 1, 343, 1 },
+  { 24053u, 0, 344, 1 },
+  { 24053u, 1, 345, 1 },
+  { 24053u, 0, 346, 1 },
+  { 24053u, 1, 347, 1 },
+  { 24053u, 0, 348, 1 },
+  { 24053u, 1, 349, 1 },
+  { 24053u, 0, 350, 1 },
+  { 24053u, 1, 351, 1 },
+  { 24053u, 0, 352, 1 },
+  { 24053u, 1, 353, 1 },
+  { 24053u, 0, 354, 1 },
+  { 24053u, 1, 355, 1 },
+  { 24053u, 0, 356, 1 },
+  { 24053u, 1, 357, 1 },
+  { 24053u, 0, 358, 1 },
+  { 24053u, 1, 359, 1 },
+  { 24053u, 0, 360, 1 },
+  { 24053u, 1, 361, 1 },
+  { 24053u, 0, 362, 1 },
+  { 24053u, 1, 363, 1 },
+  { 24053u, 0, 364, 1 },
+  { 24053u, 1, 365, 1 },
+  { 24053u, 0, 366, 1 },
+  { 24053u, 1, 367, 1 },
+  { 24053u, 0, 368, 1 },
+  { 24053u, 1, 369, 1 },
+  { 24053u, 0, 370, 1 },
+  { 24053u, 1, 371, 1 },
+  { 24053u, 0, 372, 1 },
+  { 24053u, 1, 373, 1 },
+  { 24053u, 0, 374, 1 },
+  { 24053u, 1, 375, 1 },
+  { 24053u, 0, 376, 1 },
+  { 24053u, 1, 377, 1 },
+  { 24053u, 0, 378, 1 },
+  { 24053u, 1, 379, 1 },
+  { 24053u, 0, 380, 1 },
+  { 24053u, 1, 381, 1 },
+  { 24053u, 0, 382, 1 },
+  { 24053u, 1, 383, 1 },
+  { 24053u, 0, 384, 1 },
+  { 24053u, 1, 385, 1 },
+  { 24053u, 0, 386, 1 },
+  { 24053u, 1, 387, 1 },
+  { 24053u, 0, 388, 1 },
+  { 24053u, 1, 389, 1 },
+  { 24053u, 0, 390, 1 },
+  { 24053u, 1, 391, 1 },
+  { 24053u, 0, 392, 1 },
+  { 24053u, 1, 393, 1 },
+  { 24053u, 0, 394, 1 },
+  { 24053u, 1, 395, 1 },
+  { 24053u, 0, 396, 1 },
+  { 24053u, 1, 397, 1 },
+  { 24053u, 0, 398, 1 },
+  { 24053u, 1, 399, 1 },
+  { 24053u, 0, 400, 1 },
+  { 24053u, 1, 401, 1 },
+  { 24053u, 0, 402, 1 },
+  { 24053u, 1, 403, 1 },
+  { 24053u, 0, 404, 1 },
+  { 24053u, 1, 405, 1 },
+  { 24053u, 0, 406, 1 },
+  { 24053u, 1, 407, 1 },
+  { 24053u, 0, 408, 1 },
+  { 24053u, 1, 409, 1 },
+  { 24053u, 0, 410, 1 },
+  { 24053u, 1, 411, 1 },
+  { 24053u, 0, 412, 1 },
+  { 24053u, 1, 413, 1 },
+  { 24053u, 0, 414, 1 },
+  { 24053u, 1, 415, 1 },
+  { 24053u, 0, 416, 1 },
+  { 24053u, 1, 417, 1 },
+  { 24053u, 0, 418, 1 },
+  { 24053u, 1, 419, 1 },
+  { 24053u, 0, 420, 1 },
+  { 24053u, 1, 421, 1 },
+  { 24053u, 0, 422, 2 },
+  { 24053u, 1, 424, 2 },
+  { 24053u, 0, 426, 1 },
+  { 24053u, 1, 427, 1 },
+  { 24053u, 0, 428, 2 },
+  { 24053u, 1, 430, 2 },
+  { 24053u, 0, 432, 2 },
+  { 24053u, 1, 434, 2 },
+  { 24053u, 0, 436, 1 },
+  { 24053u, 1, 437, 1 },
+  { 24053u, 0, 438, 1 },
+  { 24053u, 1, 439, 1 },
+  { 24053u, 0, 440, 3 },
+  { 24053u, 1, 443, 3 },
+  { 24053u, 0, 446, 2 },
+  { 24053u, 1, 448, 2 },
+  { 24053u, 0, 450, 1 },
+  { 24053u, 1, 451, 1 },
+  { 24053u, 0, 452, 2 },
+  { 24053u, 1, 454, 2 },
+  { 24053u, 0, 456, 2 },
+  { 24053u, 1, 458, 2 },
+  { 24053u, 0, 460, 1 },
+  { 24053u, 1, 461, 1 },
+  { 24053u, 0, 462, 1 },
+  { 24053u, 1, 463, 1 },
+  { 24053u, 0, 464, 1 },
+  { 24053u, 1, 465, 1 },
+  { 24053u, 0, 466, 1 },
+  { 24053u, 1, 467, 1 },
+  { 24053u, 0, 468, 1 },
+  { 24053u, 1, 469, 1 },
+  { 24053u, 0, 470, 1 },
+  { 24053u, 1, 471, 1 },
+  { 24053u, 0, 472, 1 },
+  { 24053u, 1, 473, 1 },
+  { 24053u, 0, 474, 1 },
+  { 24053u, 1, 475, 1 },
+  { 24053u, 0, 476, 1 },
+  { 24053u, 1, 477, 1 },
+  { 24053u, 0, 478, 1 },
+  { 24053u, 1, 479, 1 },
+  { 24053u, 0, 480, 1 },
+  { 24053u, 1, 481, 1 },
+  { 24053u, 0, 482, 1 },
+  { 24053u, 1, 483, 1 },
+  { 24053u, 0, 484, 1 },
+  { 24053u, 1, 485, 1 },
+  { 24053u, 0, 486, 1 },
+  { 24053u, 1, 487, 1 },
+  { 24053u, 0, 488, 1 },
+  { 24053u, 1, 489, 1 },
+  { 24053u, 0, 490, 1 },
+  { 24053u, 1, 491, 1 },
+  { 24053u, 0, 492, 1 },
+  { 24053u, 1, 493, 1 },
+  { 24053u, 0, 494, 1 },
+  { 24053u, 1, 495, 1 },
+  { 24053u, 0, 496, 1 },
+  { 24053u, 1, 497, 1 },
+  { 24053u, 0, 498, 1 },
+  { 24053u, 1, 499, 1 },
+  { 24053u, 0, 500, 1 },
+  { 24053u, 1, 501, 1 },
+  { 24053u, 0, 502, 1 },
+  { 24053u, 1, 503, 1 },
+  { 24053u, 0, 504, 1 },
+  { 24053u, 1, 505, 1 },
+  { 24053u, 0, 506, 1 },
+  { 24053u, 1, 507, 1 },
+  { 24053u, 0, 508, 1 },
+  { 24053u, 1, 509, 1 },
+  { 24053u, 0, 510, 2 },
+  { 24053u, 1, 512, 2 },
+  { 24053u, 0, 514, 2 },
+  { 24053u, 1, 516, 2 },
+  { 24053u, 0, 518, 1 },
+  { 24053u, 1, 519, 1 },
+  { 24053u, 0, 520, 1 },
+  { 24053u, 1, 521, 1 },
+  { 24053u, 0, 522, 1 },
+  { 24053u, 1, 523, 1 },
+  { 24053u, 0, 524, 1 },
+  { 24053u, 1, 525, 1 },
+  { 24053u, 0, 526, 1 },
+  { 24053u, 1, 527, 1 },
+  { 24053u, 0, 528, 1 },
+  { 24053u, 1, 529, 1 },
+  { 24053u, 0, 530, 1 },
+  { 24053u, 1, 531, 1 },
+  { 24053u, 0, 532, 1 },
+  { 24053u, 1, 533, 1 },
+  { 24053u, 0, 534, 1 },
+  { 24053u, 1, 535, 1 },
+  { 24053u, 0, 536, 1 },
+  { 24053u, 1, 537, 1 },
+  { 24053u, 0, 538, 1 },
+  { 24053u, 1, 539, 1 },
+  { 24053u, 0, 540, 1 },
+  { 24053u, 1, 541, 1 },
+  { 24053u, 0, 542, 1 },
+  { 24053u, 1, 543, 1 },
+  { 24053u, 0, 544, 1 },
+  { 24053u, 1, 545, 1 },
+  { 24053u, 0, 546, 1 },
+  { 24053u, 1, 547, 1 },
+  { 24053u, 0, 548, 1 },
+  { 24053u, 1, 549, 1 },
+  { 24053u, 0, 550, 1 },
+  { 24053u, 1, 551, 1 },
+  { 24053u, 0, 552, 1 },
+  { 24053u, 1, 553, 1 },
+  { 24053u, 0, 554, 1 },
+  { 24053u, 1, 555, 1 },
+  { 24053u, 0, 556, 1 },
+  { 24053u, 1, 557, 1 },
+  { 24053u, 0, 558, 1 },
+  { 24053u, 1, 559, 1 },
+  { 24053u, 0, 560, 1 },
+  { 24053u, 1, 561, 1 },
+  { 24053u, 0, 562, 2 },
+  { 24053u, 1, 564, 2 },
+  { 24053u, 0, 566, 1 },
+  { 24053u, 1, 567, 1 },
+  { 24053u, 0, 568, 1 },
+  { 24053u, 0, 569, 1 },
+  { 24053u, 1, 570, 1 },
+  { 24053u, 0, 571, 1 },
+  { 24053u, 0, 572, 1 },
+  { 24053u, 1, 573, 1 },
+  { 24053u, 0, 574, 1 },
+  { 24053u, 1, 575, 1 },
+  { 24053u, 0, 576, 1 },
+  { 24053u, 1, 577, 1 },
+  { 24053u, 0, 578, 1 },
+  { 24053u, 1, 579, 1 },
+  { 24058u, 0, 580, 1 },
+  { 24058u, 0, 581, 1 },
+  { 24058u, 0, 582, 1 },
+  { 24053u, 0, 583, 1 },
+  { 24053u, 1, 584, 1 },
+  { 24053u, 0, 585, 1 },
+  { 24053u, 1, 586, 1 },
+  { 24053u, 0, 587, 1 },
+  { 24053u, 1, 588, 1 },
+  { 24053u, 1, 589, 1 },
+  { 24053u, 0, 590, 1 },
+  { 24053u, 0, 591, 1 },
+  { 24053u, 1, 592, 1 },
+  { 24053u, 0, 593, 1 },
+  { 24053u, 1, 594, 1 },
+  { 24053u, 0, 595, 1 },
+  { 24053u, 1, 596, 1 },
+  { 24053u, 0, 597, 1 },
+  { 24053u, 1, 598, 1 },
+  { 24053u, 0, 599, 1 },
+  { 24053u, 1, 600, 1 },
+  { 24053u, 0, 601, 1 },
+  { 24053u, 1, 602, 1 },
+  { 24053u, 0, 603, 1 },
+  { 24053u, 1, 604, 1 },
+  { 24053u, 0, 605, 1 },
+  { 24053u, 1, 606, 1 },
+  { 24053u, 0, 607, 1 },
+  { 24053u, 1, 608, 1 },
+  { 24053u, 0, 609, 1 },
+  { 24053u, 1, 610, 1 },
+  { 24053u, 0, 611, 1 },
+  { 24053u, 1, 612, 1 },
+  { 24053u, 1, 613, 1 },
+  { 24053u, 1, 614, 1 },
+  { 24053u, 0, 615, 1 },
+  { 24053u, 0, 616, 1 },
+  { 24053u, 1, 617, 1 },
+  { 24053u, 0, 618, 1 },
+  { 24053u, 1, 619, 1 },
+  { 24053u, 0, 620, 1 },
+  { 24053u, 1, 621, 1 },
+  { 24053u, 0, 622, 1 },
+  { 24053u, 1, 623, 1 },
+  { 24053u, 0, 624, 1 },
+  { 24053u, 1, 625, 1 },
+  { 24053u, 0, 626, 1 },
+  { 24053u, 1, 627, 1 },
+  { 24053u, 0, 628, 1 },
+  { 24053u, 1, 629, 1 },
+  { 24053u, 0, 630, 1 },
+  { 24053u, 1, 631, 1 },
+  { 24053u, 0, 632, 1 },
+  { 24053u, 1, 633, 1 },
+  { 24053u, 0, 634, 1 },
+  { 24053u, 1, 635, 1 },
+  { 24053u, 0, 636, 1 },
+  { 24053u, 1, 637, 1 },
+  { 24053u, 0, 638, 1 },
+  { 24053u, 1, 639, 1 },
+  { 24053u, 0, 640, 1 },
+  { 24053u, 1, 641, 1 },
+  { 24053u, 0, 642, 1 },
+  { 24053u, 1, 643, 1 },
+  { 24053u, 0, 644, 1 },
+  { 24053u, 1, 645, 1 },
+  { 24053u, 0, 646, 1 },
+  { 24053u, 1, 647, 1 },
+  { 24053u, 0, 648, 1 },
+  { 24053u, 1, 649, 1 },
+  { 24053u, 0, 650, 1 },
+  { 24053u, 1, 651, 1 },
+  { 24053u, 0, 652, 1 },
+  { 24053u, 1, 653, 1 },
+  { 24053u, 0, 654, 1 },
+  { 24053u, 1, 655, 1 },
+  { 24053u, 0, 656, 1 },
+  { 24053u, 1, 657, 1 },
+  { 24053u, 0, 658, 1 },
+  { 24053u, 1, 659, 1 },
+  { 24053u, 0, 660, 1 },
+  { 24053u, 1, 661, 1 },
+  { 24053u, 0, 662, 1 },
+  { 24053u, 1, 663, 1 },
+  { 24053u, 0, 664, 1 },
+  { 24053u, 1, 665, 1 },
+  { 24053u, 0, 666, 1 },
+  { 24053u, 1, 667, 1 },
+  { 24053u, 0, 668, 1 },
+  { 24053u, 1, 669, 1 },
+  { 24053u, 0, 670, 1 },
+  { 24053u, 1, 671, 1 },
+  { 24053u, 0, 672, 1 },
+  { 24053u, 1, 673, 1 },
+  { 24053u, 0, 674, 1 },
+  { 24053u, 1, 675, 1 },
+  { 24053u, 0, 676, 1 },
+  { 24053u, 1, 677, 1 },
+  { 24053u, 0, 678, 1 },
+  { 24053u, 1, 679, 1 },
+  { 24053u, 0, 680, 1 },
+  { 24053u, 1, 681, 1 },
+  { 24053u, 0, 682, 1 },
+  { 24053u, 1, 683, 1 },
+  { 24053u, 0, 684, 1 },
+  { 24053u, 1, 685, 1 },
+  { 24053u, 0, 686, 1 },
+  { 24053u, 1, 687, 1 },
+  { 24053u, 0, 688, 1 },
+  { 24053u, 1, 689, 1 },
+  { 24053u, 0, 690, 1 },
+  { 24053u, 1, 691, 1 },
+  { 24053u, 0, 692, 1 },
+  { 24053u, 1, 693, 1 },
+  { 24053u, 0, 694, 1 },
+  { 24053u, 1, 695, 1 },
+  { 24053u, 0, 696, 1 },
+  { 24053u, 1, 697, 1 },
+  { 24053u, 0, 698, 1 },
+  { 24053u, 1, 699, 1 },
+  { 24053u, 0, 700, 1 },
+  { 24053u, 1, 701, 1 },
+  { 24053u, 0, 702, 1 },
+  { 24053u, 1, 703, 1 },
+  { 24053u, 0, 704, 2 },
+  { 24053u, 1, 706, 2 },
+  { 24053u, 0, 708, 2 },
+  { 24053u, 1, 710, 2 },
+  { 24053u, 0, 712, 2 },
+  { 24053u, 1, 714, 2 },
+  { 24053u, 0, 716, 2 },
+  { 24053u, 1, 718, 2 },
+  { 24053u, 0, 720, 1 },
+  { 24053u, 1, 721, 1 },
+  { 24053u, 0, 722, 1 },
+  { 24053u, 1, 723, 1 },
+  { 24053u, 0, 724, 1 },
+  { 24053u, 1, 725, 1 },
+  { 24053u, 0, 726, 1 },
+  { 24053u, 1, 727, 1 },
+  { 24053u, 0, 728, 1 },
+  { 24053u, 1, 729, 1 },
+  { 24053u, 0, 730, 1 },
+  { 24053u, 1, 731, 1 },
+  { 24053u, 0, 732, 1 },
+  { 24053u, 1, 733, 1 },
+  { 24053u, 0, 734, 1 },
+  { 24053u, 1, 735, 1 },
+  { 24053u, 0, 736, 1 },
+  { 24053u, 1, 737, 1 },
+  { 24053u, 0, 738, 1 },
+  { 24053u, 1, 739, 1 },
+  { 24053u, 0, 740, 1 },
+  { 24053u, 1, 741, 1 },
+  { 24053u, 0, 742, 1 },
+  { 24053u, 1, 743, 1 },
+  { 24053u, 0, 744, 1 },
+  { 24053u, 1, 745, 1 },
+  { 24053u, 0, 746, 1 },
+  { 24053u, 1, 747, 1 },
+  { 24053u, 0, 748, 1 },
+  { 24053u, 1, 749, 1 },
+  { 24053u, 0, 750, 1 },
+  { 24053u, 1, 751, 1 },
+  { 24053u, 0, 752, 1 },
+  { 24053u, 1, 753, 1 },
+  { 24053u, 0, 754, 1 },
+  { 24053u, 1, 755, 1 },
+  { 24053u, 0, 756, 1 },
+  { 24053u, 1, 757, 1 },
+  { 24053u, 0, 758, 1 },
+  { 24053u, 1, 759, 1 },
+  { 24053u, 0, 760, 1 },
+  { 24053u, 1, 761, 1 },
+  { 24053u, 0, 762, 1 },
+  { 24053u, 1, 763, 1 },
+  { 24053u, 0, 764, 1 },
+  { 24053u, 1, 765, 1 },
+  { 24053u, 0, 766, 1 },
+  { 24053u, 1, 767, 1 },
+  { 24053u, 0, 768, 1 },
+  { 24053u, 1, 769, 1 },
+  { 24053u, 0, 770, 1 },
+  { 24053u, 1, 771, 1 },
+  { 24053u, 0, 772, 1 },
+  { 24053u, 1, 773, 1 },
+  { 24053u, 0, 774, 1 },
+  { 24053u, 1, 775, 1 },
+  { 24053u, 0, 776, 1 },
+  { 24053u, 1, 777, 1 },
+  { 24053u, 0, 778, 1 },
+  { 24053u, 1, 779, 1 },
+  { 24053u, 0, 780, 1 },
+  { 24053u, 1, 781, 1 },
+  { 24053u, 0, 782, 1 },
+  { 24053u, 1, 783, 1 },
+  { 24053u, 0, 784, 1 },
+  { 24053u, 1, 785, 1 },
+  { 24053u, 0, 786, 1 },
+  { 24053u, 1, 787, 1 },
+  { 24053u, 0, 788, 1 },
+  { 24053u, 1, 789, 1 },
+  { 24053u, 0, 790, 1 },
+  { 24053u, 1, 791, 1 },
+  { 24053u, 0, 792, 2 },
+  { 24053u, 1, 794, 2 },
+  { 24053u, 0, 796, 2 },
+  { 24053u, 1, 798, 2 },
+  { 24053u, 0, 800, 1 },
+  { 24053u, 1, 801, 1 },
+  { 24053u, 0, 802, 1 },
+  { 24053u, 1, 803, 1 },
+  { 24053u, 0, 804, 1 },
+  { 24053u, 1, 805, 1 },
+  { 24053u, 0, 806, 1 },
+  { 24053u, 1, 807, 1 },
+  { 24053u, 0, 808, 1 },
+  { 24053u, 1, 809, 1 },
+  { 24053u, 0, 810, 1 },
+  { 24053u, 1, 811, 1 },
+  { 24053u, 0, 812, 2 },
+  { 24053u, 1, 814, 2 },
+  { 24053u, 0, 816, 2 },
+  { 24053u, 1, 818, 2 },
+  { 24053u, 0, 820, 2 },
+  { 24053u, 1, 822, 2 },
+  { 24053u, 0, 824, 1 },
+  { 24053u, 1, 825, 1 },
+  { 24053u, 0, 826, 1 },
+  { 24053u, 1, 827, 1 },
+  { 24053u, 0, 828, 1 },
+  { 24053u, 1, 829, 1 },
+  { 24053u, 0, 830, 1 },
+  { 24053u, 1, 831, 1 },
+  { 24053u, 0, 832, 1 },
+  { 24053u, 1, 833, 1 },
+  { 24053u, 0, 834, 1 },
+  { 24053u, 1, 835, 1 },
+  { 24053u, 0, 836, 1 },
+  { 24053u, 1, 837, 1 },
+  { 24053u, 0, 838, 1 },
+  { 24053u, 1, 839, 1 },
+  { 24053u, 0, 840, 1 },
+  { 24053u, 1, 841, 1 },
+  { 24053u, 0, 842, 1 },
+  { 24053u, 1, 843, 1 },
+  { 24053u, 0, 844, 1 },
+  { 24053u, 1, 845, 1 },
+  { 24053u, 0, 846, 1 },
+  { 24053u, 1, 847, 1 },
+  { 24053u, 0, 848, 1 },
+  { 24053u, 1, 849, 1 },
+  { 24053u, 0, 850, 1 },
+  { 24053u, 1, 851, 1 },
+  { 24053u, 0, 852, 1 },
+  { 24053u, 1, 853, 1 },
+  { 24053u, 0, 854, 1 },
+  { 24053u, 1, 855, 1 },
+  { 24053u, 0, 856, 1 },
+  { 24053u, 1, 857, 1 },
+  { 24053u, 0, 858, 1 },
+  { 24053u, 1, 859, 1 },
+  { 24053u, 0, 860, 1 },
+  { 24053u, 1, 861, 1 },
+  { 24053u, 0, 862, 1 },
+  { 24053u, 1, 863, 1 },
+  { 24053u, 0, 864, 1 },
+  { 24053u, 1, 865, 1 },
+  { 24053u, 0, 866, 2 },
+  { 24053u, 1, 868, 2 },
+  { 24053u, 0, 870, 2 },
+  { 24053u, 1, 872, 2 },
+  { 24053u, 0, 874, 2 },
+  { 24053u, 1, 876, 2 },
+  { 24053u, 0, 878, 2 },
+  { 24053u, 1, 880, 2 },
+  { 24053u, 0, 882, 2 },
+  { 24053u, 1, 884, 2 },
+  { 24053u, 0, 886, 2 },
+  { 24053u, 0, 888, 2 },
+  { 24053u, 1, 890, 2 },
+  { 24053u, 1, 892, 2 },
+  { 24053u, 0, 894, 2 },
+  { 24053u, 0, 896, 1 },
+  { 24053u, 1, 897, 1 },
+  { 24053u, 0, 898, 1 },
+  { 24053u, 1, 899, 1 },
+  { 24058u, 0, 900, 1 },
+  { 24053u, 0, 901, 1 },
+  { 24053u, 1, 902, 1 },
+  { 24058u, 0, 903, 1 },
+  { 24053u, 0, 904, 1 },
+  { 24053u, 1, 905, 1 },
+  { 24053u, 0, 906, 1 },
+  { 24053u, 1, 907, 1 },
+  { 24114u, 0, 908, 2 },
+  { 24114u, 0, 910, 2 },
+  { 24114u, 0, 912, 2 },
+  { 24114u, 0, 914, 2 },
+  { 24128u, 0, 916, 1 },
+  { 24100u, 0, 917, 2 },
+  { 24100u, 0, 919, 2 },
+  { 24100u, 0, 921, 2 },
+  { 24119u, 0, 923, 2 },
+  { 24119u, 0, 925, 2 },
+  { 24133u, 0, 927, 2 },
+  { 24119u, 0, 929, 2 },
+  { 24119u, 0, 931, 2 },
+  { 24119u, 0, 933, 2 },
+  { 24119u, 0, 935, 2 },
+  { 24094u, 0, 937, 2 },
+  { 24094u, 0, 939, 2 },
+  { 24119u, 0, 941, 2 },
+  { 24119u, 0, 943, 2 },
+  { 24119u, 0, 945, 2 },
+  { 24094u, 0, 947, 2 },
+  { 24094u, 0, 949, 2 },
+  { 24133u, 0, 951, 2 },
+  { 24133u, 0, 953, 2 },
+  { 24058u, 0, 955, 1 },
+  { 24058u, 0, 956, 1 },
+  { 24058u, 0, 957, 1 },
+  { 24058u, 0, 958, 1 },
+  { 24058u, 0, 959, 1 },
+  { 24058u, 0, 960, 1 },
+  { 24058u, 0, 961, 1 },
+  { 24058u, 0, 962, 1 },
+  { 24058u, 0, 963, 1 },
+  { 24058u, 0, 964, 1 },
+  { 24094u, 0, 965, 1 },
+  { 24094u, 1, 966, 1 },
+  { 24094u, 0, 967, 2 },
+  { 24094u, 1, 969, 1 },
+  { 24094u, 0, 970, 2 },
+  { 24094u, 1, 972, 1 },
+  { 24094u, 0, 973, 2 },
+  { 24094u, 1, 975, 1 },
+  { 24094u, 0, 976, 2 },
+  { 24094u, 1, 978, 1 },
+  { 24133u, 0, 979, 2 },
+  { 24100u, 0, 981, 2 },
+  { 24100u, 0, 983, 2 },
+  { 24100u, 0, 985, 2 },
+  { 24119u, 0, 987, 2 },
+  { 24119u, 0, 989, 2 },
+  { 24119u, 0, 991, 2 },
+  { 24119u, 0, 993, 2 },
+  { 24119u, 0, 995, 2 },
+  { 24119u, 0, 997, 2 },
+  { 24094u, 0, 999, 2 },
+  { 24094u, 0, 1001, 2 },
+  { 24119u, 0, 1003, 2 },
+  { 24119u, 0, 1005, 2 },
+  { 24119u, 0, 1007, 2 },
+  { 24119u, 0, 1009, 2 },
+  { 24119u, 0, 1011, 2 },
+  { 24119u, 0, 1013, 2 },
+  { 24119u, 0, 1015, 2 },
+  { 24119u, 0, 1017, 2 },
+  { 24119u, 0, 1019, 2 },
+  { 24094u, 0, 1021, 2 },
+  { 24094u, 0, 1023, 2 },
+  { 24119u, 0, 1025, 2 },
+  { 24119u, 0, 1027, 2 },
+  { 24119u, 0, 1029, 2 },
+  { 24094u, 0, 1031, 2 },
+  { 24094u, 0, 1033, 2 },
+  { 24119u, 0, 1035, 2 },
+  { 24119u, 0, 1037, 2 },
+  { 24119u, 0, 1039, 2 },
+  { 24094u, 0, 1041, 2 },
+  { 24094u, 0, 1043, 2 },
+  { 24119u, 0, 1045, 2 },
+  { 24119u, 0, 1047, 2 },
+  { 24119u, 0, 1049, 2 },
+  { 24094u, 0, 1051, 2 },
+  { 24094u, 0, 1053, 2 },
+  { 24119u, 0, 1055, 2 },
+  { 24119u, 0, 1057, 2 },
+  { 24119u, 0, 1059, 2 },
+  { 24094u, 0, 1061, 2 },
+  { 24094u, 0, 1063, 2 },
+  { 24119u, 0, 1065, 2 },
+  { 24119u, 0, 1067, 2 },
+  { 24119u, 0, 1069, 2 },
+  { 24094u, 0, 1071, 2 },
+  { 24094u, 0, 1073, 2 },
+  { 24119u, 0, 1075, 2 },
+  { 24119u, 0, 1077, 2 },
+  { 24119u, 0, 1079, 2 },
+  { 24094u, 0, 1081, 2 },
+  { 24094u, 0, 1083, 2 },
+  { 24094u, 0, 1085, 2 },
+  { 24094u, 1, 1087, 1 },
+  { 24094u, 0, 1088, 2 },
+  { 24094u, 1, 1090, 1 },
+  { 24094u, 0, 1091, 2 },
+  { 24094u, 1, 1093, 1 },
+  { 24145u, 0, 1094, 1 },
+  { 24145u, 0, 1095, 1 },
+  { 24145u, 0, 1096, 1 },
+  { 24145u, 0, 1097, 1 },
+  { 24133u, 0, 1098, 2 },
+  { 24114u, 0, 1100, 2 },
+  { 24114u, 0, 1102, 2 },
+  { 24114u, 0, 1104, 2 },
+  { 24114u, 0, 1106, 2 },
+  { 24114u, 0, 1108, 2 },
+  { 24114u, 0, 1110, 2 },
+  { 24114u, 0, 1112, 2 },
+  { 24114u, 0, 1114, 2 },
+  { 24133u, 0, 1116, 2 },
+  { 24133u, 0, 1118, 2 },
+  { 24133u, 0, 1120, 2 },
+  { 24114u, 0, 1122, 2 },
+  { 24114u, 0, 1124, 2 },
+  { 24114u, 0, 1126, 2 },
+  { 24114u, 0, 1128, 2 },
+  { 24114u, 0, 1130, 2 },
+  { 24114u, 0, 1132, 2 },
+  { 24114u, 0, 1134, 2 },
+  { 24114u, 0, 1136, 2 },
+  { 24114u, 0, 1138, 2 },
+  { 24114u, 0, 1140, 2 },
+  { 24114u, 0, 1142, 2 },
+  { 24114u, 0, 1144, 2 },
+  { 24114u, 0, 1146, 2 },
+  { 24114u, 0, 1148, 2 },
+  { 24114u, 0, 1150, 2 },
+  { 24114u, 0, 1152, 2 },
+  { 24114u, 0, 1154, 2 },
+  { 24114u, 0, 1156, 2 },
+  { 24114u, 0, 1158, 2 },
+  { 24114u, 0, 1160, 2 },
+  { 24114u, 0, 1162, 2 },
+  { 24114u, 0, 1164, 2 },
+  { 24133u, 0, 1166, 2 },
+  { 24133u, 0, 1168, 2 },
+  { 24119u, 0, 1170, 2 },
+  { 24151u, 0, 1172, 1 },
+  { 24119u, 0, 1173, 2 },
+  { 24128u, 0, 1175, 1 },
+  { 24094u, 0, 1176, 2 },
+  { 24094u, 1, 1178, 1 },
+  { 24133u, 0, 1179, 2 },
+  { 24133u, 0, 1181, 2 },
+  { 24133u, 0, 1183, 2 },
+  { 24133u, 0, 1185, 2 },
+  { 24119u, 0, 1187, 2 },
+  { 24119u, 0, 1189, 2 },
+  { 24119u, 0, 1191, 2 },
+  { 24094u, 0, 1193, 2 },
+  { 24094u, 0, 1195, 2 },
+  { 24094u, 0, 1197, 1 },
+  { 24094u, 0, 1198, 1 },
+  { 24114u, 0, 1199, 2 },
+  { 24094u, 0, 1201, 2 },
+  { 24094u, 0, 1203, 1 },
+  { 24094u, 1, 1204, 1 },
+  { 24159u, 0, 1205, 2 },
+  { 24159u, 1, 1207, 1 },
+  { 24119u, 0, 1208, 2 },
+  { 24119u, 0, 1210, 2 },
+  { 24119u, 0, 1212, 2 },
+  { 24094u, 0, 1214, 2 },
+  { 24094u, 0, 1216, 2 },
+  { 24094u, 0, 1218, 2 },
+  { 24094u, 1, 1220, 2 },
+  { 24094u, 0, 1222, 2 },
+  { 24094u, 1, 1224, 1 },
+  { 24094u, 0, 1225, 2 },
+  { 24094u, 1, 1227, 1 },
+  { 24094u, 0, 1228, 2 },
+  { 24094u, 1, 1230, 1 },
+  { 24094u, 0, 1231, 2 },
+  { 24094u, 1, 1233, 2 },
+  { 24094u, 0, 1235, 2 },
+  { 24094u, 1, 1237, 1 },
+  { 24094u, 0, 1238, 2 },
+  { 24094u, 1, 1240, 1 },
+  { 24128u, 0, 1241, 1 },
+  { 24128u, 0, 1242, 1 },
+  { 24128u, 0, 1243, 1 },
+  { 24128u, 0, 1244, 1 },
+  { 24094u, 0, 1245, 1 },
+  { 24100u, 0, 1246, 2 },
+  { 24133u, 0, 1248, 2 },
+  { 24175u, 0, 1250, 2 },
+  { 24175u, 0, 1252, 2 },
+  { 24094u, 0, 1254, 3 },
+  { 24094u, 1, 1257, 2 },
+  { 24094u, 0, 1259, 1 },
+  { 24094u, 1, 1260, 1 },
+  { 24094u, 0, 1261, 1 },
+  { 24094u, 1, 1262, 1 },
+  { 24133u, 0, 1263, 2 },
+  { 24133u, 0, 1265, 2 },
+  { 24133u, 0, 1267, 2 },
+  { 24133u, 0, 1269, 2 },
+  { 24133u, 0, 1271, 2 },
+  { 24133u, 0, 1273, 2 },
+  { 24133u, 0, 1275, 2 },
+  { 24119u, 0, 1277, 2 },
+  { 24119u, 0, 1279, 2 },
+  { 24119u, 0, 1281, 2 },
+  { 24119u, 0, 1283, 2 },
+  { 24119u, 0, 1285, 2 },
+  { 24119u, 0, 1287, 2 },
+  { 24119u, 0, 1289, 2 },
+  { 24094u, 0, 1291, 2 },
+  { 24094u, 0, 1293, 2 },
+  { 24119u, 0, 1295, 2 },
+  { 24119u, 0, 1297, 2 },
+  { 24119u, 0, 1299, 2 },
+  { 24094u, 0, 1301, 2 },
+  { 24094u, 0, 1303, 2 },
+  { 24119u, 0, 1305, 2 },
+  { 24119u, 0, 1307, 2 },
+  { 24119u, 0, 1309, 2 },
+  { 24094u, 0, 1311, 2 },
+  { 24094u, 0, 1313, 2 },
+  { 24119u, 0, 1315, 2 },
+  { 24119u, 0, 1317, 2 },
+  { 24119u, 0, 1319, 2 },
+  { 24094u, 0, 1321, 2 },
+  { 24094u, 0, 1323, 2 },
+  { 24119u, 0, 1325, 2 },
+  { 24119u, 0, 1327, 2 },
+  { 24119u, 0, 1329, 2 },
+  { 24119u, 0, 1331, 2 },
+  { 24094u, 0, 1333, 1 },
+  { 24094u, 1, 1334, 1 },
+  { 24119u, 0, 1335, 2 },
+  { 24133u, 0, 1337, 2 },
+  { 24191u, 0, 1339, 1 },
+  { 24119u, 0, 1340, 2 },
+  { 24119u, 0, 1342, 2 },
+  { 24094u, 0, 1344, 2 },
+  { 24094u, 1, 1346, 1 },
+  { 24094u, 0, 1347, 2 },
+  { 24094u, 1, 1349, 1 },
+  { 24094u, 0, 1350, 2 },
+  { 24094u, 1, 1352, 1 },
+  { 24094u, 0, 1353, 2 },
+  { 24094u, 1, 1355, 1 },
+  { 24094u, 0, 1356, 2 },
+  { 24094u, 1, 1358, 1 },
+  { 24094u, 0, 1359, 2 },
+  { 24094u, 1, 1361, 1 },
+  { 24094u, 0, 1362, 2 },
+  { 24094u, 1, 1364, 2 },
+  { 24119u, 0, 1366, 2 },
+  { 24119u, 0, 1368, 2 },
+  { 24119u, 0, 1370, 2 },
+  { 24119u, 0, 1372, 2 },
+  { 24119u, 0, 1374, 2 },
+  { 24094u, 0, 1376, 2 },
+  { 24094u, 0, 1378, 2 },
+  { 24094u, 0, 1380, 2 },
+  { 24094u, 1, 1382, 1 },
+  { 24094u, 0, 1383, 2 },
+  { 24094u, 1, 1385, 1 },
+  { 24058u, 0, 1386, 1 },
+  { 24058u, 0, 1387, 1 },
+  { 24058u, 0, 1388, 1 },
+  { 24058u, 0, 1389, 1 },
+  { 24058u, 0, 1390, 1 },
+  { 24058u, 0, 1391, 1 },
+  { 24058u, 0, 1392, 2 },
+  { 24058u, 0, 1394, 2 },
+  { 24114u, 0, 1396, 2 },
+  { 24114u, 0, 1398, 2 },
+  { 24114u, 0, 1400, 2 },
+  { 24114u, 0, 1402, 2 },
+  { 24119u, 0, 1404, 2 },
+  { 24119u, 0, 1406, 2 },
+  { 24119u, 0, 1408, 2 },
+  { 24094u, 0, 1410, 2 },
+  { 24094u, 0, 1412, 2 },
+  { 24119u, 0, 1414, 2 },
+  { 24119u, 0, 1416, 2 },
+  { 24058u, 0, 1418, 1 },
+  { 24058u, 0, 1419, 1 },
+  { 24114u, 0, 1420, 2 },
+  { 24114u, 0, 1422, 2 },
+  { 24114u, 0, 1424, 2 },
+  { 24114u, 0, 1426, 2 },
+  { 24114u, 0, 1428, 2 },
+  { 24114u, 0, 1430, 2 },
+  { 24114u, 0, 1432, 2 },
+  { 24114u, 0, 1434, 2 },
+  { 24114u, 0, 1436, 2 },
+  { 24114u, 0, 1438, 2 },
+  { 24114u, 0, 1440, 2 },
+  { 24114u, 0, 1442, 2 },
+  { 24058u, 0, 1444, 1 },
+  { 24058u, 0, 1445, 1 },
+  { 24058u, 0, 1446, 1 },
+  { 24058u, 0, 1447, 1 },
+  { 24058u, 0, 1448, 1 },
+  { 24058u, 0, 1449, 1 },
+  { 24094u, 0, 1450, 1 },
+  { 24058u, 0, 1451, 1 },
+  { 24058u, 0, 1452, 1 },
+  { 24058u, 0, 1453, 1 },
+  { 24058u, 0, 1454, 1 },
+  { 24058u, 0, 1455, 1 },
+  { 24058u, 0, 1456, 1 },
+  { 24058u, 0, 1457, 1 },
+  { 24058u, 0, 1458, 1 },
+  { 24058u, 0, 1459, 1 },
+  { 24058u, 0, 1460, 1 },
+  { 24058u, 0, 1461, 1 },
+  { 24058u, 0, 1462, 1 },
+  { 24058u, 0, 1463, 1 },
+  { 24058u, 0, 1464, 1 },
+  { 24058u, 0, 1465, 1 },
+  { 24058u, 0, 1466, 1 },
+  { 24058u, 0, 1467, 1 },
+  { 24058u, 0, 1468, 1 },
+  { 24058u, 0, 1469, 1 },
+  { 24058u, 0, 1470, 1 },
+  { 24058u, 0, 1471, 1 },
+  { 24058u, 0, 1472, 1 },
+  { 24058u, 0, 1473, 1 },
+  { 24058u, 0, 1474, 1 },
+  { 24058u, 0, 1475, 1 },
+  { 24058u, 0, 1476, 1 },
+  { 24058u, 0, 1477, 1 },
+  { 24058u, 0, 1478, 1 },
+  { 24058u, 0, 1479, 1 },
+  { 24058u, 0, 1480, 1 },
+  { 24094u, 0, 1481, 2 },
+  { 24204u, 0, 1483, 1 },
+  { 24094u, 0, 1484, 2 },
+  { 24204u, 0, 1486, 1 },
+  { 24094u, 0, 1487, 2 },
+  { 24204u, 0, 1489, 1 },
+  { 24094u, 0, 1490, 2 },
+  { 24204u, 0, 1492, 1 },
+  { 24094u, 0, 1493, 2 },
+  { 24204u, 0, 1495, 1 },
+  { 24094u, 0, 1496, 2 },
+  { 24204u, 0, 1498, 1 },
+  { 24094u, 0, 1499, 2 },
+  { 24204u, 0, 1501, 1 },
+  { 24094u, 0, 1502, 3 },
+  { 24094u, 1, 1505, 2 },
+  { 24094u, 0, 1507, 3 },
+  { 24094u, 1, 1510, 2 },
+  { 24133u, 0, 1512, 2 },
+  { 24114u, 0, 1514, 2 },
+  { 24094u, 0, 1516, 2 },
+  { 24094u, 1, 1518, 1 },
+  { 24133u, 0, 1519, 2 },
+  { 24133u, 0, 1521, 2 },
+  { 24133u, 0, 1523, 2 },
+  { 24094u, 0, 1525, 2 },
+  { 24094u, 1, 1527, 2 },
+  { 24094u, 0, 1529, 2 },
+  { 24094u, 1, 1531, 2 },
+  { 24094u, 0, 1533, 2 },
+  { 24094u, 1, 1535, 1 },
+  { 24094u, 0, 1536, 2 },
+  { 24094u, 1, 1538, 1 },
+  { 24114u, 0, 1539, 2 },
+  { 24114u, 0, 1541, 2 },
+  { 24114u, 0, 1543, 2 },
+  { 24114u, 0, 1545, 2 },
+  { 24219u, 0, 1547, 1 },
+  { 24094u, 0, 1548, 1 },
+  { 24219u, 0, 1549, 1 },
+  { 24094u, 0, 1550, 1 },
+  { 24114u, 0, 1551, 2 },
+  { 24114u, 0, 1553, 2 },
+  { 24114u, 0, 1555, 2 },
+  { 24100u, 0, 1557, 2 },
+  { 24114u, 0, 1559, 2 },
+  { 24114u, 0, 1561, 2 },
+  { 24114u, 0, 1563, 2 },
+  { 24114u, 0, 1565, 2 },
+  { 24094u, 0, 1567, 3 },
+  { 24094u, 1, 1570, 1 },
+  { 24094u, 0, 1571, 3 },
+  { 24094u, 1, 1574, 1 },
+  { 24133u, 0, 1575, 2 },
+  { 24133u, 0, 1577, 2 },
+  { 24133u, 0, 1579, 2 },
+  { 24133u, 0, 1581, 2 },
+  { 24053u, 1, 1583, 1 },
+  { 24053u, 0, 1584, 1 },
+  { 24053u, 1, 1585, 1 },
+  { 24053u, 0, 1586, 1 },
+  { 24053u, 1, 1587, 1 },
+  { 24053u, 0, 1588, 1 },
+  { 24053u, 1, 1589, 1 },
+  { 24053u, 0, 1590, 1 },
+  { 24053u, 1, 1591, 1 },
+  { 24053u, 0, 1592, 1 },
+  { 24053u, 1, 1593, 1 },
+  { 24053u, 0, 1594, 1 },
+  { 24053u, 1, 1595, 1 },
+  { 24053u, 0, 1596, 1 },
+  { 24133u, 0, 1597, 2 },
+  { 24133u, 0, 1599, 2 },
+  { 24175u, 0, 1601, 2 },
+  { 24175u, 0, 1603, 2 },
+  { 24175u, 0, 1605, 2 },
+  { 24175u, 0, 1607, 2 },
+  { 24175u, 0, 1609, 2 },
+  { 24175u, 0, 1611, 2 },
+  { 24175u, 0, 1613, 2 },
+  { 24175u, 0, 1615, 2 },
+  { 24175u, 0, 1617, 2 },
+  { 24175u, 0, 1619, 2 },
+  { 24175u, 0, 1621, 2 },
+  { 24151u, 0, 1623, 2 },
+  { 24232u, 0, 1625, 2 },
+  { 24242u, 0, 1627, 2 },
+  { 24094u, 0, 1629, 2 },
+  { 24094u, 1, 1631, 1 },
+  { 24114u, 0, 1632, 2 },
+  { 24114u, 0, 1634, 2 },
+  { 24094u, 0, 1636, 2 },
+  { 24094u, 1, 1638, 1 },
+  { 24114u, 0, 1639, 2 },
+  { 24133u, 0, 1641, 2 },
+  { 24133u, 0, 1643, 2 },
+  { 24133u, 0, 1645, 2 },
+  { 24094u, 0, 1647, 2 },
+  { 24094u, 1, 1649, 2 },
+  { 24094u, 0, 1651, 1 },
+  { 24094u, 1, 1652, 1 },
+  { 24094u, 0, 1653, 2 },
+  { 24094u, 1, 1655, 2 },
+  { 24094u, 0, 1657, 2 },
+  { 24094u, 1, 1659, 1 },
+  { 24094u, 0, 1660, 2 },
+  { 24094u, 1, 1662, 1 },
+  { 24094u, 0, 1663, 2 },
+  { 24094u, 1, 1665, 1 },
+  { 24133u, 0, 1666, 2 },
+  { 24094u, 0, 1668, 2 },
+  { 24094u, 1, 1670, 1 },
+  { 24094u, 0, 1671, 2 },
+  { 24094u, 1, 1673, 1 },
+  { 24094u, 0, 1674, 2 },
+  { 24094u, 1, 1676, 1 },
+  { 24058u, 0, 1677, 1 },
+  { 24058u, 0, 1678, 1 },
 };
 const interact_actor_t data_interact_actors[] = {
-  { "Animal_Cow", 0, 2, 0.0f, 0 },
-  { "Animal_Cow_GerudoFortress", 2, 2, 0.0f, 0 },
-  { "Animal_Cow_GerudoValley", 4, 2, 0.0f, 0 },
-  { "Animal_Cow_LinkHouse", 6, 2, 0.0f, 0 },
-  { "Animal_Cucco", 8, 1, 0.0f, 0 },
-  { "Animal_Cucco_CatchCucco", 9, 1, 0.0f, 0 },
-  { "Animal_Cucco_FindOutCucco", 10, 1, 0.0f, 0 },
-  { "Animal_Cucco_GerudoValley", 11, 1, 0.0f, 0 },
-  { "Animal_Cucco_HrlCity", 12, 1, 0.0f, 0 },
-  { "Animal_Cucco_KakarikoVillage_Adult", 13, 1, 0.0f, 0 },
-  { "Animal_Cucco_SavePosition", 14, 1, 0.0f, 0 },
-  { "Animal_Dog_Base", 15, 2, 0.0f, 0 },
-  { "Animal_Dog_Brown", 17, 2, 0.0f, 0 },
-  { "Animal_Dog_Richard", 19, 2, 0.0f, 0 },
-  { "Animal_Dog_Richard_01", 21, 2, 0.0f, 0 },
-  { "Animal_Dog_Richard_03", 23, 2, 0.0f, 0 },
-  { "Animal_Dog_White", 25, 2, 0.0f, 0 },
-  { "Animal_Epona_Adult", 27, 2, 0.0f, 0 },
-  { "Animal_Epona_Child", 29, 2, 0.0f, 0 },
-  { "Animal_Fish_Blue_TargetAttention", 31, 1, 0.0f, 0 },
-  { "Animal_Frog_Blue", 32, 8, 0.0f, 0 },
-  { "Animal_Horse", 40, 2, 0.0f, 0 },
-  { "Animal_Horse_For_Ingo", 42, 2, 0.0f, 0 },
-  { "Animal_SuperCucco", 44, 1, 0.0f, 0 },
-  { "Book_Base", 45, 2, 0.0f, 0 },
-  { "CheckAttentionActor", 47, 1, 0.0f, 0 },
-  { "CheckAttentionActor_GerudoWindow", 48, 1, 0.0f, 0 },
-  { "CheckAttentionActor_TimeBlock", 49, 1, 0.0f, 0 },
-  { "CheckAttentionActor_WaterTemple_Triforce", 50, 1, 0.0f, 0 },
-  { "Diary_Hylia_Dampe_Adult", 51, 2, 0.0f, 0 },
-  { "Diary_Hylia_Dampe_Child", 53, 2, 0.0f, 0 },
-  { "Dm_Obj_DoorChainLock_A_01", 55, 1, 0.0f, 0 },
-  { "EnemyMuseumAccessBoard", 56, 2, 0.0f, 0 },
-  { "Enemy_Amos", 58, 4, 0.0f, 0 },
-  { "Enemy_Amos_AlwaysRespawn", 62, 4, 0.0f, 0 },
-  { "Enemy_Dictionary_Template", 66, 2, 0.0f, 0 },
-  { "Enemy_Scrub_Business", 68, 2, 0.0f, 0 },
-  { "Enemy_Scrub_Deku", 70, 2, 0.0f, 0 },
-  { "Enemy_Scrub_Deku_Brothers", 72, 2, 0.0f, 0 },
-  { "Enemy_Scrub_ForestStage_Elder", 74, 2, 0.0f, 0 },
-  { "Enemy_TrickyDoor", 76, 1, 2.0f, 135 },
-  { "Enemy_TrickyDoor_SpiritTemple", 77, 1, 2.0f, 135 },
-  { "HrlField_Note_00", 78, 1, 0.0f, 0 },
-  { "HrlField_Note_01", 79, 1, 0.0f, 0 },
-  { "HrlField_Note_02", 80, 1, 0.0f, 0 },
-  { "HrlField_Note_04", 81, 1, 0.0f, 0 },
-  { "HrlField_Note_06", 82, 1, 0.0f, 0 },
-  { "HrlField_Note_07", 83, 1, 0.0f, 0 },
-  { "HrlField_Note_08", 84, 1, 0.0f, 0 },
-  { "HrlField_Note_09", 85, 1, 0.0f, 0 },
-  { "HrlField_Note_10", 86, 1, 0.0f, 0 },
-  { "HrlField_Note_11", 87, 1, 0.0f, 0 },
-  { "HrlField_Note_12", 88, 1, 0.0f, 0 },
-  { "HrlField_Note_13", 89, 1, 0.0f, 0 },
-  { "HrlField_Note_14", 90, 1, 0.0f, 0 },
-  { "HrlField_Note_15", 91, 1, 0.0f, 0 },
-  { "HrlField_Note_16", 92, 1, 0.0f, 0 },
-  { "HrlField_Note_19", 93, 1, 0.0f, 0 },
-  { "HrlField_Note_20", 94, 1, 0.0f, 0 },
-  { "HrlField_Note_21", 95, 1, 0.0f, 0 },
-  { "HrlField_Note_22", 96, 1, 0.0f, 0 },
-  { "HrlField_Note_23", 97, 1, 0.0f, 0 },
-  { "HrlField_Note_24", 98, 1, 0.0f, 0 },
-  { "HrlField_Note_25", 99, 1, 0.0f, 0 },
-  { "HrlField_Note_26", 100, 1, 0.0f, 0 },
-  { "Insect_Base", 101, 1, 0.0f, 0 },
-  { "Item_Bomb", 102, 3, 0.0f, 0 },
-  { "Item_Bombchu", 105, 2, 0.0f, 0 },
-  { "Land_Dream_EnemyPedestalPlate_01", 107, 2, 0.0f, 0 },
-  { "Land_Dream_EnemyPedestalPlate_01_Boss", 109, 2, 0.0f, 0 },
-  { "Land_Dream_EnemyPedestalPlate_02", 111, 2, 0.0f, 0 },
-  { "Land_Dream_EnemyPedestalPlate_02_Boss", 113, 2, 0.0f, 0 },
-  { "Land_Dream_EnemyPedestalPlate_03", 115, 2, 0.0f, 0 },
-  { "Land_HrlCity_ShopSign_A_01", 117, 2, 0.0f, 0 },
-  { "Land_Kakariko_ShopSign_A_02", 119, 2, 0.0f, 0 },
-  { "Land_LonLon_DoorSign_A_01", 121, 2, 0.0f, 0 },
-  { "Land_ZoraRiver_Altar_A_02", 123, 2, 0.0f, 0 },
-  { "Npc_Bonooru", 125, 2, 0.0f, 0 },
-  { "Npc_DekuTreeChild", 127, 2, 0.0f, 0 },
-  { "Npc_DekuTreeChild_DefaultActor", 129, 2, 0.0f, 0 },
-  { "Npc_Dream", 131, 2, 0.0f, 0 },
-  { "Npc_Gerudo_001", 133, 2, 0.0f, 0 },
-  { "Npc_Gerudo_002", 135, 2, 0.0f, 0 },
-  { "Npc_Gerudo_002_Adult", 137, 2, 0.0f, 0 },
-  { "Npc_Gerudo_003", 139, 2, 0.0f, 0 },
-  { "Npc_Gerudo_003_Adult", 141, 2, 0.0f, 0 },
-  { "Npc_Gerudo_004", 143, 2, 0.0f, 0 },
-  { "Npc_Gerudo_005", 145, 2, 0.0f, 0 },
-  { "Npc_Gerudo_006", 147, 2, 0.0f, 0 },
-  { "Npc_Gerudo_007", 149, 2, 0.0f, 0 },
-  { "Npc_Gerudo_008", 151, 2, 0.0f, 0 },
-  { "Npc_Gerudo_009", 153, 2, 0.0f, 0 },
-  { "Npc_Gerudo_010", 155, 2, 0.0f, 0 },
-  { "Npc_Gerudo_011", 157, 2, 0.0f, 0 },
-  { "Npc_Gerudo_012", 159, 2, 0.0f, 0 },
-  { "Npc_Gerudo_013", 161, 2, 0.0f, 0 },
-  { "Npc_Gerudo_014", 163, 2, 0.0f, 0 },
-  { "Npc_Gerudo_015", 165, 2, 0.0f, 0 },
-  { "Npc_Gerudo_016", 167, 2, 0.0f, 0 },
-  { "Npc_Gerudo_017", 169, 2, 0.0f, 0 },
-  { "Npc_Gerudo_018", 171, 2, 0.0f, 0 },
-  { "Npc_Gerudo_020", 173, 2, 0.0f, 0 },
-  { "Npc_Gerudo_FortressGuard", 175, 2, 0.0f, 0 },
-  { "Npc_Gerudo_GEN_Default", 177, 2, 0.0f, 0 },
-  { "Npc_Gerudo_GEN_SecurityGuard", 179, 2, 0.0f, 0 },
-  { "Npc_Gerudo_GEU_Default", 181, 2, 0.0f, 0 },
-  { "Npc_Gerudo_Nabooru_Adult", 183, 2, 0.0f, 0 },
-  { "Npc_Gerudo_Nabooru_Child", 185, 2, 0.0f, 0 },
-  { "Npc_Goron_001_Adult", 187, 2, 0.0f, 0 },
-  { "Npc_Goron_001_Adult_FireTemple", 189, 2, 0.0f, 0 },
-  { "Npc_Goron_001_Child", 191, 2, 0.0f, 0 },
-  { "Npc_Goron_001_Child_StoneOfFire_IsCompleted", 193, 2, 0.0f, 0 },
-  { "Npc_Goron_002_Adult", 195, 2, 0.0f, 0 },
-  { "Npc_Goron_002_Adult_FireTemple", 197, 2, 0.0f, 0 },
-  { "Npc_Goron_002_Child", 199, 2, 0.0f, 0 },
-  { "Npc_Goron_003_Adult", 201, 2, 0.0f, 0 },
-  { "Npc_Goron_003_Adult_FireTemple", 203, 2, 0.0f, 0 },
-  { "Npc_Goron_003_Child", 205, 2, 0.0f, 0 },
-  { "Npc_Goron_004_Adult", 207, 2, 0.0f, 0 },
-  { "Npc_Goron_004_Adult_FireTemple", 209, 2, 0.0f, 0 },
-  { "Npc_Goron_004_Child", 211, 2, 0.0f, 0 },
-  { "Npc_Goron_005_Adult", 213, 2, 0.0f, 0 },
-  { "Npc_Goron_005_Adult_FireTemple", 215, 2, 0.0f, 0 },
-  { "Npc_Goron_005_Child", 217, 2, 0.0f, 0 },
-  { "Npc_Goron_006_Child", 219, 4, 0.0f, 0 },
-  { "Npc_Goron_007_Adult", 223, 4, 0.0f, 0 },
-  { "Npc_Goron_007_Adult_FireTemple", 227, 4, 0.0f, 0 },
-  { "Npc_Goron_007_Child", 231, 4, 0.0f, 0 },
-  { "Npc_Goron_008_Adult", 235, 2, 0.0f, 0 },
-  { "Npc_Goron_008_Adult_FireTemple", 237, 2, 0.0f, 0 },
-  { "Npc_Goron_008_Child", 239, 2, 0.0f, 0 },
-  { "Npc_Goron_009_Adult", 241, 4, 0.0f, 0 },
-  { "Npc_Goron_009_Adult_FireTemple", 245, 4, 0.0f, 0 },
-  { "Npc_Goron_009_Child", 249, 4, 0.0f, 0 },
-  { "Npc_Goron_010_Adult", 253, 2, 0.0f, 0 },
-  { "Npc_Goron_010_Adult_FireTemple", 255, 2, 0.0f, 0 },
-  { "Npc_Goron_010_Child", 257, 2, 0.0f, 0 },
-  { "Npc_Goron_011_Shop_Adult", 259, 2, 0.0f, 0 },
-  { "Npc_Goron_011_Shop_Child", 261, 2, 0.0f, 0 },
-  { "Npc_Goron_012_Child", 263, 2, 0.0f, 0 },
-  { "Npc_Goron_Biggoron_Adult", 265, 2, 0.0f, 0 },
-  { "Npc_Goron_DaruniaJr_Adult", 267, 4, 0.0f, 0 },
-  { "Npc_Goron_Darunia_Adult", 271, 2, 0.0f, 0 },
-  { "Npc_Goron_Darunia_Child", 273, 2, 0.0f, 0 },
-  { "Npc_Goron_GON_Default", 275, 2, 0.0f, 0 },
-  { "Npc_Goron_GOU_Default", 277, 2, 0.0f, 0 },
-  { "Npc_Goron_Medigoron_Adult", 279, 2, 0.0f, 0 },
-  { "Npc_Goron_Medigoron_Child", 281, 2, 0.0f, 0 },
-  { "Npc_GuidePoe_Adult", 283, 2, 0.0f, 0 },
-  { "Npc_GuidePoe_DefaultActor", 285, 2, 0.0f, 0 },
-  { "Npc_Hylia_001_Adult", 287, 2, 0.0f, 0 },
-  { "Npc_Hylia_001_Child", 289, 2, 0.0f, 0 },
-  { "Npc_Hylia_002_Adult", 291, 2, 0.0f, 0 },
-  { "Npc_Hylia_002_Child", 293, 2, 0.0f, 0 },
-  { "Npc_Hylia_003_Adult", 295, 2, 0.0f, 0 },
-  { "Npc_Hylia_003_Child", 297, 2, 0.0f, 0 },
-  { "Npc_Hylia_004_Child", 299, 2, 0.0f, 0 },
-  { "Npc_Hylia_005_Adult", 301, 2, 0.0f, 0 },
-  { "Npc_Hylia_005_Child", 303, 2, 0.0f, 0 },
-  { "Npc_Hylia_006_Adult", 305, 2, 0.0f, 0 },
-  { "Npc_Hylia_006_Child", 307, 2, 0.0f, 0 },
-  { "Npc_Hylia_007_Adult", 309, 2, 0.0f, 0 },
-  { "Npc_Hylia_007_Child", 311, 2, 0.0f, 0 },
-  { "Npc_Hylia_008_Adult", 313, 2, 0.0f, 0 },
-  { "Npc_Hylia_008_Child", 315, 2, 0.0f, 0 },
-  { "Npc_Hylia_009_Adult", 317, 2, 0.0f, 0 },
-  { "Npc_Hylia_009_Child", 319, 2, 0.0f, 0 },
-  { "Npc_Hylia_010_Adult", 321, 2, 0.0f, 0 },
-  { "Npc_Hylia_010_Child", 323, 2, 0.0f, 0 },
-  { "Npc_Hylia_011_Child", 325, 2, 0.0f, 0 },
-  { "Npc_Hylia_012_Adult", 327, 2, 0.0f, 0 },
-  { "Npc_Hylia_012_Child", 329, 2, 0.0f, 0 },
-  { "Npc_Hylia_013_Adult", 331, 2, 0.0f, 0 },
-  { "Npc_Hylia_013_Adult_Escaped", 333, 2, 0.0f, 0 },
-  { "Npc_Hylia_013_Child", 335, 2, 0.0f, 0 },
-  { "Npc_Hylia_014_Adult", 337, 2, 0.0f, 0 },
-  { "Npc_Hylia_014_Adult_Escaped", 339, 2, 0.0f, 0 },
-  { "Npc_Hylia_014_Child", 341, 2, 0.0f, 0 },
-  { "Npc_Hylia_015_Adult", 343, 2, 0.0f, 0 },
-  { "Npc_Hylia_015_Adult_Escaped", 345, 2, 0.0f, 0 },
-  { "Npc_Hylia_015_Child", 347, 2, 0.0f, 0 },
-  { "Npc_Hylia_016_Adult", 349, 2, 0.0f, 0 },
-  { "Npc_Hylia_016_Adult_Escaped", 351, 2, 0.0f, 0 },
-  { "Npc_Hylia_016_Child", 353, 2, 0.0f, 0 },
-  { "Npc_Hylia_017_Adult", 355, 2, 0.0f, 0 },
-  { "Npc_Hylia_017_Child", 357, 2, 0.0f, 0 },
-  { "Npc_Hylia_018_Shop_Adult", 359, 2, 0.0f, 0 },
-  { "Npc_Hylia_018_Shop_Child", 361, 2, 0.0f, 0 },
-  { "Npc_Hylia_019_Shop_Adult", 363, 2, 0.0f, 0 },
-  { "Npc_Hylia_019_Shop_Child", 365, 2, 0.0f, 0 },
-  { "Npc_Hylia_020_Shop_Adult", 367, 2, 0.0f, 0 },
-  { "Npc_Hylia_020_Shop_Child", 369, 2, 0.0f, 0 },
-  { "Npc_Hylia_021_Shop_Child", 371, 2, 0.0f, 0 },
-  { "Npc_Hylia_022_Shop_Child", 373, 2, 0.0f, 0 },
-  { "Npc_Hylia_023_Shop_Child", 375, 2, 0.0f, 0 },
-  { "Npc_Hylia_024", 377, 2, 0.0f, 0 },
-  { "Npc_Hylia_025", 379, 2, 0.0f, 0 },
-  { "Npc_Hylia_026", 381, 2, 0.0f, 0 },
-  { "Npc_Hylia_027", 383, 2, 0.0f, 0 },
-  { "Npc_Hylia_028", 385, 2, 0.0f, 0 },
-  { "Npc_Hylia_029", 387, 2, 0.0f, 0 },
-  { "Npc_Hylia_030_Child", 389, 2, 0.0f, 0 },
-  { "Npc_Hylia_031_Child", 391, 2, 0.0f, 0 },
-  { "Npc_Hylia_032_Child", 393, 2, 0.0f, 0 },
-  { "Npc_Hylia_033_Child", 395, 2, 0.0f, 0 },
-  { "Npc_Hylia_034_Child", 397, 2, 0.0f, 0 },
-  { "Npc_Hylia_035_Child", 399, 2, 0.0f, 0 },
-  { "Npc_Hylia_036_Child", 401, 2, 0.0f, 0 },
-  { "Npc_Hylia_037_Child", 403, 2, 0.0f, 0 },
-  { "Npc_Hylia_038_Child", 405, 2, 0.0f, 0 },
-  { "Npc_Hylia_039_Child", 407, 2, 0.0f, 0 },
-  { "Npc_Hylia_040_Child", 409, 2, 0.0f, 0 },
-  { "Npc_Hylia_041_Child", 411, 2, 0.0f, 0 },
-  { "Npc_Hylia_042_Child", 413, 2, 0.0f, 0 },
-  { "Npc_Hylia_043_Child", 415, 2, 0.0f, 0 },
-  { "Npc_Hylia_044_Adult", 417, 2, 0.0f, 0 },
-  { "Npc_Hylia_044_Child", 419, 2, 0.0f, 0 },
-  { "Npc_Hylia_045_Adult", 421, 2, 0.0f, 0 },
-  { "Npc_Hylia_045_Child", 423, 2, 0.0f, 0 },
-  { "Npc_Hylia_046_BottleShop_Child", 425, 2, 0.0f, 0 },
-  { "Npc_Hylia_047_Child", 427, 2, 0.0f, 0 },
-  { "Npc_Hylia_048_BottleShop", 429, 2, 0.0f, 0 },
-  { "Npc_Hylia_049_Adult", 431, 2, 0.0f, 0 },
-  { "Npc_Hylia_049_Child", 433, 2, 0.0f, 0 },
-  { "Npc_Hylia_050_Adult", 435, 2, 0.0f, 0 },
-  { "Npc_Hylia_050_Child", 437, 2, 0.0f, 0 },
-  { "Npc_Hylia_051_Adult", 439, 2, 0.0f, 0 },
-  { "Npc_Hylia_051_Child", 441, 2, 0.0f, 0 },
-  { "Npc_Hylia_052_Adult", 443, 2, 0.0f, 0 },
-  { "Npc_Hylia_052_Child", 445, 2, 0.0f, 0 },
-  { "Npc_Hylia_053_Adult", 447, 2, 0.0f, 0 },
-  { "Npc_Hylia_054_Child", 449, 2, 0.0f, 0 },
-  { "Npc_Hylia_055_Child", 451, 2, 0.0f, 0 },
-  { "Npc_Hylia_056_Child", 453, 2, 0.0f, 0 },
-  { "Npc_Hylia_057_Child", 455, 2, 0.0f, 0 },
-  { "Npc_Hylia_058_Child", 457, 2, 0.0f, 0 },
-  { "Npc_Hylia_059_Child", 459, 2, 0.0f, 0 },
-  { "Npc_Hylia_060_Child", 461, 2, 0.0f, 0 },
-  { "Npc_Hylia_061_Child", 463, 2, 0.0f, 0 },
-  { "Npc_Hylia_062_Child", 465, 2, 0.0f, 0 },
-  { "Npc_Hylia_063_Child", 467, 2, 0.0f, 0 },
-  { "Npc_Hylia_064_Child", 469, 2, 0.0f, 0 },
-  { "Npc_Hylia_065_Child", 471, 2, 0.0f, 0 },
-  { "Npc_Hylia_066_Child", 473, 2, 0.0f, 0 },
-  { "Npc_Hylia_067_Shop_Child", 475, 2, 0.0f, 0 },
-  { "Npc_Hylia_Dampe_001", 477, 3, 0.0f, 0 },
-  { "Npc_Hylia_Dampe_002", 480, 3, 0.0f, 0 },
-  { "Npc_Hylia_Fishman_001_Adult", 483, 2, 0.0f, 0 },
-  { "Npc_Hylia_Fishman_001_Child", 485, 2, 0.0f, 0 },
-  { "Npc_Hylia_Impa_Child", 487, 2, 0.0f, 0 },
-  { "Npc_Hylia_ImperialSoldier_001_Child", 489, 2, 0.0f, 0 },
-  { "Npc_Hylia_ImperialSoldier_Bomb", 491, 3, 0.0f, 0 },
-  { "Npc_Hylia_Ingo_001_Adult", 494, 2, 0.0f, 0 },
-  { "Npc_Hylia_Ingo_001_Child", 496, 2, 0.0f, 0 },
-  { "Npc_Hylia_Ingo_002_Adult", 498, 4, 0.0f, 0 },
-  { "Npc_Hylia_MF_Default", 502, 2, 0.0f, 0 },
-  { "Npc_Hylia_ML_Default", 504, 2, 0.0f, 0 },
-  { "Npc_Hylia_MM_Default", 506, 2, 0.0f, 0 },
-  { "Npc_Hylia_MN_0XX_Default", 508, 2, 0.0f, 0 },
-  { "Npc_Hylia_MN_1XX_Default", 510, 2, 0.0f, 0 },
-  { "Npc_Hylia_MO_Default", 512, 2, 0.0f, 0 },
-  { "Npc_Hylia_MSP_Default", 514, 2, 0.0f, 0 },
-  { "Npc_Hylia_MS_Default", 516, 2, 0.0f, 0 },
-  { "Npc_Hylia_MU_Default", 518, 2, 0.0f, 0 },
-  { "Npc_Hylia_MX_Default", 520, 2, 0.0f, 0 },
-  { "Npc_Hylia_Malon_Adult", 522, 3, 0.0f, 0 },
-  { "Npc_Hylia_Malon_Child", 525, 2, 0.0f, 0 },
-  { "Npc_Hylia_RunningMan_Adult", 527, 2, 0.0f, 0 },
-  { "Npc_Hylia_RunningMan_Child", 529, 2, 0.0f, 0 },
-  { "Npc_Hylia_Sheik_Adult", 531, 2, 0.0f, 0 },
-  { "Npc_Hylia_Soldier_001", 533, 2, 0.0f, 0 },
-  { "Npc_Hylia_Soldier_002", 535, 2, 0.0f, 0 },
-  { "Npc_Hylia_Soldier_003", 537, 2, 0.0f, 0 },
-  { "Npc_Hylia_Soldier_004_Child", 539, 2, 0.0f, 0 },
-  { "Npc_Hylia_Soldier_005_Child", 541, 2, 0.0f, 0 },
-  { "Npc_Hylia_Soldier_006_Child", 543, 2, 0.0f, 0 },
-  { "Npc_Hylia_Soldier_007_Child", 545, 2, 0.0f, 0 },
-  { "Npc_Hylia_Soldier_008_Child", 547, 2, 0.0f, 0 },
-  { "Npc_Hylia_Soldier_009_Child", 549, 2, 0.0f, 0 },
-  { "Npc_Hylia_Soldier_010_Child", 551, 2, 0.0f, 0 },
-  { "Npc_Hylia_Soldier_011_Child", 553, 2, 0.0f, 0 },
-  { "Npc_Hylia_Soldier_012_Child", 555, 2, 0.0f, 0 },
-  { "Npc_Hylia_Soldier_013_Child", 557, 2, 0.0f, 0 },
-  { "Npc_Hylia_Soldier_015_Child", 559, 2, 0.0f, 0 },
-  { "Npc_Hylia_Soldier_016_Child", 561, 2, 0.0f, 0 },
-  { "Npc_Hylia_Soldier_017_Child", 563, 2, 0.0f, 0 },
-  { "Npc_Hylia_Soldier_018_Child", 565, 2, 0.0f, 0 },
-  { "Npc_Hylia_Soldier_019_Child", 567, 2, 0.0f, 0 },
-  { "Npc_Hylia_Soldier_021_Child", 569, 2, 0.0f, 0 },
-  { "Npc_Hylia_Soldier_023_Child", 571, 2, 0.0f, 0 },
-  { "Npc_Hylia_Soldier_024_Child", 573, 2, 0.0f, 0 },
-  { "Npc_Hylia_Soldier_025_Child", 575, 2, 0.0f, 0 },
-  { "Npc_Hylia_Soldier_026_Child", 577, 2, 0.0f, 0 },
-  { "Npc_Hylia_Soldier_027_Child", 579, 2, 0.0f, 0 },
-  { "Npc_Hylia_Soldier_029_Child", 581, 2, 0.0f, 0 },
-  { "Npc_Hylia_Soldier_SecurityGuard", 583, 2, 0.0f, 0 },
-  { "Npc_Hylia_Talon_Adult", 585, 2, 0.0f, 0 },
-  { "Npc_Hylia_Talon_Adult_Kakariko", 587, 2, 0.0f, 0 },
-  { "Npc_Hylia_Talon_Child", 589, 2, 0.0f, 0 },
-  { "Npc_Hylia_Talon_Child_SecondTime", 591, 2, 0.0f, 0 },
-  { "Npc_Hylia_WF_Default", 593, 2, 0.0f, 0 },
-  { "Npc_Hylia_WN_Default", 595, 2, 0.0f, 0 },
-  { "Npc_Hylia_WO_Default", 597, 2, 0.0f, 0 },
-  { "Npc_Hylia_WU_Default", 599, 2, 0.0f, 0 },
-  { "Npc_Hylia_WX_Default", 601, 2, 0.0f, 0 },
-  { "Npc_Hylia_Zelda_Adult", 603, 2, 0.0f, 0 },
-  { "Npc_Hylia_Zelda_Adult_Scalable", 605, 2, 0.0f, 0 },
-  { "Npc_Hylia_Zelda_Child", 607, 2, 0.0f, 0 },
-  { "Npc_Kaepora", 609, 2, 0.0f, 0 },
-  { "Npc_Kaepora_DeathMountainTrail", 611, 2, 0.0f, 0 },
-  { "Npc_Kaepora_LakeHylia", 613, 2, 0.0f, 0 },
-  { "Npc_Kakashi_DefaultActor", 615, 2, 0.0f, 0 },
-  { "Npc_Kokiri_001_Shop_Adult", 617, 2, 0.0f, 0 },
-  { "Npc_Kokiri_001_Shop_Child", 619, 2, 0.0f, 0 },
-  { "Npc_Kokiri_001_Shop_Child_ShortStock", 621, 2, 0.0f, 0 },
-  { "Npc_Kokiri_002_Adult", 623, 2, 0.0f, 0 },
-  { "Npc_Kokiri_002_Child", 625, 2, 0.0f, 0 },
-  { "Npc_Kokiri_003_Adult", 627, 2, 0.0f, 0 },
-  { "Npc_Kokiri_003_Child", 629, 2, 0.0f, 0 },
-  { "Npc_Kokiri_004_Adult", 631, 2, 0.0f, 0 },
-  { "Npc_Kokiri_004_Child", 633, 2, 0.0f, 0 },
-  { "Npc_Kokiri_005_Adult", 635, 2, 0.0f, 0 },
-  { "Npc_Kokiri_005_Child", 637, 2, 0.0f, 0 },
-  { "Npc_Kokiri_006_Adult", 639, 2, 0.0f, 0 },
-  { "Npc_Kokiri_006_Adult_SageOfForestConquest", 641, 2, 0.0f, 0 },
-  { "Npc_Kokiri_006_Child", 643, 2, 0.0f, 0 },
-  { "Npc_Kokiri_007_Adult", 645, 2, 0.0f, 0 },
-  { "Npc_Kokiri_007_Child", 647, 2, 0.0f, 0 },
-  { "Npc_Kokiri_008_Adult", 649, 2, 0.0f, 0 },
-  { "Npc_Kokiri_008_Child", 651, 2, 0.0f, 0 },
-  { "Npc_Kokiri_009_Adult", 653, 2, 0.0f, 0 },
-  { "Npc_Kokiri_009_Child", 655, 2, 0.0f, 0 },
-  { "Npc_Kokiri_010_Adult", 657, 2, 0.0f, 0 },
-  { "Npc_Kokiri_010_Child", 659, 2, 0.0f, 0 },
-  { "Npc_Kokiri_011_Adult", 661, 2, 0.0f, 0 },
-  { "Npc_Kokiri_011_Child", 663, 2, 0.0f, 0 },
-  { "Npc_Kokiri_011_Child_NoThroughGround", 665, 2, 0.0f, 0 },
-  { "Npc_Kokiri_012_Adult", 667, 2, 0.0f, 0 },
-  { "Npc_Kokiri_012_Child", 669, 2, 0.0f, 0 },
-  { "Npc_Kokiri_013_Adult", 671, 2, 0.0f, 0 },
-  { "Npc_Kokiri_013_Child", 673, 2, 0.0f, 0 },
-  { "Npc_Kokiri_Fado_Adult", 675, 2, 0.0f, 0 },
-  { "Npc_Kokiri_Fado_Child", 677, 2, 0.0f, 0 },
-  { "Npc_Kokiri_MC_Blocker", 679, 2, 0.0f, 0 },
-  { "Npc_Kokiri_MC_Default", 681, 2, 0.0f, 0 },
-  { "Npc_Kokiri_Mido_Adult", 683, 2, 0.0f, 0 },
-  { "Npc_Kokiri_Mido_Child", 685, 2, 0.0f, 0 },
-  { "Npc_Kokiri_Saria_Child", 687, 2, 0.0f, 0 },
-  { "Npc_Kokiri_Saria_Child_OcarinaHolder", 689, 2, 0.0f, 0 },
-  { "Npc_Kokiri_Saria_Child_SacredForestMeadow", 691, 2, 0.0f, 0 },
-  { "Npc_Kokiri_WC_Default", 693, 2, 0.0f, 0 },
-  { "Npc_Pierre", 695, 2, 0.0f, 0 },
-  { "Npc_Pierre_CallOcarina", 697, 2, 0.0f, 0 },
-  { "Npc_SkullChild_001", 699, 2, 0.0f, 0 },
-  { "Npc_SkullChild_002", 701, 2, 0.0f, 0 },
-  { "Npc_SkullChild_003", 703, 2, 0.0f, 0 },
-  { "Npc_SkullChild_004", 705, 2, 0.0f, 0 },
-  { "Npc_SkullChild_005", 707, 2, 0.0f, 0 },
-  { "Npc_SkullDad", 709, 2, 0.0f, 0 },
-  { "Npc_SkullKid_Child", 711, 2, 0.0f, 0 },
-  { "Npc_SkullKid_Child_02", 713, 2, 0.0f, 0 },
-  { "Npc_SkullKid_Child_03", 715, 2, 0.0f, 0 },
-  { "Npc_Zora_001", 717, 2, 0.0f, 0 },
-  { "Npc_Zora_001_Adult", 719, 2, 0.0f, 0 },
-  { "Npc_Zora_002", 721, 2, 0.0f, 0 },
-  { "Npc_Zora_002_Adult", 723, 2, 0.0f, 0 },
-  { "Npc_Zora_003", 725, 2, 0.0f, 0 },
-  { "Npc_Zora_003_Adult", 727, 2, 0.0f, 0 },
-  { "Npc_Zora_004", 729, 2, 0.0f, 0 },
-  { "Npc_Zora_004_Adult", 731, 2, 0.0f, 0 },
-  { "Npc_Zora_005", 733, 2, 0.0f, 0 },
-  { "Npc_Zora_005_Adult", 735, 2, 0.0f, 0 },
-  { "Npc_Zora_006", 737, 2, 0.0f, 0 },
-  { "Npc_Zora_006_Adult", 739, 2, 0.0f, 0 },
-  { "Npc_Zora_007", 741, 2, 0.0f, 0 },
-  { "Npc_Zora_007_Adult", 743, 2, 0.0f, 0 },
-  { "Npc_Zora_008_Adult", 745, 2, 0.0f, 0 },
-  { "Npc_Zora_008_Child", 747, 2, 0.0f, 0 },
-  { "Npc_Zora_009", 749, 2, 0.0f, 0 },
-  { "Npc_Zora_009_Adult", 751, 2, 0.0f, 0 },
-  { "Npc_Zora_010", 753, 2, 0.0f, 0 },
-  { "Npc_Zora_010_Adult", 755, 2, 0.0f, 0 },
-  { "Npc_Zora_010_Adult_SageOfWater", 757, 2, 0.0f, 0 },
-  { "Npc_Zora_011_Shop_Adult", 759, 2, 0.0f, 0 },
-  { "Npc_Zora_011_Shop_Child", 761, 2, 0.0f, 0 },
-  { "Npc_Zora_KingZora_adult", 763, 4, 0.0f, 0 },
-  { "Npc_Zora_KingZora_child", 767, 7, 0.0f, 0 },
-  { "Npc_Zora_Ruto_Adult_001", 774, 2, 0.0f, 0 },
-  { "Npc_Zora_Ruto_Child_001", 776, 3, 0.0f, 0 },
-  { "Npc_Zora_Ruto_Child_002", 779, 3, 0.0f, 0 },
-  { "Npc_Zora_ZN_Default", 782, 2, 0.0f, 0 },
-  { "Npc_Zora_ZU_Default", 784, 2, 0.0f, 0 },
-  { "Obj_AmosStatue_A_01", 786, 4, 0.0f, 0 },
-  { "Obj_Arrow_Fire", 790, 1, 0.0f, 0 },
-  { "Obj_Base_DoorChainLock_A_01", 791, 1, 0.0f, 0 },
-  { "Obj_Base_DoorChainLock_A_02", 792, 1, 0.0f, 0 },
-  { "Obj_Base_DoorChainLock_A_03", 793, 1, 0.0f, 0 },
-  { "Obj_Base_Door_A_01", 794, 2, 2.0f, 135 },
-  { "Obj_Base_Door_A_02", 796, 1, 2.0f, 135 },
-  { "Obj_Base_NpcOnlyDoor_A_01", 797, 1, 2.0f, 135 },
-  { "Obj_Base_RestrictedDoor_A_01", 798, 5, 2.0f, 135 },
-  { "Obj_Base_RestrictedDoor_A_02", 803, 5, 2.0f, 135 },
-  { "Obj_Base_SwitchShutter_A_01", 808, 1, 0.0f, 0 },
-  { "Obj_Base_SwitchShutter_A_02", 809, 1, 0.0f, 0 },
-  { "Obj_BombFlower_A_01", 810, 2, 0.0f, 0 },
-  { "Obj_BombFlower_A_04", 812, 2, 0.0f, 0 },
-  { "Obj_BombFlower_Fruit_For_Break_Obj_DeathMtTrail_BrokenRock_A_01", 814, 2, 0.0f, 0 },
-  { "Obj_BrokenBox_A_03", 816, 4, 0.0f, 0 },
-  { "Obj_Common_Bed_A_01", 820, 2, 0.0f, 0 },
-  { "Obj_DeathMtCrater_Signboard_A_01", 822, 2, 0.0f, 0 },
-  { "Obj_DeathMtTrail_Signboard_A_01", 824, 2, 0.0f, 0 },
-  { "Obj_DodongoCave_StoneTablet_A_01", 826, 2, 0.0f, 0 },
-  { "Obj_DodongoCave_StoneTablet_A_02", 828, 2, 0.0f, 0 },
-  { "Obj_DodongoCave_SwitchShutter_A_01", 830, 1, 0.0f, 0 },
-  { "Obj_DoorChainLock_A_01", 831, 1, 0.0f, 0 },
-  { "Obj_DoorChainLock_A_02", 832, 1, 0.0f, 0 },
-  { "Obj_DoorChainLock_A_04", 833, 1, 0.0f, 0 },
-  { "Obj_Door_A_02", 834, 2, 2.0f, 135 },
-  { "Obj_Door_A_05", 836, 1, 2.0f, 135 },
-  { "Obj_Door_A_06", 837, 5, 2.0f, 135 },
-  { "Obj_Door_NPCHouseA", 842, 2, 2.0f, 135 },
-  { "Obj_Door_NPCHouseB", 844, 2, 2.0f, 135 },
-  { "Obj_Door_PodsRoom", 846, 2, 2.0f, 135 },
-  { "Obj_Door_ShopAnything", 848, 5, 2.0f, 135 },
-  { "Obj_Door_ShopBombBoring", 853, 5, 2.0f, 135 },
-  { "Obj_Door_ShopBombChu", 858, 5, 2.0f, 135 },
-  { "Obj_Door_ShopHitTarget", 863, 5, 2.0f, 135 },
-  { "Obj_Door_ShopMask", 868, 5, 2.0f, 135 },
-  { "Obj_Door_ShopMedicine", 873, 5, 2.0f, 135 },
-  { "Obj_Door_ShopTreasureBox", 878, 5, 2.0f, 135 },
-  { "Obj_Dream_Battle_StoneMonument_A_01", 883, 2, 0.0f, 0 },
-  { "Obj_Dream_Battle_StoneMonument_A_02", 885, 2, 0.0f, 0 },
-  { "Obj_Dream_Battle_StoneMonument_A_03", 887, 2, 0.0f, 0 },
-  { "Obj_Fairy", 889, 1, 0.0f, 0 },
-  { "Obj_FairySpirit", 890, 1, 0.0f, 0 },
-  { "Obj_Fairy_FromButterfly", 891, 1, 0.0f, 0 },
-  { "Obj_Fairy_HidingHole_FairyFountain", 892, 1, 0.0f, 0 },
-  { "Obj_FireTemple_Door_A_01", 893, 1, 2.0f, 135 },
-  { "Obj_FireTemple_MovableBox_A_01", 894, 4, 0.0f, 0 },
-  { "Obj_FireTemple_MovableBox_A_02", 898, 4, 0.0f, 0 },
-  { "Obj_FireTemple_SwitchShutter_A_01", 902, 1, 0.0f, 0 },
-  { "Obj_FireTemple_SwitchShutter_A_02", 903, 1, 0.0f, 0 },
-  { "Obj_ForestTemple_Door_A_01", 904, 1, 2.0f, 135 },
-  { "Obj_ForestTemple_MovableBox_A_01", 905, 4, 0.0f, 0 },
-  { "Obj_ForestTemple_MovableBox_A_02", 909, 4, 0.0f, 0 },
-  { "Obj_ForestTemple_MovableBox_A_03", 913, 4, 0.0f, 0 },
-  { "Obj_ForestTemple_MovableBox_A_04", 917, 4, 0.0f, 0 },
-  { "Obj_ForestTemple_MovableBox_A_05", 921, 4, 0.0f, 0 },
-  { "Obj_ForestTemple_PivotedFloor_A_01", 925, 2, 0.0f, 0 },
-  { "Obj_ForestTemple_SwitchShutter_A_03", 927, 1, 0.0f, 0 },
-  { "Obj_ForestTemple_SwitchShutter_A_04", 928, 1, 0.0f, 0 },
-  { "Obj_GanonCastle_CastleGate_A_02", 929, 1, 0.0f, 0 },
-  { "Obj_GanonCastle_MasterSword_A_01", 930, 1, 0.0f, 0 },
-  { "Obj_GanonCastle_SwitchShutter_A_01", 931, 1, 0.0f, 0 },
-  { "Obj_GerudoValley_Heart_Piece", 932, 1, 0.0f, 0 },
-  { "Obj_Gerudo_StoneTablet_A_01", 933, 2, 0.0f, 0 },
-  { "Obj_Gerudo_SwitchShutter_A_03", 935, 1, 0.0f, 0 },
-  { "Obj_Gerudo_SwitchShutter_A_04", 936, 1, 0.0f, 0 },
-  { "Obj_Gerudo_SwitchShutter_A_05", 937, 1, 0.0f, 0 },
-  { "Obj_Gerudo_SwitchShutter_A_06", 938, 1, 0.0f, 0 },
-  { "Obj_Gerudo_SwitchShutter_A_08", 939, 5, 2.0f, 135 },
-  { "Obj_Goron_Carpet_A_01", 944, 2, 0.0f, 0 },
-  { "Obj_Goron_Statue_A_01", 946, 1, 0.0f, 0 },
-  { "Obj_Goron_SwitchShutterCheckActor", 947, 1, 0.0f, 0 },
-  { "Obj_GossipStone_A_01", 948, 2, 0.0f, 0 },
-  { "Obj_Graveyard_DiggingHoleSoil_A_01", 950, 2, 0.0f, 0 },
-  { "Obj_Graveyard_Door_A_01", 952, 5, 2.0f, 135 },
-  { "Obj_Graveyard_Monument_A_01", 957, 2, 0.0f, 0 },
-  { "Obj_Graveyard_Monument_A_02", 959, 2, 0.0f, 0 },
-  { "Obj_Graveyard_Tombstone_A_01", 961, 2, 0.0f, 0 },
-  { "Obj_Graveyard_Tombstone_A_02", 963, 2, 0.0f, 0 },
-  { "Obj_Graveyard_Tombstone_A_03", 965, 2, 0.0f, 0 },
-  { "Obj_GuidePost_A_01", 967, 2, 0.0f, 0 },
-  { "Obj_GuidePost_A_02", 969, 2, 0.0f, 0 },
-  { "Obj_Heart_Container", 971, 1, 0.0f, 0 },
-  { "Obj_Heart_Piece", 972, 1, 0.0f, 0 },
-  { "Obj_Heart_Piece_Digging_Hole", 973, 1, 0.0f, 0 },
-  { "Obj_Heart_Piece_MiniGame", 974, 1, 0.0f, 0 },
-  { "Obj_HrlCastle_StoneBirdStatue_A_01", 975, 1, 0.0f, 0 },
-  { "Obj_HrlCity_Shop_DoorChainLock_A_01", 976, 1, 0.0f, 0 },
-  { "Obj_HrlCity_Shop_Door_A_01", 977, 1, 2.0f, 135 },
-  { "Obj_HrlCity_Shop_TBox_A_01", 978, 1, 0.0f, 0 },
-  { "Obj_HrlCity_Shop_TBox_A_02", 979, 1, 0.0f, 0 },
-  { "Obj_HrlCity_SignBoard_A_01", 980, 2, 0.0f, 0 },
-  { "Obj_HrlField_StoneSignBoard_A_01", 982, 2, 0.0f, 0 },
-  { "Obj_HrlField_StoneSignBoard_A_02", 984, 2, 0.0f, 0 },
-  { "Obj_IceCave_SwitchShutter_A_02", 986, 1, 0.0f, 0 },
-  { "Obj_InsideGanonCastle_SwitchShutter_A_01", 987, 1, 0.0f, 0 },
-  { "Obj_InsideGanonCastle_SwitchShutter_A_02", 988, 1, 0.0f, 0 },
-  { "Obj_InsideGanonCastle_SwitchShutter_A_03", 989, 1, 0.0f, 0 },
-  { "Obj_InsideGanonCastle_SwitchShutter_A_04", 990, 1, 0.0f, 0 },
-  { "Obj_InsideGanonCastle_SwitchShutter_A_05", 991, 1, 0.0f, 0 },
-  { "Obj_InsideJabu_Jabu_SwitchShutter_A_01", 992, 1, 0.0f, 0 },
-  { "Obj_Kakariko_Door_A_01", 993, 2, 2.0f, 135 },
-  { "Obj_Kakariko_Door_A_02", 995, 2, 2.0f, 135 },
-  { "Obj_Kakariko_Door_A_03", 997, 5, 2.0f, 135 },
-  { "Obj_Kakariko_Door_A_04", 1002, 5, 2.0f, 135 },
-  { "Obj_Kakariko_Door_A_05", 1007, 5, 2.0f, 135 },
-  { "Obj_Kakariko_Door_A_06", 1012, 5, 2.0f, 135 },
-  { "Obj_Kakariko_Door_A_07", 1017, 2, 2.0f, 135 },
-  { "Obj_Kakariko_Door_A_08", 1019, 2, 2.0f, 135 },
-  { "Obj_Kokiri_Bed_A_01", 1021, 2, 0.0f, 0 },
-  { "Obj_Kokiri_Door_A_01", 1023, 3, 0.0f, 0 },
-  { "Obj_Kokiri_Door_A_03", 1026, 2, 2.0f, 135 },
-  { "Obj_Kokiri_MessageBoard_A_01", 1028, 2, 0.0f, 0 },
-  { "Obj_Kokiri_MessageBoard_A_02", 1030, 2, 0.0f, 0 },
-  { "Obj_Kokiri_Signboard_A_01", 1032, 2, 0.0f, 0 },
-  { "Obj_Kokiri_Signboard_GuideAction_A_02", 1034, 2, 0.0f, 0 },
-  { "Obj_Kokiri_Signboard_GuideAction_A_03", 1036, 2, 0.0f, 0 },
-  { "Obj_Kokiri_Signboard_GuideAction_A_04", 1038, 2, 0.0f, 0 },
-  { "Obj_LakeHrl_Aquarium_A_01", 1040, 2, 0.0f, 0 },
-  { "Obj_LakeHrl_Door_A_01", 1042, 2, 2.0f, 135 },
-  { "Obj_LakeHrl_Door_B_01", 1044, 5, 2.0f, 135 },
-  { "Obj_LakeHrl_SignBoard_A_01", 1049, 2, 0.0f, 0 },
-  { "Obj_LakeHrl_StoneTablet_A_01", 1051, 2, 0.0f, 0 },
-  { "Obj_LiftRock_A_01", 1053, 2, 0.0f, 0 },
-  { "Obj_LiftRock_A_03", 1055, 2, 0.0f, 0 },
-  { "Obj_LiftRock_B_01", 1057, 2, 0.0f, 0 },
-  { "Obj_LiftRock_C_01", 1059, 1, 0.0f, 0 },
-  { "Obj_LiftRock_C_05", 1060, 1, 0.0f, 0 },
-  { "Obj_LonLonRanch_MovableBox_A_01", 1061, 4, 0.0f, 0 },
-  { "Obj_LonLon_Door_A_01", 1065, 5, 2.0f, 135 },
-  { "Obj_LonLon_Door_A_03", 1070, 2, 2.0f, 135 },
-  { "Obj_LostWood_Target_A_01", 1072, 2, 0.0f, 0 },
-  { "Obj_MovableBox_A_01", 1074, 4, 0.0f, 0 },
-  { "Obj_MovableBox_A_04", 1078, 4, 0.0f, 0 },
-  { "Obj_MovableBox_A_05", 1082, 4, 0.0f, 0 },
-  { "Obj_Plant_Grass_A_01", 1086, 2, 0.0f, 0 },
-  { "Obj_Plant_Grass_A_01_Respawn", 1088, 2, 0.0f, 0 },
-  { "Obj_Plant_Grass_A_03", 1090, 2, 0.0f, 0 },
-  { "Obj_Plant_MagicBeanBud_A_01", 1092, 1, 0.0f, 0 },
-  { "Obj_Pot_A_01", 1093, 2, 0.0f, 0 },
-  { "Obj_Pot_A_02", 1095, 2, 0.0f, 0 },
-  { "Obj_Pot_A_02_Respawn", 1097, 2, 0.0f, 0 },
-  { "Obj_Pot_A_03", 1099, 2, 0.0f, 0 },
-  { "Obj_Pot_A_03_Dream", 1101, 2, 0.0f, 0 },
-  { "Obj_Pot_A_04", 1103, 2, 0.0f, 0 },
-  { "Obj_Pot_A_05", 1105, 2, 0.0f, 0 },
-  { "Obj_Pot_A_05_Dream", 1107, 2, 0.0f, 0 },
-  { "Obj_Pot_A_05_Respawn", 1109, 2, 0.0f, 0 },
-  { "Obj_Pot_A_06", 1111, 2, 0.0f, 0 },
-  { "Obj_Pot_A_06_Dream", 1113, 2, 0.0f, 0 },
-  { "Obj_Pot_A_07", 1115, 2, 0.0f, 0 },
-  { "Obj_Pot_A_07_Respawn", 1117, 2, 0.0f, 0 },
-  { "Obj_Pot_A_08", 1119, 2, 0.0f, 0 },
-  { "Obj_Pot_A_08_Respawn", 1121, 2, 0.0f, 0 },
-  { "Obj_RedIce_A_01", 1123, 2, 0.0f, 0 },
-  { "Obj_RedIce_A_02", 1125, 2, 0.0f, 0 },
-  { "Obj_RedIce_A_04", 1127, 2, 0.0f, 0 },
-  { "Obj_RedIce_A_06", 1129, 2, 0.0f, 0 },
-  { "Obj_RedIce_A_07", 1131, 2, 0.0f, 0 },
-  { "Obj_RedIce_A_08", 1133, 2, 0.0f, 0 },
-  { "Obj_RedIce_A_09", 1135, 2, 0.0f, 0 },
-  { "Obj_ShadowTemple_AreaStart_A_01", 1137, 2, 0.0f, 0 },
-  { "Obj_ShadowTemple_AreaStart_A_02", 1139, 2, 0.0f, 0 },
-  { "Obj_ShadowTemple_Door_A_01", 1141, 1, 2.0f, 135 },
-  { "Obj_ShadowTemple_Statue_A_01", 1142, 3, 0.0f, 0 },
-  { "Obj_ShadowTemple_SwitchShutter_A_01", 1145, 1, 0.0f, 0 },
-  { "Obj_ShadowTemple_SwitchShutter_A_03", 1146, 1, 0.0f, 0 },
-  { "Obj_ShadowTemple_SwitchShutter_A_04", 1147, 1, 0.0f, 0 },
-  { "Obj_Shop_SignBoard_A_01", 1148, 2, 0.0f, 0 },
-  { "Obj_Shop_SignBoard_A_02", 1150, 2, 0.0f, 0 },
-  { "Obj_SignBoard_A_01", 1152, 2, 0.0f, 0 },
-  { "Obj_SignBoard_Base", 1154, 2, 0.0f, 0 },
-  { "Obj_SliderBox_A_01", 1156, 4, 0.0f, 0 },
-  { "Obj_SmallFarm_A_01", 1160, 2, 0.0f, 0 },
-  { "Obj_SmallFarm_A_02", 1162, 2, 0.0f, 0 },
-  { "Obj_SpiritTemple_CapstanMirror_A_01", 1164, 3, 0.0f, 0 },
-  { "Obj_SpiritTemple_DoorChainLock_A_01", 1167, 1, 0.0f, 0 },
-  { "Obj_SpiritTemple_MovableBox_A_01", 1168, 4, 0.0f, 0 },
-  { "Obj_SpiritTemple_StoneTablet_A_01", 1172, 2, 0.0f, 0 },
-  { "Obj_SpiritTemple_StoneTablet_A_02", 1174, 2, 0.0f, 0 },
-  { "Obj_SpiritTemple_SwitchShutter_A_01", 1176, 1, 0.0f, 0 },
-  { "Obj_SpiritTemple_SwitchShutter_A_03", 1177, 1, 0.0f, 0 },
-  { "Obj_SpiritTemple_SwitchShutter_A_04", 1178, 1, 0.0f, 0 },
-  { "Obj_SpiritTemple_SwitchShutter_A_05", 1179, 1, 0.0f, 0 },
-  { "Obj_Spirit_Poe", 1180, 2, 0.0f, 0 },
-  { "Obj_Spirit_PoeFlat", 1182, 2, 0.0f, 0 },
-  { "Obj_Spirit_PoeFlat_Event", 1184, 2, 0.0f, 0 },
-  { "Obj_Spirit_PoeHyrule", 1186, 2, 0.0f, 0 },
-  { "Obj_Spirit_PoeSharp", 1188, 2, 0.0f, 0 },
-  { "Obj_Spirit_PoeSharp_Event", 1190, 2, 0.0f, 0 },
-  { "Obj_Spirit_Poe_Big", 1192, 2, 0.0f, 0 },
-  { "Obj_SwitchShutter_A_01", 1194, 1, 0.0f, 0 },
-  { "Obj_SwitchShutter_A_04", 1195, 1, 0.0f, 0 },
-  { "Obj_TBox_A_01", 1196, 1, 0.0f, 0 },
-  { "Obj_TBox_A_01_NoBake", 1197, 1, 0.0f, 0 },
-  { "Obj_TBox_A_01_memo11", 1198, 1, 0.0f, 0 },
-  { "Obj_TBox_A_02", 1199, 1, 0.0f, 0 },
-  { "Obj_TBox_A_02_NoBake", 1200, 1, 0.0f, 0 },
-  { "Obj_TBox_A_03", 1201, 1, 0.0f, 0 },
-  { "Obj_TBox_A_03_NoBake", 1202, 1, 0.0f, 0 },
-  { "Obj_TBox_A_04", 1203, 1, 0.0f, 0 },
-  { "Obj_TBox_A_06", 1204, 1, 0.0f, 0 },
-  { "Obj_TBox_A_06_NoBake", 1205, 1, 0.0f, 0 },
-  { "Obj_TBox_GlassTruth_A_01", 1206, 1, 0.0f, 0 },
-  { "Obj_TimeTemple_MasterSword_A_01", 1207, 3, 0.0f, 0 },
-  { "Obj_TimeTemple_SpiritStoneBase_A_01", 1210, 2, 0.0f, 0 },
-  { "Obj_Tombstone_A_01", 1212, 1, 0.0f, 0 },
-  { "Obj_Tombstone_A_02", 1213, 3, 0.0f, 0 },
-  { "Obj_Tombstone_A_03", 1216, 1, 0.0f, 0 },
-  { "Obj_UnderTheGrave_SwitchShutter_A_01", 1217, 1, 0.0f, 0 },
-  { "Obj_WaterTemple_SwitchShutter_A_01", 1218, 1, 0.0f, 0 },
-  { "Obj_WaterTemple_SwitchShutter_A_04", 1219, 1, 0.0f, 0 },
-  { "Obj_Well_Monument_A_02", 1220, 2, 0.0f, 0 },
-  { "Obj_Well_Monument_A_03", 1222, 2, 0.0f, 0 },
-  { "Obj_Well_Monument_A_03_B", 1224, 2, 0.0f, 0 },
-  { "Obj_Well_Monument_A_04", 1226, 2, 0.0f, 0 },
-  { "Obj_Well_Monument_A_05", 1228, 2, 0.0f, 0 },
-  { "Obj_Well_Monument_A_06", 1230, 2, 0.0f, 0 },
-  { "Obj_Well_SwitchShutter_A_01", 1232, 1, 0.0f, 0 },
-  { "Obj_Zora_GuidePost_A_01", 1233, 2, 0.0f, 0 },
-  { "Obj_Zora_GuidePost_A_02", 1235, 2, 0.0f, 0 },
-  { "Obj_Zora_SignBoard_A_01", 1237, 2, 0.0f, 0 },
-  { "Pot", 1239, 2, 0.0f, 0 },
+  { 24248u, 0, 2, 0.0f, 0 },
+  { 24259u, 2, 2, 0.0f, 0 },
+  { 24285u, 4, 2, 0.0f, 0 },
+  { 24309u, 6, 2, 0.0f, 0 },
+  { 24330u, 8, 1, 0.0f, 0 },
+  { 24343u, 9, 1, 0.0f, 0 },
+  { 24367u, 10, 1, 0.0f, 0 },
+  { 24393u, 11, 1, 0.0f, 0 },
+  { 24419u, 12, 1, 0.0f, 0 },
+  { 24440u, 13, 1, 0.0f, 0 },
+  { 24475u, 14, 1, 0.0f, 0 },
+  { 24501u, 15, 2, 0.0f, 0 },
+  { 24517u, 17, 2, 0.0f, 0 },
+  { 24534u, 19, 2, 0.0f, 0 },
+  { 24553u, 21, 2, 0.0f, 0 },
+  { 24575u, 23, 2, 0.0f, 0 },
+  { 24597u, 25, 2, 0.0f, 0 },
+  { 24614u, 27, 2, 0.0f, 0 },
+  { 24633u, 29, 2, 0.0f, 0 },
+  { 24652u, 31, 1, 0.0f, 0 },
+  { 24685u, 32, 8, 0.0f, 0 },
+  { 24702u, 40, 2, 0.0f, 0 },
+  { 24715u, 42, 2, 0.0f, 0 },
+  { 24737u, 44, 1, 0.0f, 0 },
+  { 24755u, 45, 2, 0.0f, 0 },
+  { 24765u, 47, 1, 0.0f, 0 },
+  { 24785u, 48, 1, 0.0f, 0 },
+  { 24818u, 49, 1, 0.0f, 0 },
+  { 24848u, 50, 1, 0.0f, 0 },
+  { 24889u, 51, 2, 0.0f, 0 },
+  { 24913u, 53, 2, 0.0f, 0 },
+  { 24937u, 55, 1, 0.0f, 0 },
+  { 24963u, 56, 2, 0.0f, 0 },
+  { 24986u, 58, 4, 0.0f, 0 },
+  { 24997u, 62, 4, 0.0f, 0 },
+  { 25022u, 66, 2, 0.0f, 0 },
+  { 25048u, 68, 2, 0.0f, 0 },
+  { 25069u, 70, 2, 0.0f, 0 },
+  { 25086u, 72, 2, 0.0f, 0 },
+  { 25112u, 74, 2, 0.0f, 0 },
+  { 25142u, 76, 1, 2.0f, 135 },
+  { 25159u, 77, 1, 2.0f, 135 },
+  { 25189u, 78, 1, 0.0f, 0 },
+  { 25206u, 79, 1, 0.0f, 0 },
+  { 25223u, 80, 1, 0.0f, 0 },
+  { 25240u, 81, 1, 0.0f, 0 },
+  { 25257u, 82, 1, 0.0f, 0 },
+  { 25274u, 83, 1, 0.0f, 0 },
+  { 25291u, 84, 1, 0.0f, 0 },
+  { 25308u, 85, 1, 0.0f, 0 },
+  { 25325u, 86, 1, 0.0f, 0 },
+  { 25342u, 87, 1, 0.0f, 0 },
+  { 25359u, 88, 1, 0.0f, 0 },
+  { 25376u, 89, 1, 0.0f, 0 },
+  { 25393u, 90, 1, 0.0f, 0 },
+  { 25410u, 91, 1, 0.0f, 0 },
+  { 25427u, 92, 1, 0.0f, 0 },
+  { 25444u, 93, 1, 0.0f, 0 },
+  { 25461u, 94, 1, 0.0f, 0 },
+  { 25478u, 95, 1, 0.0f, 0 },
+  { 25495u, 96, 1, 0.0f, 0 },
+  { 25512u, 97, 1, 0.0f, 0 },
+  { 25529u, 98, 1, 0.0f, 0 },
+  { 25546u, 99, 1, 0.0f, 0 },
+  { 25563u, 100, 1, 0.0f, 0 },
+  { 25580u, 101, 1, 0.0f, 0 },
+  { 25592u, 102, 3, 0.0f, 0 },
+  { 25602u, 105, 2, 0.0f, 0 },
+  { 25615u, 107, 2, 0.0f, 0 },
+  { 25648u, 109, 2, 0.0f, 0 },
+  { 25686u, 111, 2, 0.0f, 0 },
+  { 25719u, 113, 2, 0.0f, 0 },
+  { 25757u, 115, 2, 0.0f, 0 },
+  { 25790u, 117, 2, 0.0f, 0 },
+  { 25817u, 119, 2, 0.0f, 0 },
+  { 25845u, 121, 2, 0.0f, 0 },
+  { 25871u, 123, 2, 0.0f, 0 },
+  { 25897u, 125, 2, 0.0f, 0 },
+  { 25909u, 127, 2, 0.0f, 0 },
+  { 25927u, 129, 2, 0.0f, 0 },
+  { 25958u, 131, 2, 0.0f, 0 },
+  { 25968u, 133, 2, 0.0f, 0 },
+  { 25983u, 135, 2, 0.0f, 0 },
+  { 25998u, 137, 2, 0.0f, 0 },
+  { 26019u, 139, 2, 0.0f, 0 },
+  { 26034u, 141, 2, 0.0f, 0 },
+  { 26055u, 143, 2, 0.0f, 0 },
+  { 26070u, 145, 2, 0.0f, 0 },
+  { 26085u, 147, 2, 0.0f, 0 },
+  { 26100u, 149, 2, 0.0f, 0 },
+  { 26115u, 151, 2, 0.0f, 0 },
+  { 26130u, 153, 2, 0.0f, 0 },
+  { 26145u, 155, 2, 0.0f, 0 },
+  { 26160u, 157, 2, 0.0f, 0 },
+  { 26175u, 159, 2, 0.0f, 0 },
+  { 26190u, 161, 2, 0.0f, 0 },
+  { 26205u, 163, 2, 0.0f, 0 },
+  { 26220u, 165, 2, 0.0f, 0 },
+  { 26235u, 167, 2, 0.0f, 0 },
+  { 26250u, 169, 2, 0.0f, 0 },
+  { 26265u, 171, 2, 0.0f, 0 },
+  { 26280u, 173, 2, 0.0f, 0 },
+  { 26295u, 175, 2, 0.0f, 0 },
+  { 26320u, 177, 2, 0.0f, 0 },
+  { 26343u, 179, 2, 0.0f, 0 },
+  { 26372u, 181, 2, 0.0f, 0 },
+  { 26395u, 183, 2, 0.0f, 0 },
+  { 26420u, 185, 2, 0.0f, 0 },
+  { 26445u, 187, 2, 0.0f, 0 },
+  { 26465u, 189, 2, 0.0f, 0 },
+  { 26496u, 191, 2, 0.0f, 0 },
+  { 26516u, 193, 2, 0.0f, 0 },
+  { 26560u, 195, 2, 0.0f, 0 },
+  { 26580u, 197, 2, 0.0f, 0 },
+  { 26611u, 199, 2, 0.0f, 0 },
+  { 26631u, 201, 2, 0.0f, 0 },
+  { 26651u, 203, 2, 0.0f, 0 },
+  { 26682u, 205, 2, 0.0f, 0 },
+  { 26702u, 207, 2, 0.0f, 0 },
+  { 26722u, 209, 2, 0.0f, 0 },
+  { 26753u, 211, 2, 0.0f, 0 },
+  { 26773u, 213, 2, 0.0f, 0 },
+  { 26793u, 215, 2, 0.0f, 0 },
+  { 26824u, 217, 2, 0.0f, 0 },
+  { 26844u, 219, 4, 0.0f, 0 },
+  { 26864u, 223, 4, 0.0f, 0 },
+  { 26884u, 227, 4, 0.0f, 0 },
+  { 26915u, 231, 4, 0.0f, 0 },
+  { 26935u, 235, 2, 0.0f, 0 },
+  { 26955u, 237, 2, 0.0f, 0 },
+  { 26986u, 239, 2, 0.0f, 0 },
+  { 27006u, 241, 4, 0.0f, 0 },
+  { 27026u, 245, 4, 0.0f, 0 },
+  { 27057u, 249, 4, 0.0f, 0 },
+  { 27077u, 253, 2, 0.0f, 0 },
+  { 27097u, 255, 2, 0.0f, 0 },
+  { 27128u, 257, 2, 0.0f, 0 },
+  { 27148u, 259, 2, 0.0f, 0 },
+  { 27173u, 261, 2, 0.0f, 0 },
+  { 27198u, 263, 2, 0.0f, 0 },
+  { 27218u, 265, 2, 0.0f, 0 },
+  { 27243u, 267, 4, 0.0f, 0 },
+  { 27269u, 271, 2, 0.0f, 0 },
+  { 27293u, 273, 2, 0.0f, 0 },
+  { 27317u, 275, 2, 0.0f, 0 },
+  { 27339u, 277, 2, 0.0f, 0 },
+  { 27361u, 279, 2, 0.0f, 0 },
+  { 27387u, 281, 2, 0.0f, 0 },
+  { 27413u, 283, 2, 0.0f, 0 },
+  { 27432u, 285, 2, 0.0f, 0 },
+  { 27458u, 287, 2, 0.0f, 0 },
+  { 27478u, 289, 2, 0.0f, 0 },
+  { 27498u, 291, 2, 0.0f, 0 },
+  { 27518u, 293, 2, 0.0f, 0 },
+  { 27538u, 295, 2, 0.0f, 0 },
+  { 27558u, 297, 2, 0.0f, 0 },
+  { 27578u, 299, 2, 0.0f, 0 },
+  { 27598u, 301, 2, 0.0f, 0 },
+  { 27618u, 303, 2, 0.0f, 0 },
+  { 27638u, 305, 2, 0.0f, 0 },
+  { 27658u, 307, 2, 0.0f, 0 },
+  { 27678u, 309, 2, 0.0f, 0 },
+  { 27698u, 311, 2, 0.0f, 0 },
+  { 27718u, 313, 2, 0.0f, 0 },
+  { 27738u, 315, 2, 0.0f, 0 },
+  { 27758u, 317, 2, 0.0f, 0 },
+  { 27778u, 319, 2, 0.0f, 0 },
+  { 27798u, 321, 2, 0.0f, 0 },
+  { 27818u, 323, 2, 0.0f, 0 },
+  { 27838u, 325, 2, 0.0f, 0 },
+  { 27858u, 327, 2, 0.0f, 0 },
+  { 27878u, 329, 2, 0.0f, 0 },
+  { 27898u, 331, 2, 0.0f, 0 },
+  { 27918u, 333, 2, 0.0f, 0 },
+  { 27946u, 335, 2, 0.0f, 0 },
+  { 27966u, 337, 2, 0.0f, 0 },
+  { 27986u, 339, 2, 0.0f, 0 },
+  { 28014u, 341, 2, 0.0f, 0 },
+  { 28034u, 343, 2, 0.0f, 0 },
+  { 28054u, 345, 2, 0.0f, 0 },
+  { 28082u, 347, 2, 0.0f, 0 },
+  { 28102u, 349, 2, 0.0f, 0 },
+  { 28122u, 351, 2, 0.0f, 0 },
+  { 28150u, 353, 2, 0.0f, 0 },
+  { 28170u, 355, 2, 0.0f, 0 },
+  { 28190u, 357, 2, 0.0f, 0 },
+  { 28210u, 359, 2, 0.0f, 0 },
+  { 28235u, 361, 2, 0.0f, 0 },
+  { 28260u, 363, 2, 0.0f, 0 },
+  { 28285u, 365, 2, 0.0f, 0 },
+  { 28310u, 367, 2, 0.0f, 0 },
+  { 28335u, 369, 2, 0.0f, 0 },
+  { 28360u, 371, 2, 0.0f, 0 },
+  { 28385u, 373, 2, 0.0f, 0 },
+  { 28410u, 375, 2, 0.0f, 0 },
+  { 28435u, 377, 2, 0.0f, 0 },
+  { 28449u, 379, 2, 0.0f, 0 },
+  { 28463u, 381, 2, 0.0f, 0 },
+  { 28477u, 383, 2, 0.0f, 0 },
+  { 28491u, 385, 2, 0.0f, 0 },
+  { 28505u, 387, 2, 0.0f, 0 },
+  { 28519u, 389, 2, 0.0f, 0 },
+  { 28539u, 391, 2, 0.0f, 0 },
+  { 28559u, 393, 2, 0.0f, 0 },
+  { 28579u, 395, 2, 0.0f, 0 },
+  { 28599u, 397, 2, 0.0f, 0 },
+  { 28619u, 399, 2, 0.0f, 0 },
+  { 28639u, 401, 2, 0.0f, 0 },
+  { 28659u, 403, 2, 0.0f, 0 },
+  { 28679u, 405, 2, 0.0f, 0 },
+  { 28699u, 407, 2, 0.0f, 0 },
+  { 28719u, 409, 2, 0.0f, 0 },
+  { 28739u, 411, 2, 0.0f, 0 },
+  { 28759u, 413, 2, 0.0f, 0 },
+  { 28779u, 415, 2, 0.0f, 0 },
+  { 28799u, 417, 2, 0.0f, 0 },
+  { 28819u, 419, 2, 0.0f, 0 },
+  { 28839u, 421, 2, 0.0f, 0 },
+  { 28859u, 423, 2, 0.0f, 0 },
+  { 28879u, 425, 2, 0.0f, 0 },
+  { 28910u, 427, 2, 0.0f, 0 },
+  { 28930u, 429, 2, 0.0f, 0 },
+  { 28955u, 431, 2, 0.0f, 0 },
+  { 28975u, 433, 2, 0.0f, 0 },
+  { 28995u, 435, 2, 0.0f, 0 },
+  { 29015u, 437, 2, 0.0f, 0 },
+  { 29035u, 439, 2, 0.0f, 0 },
+  { 29055u, 441, 2, 0.0f, 0 },
+  { 29075u, 443, 2, 0.0f, 0 },
+  { 29095u, 445, 2, 0.0f, 0 },
+  { 29115u, 447, 2, 0.0f, 0 },
+  { 29135u, 449, 2, 0.0f, 0 },
+  { 29155u, 451, 2, 0.0f, 0 },
+  { 29175u, 453, 2, 0.0f, 0 },
+  { 29195u, 455, 2, 0.0f, 0 },
+  { 29215u, 457, 2, 0.0f, 0 },
+  { 29235u, 459, 2, 0.0f, 0 },
+  { 29255u, 461, 2, 0.0f, 0 },
+  { 29275u, 463, 2, 0.0f, 0 },
+  { 29295u, 465, 2, 0.0f, 0 },
+  { 29315u, 467, 2, 0.0f, 0 },
+  { 29335u, 469, 2, 0.0f, 0 },
+  { 29355u, 471, 2, 0.0f, 0 },
+  { 29375u, 473, 2, 0.0f, 0 },
+  { 29395u, 475, 2, 0.0f, 0 },
+  { 29420u, 477, 3, 0.0f, 0 },
+  { 29440u, 480, 3, 0.0f, 0 },
+  { 29460u, 483, 2, 0.0f, 0 },
+  { 29488u, 485, 2, 0.0f, 0 },
+  { 29516u, 487, 2, 0.0f, 0 },
+  { 29537u, 489, 2, 0.0f, 0 },
+  { 29573u, 491, 3, 0.0f, 0 },
+  { 29604u, 494, 2, 0.0f, 0 },
+  { 29629u, 496, 2, 0.0f, 0 },
+  { 29654u, 498, 4, 0.0f, 0 },
+  { 29679u, 502, 2, 0.0f, 0 },
+  { 29700u, 504, 2, 0.0f, 0 },
+  { 29721u, 506, 2, 0.0f, 0 },
+  { 29742u, 508, 2, 0.0f, 0 },
+  { 29767u, 510, 2, 0.0f, 0 },
+  { 29792u, 512, 2, 0.0f, 0 },
+  { 29813u, 514, 2, 0.0f, 0 },
+  { 29835u, 516, 2, 0.0f, 0 },
+  { 29856u, 518, 2, 0.0f, 0 },
+  { 29877u, 520, 2, 0.0f, 0 },
+  { 29898u, 522, 3, 0.0f, 0 },
+  { 29920u, 525, 2, 0.0f, 0 },
+  { 29942u, 527, 2, 0.0f, 0 },
+  { 29969u, 529, 2, 0.0f, 0 },
+  { 29996u, 531, 2, 0.0f, 0 },
+  { 30018u, 533, 2, 0.0f, 0 },
+  { 30040u, 535, 2, 0.0f, 0 },
+  { 30062u, 537, 2, 0.0f, 0 },
+  { 30084u, 539, 2, 0.0f, 0 },
+  { 30112u, 541, 2, 0.0f, 0 },
+  { 30140u, 543, 2, 0.0f, 0 },
+  { 30168u, 545, 2, 0.0f, 0 },
+  { 30196u, 547, 2, 0.0f, 0 },
+  { 30224u, 549, 2, 0.0f, 0 },
+  { 30252u, 551, 2, 0.0f, 0 },
+  { 30280u, 553, 2, 0.0f, 0 },
+  { 30308u, 555, 2, 0.0f, 0 },
+  { 30336u, 557, 2, 0.0f, 0 },
+  { 30364u, 559, 2, 0.0f, 0 },
+  { 30392u, 561, 2, 0.0f, 0 },
+  { 30420u, 563, 2, 0.0f, 0 },
+  { 30448u, 565, 2, 0.0f, 0 },
+  { 30476u, 567, 2, 0.0f, 0 },
+  { 30504u, 569, 2, 0.0f, 0 },
+  { 30532u, 571, 2, 0.0f, 0 },
+  { 30560u, 573, 2, 0.0f, 0 },
+  { 30588u, 575, 2, 0.0f, 0 },
+  { 30616u, 577, 2, 0.0f, 0 },
+  { 30644u, 579, 2, 0.0f, 0 },
+  { 30672u, 581, 2, 0.0f, 0 },
+  { 30700u, 583, 2, 0.0f, 0 },
+  { 30732u, 585, 2, 0.0f, 0 },
+  { 30754u, 587, 2, 0.0f, 0 },
+  { 30785u, 589, 2, 0.0f, 0 },
+  { 30807u, 591, 2, 0.0f, 0 },
+  { 30840u, 593, 2, 0.0f, 0 },
+  { 30861u, 595, 2, 0.0f, 0 },
+  { 30882u, 597, 2, 0.0f, 0 },
+  { 30903u, 599, 2, 0.0f, 0 },
+  { 30924u, 601, 2, 0.0f, 0 },
+  { 30945u, 603, 2, 0.0f, 0 },
+  { 30967u, 605, 2, 0.0f, 0 },
+  { 30998u, 607, 2, 0.0f, 0 },
+  { 31020u, 609, 2, 0.0f, 0 },
+  { 31032u, 611, 2, 0.0f, 0 },
+  { 31063u, 613, 2, 0.0f, 0 },
+  { 31085u, 615, 2, 0.0f, 0 },
+  { 31110u, 617, 2, 0.0f, 0 },
+  { 31136u, 619, 2, 0.0f, 0 },
+  { 31162u, 621, 2, 0.0f, 0 },
+  { 31199u, 623, 2, 0.0f, 0 },
+  { 31220u, 625, 2, 0.0f, 0 },
+  { 31241u, 627, 2, 0.0f, 0 },
+  { 31262u, 629, 2, 0.0f, 0 },
+  { 31283u, 631, 2, 0.0f, 0 },
+  { 31304u, 633, 2, 0.0f, 0 },
+  { 31325u, 635, 2, 0.0f, 0 },
+  { 31346u, 637, 2, 0.0f, 0 },
+  { 31367u, 639, 2, 0.0f, 0 },
+  { 31388u, 641, 2, 0.0f, 0 },
+  { 31430u, 643, 2, 0.0f, 0 },
+  { 31451u, 645, 2, 0.0f, 0 },
+  { 31472u, 647, 2, 0.0f, 0 },
+  { 31493u, 649, 2, 0.0f, 0 },
+  { 31514u, 651, 2, 0.0f, 0 },
+  { 31535u, 653, 2, 0.0f, 0 },
+  { 31556u, 655, 2, 0.0f, 0 },
+  { 31577u, 657, 2, 0.0f, 0 },
+  { 31598u, 659, 2, 0.0f, 0 },
+  { 31619u, 661, 2, 0.0f, 0 },
+  { 31640u, 663, 2, 0.0f, 0 },
+  { 31661u, 665, 2, 0.0f, 0 },
+  { 31698u, 667, 2, 0.0f, 0 },
+  { 31719u, 669, 2, 0.0f, 0 },
+  { 31740u, 671, 2, 0.0f, 0 },
+  { 31761u, 673, 2, 0.0f, 0 },
+  { 31782u, 675, 2, 0.0f, 0 },
+  { 31804u, 677, 2, 0.0f, 0 },
+  { 31826u, 679, 2, 0.0f, 0 },
+  { 31848u, 681, 2, 0.0f, 0 },
+  { 31870u, 683, 2, 0.0f, 0 },
+  { 31892u, 685, 2, 0.0f, 0 },
+  { 31914u, 687, 2, 0.0f, 0 },
+  { 31937u, 689, 2, 0.0f, 0 },
+  { 31974u, 691, 2, 0.0f, 0 },
+  { 32016u, 693, 2, 0.0f, 0 },
+  { 32038u, 695, 2, 0.0f, 0 },
+  { 32049u, 697, 2, 0.0f, 0 },
+  { 32072u, 699, 2, 0.0f, 0 },
+  { 32091u, 701, 2, 0.0f, 0 },
+  { 32110u, 703, 2, 0.0f, 0 },
+  { 32129u, 705, 2, 0.0f, 0 },
+  { 32148u, 707, 2, 0.0f, 0 },
+  { 32167u, 709, 2, 0.0f, 0 },
+  { 32180u, 711, 2, 0.0f, 0 },
+  { 32199u, 713, 2, 0.0f, 0 },
+  { 32221u, 715, 2, 0.0f, 0 },
+  { 32243u, 717, 2, 0.0f, 0 },
+  { 32256u, 719, 2, 0.0f, 0 },
+  { 32275u, 721, 2, 0.0f, 0 },
+  { 32288u, 723, 2, 0.0f, 0 },
+  { 32307u, 725, 2, 0.0f, 0 },
+  { 32320u, 727, 2, 0.0f, 0 },
+  { 32339u, 729, 2, 0.0f, 0 },
+  { 32352u, 731, 2, 0.0f, 0 },
+  { 32371u, 733, 2, 0.0f, 0 },
+  { 32384u, 735, 2, 0.0f, 0 },
+  { 32403u, 737, 2, 0.0f, 0 },
+  { 32416u, 739, 2, 0.0f, 0 },
+  { 32435u, 741, 2, 0.0f, 0 },
+  { 32448u, 743, 2, 0.0f, 0 },
+  { 32467u, 745, 2, 0.0f, 0 },
+  { 32486u, 747, 2, 0.0f, 0 },
+  { 32505u, 749, 2, 0.0f, 0 },
+  { 32518u, 751, 2, 0.0f, 0 },
+  { 32537u, 753, 2, 0.0f, 0 },
+  { 32550u, 755, 2, 0.0f, 0 },
+  { 32569u, 757, 2, 0.0f, 0 },
+  { 32600u, 759, 2, 0.0f, 0 },
+  { 32624u, 761, 2, 0.0f, 0 },
+  { 32648u, 763, 4, 0.0f, 0 },
+  { 32672u, 767, 7, 0.0f, 0 },
+  { 32696u, 774, 2, 0.0f, 0 },
+  { 32720u, 776, 3, 0.0f, 0 },
+  { 32744u, 779, 3, 0.0f, 0 },
+  { 32768u, 782, 2, 0.0f, 0 },
+  { 32788u, 784, 2, 0.0f, 0 },
+  { 32808u, 786, 4, 0.0f, 0 },
+  { 32828u, 790, 1, 0.0f, 0 },
+  { 32843u, 791, 1, 0.0f, 0 },
+  { 32871u, 792, 1, 0.0f, 0 },
+  { 32899u, 793, 1, 0.0f, 0 },
+  { 32927u, 794, 2, 2.0f, 135 },
+  { 32946u, 796, 1, 2.0f, 135 },
+  { 32965u, 797, 1, 2.0f, 135 },
+  { 32991u, 798, 5, 2.0f, 135 },
+  { 33020u, 803, 5, 2.0f, 135 },
+  { 33049u, 808, 1, 0.0f, 0 },
+  { 33077u, 809, 1, 0.0f, 0 },
+  { 33105u, 810, 2, 0.0f, 0 },
+  { 33125u, 812, 2, 0.0f, 0 },
+  { 33145u, 814, 2, 0.0f, 0 },
+  { 33209u, 816, 4, 0.0f, 0 },
+  { 33228u, 820, 2, 0.0f, 0 },
+  { 33248u, 822, 2, 0.0f, 0 },
+  { 33281u, 824, 2, 0.0f, 0 },
+  { 33313u, 826, 2, 0.0f, 0 },
+  { 33346u, 828, 2, 0.0f, 0 },
+  { 33379u, 830, 1, 0.0f, 0 },
+  { 33414u, 831, 1, 0.0f, 0 },
+  { 33437u, 832, 1, 0.0f, 0 },
+  { 33460u, 833, 1, 0.0f, 0 },
+  { 33483u, 834, 2, 2.0f, 135 },
+  { 33497u, 836, 1, 2.0f, 135 },
+  { 33511u, 837, 5, 2.0f, 135 },
+  { 33525u, 842, 2, 2.0f, 135 },
+  { 33544u, 844, 2, 2.0f, 135 },
+  { 33563u, 846, 2, 2.0f, 135 },
+  { 33581u, 848, 5, 2.0f, 135 },
+  { 33603u, 853, 5, 2.0f, 135 },
+  { 33627u, 858, 5, 2.0f, 135 },
+  { 33648u, 863, 5, 2.0f, 135 },
+  { 33671u, 868, 5, 2.0f, 135 },
+  { 33689u, 873, 5, 2.0f, 135 },
+  { 33711u, 878, 5, 2.0f, 135 },
+  { 33736u, 883, 2, 0.0f, 0 },
+  { 33772u, 885, 2, 0.0f, 0 },
+  { 33808u, 887, 2, 0.0f, 0 },
+  { 33844u, 889, 1, 0.0f, 0 },
+  { 33854u, 890, 1, 0.0f, 0 },
+  { 33870u, 891, 1, 0.0f, 0 },
+  { 33894u, 892, 1, 0.0f, 0 },
+  { 33929u, 893, 1, 2.0f, 135 },
+  { 33954u, 894, 4, 0.0f, 0 },
+  { 33985u, 898, 4, 0.0f, 0 },
+  { 34016u, 902, 1, 0.0f, 0 },
+  { 34050u, 903, 1, 0.0f, 0 },
+  { 34084u, 904, 1, 2.0f, 135 },
+  { 34111u, 905, 4, 0.0f, 0 },
+  { 34144u, 909, 4, 0.0f, 0 },
+  { 34177u, 913, 4, 0.0f, 0 },
+  { 34210u, 917, 4, 0.0f, 0 },
+  { 34243u, 921, 4, 0.0f, 0 },
+  { 34276u, 925, 2, 0.0f, 0 },
+  { 34311u, 927, 1, 0.0f, 0 },
+  { 34347u, 928, 1, 0.0f, 0 },
+  { 34383u, 929, 1, 0.0f, 0 },
+  { 34415u, 930, 1, 0.0f, 0 },
+  { 34448u, 931, 1, 0.0f, 0 },
+  { 34483u, 932, 1, 0.0f, 0 },
+  { 34512u, 933, 2, 0.0f, 0 },
+  { 34540u, 935, 1, 0.0f, 0 },
+  { 34570u, 936, 1, 0.0f, 0 },
+  { 34600u, 937, 1, 0.0f, 0 },
+  { 34630u, 938, 1, 0.0f, 0 },
+  { 34660u, 939, 5, 2.0f, 135 },
+  { 34690u, 944, 2, 0.0f, 0 },
+  { 34712u, 946, 1, 0.0f, 0 },
+  { 34734u, 947, 1, 0.0f, 0 },
+  { 34768u, 948, 2, 0.0f, 0 },
+  { 34789u, 950, 2, 0.0f, 0 },
+  { 34824u, 952, 5, 2.0f, 135 },
+  { 34848u, 957, 2, 0.0f, 0 },
+  { 34876u, 959, 2, 0.0f, 0 },
+  { 34904u, 961, 2, 0.0f, 0 },
+  { 34933u, 963, 2, 0.0f, 0 },
+  { 34962u, 965, 2, 0.0f, 0 },
+  { 34991u, 967, 2, 0.0f, 0 },
+  { 35010u, 969, 2, 0.0f, 0 },
+  { 35029u, 971, 1, 0.0f, 0 },
+  { 35049u, 972, 1, 0.0f, 0 },
+  { 35065u, 973, 1, 0.0f, 0 },
+  { 35094u, 974, 1, 0.0f, 0 },
+  { 35119u, 975, 1, 0.0f, 0 },
+  { 35154u, 976, 1, 0.0f, 0 },
+  { 35190u, 977, 1, 2.0f, 135 },
+  { 35217u, 978, 1, 0.0f, 0 },
+  { 35244u, 979, 1, 0.0f, 0 },
+  { 35271u, 980, 2, 0.0f, 0 },
+  { 35298u, 982, 2, 0.0f, 0 },
+  { 35331u, 984, 2, 0.0f, 0 },
+  { 35364u, 986, 1, 0.0f, 0 },
+  { 35395u, 987, 1, 0.0f, 0 },
+  { 35436u, 988, 1, 0.0f, 0 },
+  { 35477u, 989, 1, 0.0f, 0 },
+  { 35518u, 990, 1, 0.0f, 0 },
+  { 35559u, 991, 1, 0.0f, 0 },
+  { 35600u, 992, 1, 0.0f, 0 },
+  { 35639u, 993, 2, 2.0f, 135 },
+  { 35662u, 995, 2, 2.0f, 135 },
+  { 35685u, 997, 5, 2.0f, 135 },
+  { 35708u, 1002, 5, 2.0f, 135 },
+  { 35731u, 1007, 5, 2.0f, 135 },
+  { 35754u, 1012, 5, 2.0f, 135 },
+  { 35777u, 1017, 2, 2.0f, 135 },
+  { 35800u, 1019, 2, 2.0f, 135 },
+  { 35823u, 1021, 2, 0.0f, 0 },
+  { 35843u, 1023, 3, 0.0f, 0 },
+  { 35864u, 1026, 2, 2.0f, 135 },
+  { 35885u, 1028, 2, 0.0f, 0 },
+  { 35914u, 1030, 2, 0.0f, 0 },
+  { 35943u, 1032, 2, 0.0f, 0 },
+  { 35969u, 1034, 2, 0.0f, 0 },
+  { 36007u, 1036, 2, 0.0f, 0 },
+  { 36045u, 1038, 2, 0.0f, 0 },
+  { 36083u, 1040, 2, 0.0f, 0 },
+  { 36109u, 1042, 2, 2.0f, 135 },
+  { 36131u, 1044, 5, 2.0f, 135 },
+  { 36153u, 1049, 2, 0.0f, 0 },
+  { 36180u, 1051, 2, 0.0f, 0 },
+  { 36209u, 1053, 2, 0.0f, 0 },
+  { 36227u, 1055, 2, 0.0f, 0 },
+  { 36245u, 1057, 2, 0.0f, 0 },
+  { 36263u, 1059, 1, 0.0f, 0 },
+  { 36281u, 1060, 1, 0.0f, 0 },
+  { 36299u, 1061, 4, 0.0f, 0 },
+  { 36331u, 1065, 5, 2.0f, 135 },
+  { 36352u, 1070, 2, 2.0f, 135 },
+  { 36373u, 1072, 2, 0.0f, 0 },
+  { 36398u, 1074, 4, 0.0f, 0 },
+  { 36418u, 1078, 4, 0.0f, 0 },
+  { 36438u, 1082, 4, 0.0f, 0 },
+  { 36458u, 1086, 2, 0.0f, 0 },
+  { 36479u, 1088, 2, 0.0f, 0 },
+  { 36508u, 1090, 2, 0.0f, 0 },
+  { 36529u, 1092, 1, 0.0f, 0 },
+  { 36557u, 1093, 2, 0.0f, 0 },
+  { 36570u, 1095, 2, 0.0f, 0 },
+  { 36583u, 1097, 2, 0.0f, 0 },
+  { 36604u, 1099, 2, 0.0f, 0 },
+  { 36617u, 1101, 2, 0.0f, 0 },
+  { 36636u, 1103, 2, 0.0f, 0 },
+  { 36649u, 1105, 2, 0.0f, 0 },
+  { 36662u, 1107, 2, 0.0f, 0 },
+  { 36681u, 1109, 2, 0.0f, 0 },
+  { 36702u, 1111, 2, 0.0f, 0 },
+  { 36715u, 1113, 2, 0.0f, 0 },
+  { 36734u, 1115, 2, 0.0f, 0 },
+  { 36747u, 1117, 2, 0.0f, 0 },
+  { 36768u, 1119, 2, 0.0f, 0 },
+  { 36781u, 1121, 2, 0.0f, 0 },
+  { 36802u, 1123, 2, 0.0f, 0 },
+  { 36818u, 1125, 2, 0.0f, 0 },
+  { 36834u, 1127, 2, 0.0f, 0 },
+  { 36850u, 1129, 2, 0.0f, 0 },
+  { 36866u, 1131, 2, 0.0f, 0 },
+  { 36882u, 1133, 2, 0.0f, 0 },
+  { 36898u, 1135, 2, 0.0f, 0 },
+  { 36914u, 1137, 2, 0.0f, 0 },
+  { 36946u, 1139, 2, 0.0f, 0 },
+  { 36978u, 1141, 1, 2.0f, 135 },
+  { 37005u, 1142, 3, 0.0f, 0 },
+  { 37034u, 1145, 1, 0.0f, 0 },
+  { 37070u, 1146, 1, 0.0f, 0 },
+  { 37106u, 1147, 1, 0.0f, 0 },
+  { 37142u, 1148, 2, 0.0f, 0 },
+  { 37166u, 1150, 2, 0.0f, 0 },
+  { 37190u, 1152, 2, 0.0f, 0 },
+  { 37209u, 1154, 2, 0.0f, 0 },
+  { 37228u, 1156, 4, 0.0f, 0 },
+  { 37247u, 1160, 2, 0.0f, 0 },
+  { 37266u, 1162, 2, 0.0f, 0 },
+  { 37285u, 1164, 3, 0.0f, 0 },
+  { 37321u, 1167, 1, 0.0f, 0 },
+  { 37357u, 1168, 4, 0.0f, 0 },
+  { 37390u, 1172, 2, 0.0f, 0 },
+  { 37424u, 1174, 2, 0.0f, 0 },
+  { 37458u, 1176, 1, 0.0f, 0 },
+  { 37494u, 1177, 1, 0.0f, 0 },
+  { 37530u, 1178, 1, 0.0f, 0 },
+  { 37566u, 1179, 1, 0.0f, 0 },
+  { 37602u, 1180, 2, 0.0f, 0 },
+  { 37617u, 1182, 2, 0.0f, 0 },
+  { 37636u, 1184, 2, 0.0f, 0 },
+  { 37661u, 1186, 2, 0.0f, 0 },
+  { 37682u, 1188, 2, 0.0f, 0 },
+  { 37702u, 1190, 2, 0.0f, 0 },
+  { 37728u, 1192, 2, 0.0f, 0 },
+  { 37747u, 1194, 1, 0.0f, 0 },
+  { 37770u, 1195, 1, 0.0f, 0 },
+  { 37793u, 1196, 1, 0.0f, 0 },
+  { 37807u, 1197, 1, 0.0f, 0 },
+  { 37828u, 1198, 1, 0.0f, 0 },
+  { 37849u, 1199, 1, 0.0f, 0 },
+  { 37863u, 1200, 1, 0.0f, 0 },
+  { 37884u, 1201, 1, 0.0f, 0 },
+  { 37898u, 1202, 1, 0.0f, 0 },
+  { 37919u, 1203, 1, 0.0f, 0 },
+  { 37933u, 1204, 1, 0.0f, 0 },
+  { 37947u, 1205, 1, 0.0f, 0 },
+  { 37968u, 1206, 1, 0.0f, 0 },
+  { 37993u, 1207, 3, 0.0f, 0 },
+  { 38025u, 1210, 2, 0.0f, 0 },
+  { 38061u, 1212, 1, 0.0f, 0 },
+  { 38080u, 1213, 3, 0.0f, 0 },
+  { 38099u, 1216, 1, 0.0f, 0 },
+  { 38118u, 1217, 1, 0.0f, 0 },
+  { 38155u, 1218, 1, 0.0f, 0 },
+  { 38190u, 1219, 1, 0.0f, 0 },
+  { 38225u, 1220, 2, 0.0f, 0 },
+  { 38248u, 1222, 2, 0.0f, 0 },
+  { 38271u, 1224, 2, 0.0f, 0 },
+  { 38296u, 1226, 2, 0.0f, 0 },
+  { 38319u, 1228, 2, 0.0f, 0 },
+  { 38342u, 1230, 2, 0.0f, 0 },
+  { 38365u, 1232, 1, 0.0f, 0 },
+  { 38393u, 1233, 2, 0.0f, 0 },
+  { 38417u, 1235, 2, 0.0f, 0 },
+  { 38441u, 1237, 2, 0.0f, 0 },
+  { 38465u, 1239, 2, 0.0f, 0 },
 };
 const int data_n_interact_actors = sizeof(data_interact_actors) / sizeof(*data_interact_actors);
+const char data_strs[] =
+  "\0"
+  "deku sticks\0"
+  "fairy slingshot\0"
+  "SlingShot\0"
+  "boomerang\0"
+  "Boomerang\0"
+  "deku nuts\0"
+  "bombs\0"
+  "bombchus\0"
+  "hammer\0"
+  "Hammer\0"
+  "hookshot\0"
+  "Hookshot\0"
+  "longshot\0"
+  "Longshot\0"
+  "fairy bow\0"
+  "Bow\0"
+  "arrow fire\0"
+  "FireArrow\0"
+  "arrow ice\0"
+  "IceArrow\0"
+  "arrow light\0"
+  "LightArrow\0"
+  "magic bean\0"
+  "din's fire\0"
+  "DinFire\0"
+  "farore's wind\0"
+  "FaroreWind\0"
+  "nayru's love\0"
+  "NayruLove\0"
+  "child trade\0"
+  "adult trade\0"
+  "lens of truth\0"
+  "GlassTruth\0"
+  "gerudo membership card\0"
+  "ocarina\0"
+  "kokiri sword\0"
+  "Weapon_Sword_Kokiri\0"
+  "master sword\0"
+  "Weapon_Sword_Master\0"
+  "giant's knife\0"
+  "Weapon_Sword_Giant\0"
+  "broken giant's knife\0"
+  "Weapon_Sword_BrokenGiant\0"
+  "biggoron's sword\0"
+  "Weapon_Sword_Biggoron\0"
+  "deku shield\0"
+  "Weapon_Shield_Deku\0"
+  "hylian shield\0"
+  "Weapon_Shield_Hylian\0"
+  "mirror shield\0"
+  "Weapon_Shield_Mirror\0"
+  "goron tunic\0"
+  "Armor_Adult_Goron\0"
+  "zora tunic\0"
+  "Armor_Adult_Zora\0"
+  "iron boots\0"
+  "HeavyBoot\0"
+  "Armor_Adult_HeavyBoot\0"
+  "hover boots\0"
+  "HoverBoot\0"
+  "Armor_Adult_HoverBoot\0"
+  "fairy ocarina\0"
+  "ocarina of time\0"
+  "keaton mask\0"
+  "Armor_Child_Mask_Keaton\0"
+  "KeatonMask\0"
+  "skull mask\0"
+  "Armor_Child_Mask_Skull\0"
+  "SkullMask\0"
+  "spooky mask\0"
+  "Armor_Child_Mask_Spooky\0"
+  "SpookyMask\0"
+  "bunny hood\0"
+  "Armor_Child_Mask_Bunny\0"
+  "BunnyMask\0"
+  "goron mask\0"
+  "Armor_Child_Mask_Goron\0"
+  "GoronMask\0"
+  "zora mask\0"
+  "Armor_Child_Mask_Zora\0"
+  "ZoraMask\0"
+  "gerudo mask\0"
+  "Armor_Child_Mask_Gerudo\0"
+  "GerudoMask\0"
+  "truth mask\0"
+  "Armor_Child_Mask_Truth\0"
+  "TruthMask\0"
+  "fairy-kid mask\0"
+  "Armor_Child_Mask_Amiibo0\0"
+  "princess mask\0"
+  "Armor_Child_Mask_Amiibo1\0"
+  "weird egg\0"
+  "Item_WeirdEgg\0"
+  "WeirdEgg\0"
+  "cucco\0"
+  "Item_AlarmCucco\0"
+  "AlarmCucco\0"
+  "zelda's letter\0"
+  "Item_ZeldaLetter\0"
+  "ZeldaLetter\0"
+  "pocket egg\0"
+  "Item_PocketEgg\0"
+  "PocketEgg\0"
+  "pocket cucco\0"
+  "Item_PocketCucco\0"
+  "PocketCucco\0"
+  "cojiro\0"
+  "Item_CojiroCucco\0"
+  "CojiroCucco\0"
+  "odd mushroom\0"
+  "Item_OddMushroom\0"
+  "OddMushroom\0"
+  "odd potion\0"
+  "Item_OddPowder\0"
+  "OddPowder\0"
+  "poacher's saw\0"
+  "Item_PoacherSaw\0"
+  "PoacherSaw\0"
+  "broken sword\0"
+  "Item_BrokenSword\0"
+  "BrokenSword\0"
+  "prescription\0"
+  "Item_Prescription\0"
+  "Prescription\0"
+  "eyeball frog\0"
+  "Item_EyeballFrog\0"
+  "EyeballFrog\0"
+  "eye drops\0"
+  "Item_EyeDrop\0"
+  "EyeDrop\0"
+  "claim check\0"
+  "Item_ClaimCheck\0"
+  "ClaimCheck\0"
+  "deku seeds\0"
+  "arrows\0"
+  "magic beans\0"
+  "kokiri emerald\0"
+  "goron ruby\0"
+  "zora sapphire\0"
+  "forest medallion\0"
+  "fire medallion\0"
+  "water medallion\0"
+  "spirit medallion\0"
+  "shadow medallion\0"
+  "light medallion\0"
+  "zelda's lullaby\0"
+  "epona's song\0"
+  "saria's song\0"
+  "sun's song\0"
+  "song of time\0"
+  "song of storms\0"
+  "scarecrow's song\0"
+  "minuet of forest\0"
+  "bolero of fire\0"
+  "serenade of water\0"
+  "requiem of spirit\0"
+  "nocturne of shadow\0"
+  "prelude of light\0"
+  "map\0"
+  "compass\0"
+  "boss key\0"
+  "deku tree\0"
+  "dodongo's cavern\0"
+  "jabu-jabu\0"
+  "forest temple\0"
+  "fire temple\0"
+  "water temple\0"
+  "shadow temple\0"
+  "spirit temple\0"
+  "bottom of well\0"
+  "ice cavern\0"
+  "gerudo training\0"
+  "gerudo fortress\0"
+  "ganon's castle\0"
+  "final battle\0"
+  "bottom of the well\0"
+  "gerudo training ground\0"
+  "inside ganon's castle\0"
+  "skulltulas\0"
+  "double defense\0"
+  "stone of agony\0"
+  "empty\0"
+  "red potion\0"
+  "green potion\0"
+  "blue potion\0"
+  "blue fire\0"
+  "fish\0"
+  "letter\0"
+  "big poe\0"
+  "poe\0"
+  "bug\0"
+  "fairy\0"
+  "max milk\0"
+  "half milk\0"
+  "NotReady\0"
+  "Ready\0"
+  "Step01\0"
+  "Step01_00\0"
+  "Step01_00_01\0"
+  "Step01_00_02\0"
+  "Step01_00_03\0"
+  "Step01_01\0"
+  "Step01_02\0"
+  "Step02\0"
+  "Complete\0"
+  "StartSubEvent\0"
+  "WaitEggHatch\0"
+  "EggHatched\0"
+  "Step03\0"
+  "Step03_01\0"
+  "Step03_02\0"
+  "Step03_03\0"
+  "Step04\0"
+  "Step05\0"
+  "Step05_01\0"
+  "Step06\0"
+  "Step06_01\0"
+  "Step06_02\0"
+  "Step06_03\0"
+  "Step07\0"
+  "Step08\0"
+  "Step08_01\0"
+  "Step09\0"
+  "Step09_01\0"
+  "Step10\0"
+  "Step11\0"
+  "Retry\0"
+  "Playing\0"
+  "Finish\0"
+  "Reset\0"
+  "Step12\0"
+  "Step13\0"
+  "PlayingSecond\0"
+  "FinishAfterTalk\0"
+  "Dropout\0"
+  "Courseout\0"
+  "RetryCheck\0"
+  "GoInside\0"
+  "MeetBoss\0"
+  "GoToBossRoom\0"
+  "DefeatBoss\0"
+  "GoToWarpPoint\0"
+  "KakarikoVillageNpc\0"
+  "KakarikoVillageLetter\0"
+  "DeathMtTrailIn\0"
+  "DeathMtTrailNpc\0"
+  "GoronCityIn\0"
+  "GoronCityDarniaroomNpcTalk01\0"
+  "GoronCityDarniaroomOpen\0"
+  "GoronCityDarniaTalk\0"
+  "DarniaRoomKokiriTalk\0"
+  "KokiriForestNPCTalk\0"
+  "KokiriForestFire\0"
+  "KokiriForestIn\0"
+  "SariaMelodyGet\0"
+  "SariaMelodyPlay\0"
+  "DodongoCavernOpne\0"
+  "DungeonStart\0"
+  "BossBattle\0"
+  "EscapeDungeon\0"
+  "Step2_1\0"
+  "Srep2_1_1\0"
+  "Step2_2\0"
+  "GuideToLonLonRanch\0"
+  "GuideToLonLonRanchAdult\0"
+  "ReadyForGetEponaSong\0"
+  "AfterGetEponaSong\0"
+  "ReadyForGambleRace\0"
+  "AfterTalkMalon\0"
+  "GambleRacePlaying\0"
+  "AfterWonGambleRace\0"
+  "GetReady\0"
+  "StopDaruniaJr\0"
+  "TalkDaruniaJr\0"
+  "MoveStatue\0"
+  "EnterCrater\0"
+  "MeetSheik\0"
+  "EnterTemple\0"
+  "MeetDarunia\0"
+  "GetBossKey\0"
+  "Step06_1_0\0"
+  "Step06_1_1\0"
+  "Step06_1_2\0"
+  "Step06_2\0"
+  "Step00\0"
+  "MeetPierre\0"
+  "MeetBonooru\0"
+  "IntoThePast\0"
+  "PlayScarecrowSong\0"
+  "IntoTheFuture\0"
+  "ReadyForGetStormSong\0"
+  "step02\0"
+  "step03\0"
+  "BeforeBossRoom\0"
+  "step04\0"
+  "step05\0"
+  "Step03_Impa\0"
+  "Step13_01\0"
+  "Step14\0"
+  "UntilRentMaskOfKeaton\0"
+  "Step01_Hint\0"
+  "UntilRentMaskOfSkull\0"
+  "Step03_Hint\0"
+  "UntilRentMaskOfSpooky\0"
+  "Step05_Hint\0"
+  "UntilRentMaskOfBunny\0"
+  "Step07_Hint\0"
+  "GoToTopOfMountain\0"
+  "GoToFountain\0"
+  "GetFairyBreath\0"
+  "GoToHyruleCastle\0"
+  "GoToDungeon\0"
+  "GotGlassTruth\0"
+  "GetGlassTruth\0"
+  "BattleOnShip\0"
+  "CollectToken\0"
+  "Step05_02\0"
+  "Step05_03\0"
+  "Step07_pre00\0"
+  "Step07_00\0"
+  "Step07_1\0"
+  "Step07_1_Safety\0"
+  "Step07_2\0"
+  "Step02_01\0"
+  "all sage\0"
+  "biggoron sword\0"
+  "bombchu bowling\0"
+  "boss rush\0"
+  "castle escape\0"
+  "dampe race\0"
+  "defeat ganon\0"
+  "diving\0"
+  "door of time\0"
+  "epona\0"
+  "find out cucco\0"
+  "find richard\0"
+  "fishing\0"
+  "get fire arrow\0"
+  "get ice arrow\0"
+  "get scarecrow\0"
+  "get storm song\0"
+  "ghost shop\0"
+  "hit target\0"
+  "horse race\0"
+  "mask salesman\0"
+  "meet great fairy\0"
+  "running race\0"
+  "skull kid song\0"
+  "zelda / castle\0"
+  "overworld (child)\0"
+  "overworld (adult)\0"
+  "dungeons\0"
+  "boss & battle rooms\0"
+  "other\0"
+  "DeathMountainCrater_Child\0"
+  "death mountain crater\0"
+  "DeathMountainTrail_Child\0"
+  "death mountain trail\0"
+  "DesertColossus_Child\0"
+  "desert colossus\0"
+  "GerudoValley_Child\0"
+  "gerudo valley\0"
+  "GoronCity_Child\0"
+  "goron city\0"
+  "Graveyard_Child\0"
+  "graveyard\0"
+  "HountedWasteland_Child\0"
+  "haunted wasteland\0"
+  "HyruleCastle\0"
+  "hyrule castle\0"
+  "HyruleField_Child\0"
+  "hyrule field\0"
+  "KakarikoVillage_Child\0"
+  "kakariko village\0"
+  "KokiriForest_Child\0"
+  "kokiri forest\0"
+  "LostWood_Child\0"
+  "lost woods\0"
+  "Market_Child\0"
+  "market\0"
+  "SacredForestMeadow_Child\0"
+  "sacred forest meadow\0"
+  "ZoraDomain_Child\0"
+  "zora's domain\0"
+  "ZoraFountain_Child\0"
+  "zora's fountain\0"
+  "ZoraRiver_Child\0"
+  "zora's river\0"
+  "DeathMountainCrater_Adult\0"
+  "DeathMountainTrail_Adult\0"
+  "DesertColossus_Adult\0"
+  "GanonCastle\0"
+  "GerudoFortress_Adult\0"
+  "GerudoValley_Adult\0"
+  "GoronCity_Adult\0"
+  "Graveyard_Adult\0"
+  "HountedWasteland_Adult\0"
+  "HyruleField_Adult\0"
+  "KakarikoVillage_Adult_Alternative\0"
+  "kakariko village (alternative)\0"
+  "KakarikoVillage_Adult\0"
+  "KokiriForest_Adult\0"
+  "LostWood_Adult\0"
+  "Market_Adult\0"
+  "SacredForestMeadow_Adult\0"
+  "ZoraDomain_Adult_Alternative\0"
+  "zora's domain (alternative)\0"
+  "ZoraDomain_Adult\0"
+  "ZoraFountain_Adult\0"
+  "ZoraRiver_Adult\0"
+  "BottomOfTheWell\0"
+  "CrumblingGanonCastle\0"
+  "crumbling ganon's castle\0"
+  "DodongoCavern\0"
+  "dodongo cavern\0"
+  "FireTemple\0"
+  "ForestTemple\0"
+  "GerudoTrainingGround\0"
+  "IceCavern\0"
+  "InsideGanonCastle\0"
+  "InsideJabuJabuBelly\0"
+  "inside jabu jabu belly\0"
+  "InsideTheDekuTree\0"
+  "inside the deku tree\0"
+  "ShadowTemple\0"
+  "SpiritTemple\0"
+  "WaterTemple\0"
+  "BarinadeStage\0"
+  "barinade stage\0"
+  "BigOctoStage\0"
+  "big octo stage\0"
+  "BongoBongoStage\0"
+  "bongo bongo stage\0"
+  "BossRushIntervalRoom\0"
+  "boss rush interval room\0"
+  "DarkLinkStage\0"
+  "dark link stage\0"
+  "DeadHandStage\0"
+  "dead hand stage\0"
+  "DinolfosStage\0"
+  "dinolfos stage\0"
+  "DodongoStage\0"
+  "dodongo stage\0"
+  "FinalBattleField\0"
+  "final battle field\0"
+  "FlareDancerStage\0"
+  "flare dancer stage\0"
+  "GanonStage\0"
+  "ganon stage\0"
+  "GanondorfStage\0"
+  "ganondorf stage\0"
+  "GerudoThiefStage\0"
+  "gerudo thief stage\0"
+  "GohmaStage\0"
+  "gohma stage\0"
+  "IronKnuckleBlackStage\0"
+  "iron knuckle black stage\0"
+  "IronKnuckleWhiteStage\0"
+  "iron knuckle white stage\0"
+  "LizalfosStage\0"
+  "lizalfos stage\0"
+  "MegStage\0"
+  "meg stage\0"
+  "MorphaStage\0"
+  "morpha stage\0"
+  "NaboruStage\0"
+  "naboru stage\0"
+  "PhantomGanonStage\0"
+  "phantom ganon stage\0"
+  "StalfosStage\0"
+  "stalfos stage\0"
+  "StalfosWeakStage\0"
+  "stalfos weak stage\0"
+  "TwinrovaStage\0"
+  "twinrova stage\0"
+  "VolvagiaStage\0"
+  "volvagia stage\0"
+  "WolfosStage\0"
+  "wolfos stage\0"
+  "WolfosWhiteStage\0"
+  "wolfos white stage\0"
+  "Demo_ShootingLocation_Tapestry_ED\0"
+  "demo shooting location tapestry ed\0"
+  "EnemyMuseum\0"
+  "hall of fallen foes\0"
+  "SageRoom\0"
+  "sage room\0"
+  "from goron city\0"
+  "Crater_GoronCitySide\0"
+  "DeathMountainCrater_Arrive\0"
+  "from death mountain trail\0"
+  "Crater_MountainTrailSide\0"
+  "entrance position (fire temple)\0"
+  "EntrancePos_FireTemple\0"
+  "Dm_SY_BancChangeArrive\0"
+  "entrance position (goron city)\0"
+  "EntrancePos_GoronCity\0"
+  "entrance position (mountain trail)\0"
+  "EntrancePos_MountainTrail\0"
+  "from playing bolero of fire\0"
+  "FireBolero\0"
+  "outside of fire temple (from fire temple)\0"
+  "OutsideOfFireTemple\0"
+  "Dm_SY_BancChangeArrive_DeathMountainCrater_02\0"
+  "dodongo cavern front\0"
+  "DodongoCavernFront\0"
+  "from death mountain crater\0"
+  "MountainTrail_CraterSide\0"
+  "MountainTrail_ArriveFromDeathMountainCrater\0"
+  "from dodongo cavern [needs boulder bombed]\0"
+  "MountainTrail_DodongoCavernSide\0"
+  "Dm_SY_BancChangeArrive_DeathMountainTrail_03\0"
+  "MountainTrail_GoronCitySide\0"
+  "Dm_SY_BancChangeArrive_DeathMountainTrail_02\0"
+  "from kakariko village\0"
+  "MountainTrail_KakarikoSide\0"
+  "Dm_SY_BancChangeArrive_DeathMountainTrail_01\0"
+  "from haunted wasteland\0"
+  "DesertColossus_FromHountedWasteland\0"
+  "Dm_SY_BancChangeArrive_DesertColossus_01\0"
+  "from spirit temple entrance\0"
+  "DesertColossus_FromSpiritTempleEntrance\0"
+  "FromSpiritTemple_ArriveColossus\0"
+  "from spirit temple left hand\0"
+  "DesertColossus_FromSpiritTempleLeftHand\0"
+  "Dm_SY_BancChangeArrive_SpiritTemple_02\0"
+  "from spirit temple right hand\0"
+  "DesertColossus_FromSpiritTempleRightHand\0"
+  "Dm_SY_BancChangeArrive_SpiritTemple_01\0"
+  "from playing requiem of spirit\0"
+  "SpiritRequiem\0"
+  "entrance (from hyrule field)\0"
+  "GerudoValley_Entrance\0"
+  "FromHyruleField_ArriveGerudoValley\0"
+  "from lake hylia (from hyrule field)\0"
+  "GerudoValley_FromLakeHylia\0"
+  "from lake hylia air\0"
+  "GerudoValley_FromLakeHylia_Air\0"
+  "return from dream world\0"
+  "ReturnFromDreamWorld\0"
+  "GoronCity_CraterSide\0"
+  "from lost woods after [needs lost woods wall bombed]\0"
+  "GoronCity_LostWoodSide_after\0"
+  "Dm_SY_BancChangeArrive_GoronCity_02\0"
+  "from lost woods before [needs lost woods wall bombed]\0"
+  "GoronCity_LostWoodSide_before\0"
+  "Dm_SY_BancChangeArrive_GoronCity_02_before\0"
+  "GoronCity_MountainTrailSide\0"
+  "Dm_SY_BancChangeArrive_GoronCity_01\0"
+  "front\0"
+  "Front\0"
+  "GraveYard_KakarikoSide\0"
+  "Dm_SY_BancChangeArrive_Graveyard_01\0"
+  "from shadow temple\0"
+  "GraveYard_ShadowTempleSide\0"
+  "Dm_SY_BancChangeArrive_ShadowTemple_01\0"
+  "rear\0"
+  "Lear\0"
+  "from playing nocturne of shadow\0"
+  "ShadowNocturne\0"
+  "from desert colossus\0"
+  "HountedWasteland_FromDesertColossus\0"
+  "FromColossus_ArriveWasteland\0"
+  "entrance (from market)\0"
+  "HyruleCastle_Entrance\0"
+  "Dm_SY_BancChangeArrive_HyruleCastle_01\0"
+  "door of time meet impa end position\0"
+  "DoorOfTime_MeetImpa_EndPos\0"
+  "find cucco starting position\0"
+  "FindCuccoStartPos\0"
+  "from lake hylia\0"
+  "HyruleField_FromLakeHylia\0"
+  "in front of gerudo valley (from gerudo valley)\0"
+  "HyruleField_FrontOfGerudoValley\0"
+  "Dm_SY_BancChangeArrive_HyruleField_03\0"
+  "in front of kakariko village (from kakariko village)\0"
+  "HyruleField_FrontOfKakarikoVillage\0"
+  "Dm_SY_BancChangeArrive_HyruleField_01\0"
+  "in front of lost woods bridge (from kokiri forest)\0"
+  "HyruleField_FrontOfLostWoodBridge\0"
+  "in front of market (from market)\0"
+  "HyruleField_FrontOfMarket\0"
+  "Dm_SY_BancChangeArrive_HyruleField_02\0"
+  "in front of zora's river (from zora's river)\0"
+  "HyruleField_FrontOfZoraRiver\0"
+  "Dm_SY_BancChangeArrive_HyruleField_03_Land\0"
+  "in front of zora's river under water (from zora's river)\0"
+  "HyruleField_FrontOfZoraRiver_UnderWater\0"
+  "Dm_SY_BancChangeArrive_ZoraRiver_01_Under\0"
+  "lake hylia from gerudo valley (from gerudo valley)\0"
+  "LakeHylia_FromGerudoValley\0"
+  "Dm_SY_BancChangeArrive_LakeHylia_02\0"
+  "lake hylia from gerudo valley air\0"
+  "LakeHylia_FromGerudoValley_Air\0"
+  "mini game fishing player start\0"
+  "MiniGame_Fishing_PlayerStart\0"
+  "outside of water temple (from water temple)\0"
+  "OutsideOfWaterTemple\0"
+  "outside of water temple air\0"
+  "OutsideOfWaterTemple_Air\0"
+  "starting position (door of time)\0"
+  "StartPos_DoorOfTime\0"
+  "from playing serenade of water\0"
+  "WaterSerenade\0"
+  "water temple entrance position\0"
+  "WaterTempleEntrancePos\0"
+  "zora's domain entrance position\0"
+  "ZoraDomainEntrancePos\0"
+  "zora lake hylia from zora's domain (from zora's domain)\0"
+  "ZoraLakeHylia_FromZoraDomain\0"
+  "Dm_SY_BancChangeArrive_LakeHylia_01\0"
+  "zora lake hylia from zora's domain air\0"
+  "ZoraLakeHylia_FromZoraDomain_Air\0"
+  "from mountain trail\0"
+  "FromMountainTrail\0"
+  "KakarikoVillage_Entrance\0"
+  "Dm_SY_BancChangeArrive_KakarikoVillage_01\0"
+  "from graveyard\0"
+  "Kakariko_GraveYardSide\0"
+  "Kakariko_MountainTrailSide\0"
+  "Dm_SY_BancChangeArrive_KakarikoVillage_02\0"
+  "from bottom of the well\0"
+  "Kakariko_WellSide\0"
+  "after deku wither\0"
+  "After_DekuWither\0"
+  "front deku tree (from inside the deku tree)\0"
+  "FrontDekuTree\0"
+  "Dm_SY_BancChangeArrive_KokiriForest_01\0"
+  "in front of lost woods (from lost woods)\0"
+  "KokiriForest_FrontOfLostWood\0"
+  "lost woods bridge in front of hyrule field (from hyrule field)\0"
+  "LostWoodBridge_FrontOfHyruleField\0"
+  "warp from deku tree\0"
+  "WarpFromDekuTree\0"
+  "warp from deku tree 2\0"
+  "WarpFromDekuTree_2\0"
+  "entrance (from kokiri forest)\0"
+  "LostWood_Entrance\0"
+  "Get_StoneOfFire_ArriveFromKokiri\0"
+  "in front of sacred forest meadow (from sacred forest meadow)\0"
+  "LostWood_FrontOfSacredForestMeadow\0"
+  "Dm_SY_BancChangeArrive_LostWood\0"
+  "from goron city after [needs goron city wall bombed]\0"
+  "LostWood_GoronCitySide_after\0"
+  "Get_StoneOfFire_ArriveFromGoronCity\0"
+  "from goron city before [needs goron city wall bombed]\0"
+  "LostWood_GoronCitySide_before\0"
+  "from zora's river\0"
+  "LostWood_ZoraRiverSide\0"
+  "Dm_SY_BancChangeArrive_LostWood_01\0"
+  "from zora's river air\0"
+  "LostWood_ZoraRiverSide_Air\0"
+  "bombchu bowling starting position\0"
+  "BombchuBowlingStartPos\0"
+  "game over respawn\0"
+  "GameOverRespawn\0"
+  "hit target starting position\0"
+  "HitTargetStartPos\0"
+  "from playing prelude of light\0"
+  "LightPrelude\0"
+  "Market_Entrance\0"
+  "Dm_SY_BancChangeArrive_Market_02\0"
+  "in front of hyrule castle (from hyrule castle)\0"
+  "Market_FrontOfHyruleCastle\0"
+  "Dm_SY_BancChangeArrive_Market_01\0"
+  "mini game choice treasure restart position\0"
+  "MiniGameChoiceTreasureRestartPos\0"
+  "starting position (market item bottle tutorial event)\0"
+  "StartPos_Market_Item_Bottle_TutorialEvent\0"
+  "from playing minuet of forest\0"
+  "ForestMinuet\0"
+  "outside of forest temple (from forest temple)\0"
+  "OutsideOfForestTemple\0"
+  "Dm_SY_BancChangeArrive_SacredForestMeadow_01\0"
+  "SacredForestMeadow_FrontOfLostWood\0"
+  "SacredForestMeadow_ArriveFromLostWood\0"
+  "mini game diving player start\0"
+  "MiniGame_Diving_PlayerStart\0"
+  "ZoraDomain_FromLakeHylia\0"
+  "Dm_SY_BancChangeArrive_ZoraDomain_01\0"
+  "ZoraDomain_FromLakeHylia_Air\0"
+  "from zora's fountain\0"
+  "ZoraDomain_FromZoraFountain\0"
+  "ZoraDomain_FromZoraRiver\0"
+  "clear jabu jabu\0"
+  "ClearJabuJabu\0"
+  "from inside jabu jabu belly\0"
+  "ZoraFountain_FromInsideJabuJabuBelly\0"
+  "Dm_SY_BancChangeArrive_ZoraFountain_01\0"
+  "from zora's domain\0"
+  "ZoraFountain_FromZoraDomain\0"
+  "ZoraRiver_Entrance\0"
+  "entrance under water (from hyrule field)\0"
+  "ZoraRiver_Entrance_UnderWater\0"
+  "ZoraRiver_FromZoraDomain\0"
+  "ZoraRiver_ArriveFromZoraDomain_Child\0"
+  "from lost woods\0"
+  "ZoraRiver_LostWoodSide\0"
+  "ZoraRiver_ArriveFromLostWood_Child\0"
+  "from lost woods air\0"
+  "ZoraRiver_LostWoodSide_Air\0"
+  "GanonCastleEntrance\0"
+  "Dm_SY_BancChangeArrive_GanonCastle_01\0"
+  "from inside ganon's castle\0"
+  "GanonCastleEntrance_FromInside\0"
+  "Dm_SY_BancChangeArrive_GanonCastle_02\0"
+  "from gerudo training ground\0"
+  "GerudoFortress_FromGerudoTrainingGround\0"
+  "Dm_SY_BancChangeArrive_GerudoFortress_01\0"
+  "from gerudo valley\0"
+  "GerudoFortress_FromGerudoValley\0"
+  "Dm_SY_BancChangeArrive_GerudoFortress_03\0"
+  "GerudoFortress_FromHountedWasteland\0"
+  "Dm_SY_BancChangeArrive_GerudoFortress_02\0"
+  "from gerudo fortress\0"
+  "GerudoValley_FromGerudoFortress\0"
+  "Dm_SY_BancChangeArrive_GerudoValley_01\0"
+  "running race position\0"
+  "RunningRace_pos\0"
+  "in front of dampe\0"
+  "4\0"
+  "from kakariko windmill\0"
+  "GraveYard_KakarikoWindmillSide\0"
+  "Dm_SY_BancChangeArrive_UndetTheGrave_01\0"
+  "HountedWasteland_FromGerudoFortress\0"
+  "FromGerudoFortress_ArriveWateland\0"
+  "in front of zora's river under water air\0"
+  "HyruleField_FrontOfZoraRiver_UnderWater_Air\0"
+  "starting position (get epona race)\0"
+  "StartPos_Get_Epona_Race\0"
+  "entrance\0"
+  "windmill (from graveyard)\0"
+  "KakarikoWindmill_GraveYardSide\0"
+  "from well\0"
+  "Dm_SY_BancChangeArrive_UnderTheGrave_02\0"
+  "link's bed\0"
+  "LinkBed\0"
+  "warp from forest temple\0"
+  "WarpFromForestTemple\0"
+  "from ganon's castle\0"
+  "Market_Entrance_FromCastle\0"
+  "Dm_SY_BancChangeArrive_Market_03\0"
+  "from ice cavern\0"
+  "ZoraFountain_FromIceCavern\0"
+  "Dm_SY_BancChangeArrive_IceCaven_02\0"
+  "from ice cavern backdoor\0"
+  "ZoraFountain_FromIceCavern_Backdoor\0"
+  "Dm_SY_BancChangeArrive_IceCaven_01\0"
+  "from ice cavern backdoor air\0"
+  "ZoraFountain_FromIceCavern_Backdoor_Air\0"
+  "starting position (get storm song)\0"
+  "StartPos_SubEvent_GetStormSong\0"
+  "starting position (get storm song before boss room)\0"
+  "StartPos_SubEvent_GetStormSong_BeforeBossRoom\0"
+  "Well_KakarikoSide\0"
+  "back entrance\0"
+  "BackEntrance\0"
+  "starting position\0"
+  "CrumblingGanonCastle_StartPos\0"
+  "restart position 1\0"
+  "RestartPos1\0"
+  "restart position 2\0"
+  "RestartPos2\0"
+  "restart position 3\0"
+  "RestartPos3\0"
+  "restart position 4\0"
+  "RestartPos4\0"
+  "restart position 5\0"
+  "RestartPos5\0"
+  "restart position 6\0"
+  "RestartPos6\0"
+  "restart position 7\0"
+  "RestartPos7\0"
+  "restart position (ganondorf boss battle)\0"
+  "RestartPos_Ganondorf_BossBattle\0"
+  "starting position (defeat ganon)\0"
+  "StartPos_Defeat_Ganon\0"
+  "DodongoCavern_MountainTrailSide\0"
+  "starting position (get stone of fire)\0"
+  "StartPos_Get_StoneOfFire\0"
+  "boss defeat\0"
+  "BossDefeat\0"
+  "entrance (from death mountain crater)\0"
+  "starting position (sage of fire)\0"
+  "StartPos_SageOfFire\0"
+  "entrance (from sacred forest meadow)\0"
+  "starting position (sage of forest)\0"
+  "StartPos_SageOfForest\0"
+  "starting position (sage of forest step 06)\0"
+  "StartPos_SageOfForest_Step06\0"
+  "GerudoTrainingGround_FromGerudoFortress\0"
+  "FromGerudoFortress_ArriveTrainingGround\0"
+  "from gerudo fortress air\0"
+  "GerudoTrainingGround_FromGerudoFortress_Air\0"
+  "entrance position 2\0"
+  "EntrancePos2\0"
+  "IceCavern_FromZoraFountain\0"
+  "SageOfWater_Arrival_IceCavern\0"
+  "from zora's fountain backdoor\0"
+  "IceCavern_FromZoraFountain_Backdoor\0"
+  "from zora's fountain backdoor air\0"
+  "IceCavern_FromZoraFountain_Backdoor_Air\0"
+  "entrance (from ganon's castle)\0"
+  "Entrance\0"
+  "Dm_SY_BancChangeArrive_InsideGanonCastle_01\0"
+  "InsideJabuJabuBelly_FromZoraFountain\0"
+  "starting position (get stone of water middle boss)\0"
+  "StartPos_Get_StoneOfWater_MiddleBoss\0"
+  "starting position (stone of water)\0"
+  "StartPos_StoneOfWater\0"
+  "defeat boss\0"
+  "Dm_SY_BancChangeArrive_InsideTheDekuTree_01\0"
+  "starting position (get stone of forest)\0"
+  "StartPos_Get_StoneOfForest\0"
+  "entrance (from graveyard)\0"
+  "ShadowTemple_Arrive\0"
+  "starting position (sage of shadow)\0"
+  "StartPos_SageOfShadow\0"
+  "starting position (sage of shadow battle on ship)\0"
+  "StartPos_SageOfShadow_BattleOnShip\0"
+  "starting position (sage of shadow before boss room)\0"
+  "StartPos_SageOfShadow_BeforeBossRoom\0"
+  "entrance (from desert colossus)\0"
+  "SpiritTemple_Entrance\0"
+  "FromColossus_ArriveSpiritTemple\0"
+  "from left hand (from desert colossus)\0"
+  "SpiritTemple_FromLeftHand\0"
+  "from right hand (from desert colossus)\0"
+  "SpiritTemple_FromRightHand\0"
+  "starting position (sage of spirit)\0"
+  "StartPos_SageOfSpirit\0"
+  "starting position (sage of water)\0"
+  "StartPos_SageOfWater\0"
+  "starting position (sage of water middle boss)\0"
+  "StartPos_SageOfWater_MiddleBoss\0"
+  "WaterTemple_FromLakeHylia\0"
+  "SageOfWater_Arrival_WaterTemple\0"
+  "WaterTemple_FromLakeHylia_Air\0"
+  "starting position (boss rush)\0"
+  "StartPos_SubEvent_AllBossBattle\0"
+  "BossRush\0"
+  "entrance (from crumbling ganon's castle)\0"
+  "FinalBattleField_Entrance\0"
+  "InsideGanonCaslte_Dungeon_Escape\0"
+  "starting position (defeat ganon in battle)\0"
+  "StartPos_Defeat_Ganon_InBattle\0"
+  "ending\0"
+  "Ending\0"
+  "EnemyMusuem\0"
+  "StartPos\0"
+  "interior\0"
+  "room 0: skulltula\0"
+  "room 1: chest x7, skulltula x2\0"
+  "room 2: skulltula, chest\0"
+  "room 3: keese x4, gibdo x3\0"
+  "room 4: keese x4, gold skulltula\0"
+  "room 5: deku baba, gold skulltula\0"
+  "room 6: fire keese x3, beamos\0"
+  "room 7: like like, gold skulltula\0"
+  "room 8: chest\0"
+  "room 9: redead x3, chest\0"
+  "room 10\0"
+  "room 11: chest\0"
+  "room 12\0"
+  "grotto: dinolfos x2, chest\0"
+  "grotto\0"
+  "grotto: baby dodongo x5\0"
+  "grotto: skullwalltula x5, beamos\0"
+  "room 0\0"
+  "room 1: beamos x3, chest x3\0"
+  "room 2: baby dodongo x6, gold skulltula\0"
+  "room 3: keese x3, gold skulltula\0"
+  "room 4: keese x2\0"
+  "room 5: middle boss lizalfos x2, chest\0"
+  "room 6\0"
+  "room 7: business scrubs\0"
+  "room 8: dodongo x3\0"
+  "room 9\0"
+  "room 10: skullwalltula, chest\0"
+  "room 11: amos, chest\0"
+  "room 12: amos x3, fire keese x2\0"
+  "room 13: chest x2\0"
+  "room 14\0"
+  "room 15: baby dodongo x3\0"
+  "room 16: middle boss lizalfos x2, chest\0"
+  "room 17\0"
+  "room 18: dodongo x2, gold skulltula\0"
+  "room 19: fire keese x4\0"
+  "room 20: baby dodongo x3, amos\0"
+  "room 21\0"
+  "room 22: dungeon boss dodongo\0"
+  "room 0: fire keese x2\0"
+  "room 1: red bubble x8, fire keese x4\0"
+  "room 2: chest\0"
+  "room 3: middle boss flare dancer, chest\0"
+  "room 4: torch slug x3, chest\0"
+  "room 5: torch slug x3, chest x3\0"
+  "room 7: gold skulltula\0"
+  "room 8: red bubble x4, chest x3\0"
+  "room 10: fire keese x4, tricky door x3\0"
+  "room 13: fire keese x3, chest\0"
+  "room 14: fire keese x4\0"
+  "room 15: torch slug x6\0"
+  "room 16: red bubble x10, chest\0"
+  "room 17: chest\0"
+  "room 18: crazy floor tile x5, like like\0"
+  "room 19: crazy floor tile x8, like like\0"
+  "room 21: keese x4\0"
+  "room 22: chest\0"
+  "room 24: middle boss flare dancer\0"
+  "room 25\0"
+  "room 27: torch slug\0"
+  "room 33: dungeon boss volvagia\0"
+  "room 0: wolfos x4, chest\0"
+  "room 1: skulltula\0"
+  "room 2: gold skulltula, middle boss poe meg\0"
+  "room 3: blue bubble\0"
+  "room 4: stalfos weak x2, chest\0"
+  "room 5: blue bubble\0"
+  "room 6: blue bubble\0"
+  "room 7: wallmaster\0"
+  "room 9: blue bubble x2\0"
+  "room 11: wallmaster\0"
+  "room 12: skullwalltula x3, deku baba x2\0"
+  "room 14: deku baba x2, octorok\0"
+  "room 15: chest\0"
+  "room 16: poe joelle, chest\0"
+  "room 17: stalfos weak x3, chest\0"
+  "room 18: poe beth, chest\0"
+  "room 19: wallmaster\0"
+  "room 20: green bubble x2\0"
+  "room 21: blue bubble x2\0"
+  "room 22: floormaster, chest\0"
+  "room 23\0"
+  "room 24: skulltula x3, chest\0"
+  "room 25: poe amy\0"
+  "room 26\0"
+  "room 27: chest, skulltula\0"
+  "room 29: dungeon boss phantom ganon\0"
+  "interior: gerudo\0"
+  "room 0: chest x2\0"
+  "room 1: stalfos x4, chest\0"
+  "room 2\0"
+  "room 3: wolfos x4, wolfos white x4\0"
+  "room 4: chest\0"
+  "room 5: fire keese x2, chest x2\0"
+  "room 6: red bubble x2\0"
+  "room 7: dinolfos x2, beamos\0"
+  "room 8: chest x8\0"
+  "room 9: shell blade x2, chest\0"
+  "room 10: chest x5, like like x3\0"
+  "grotto: octorok x3\0"
+  "interior: hylian x4, running man\0"
+  "grotto: chest x2\0"
+  "interior: dampe\0"
+  "grotto: gold skulltula\0"
+  "grotto: skulltula\0"
+  "grotto: chest\0"
+  "grotto: blue tektite\0"
+  "grotto: redead x2, chest\0"
+  "interior: hylian\0"
+  "interior: talon\0"
+  "room 1: freezard fixed x3\0"
+  "room 3: flying pot ice cavern x2, gold skulltula\0"
+  "room 4: freezard fixed\0"
+  "room 5: keese ice x3, freezard x3\0"
+  "room 6: keese x3, chest\0"
+  "room 7\0"
+  "room 8: keese ice x3, chest\0"
+  "room 9: freezard fixed x2\0"
+  "room 10: wolfos white, chest\0"
+  "room 11\0"
+  "room 0: beamos for high place x2\0"
+  "room 1\0"
+  "room 2: wolfos x2, chest\0"
+  "room 3: beamos\0"
+  "room 4\0"
+  "room 5: chest x2, freezard x2\0"
+  "room 8: chest x2, green bubble x2\0"
+  "room 10: red bubble x4, torch slug\0"
+  "room 12: chest x7, keese truth x3\0"
+  "room 15: wallmaster\0"
+  "room 16: beamos, amos\0"
+  "room 17: floormaster x9, wallmaster x3\0"
+  "room 18\0"
+  "room 20: dinolfos x2\0"
+  "room 22: stalfos x2\0"
+  "room 24: iron knuckle black, iron knuckle white\0"
+  "room 62\0"
+  "room 63: dungeon boss ganondorf\0"
+  "room 0: octorok x2\0"
+  "room 1: biri x2\0"
+  "room 2: biri x4, bari x3\0"
+  "room 3: biri x4, gold skulltula x2\0"
+  "room 4: octorok\0"
+  "room 5: biri x4, gold skulltula\0"
+  "room 6: biri x2, middle boss big octo\0"
+  "room 7: tailpasaran x5\0"
+  "room 8: stinger x2, tentacle green\0"
+  "room 9: stinger x4, chest\0"
+  "room 10: tentacle red\0"
+  "room 11: biri x4, tentacle blue\0"
+  "room 12: shabom x9, chest\0"
+  "room 13: octorok x2, chest\0"
+  "room 14: shabom x4, stinger x2\0"
+  "room 15: dungeon boss barinade\0"
+  "room 16\0"
+  "room 18: octorok, business scrubs\0"
+  "room 0: skullwalltula x3, deku baba x3\0"
+  "room 1: deku scrub\0"
+  "room 2: chest x2, skullwalltula\0"
+  "room 3: deku baba x2, chest x2\0"
+  "room 4: deku baba x3, gold skulltula x2\0"
+  "room 5: deku scrub\0"
+  "room 7: deku baba withered x2, deku baba\0"
+  "room 8: gohma egg x3, deku baba withered\0"
+  "room 9: deku scrub brothers x3\0"
+  "room 10: gohma\0"
+  "room 11: skulltula, gold skulltula\0"
+  "interior: hylian x3\0"
+  "grotto: deku scrub brothers x3, chest\0"
+  "interior: kokiri x3\0"
+  "interior: kokiri\0"
+  "grotto: scrub forest stage elder\0"
+  "interior: hylian x4, goron\0"
+  "grotto: wolfos x2, chest\0"
+  "room 2: flying pot shadow temple, wallmaster\0"
+  "room 3: keese x2, redead\0"
+  "room 5: beamos\0"
+  "room 6: chest\0"
+  "room 7: gibdo x2, chest\0"
+  "room 8: skulltula x4\0"
+  "room 9: beamos, red bubble\0"
+  "room 10: fire keese x3, like like\0"
+  "room 11: chest x2, gold skulltula\0"
+  "room 12: redead x2\0"
+  "room 13: keese x2, fire keese x2\0"
+  "room 14: skulltula, gold skulltula\0"
+  "room 15: redead x2, chest\0"
+  "room 16: flying pot shadow temple x2, gibdo x2\0"
+  "room 17: stalfos x2, gold skulltula\0"
+  "room 18: floormaster x2\0"
+  "room 19: chest x2, redead x2\0"
+  "room 20: gold skulltula\0"
+  "room 21: floormaster truth, chest\0"
+  "room 22\0"
+  "room 24: dungeon boss bongo bongo\0"
+  "room 29\0"
+  "room 30: flying pot shadow temple x2\0"
+  "room 31: chest x2, gold skulltula\0"
+  "room 0: flying pot spirit temple x4, amos x2\0"
+  "room 1: keese x2, fire keese x2\0"
+  "room 2: flying pot spirit temple x2, green bubble x2\0"
+  "room 3: anubis\0"
+  "room 4: keese x4, fire keese\0"
+  "room 5\0"
+  "room 6: skullwalltula x4, lizalfos x2\0"
+  "room 7: chest x2, gold skulltula x2\0"
+  "room 8\0"
+  "room 9: beamos for high place x3, chest\0"
+  "room 10: gold skulltula\0"
+  "room 11: iron knuckle silver\0"
+  "room 13: beamos\0"
+  "room 14: wolfos, chest\0"
+  "room 15: gold skulltula\0"
+  "room 16: like like, chest\0"
+  "room 17: flying pot spirit temple x2, like like\0"
+  "room 18: chest x2, floormaster truth\0"
+  "room 19\0"
+  "room 20: beamos\0"
+  "room 21: anubis x3, beamos\0"
+  "room 22: amos x3\0"
+  "room 23: chest x2\0"
+  "room 24: iron knuckle silver\0"
+  "room 26: chest\0"
+  "room 27: beamos for high place x2, lizalfos x2\0"
+  "room 28\0"
+  "room 29: tricky door spirit temple x6, torch slug x4\0"
+  "room 30: flying pot spirit temple x4\0"
+  "room 31: bubble white x3, dinolfos x2\0"
+  "room 32: middle boss iron knuckle nabooru\0"
+  "room 33: dungeon boss koume, dungeon boss kotake\0"
+  "room 0: blue tektite x2, spike x2\0"
+  "room 1: gold skulltula\0"
+  "room 2: spike x3, chest\0"
+  "room 3: blue tektite x2, like like\0"
+  "room 4: stinger under water x4, chest\0"
+  "room 5: keese x2\0"
+  "room 6: blue tektite x6\0"
+  "room 7: chest\0"
+  "room 8: shell blade x3, chest\0"
+  "room 10: blue tektite x3\0"
+  "room 12: blue tektite x6\0"
+  "room 14: stinger under water x5\0"
+  "room 15: blue tektite x3, chest\0"
+  "room 18: spike x3, chest\0"
+  "room 20: chest\0"
+  "room 21: gold skulltula\0"
+  "room 22: middle boss dark link\0"
+  "room 23: dungeon boss morpha\0"
+  "room 24: shell blade x2, gold skulltula\0"
+  "room 25: shell blade x3, gold skulltula\0"
+  "Talk\0"
+  "Lift\0"
+  "BringAlong\0"
+  "Ride\0"
+  "BlueFishTarget\0"
+  "Check\0"
+  "OpenChainLock\0"
+  "Grab\0"
+  "OpenDoor\0"
+  "Take\0"
+  "OpenShutter\0"
+  "Touch\0"
+  "PullOut\0"
+  "DiggingHoleTour\0"
+  "OpenTreasureBox\0"
+  "OpenForEvent\0"
+  "BlueFireTarget\0"
+  "UseBeansHole\0"
+  "GrabSword\0"
+  "PutIn\0"
+  "Animal_Cow\0"
+  "Animal_Cow_GerudoFortress\0"
+  "Animal_Cow_GerudoValley\0"
+  "Animal_Cow_LinkHouse\0"
+  "Animal_Cucco\0"
+  "Animal_Cucco_CatchCucco\0"
+  "Animal_Cucco_FindOutCucco\0"
+  "Animal_Cucco_GerudoValley\0"
+  "Animal_Cucco_HrlCity\0"
+  "Animal_Cucco_KakarikoVillage_Adult\0"
+  "Animal_Cucco_SavePosition\0"
+  "Animal_Dog_Base\0"
+  "Animal_Dog_Brown\0"
+  "Animal_Dog_Richard\0"
+  "Animal_Dog_Richard_01\0"
+  "Animal_Dog_Richard_03\0"
+  "Animal_Dog_White\0"
+  "Animal_Epona_Adult\0"
+  "Animal_Epona_Child\0"
+  "Animal_Fish_Blue_TargetAttention\0"
+  "Animal_Frog_Blue\0"
+  "Animal_Horse\0"
+  "Animal_Horse_For_Ingo\0"
+  "Animal_SuperCucco\0"
+  "Book_Base\0"
+  "CheckAttentionActor\0"
+  "CheckAttentionActor_GerudoWindow\0"
+  "CheckAttentionActor_TimeBlock\0"
+  "CheckAttentionActor_WaterTemple_Triforce\0"
+  "Diary_Hylia_Dampe_Adult\0"
+  "Diary_Hylia_Dampe_Child\0"
+  "Dm_Obj_DoorChainLock_A_01\0"
+  "EnemyMuseumAccessBoard\0"
+  "Enemy_Amos\0"
+  "Enemy_Amos_AlwaysRespawn\0"
+  "Enemy_Dictionary_Template\0"
+  "Enemy_Scrub_Business\0"
+  "Enemy_Scrub_Deku\0"
+  "Enemy_Scrub_Deku_Brothers\0"
+  "Enemy_Scrub_ForestStage_Elder\0"
+  "Enemy_TrickyDoor\0"
+  "Enemy_TrickyDoor_SpiritTemple\0"
+  "HrlField_Note_00\0"
+  "HrlField_Note_01\0"
+  "HrlField_Note_02\0"
+  "HrlField_Note_04\0"
+  "HrlField_Note_06\0"
+  "HrlField_Note_07\0"
+  "HrlField_Note_08\0"
+  "HrlField_Note_09\0"
+  "HrlField_Note_10\0"
+  "HrlField_Note_11\0"
+  "HrlField_Note_12\0"
+  "HrlField_Note_13\0"
+  "HrlField_Note_14\0"
+  "HrlField_Note_15\0"
+  "HrlField_Note_16\0"
+  "HrlField_Note_19\0"
+  "HrlField_Note_20\0"
+  "HrlField_Note_21\0"
+  "HrlField_Note_22\0"
+  "HrlField_Note_23\0"
+  "HrlField_Note_24\0"
+  "HrlField_Note_25\0"
+  "HrlField_Note_26\0"
+  "Insect_Base\0"
+  "Item_Bomb\0"
+  "Item_Bombchu\0"
+  "Land_Dream_EnemyPedestalPlate_01\0"
+  "Land_Dream_EnemyPedestalPlate_01_Boss\0"
+  "Land_Dream_EnemyPedestalPlate_02\0"
+  "Land_Dream_EnemyPedestalPlate_02_Boss\0"
+  "Land_Dream_EnemyPedestalPlate_03\0"
+  "Land_HrlCity_ShopSign_A_01\0"
+  "Land_Kakariko_ShopSign_A_02\0"
+  "Land_LonLon_DoorSign_A_01\0"
+  "Land_ZoraRiver_Altar_A_02\0"
+  "Npc_Bonooru\0"
+  "Npc_DekuTreeChild\0"
+  "Npc_DekuTreeChild_DefaultActor\0"
+  "Npc_Dream\0"
+  "Npc_Gerudo_001\0"
+  "Npc_Gerudo_002\0"
+  "Npc_Gerudo_002_Adult\0"
+  "Npc_Gerudo_003\0"
+  "Npc_Gerudo_003_Adult\0"
+  "Npc_Gerudo_004\0"
+  "Npc_Gerudo_005\0"
+  "Npc_Gerudo_006\0"
+  "Npc_Gerudo_007\0"
+  "Npc_Gerudo_008\0"
+  "Npc_Gerudo_009\0"
+  "Npc_Gerudo_010\0"
+  "Npc_Gerudo_011\0"
+  "Npc_Gerudo_012\0"
+  "Npc_Gerudo_013\0"
+  "Npc_Gerudo_014\0"
+  "Npc_Gerudo_015\0"
+  "Npc_Gerudo_016\0"
+  "Npc_Gerudo_017\0"
+  "Npc_Gerudo_018\0"
+  "Npc_Gerudo_020\0"
+  "Npc_Gerudo_FortressGuard\0"
+  "Npc_Gerudo_GEN_Default\0"
+  "Npc_Gerudo_GEN_SecurityGuard\0"
+  "Npc_Gerudo_GEU_Default\0"
+  "Npc_Gerudo_Nabooru_Adult\0"
+  "Npc_Gerudo_Nabooru_Child\0"
+  "Npc_Goron_001_Adult\0"
+  "Npc_Goron_001_Adult_FireTemple\0"
+  "Npc_Goron_001_Child\0"
+  "Npc_Goron_001_Child_StoneOfFire_IsCompleted\0"
+  "Npc_Goron_002_Adult\0"
+  "Npc_Goron_002_Adult_FireTemple\0"
+  "Npc_Goron_002_Child\0"
+  "Npc_Goron_003_Adult\0"
+  "Npc_Goron_003_Adult_FireTemple\0"
+  "Npc_Goron_003_Child\0"
+  "Npc_Goron_004_Adult\0"
+  "Npc_Goron_004_Adult_FireTemple\0"
+  "Npc_Goron_004_Child\0"
+  "Npc_Goron_005_Adult\0"
+  "Npc_Goron_005_Adult_FireTemple\0"
+  "Npc_Goron_005_Child\0"
+  "Npc_Goron_006_Child\0"
+  "Npc_Goron_007_Adult\0"
+  "Npc_Goron_007_Adult_FireTemple\0"
+  "Npc_Goron_007_Child\0"
+  "Npc_Goron_008_Adult\0"
+  "Npc_Goron_008_Adult_FireTemple\0"
+  "Npc_Goron_008_Child\0"
+  "Npc_Goron_009_Adult\0"
+  "Npc_Goron_009_Adult_FireTemple\0"
+  "Npc_Goron_009_Child\0"
+  "Npc_Goron_010_Adult\0"
+  "Npc_Goron_010_Adult_FireTemple\0"
+  "Npc_Goron_010_Child\0"
+  "Npc_Goron_011_Shop_Adult\0"
+  "Npc_Goron_011_Shop_Child\0"
+  "Npc_Goron_012_Child\0"
+  "Npc_Goron_Biggoron_Adult\0"
+  "Npc_Goron_DaruniaJr_Adult\0"
+  "Npc_Goron_Darunia_Adult\0"
+  "Npc_Goron_Darunia_Child\0"
+  "Npc_Goron_GON_Default\0"
+  "Npc_Goron_GOU_Default\0"
+  "Npc_Goron_Medigoron_Adult\0"
+  "Npc_Goron_Medigoron_Child\0"
+  "Npc_GuidePoe_Adult\0"
+  "Npc_GuidePoe_DefaultActor\0"
+  "Npc_Hylia_001_Adult\0"
+  "Npc_Hylia_001_Child\0"
+  "Npc_Hylia_002_Adult\0"
+  "Npc_Hylia_002_Child\0"
+  "Npc_Hylia_003_Adult\0"
+  "Npc_Hylia_003_Child\0"
+  "Npc_Hylia_004_Child\0"
+  "Npc_Hylia_005_Adult\0"
+  "Npc_Hylia_005_Child\0"
+  "Npc_Hylia_006_Adult\0"
+  "Npc_Hylia_006_Child\0"
+  "Npc_Hylia_007_Adult\0"
+  "Npc_Hylia_007_Child\0"
+  "Npc_Hylia_008_Adult\0"
+  "Npc_Hylia_008_Child\0"
+  "Npc_Hylia_009_Adult\0"
+  "Npc_Hylia_009_Child\0"
+  "Npc_Hylia_010_Adult\0"
+  "Npc_Hylia_010_Child\0"
+  "Npc_Hylia_011_Child\0"
+  "Npc_Hylia_012_Adult\0"
+  "Npc_Hylia_012_Child\0"
+  "Npc_Hylia_013_Adult\0"
+  "Npc_Hylia_013_Adult_Escaped\0"
+  "Npc_Hylia_013_Child\0"
+  "Npc_Hylia_014_Adult\0"
+  "Npc_Hylia_014_Adult_Escaped\0"
+  "Npc_Hylia_014_Child\0"
+  "Npc_Hylia_015_Adult\0"
+  "Npc_Hylia_015_Adult_Escaped\0"
+  "Npc_Hylia_015_Child\0"
+  "Npc_Hylia_016_Adult\0"
+  "Npc_Hylia_016_Adult_Escaped\0"
+  "Npc_Hylia_016_Child\0"
+  "Npc_Hylia_017_Adult\0"
+  "Npc_Hylia_017_Child\0"
+  "Npc_Hylia_018_Shop_Adult\0"
+  "Npc_Hylia_018_Shop_Child\0"
+  "Npc_Hylia_019_Shop_Adult\0"
+  "Npc_Hylia_019_Shop_Child\0"
+  "Npc_Hylia_020_Shop_Adult\0"
+  "Npc_Hylia_020_Shop_Child\0"
+  "Npc_Hylia_021_Shop_Child\0"
+  "Npc_Hylia_022_Shop_Child\0"
+  "Npc_Hylia_023_Shop_Child\0"
+  "Npc_Hylia_024\0"
+  "Npc_Hylia_025\0"
+  "Npc_Hylia_026\0"
+  "Npc_Hylia_027\0"
+  "Npc_Hylia_028\0"
+  "Npc_Hylia_029\0"
+  "Npc_Hylia_030_Child\0"
+  "Npc_Hylia_031_Child\0"
+  "Npc_Hylia_032_Child\0"
+  "Npc_Hylia_033_Child\0"
+  "Npc_Hylia_034_Child\0"
+  "Npc_Hylia_035_Child\0"
+  "Npc_Hylia_036_Child\0"
+  "Npc_Hylia_037_Child\0"
+  "Npc_Hylia_038_Child\0"
+  "Npc_Hylia_039_Child\0"
+  "Npc_Hylia_040_Child\0"
+  "Npc_Hylia_041_Child\0"
+  "Npc_Hylia_042_Child\0"
+  "Npc_Hylia_043_Child\0"
+  "Npc_Hylia_044_Adult\0"
+  "Npc_Hylia_044_Child\0"
+  "Npc_Hylia_045_Adult\0"
+  "Npc_Hylia_045_Child\0"
+  "Npc_Hylia_046_BottleShop_Child\0"
+  "Npc_Hylia_047_Child\0"
+  "Npc_Hylia_048_BottleShop\0"
+  "Npc_Hylia_049_Adult\0"
+  "Npc_Hylia_049_Child\0"
+  "Npc_Hylia_050_Adult\0"
+  "Npc_Hylia_050_Child\0"
+  "Npc_Hylia_051_Adult\0"
+  "Npc_Hylia_051_Child\0"
+  "Npc_Hylia_052_Adult\0"
+  "Npc_Hylia_052_Child\0"
+  "Npc_Hylia_053_Adult\0"
+  "Npc_Hylia_054_Child\0"
+  "Npc_Hylia_055_Child\0"
+  "Npc_Hylia_056_Child\0"
+  "Npc_Hylia_057_Child\0"
+  "Npc_Hylia_058_Child\0"
+  "Npc_Hylia_059_Child\0"
+  "Npc_Hylia_060_Child\0"
+  "Npc_Hylia_061_Child\0"
+  "Npc_Hylia_062_Child\0"
+  "Npc_Hylia_063_Child\0"
+  "Npc_Hylia_064_Child\0"
+  "Npc_Hylia_065_Child\0"
+  "Npc_Hylia_066_Child\0"
+  "Npc_Hylia_067_Shop_Child\0"
+  "Npc_Hylia_Dampe_001\0"
+  "Npc_Hylia_Dampe_002\0"
+  "Npc_Hylia_Fishman_001_Adult\0"
+  "Npc_Hylia_Fishman_001_Child\0"
+  "Npc_Hylia_Impa_Child\0"
+  "Npc_Hylia_ImperialSoldier_001_Child\0"
+  "Npc_Hylia_ImperialSoldier_Bomb\0"
+  "Npc_Hylia_Ingo_001_Adult\0"
+  "Npc_Hylia_Ingo_001_Child\0"
+  "Npc_Hylia_Ingo_002_Adult\0"
+  "Npc_Hylia_MF_Default\0"
+  "Npc_Hylia_ML_Default\0"
+  "Npc_Hylia_MM_Default\0"
+  "Npc_Hylia_MN_0XX_Default\0"
+  "Npc_Hylia_MN_1XX_Default\0"
+  "Npc_Hylia_MO_Default\0"
+  "Npc_Hylia_MSP_Default\0"
+  "Npc_Hylia_MS_Default\0"
+  "Npc_Hylia_MU_Default\0"
+  "Npc_Hylia_MX_Default\0"
+  "Npc_Hylia_Malon_Adult\0"
+  "Npc_Hylia_Malon_Child\0"
+  "Npc_Hylia_RunningMan_Adult\0"
+  "Npc_Hylia_RunningMan_Child\0"
+  "Npc_Hylia_Sheik_Adult\0"
+  "Npc_Hylia_Soldier_001\0"
+  "Npc_Hylia_Soldier_002\0"
+  "Npc_Hylia_Soldier_003\0"
+  "Npc_Hylia_Soldier_004_Child\0"
+  "Npc_Hylia_Soldier_005_Child\0"
+  "Npc_Hylia_Soldier_006_Child\0"
+  "Npc_Hylia_Soldier_007_Child\0"
+  "Npc_Hylia_Soldier_008_Child\0"
+  "Npc_Hylia_Soldier_009_Child\0"
+  "Npc_Hylia_Soldier_010_Child\0"
+  "Npc_Hylia_Soldier_011_Child\0"
+  "Npc_Hylia_Soldier_012_Child\0"
+  "Npc_Hylia_Soldier_013_Child\0"
+  "Npc_Hylia_Soldier_015_Child\0"
+  "Npc_Hylia_Soldier_016_Child\0"
+  "Npc_Hylia_Soldier_017_Child\0"
+  "Npc_Hylia_Soldier_018_Child\0"
+  "Npc_Hylia_Soldier_019_Child\0"
+  "Npc_Hylia_Soldier_021_Child\0"
+  "Npc_Hylia_Soldier_023_Child\0"
+  "Npc_Hylia_Soldier_024_Child\0"
+  "Npc_Hylia_Soldier_025_Child\0"
+  "Npc_Hylia_Soldier_026_Child\0"
+  "Npc_Hylia_Soldier_027_Child\0"
+  "Npc_Hylia_Soldier_029_Child\0"
+  "Npc_Hylia_Soldier_SecurityGuard\0"
+  "Npc_Hylia_Talon_Adult\0"
+  "Npc_Hylia_Talon_Adult_Kakariko\0"
+  "Npc_Hylia_Talon_Child\0"
+  "Npc_Hylia_Talon_Child_SecondTime\0"
+  "Npc_Hylia_WF_Default\0"
+  "Npc_Hylia_WN_Default\0"
+  "Npc_Hylia_WO_Default\0"
+  "Npc_Hylia_WU_Default\0"
+  "Npc_Hylia_WX_Default\0"
+  "Npc_Hylia_Zelda_Adult\0"
+  "Npc_Hylia_Zelda_Adult_Scalable\0"
+  "Npc_Hylia_Zelda_Child\0"
+  "Npc_Kaepora\0"
+  "Npc_Kaepora_DeathMountainTrail\0"
+  "Npc_Kaepora_LakeHylia\0"
+  "Npc_Kakashi_DefaultActor\0"
+  "Npc_Kokiri_001_Shop_Adult\0"
+  "Npc_Kokiri_001_Shop_Child\0"
+  "Npc_Kokiri_001_Shop_Child_ShortStock\0"
+  "Npc_Kokiri_002_Adult\0"
+  "Npc_Kokiri_002_Child\0"
+  "Npc_Kokiri_003_Adult\0"
+  "Npc_Kokiri_003_Child\0"
+  "Npc_Kokiri_004_Adult\0"
+  "Npc_Kokiri_004_Child\0"
+  "Npc_Kokiri_005_Adult\0"
+  "Npc_Kokiri_005_Child\0"
+  "Npc_Kokiri_006_Adult\0"
+  "Npc_Kokiri_006_Adult_SageOfForestConquest\0"
+  "Npc_Kokiri_006_Child\0"
+  "Npc_Kokiri_007_Adult\0"
+  "Npc_Kokiri_007_Child\0"
+  "Npc_Kokiri_008_Adult\0"
+  "Npc_Kokiri_008_Child\0"
+  "Npc_Kokiri_009_Adult\0"
+  "Npc_Kokiri_009_Child\0"
+  "Npc_Kokiri_010_Adult\0"
+  "Npc_Kokiri_010_Child\0"
+  "Npc_Kokiri_011_Adult\0"
+  "Npc_Kokiri_011_Child\0"
+  "Npc_Kokiri_011_Child_NoThroughGround\0"
+  "Npc_Kokiri_012_Adult\0"
+  "Npc_Kokiri_012_Child\0"
+  "Npc_Kokiri_013_Adult\0"
+  "Npc_Kokiri_013_Child\0"
+  "Npc_Kokiri_Fado_Adult\0"
+  "Npc_Kokiri_Fado_Child\0"
+  "Npc_Kokiri_MC_Blocker\0"
+  "Npc_Kokiri_MC_Default\0"
+  "Npc_Kokiri_Mido_Adult\0"
+  "Npc_Kokiri_Mido_Child\0"
+  "Npc_Kokiri_Saria_Child\0"
+  "Npc_Kokiri_Saria_Child_OcarinaHolder\0"
+  "Npc_Kokiri_Saria_Child_SacredForestMeadow\0"
+  "Npc_Kokiri_WC_Default\0"
+  "Npc_Pierre\0"
+  "Npc_Pierre_CallOcarina\0"
+  "Npc_SkullChild_001\0"
+  "Npc_SkullChild_002\0"
+  "Npc_SkullChild_003\0"
+  "Npc_SkullChild_004\0"
+  "Npc_SkullChild_005\0"
+  "Npc_SkullDad\0"
+  "Npc_SkullKid_Child\0"
+  "Npc_SkullKid_Child_02\0"
+  "Npc_SkullKid_Child_03\0"
+  "Npc_Zora_001\0"
+  "Npc_Zora_001_Adult\0"
+  "Npc_Zora_002\0"
+  "Npc_Zora_002_Adult\0"
+  "Npc_Zora_003\0"
+  "Npc_Zora_003_Adult\0"
+  "Npc_Zora_004\0"
+  "Npc_Zora_004_Adult\0"
+  "Npc_Zora_005\0"
+  "Npc_Zora_005_Adult\0"
+  "Npc_Zora_006\0"
+  "Npc_Zora_006_Adult\0"
+  "Npc_Zora_007\0"
+  "Npc_Zora_007_Adult\0"
+  "Npc_Zora_008_Adult\0"
+  "Npc_Zora_008_Child\0"
+  "Npc_Zora_009\0"
+  "Npc_Zora_009_Adult\0"
+  "Npc_Zora_010\0"
+  "Npc_Zora_010_Adult\0"
+  "Npc_Zora_010_Adult_SageOfWater\0"
+  "Npc_Zora_011_Shop_Adult\0"
+  "Npc_Zora_011_Shop_Child\0"
+  "Npc_Zora_KingZora_adult\0"
+  "Npc_Zora_KingZora_child\0"
+  "Npc_Zora_Ruto_Adult_001\0"
+  "Npc_Zora_Ruto_Child_001\0"
+  "Npc_Zora_Ruto_Child_002\0"
+  "Npc_Zora_ZN_Default\0"
+  "Npc_Zora_ZU_Default\0"
+  "Obj_AmosStatue_A_01\0"
+  "Obj_Arrow_Fire\0"
+  "Obj_Base_DoorChainLock_A_01\0"
+  "Obj_Base_DoorChainLock_A_02\0"
+  "Obj_Base_DoorChainLock_A_03\0"
+  "Obj_Base_Door_A_01\0"
+  "Obj_Base_Door_A_02\0"
+  "Obj_Base_NpcOnlyDoor_A_01\0"
+  "Obj_Base_RestrictedDoor_A_01\0"
+  "Obj_Base_RestrictedDoor_A_02\0"
+  "Obj_Base_SwitchShutter_A_01\0"
+  "Obj_Base_SwitchShutter_A_02\0"
+  "Obj_BombFlower_A_01\0"
+  "Obj_BombFlower_A_04\0"
+  "Obj_BombFlower_Fruit_For_Break_Obj_DeathMtTrail_BrokenRock_A_01\0"
+  "Obj_BrokenBox_A_03\0"
+  "Obj_Common_Bed_A_01\0"
+  "Obj_DeathMtCrater_Signboard_A_01\0"
+  "Obj_DeathMtTrail_Signboard_A_01\0"
+  "Obj_DodongoCave_StoneTablet_A_01\0"
+  "Obj_DodongoCave_StoneTablet_A_02\0"
+  "Obj_DodongoCave_SwitchShutter_A_01\0"
+  "Obj_DoorChainLock_A_01\0"
+  "Obj_DoorChainLock_A_02\0"
+  "Obj_DoorChainLock_A_04\0"
+  "Obj_Door_A_02\0"
+  "Obj_Door_A_05\0"
+  "Obj_Door_A_06\0"
+  "Obj_Door_NPCHouseA\0"
+  "Obj_Door_NPCHouseB\0"
+  "Obj_Door_PodsRoom\0"
+  "Obj_Door_ShopAnything\0"
+  "Obj_Door_ShopBombBoring\0"
+  "Obj_Door_ShopBombChu\0"
+  "Obj_Door_ShopHitTarget\0"
+  "Obj_Door_ShopMask\0"
+  "Obj_Door_ShopMedicine\0"
+  "Obj_Door_ShopTreasureBox\0"
+  "Obj_Dream_Battle_StoneMonument_A_01\0"
+  "Obj_Dream_Battle_StoneMonument_A_02\0"
+  "Obj_Dream_Battle_StoneMonument_A_03\0"
+  "Obj_Fairy\0"
+  "Obj_FairySpirit\0"
+  "Obj_Fairy_FromButterfly\0"
+  "Obj_Fairy_HidingHole_FairyFountain\0"
+  "Obj_FireTemple_Door_A_01\0"
+  "Obj_FireTemple_MovableBox_A_01\0"
+  "Obj_FireTemple_MovableBox_A_02\0"
+  "Obj_FireTemple_SwitchShutter_A_01\0"
+  "Obj_FireTemple_SwitchShutter_A_02\0"
+  "Obj_ForestTemple_Door_A_01\0"
+  "Obj_ForestTemple_MovableBox_A_01\0"
+  "Obj_ForestTemple_MovableBox_A_02\0"
+  "Obj_ForestTemple_MovableBox_A_03\0"
+  "Obj_ForestTemple_MovableBox_A_04\0"
+  "Obj_ForestTemple_MovableBox_A_05\0"
+  "Obj_ForestTemple_PivotedFloor_A_01\0"
+  "Obj_ForestTemple_SwitchShutter_A_03\0"
+  "Obj_ForestTemple_SwitchShutter_A_04\0"
+  "Obj_GanonCastle_CastleGate_A_02\0"
+  "Obj_GanonCastle_MasterSword_A_01\0"
+  "Obj_GanonCastle_SwitchShutter_A_01\0"
+  "Obj_GerudoValley_Heart_Piece\0"
+  "Obj_Gerudo_StoneTablet_A_01\0"
+  "Obj_Gerudo_SwitchShutter_A_03\0"
+  "Obj_Gerudo_SwitchShutter_A_04\0"
+  "Obj_Gerudo_SwitchShutter_A_05\0"
+  "Obj_Gerudo_SwitchShutter_A_06\0"
+  "Obj_Gerudo_SwitchShutter_A_08\0"
+  "Obj_Goron_Carpet_A_01\0"
+  "Obj_Goron_Statue_A_01\0"
+  "Obj_Goron_SwitchShutterCheckActor\0"
+  "Obj_GossipStone_A_01\0"
+  "Obj_Graveyard_DiggingHoleSoil_A_01\0"
+  "Obj_Graveyard_Door_A_01\0"
+  "Obj_Graveyard_Monument_A_01\0"
+  "Obj_Graveyard_Monument_A_02\0"
+  "Obj_Graveyard_Tombstone_A_01\0"
+  "Obj_Graveyard_Tombstone_A_02\0"
+  "Obj_Graveyard_Tombstone_A_03\0"
+  "Obj_GuidePost_A_01\0"
+  "Obj_GuidePost_A_02\0"
+  "Obj_Heart_Container\0"
+  "Obj_Heart_Piece\0"
+  "Obj_Heart_Piece_Digging_Hole\0"
+  "Obj_Heart_Piece_MiniGame\0"
+  "Obj_HrlCastle_StoneBirdStatue_A_01\0"
+  "Obj_HrlCity_Shop_DoorChainLock_A_01\0"
+  "Obj_HrlCity_Shop_Door_A_01\0"
+  "Obj_HrlCity_Shop_TBox_A_01\0"
+  "Obj_HrlCity_Shop_TBox_A_02\0"
+  "Obj_HrlCity_SignBoard_A_01\0"
+  "Obj_HrlField_StoneSignBoard_A_01\0"
+  "Obj_HrlField_StoneSignBoard_A_02\0"
+  "Obj_IceCave_SwitchShutter_A_02\0"
+  "Obj_InsideGanonCastle_SwitchShutter_A_01\0"
+  "Obj_InsideGanonCastle_SwitchShutter_A_02\0"
+  "Obj_InsideGanonCastle_SwitchShutter_A_03\0"
+  "Obj_InsideGanonCastle_SwitchShutter_A_04\0"
+  "Obj_InsideGanonCastle_SwitchShutter_A_05\0"
+  "Obj_InsideJabu_Jabu_SwitchShutter_A_01\0"
+  "Obj_Kakariko_Door_A_01\0"
+  "Obj_Kakariko_Door_A_02\0"
+  "Obj_Kakariko_Door_A_03\0"
+  "Obj_Kakariko_Door_A_04\0"
+  "Obj_Kakariko_Door_A_05\0"
+  "Obj_Kakariko_Door_A_06\0"
+  "Obj_Kakariko_Door_A_07\0"
+  "Obj_Kakariko_Door_A_08\0"
+  "Obj_Kokiri_Bed_A_01\0"
+  "Obj_Kokiri_Door_A_01\0"
+  "Obj_Kokiri_Door_A_03\0"
+  "Obj_Kokiri_MessageBoard_A_01\0"
+  "Obj_Kokiri_MessageBoard_A_02\0"
+  "Obj_Kokiri_Signboard_A_01\0"
+  "Obj_Kokiri_Signboard_GuideAction_A_02\0"
+  "Obj_Kokiri_Signboard_GuideAction_A_03\0"
+  "Obj_Kokiri_Signboard_GuideAction_A_04\0"
+  "Obj_LakeHrl_Aquarium_A_01\0"
+  "Obj_LakeHrl_Door_A_01\0"
+  "Obj_LakeHrl_Door_B_01\0"
+  "Obj_LakeHrl_SignBoard_A_01\0"
+  "Obj_LakeHrl_StoneTablet_A_01\0"
+  "Obj_LiftRock_A_01\0"
+  "Obj_LiftRock_A_03\0"
+  "Obj_LiftRock_B_01\0"
+  "Obj_LiftRock_C_01\0"
+  "Obj_LiftRock_C_05\0"
+  "Obj_LonLonRanch_MovableBox_A_01\0"
+  "Obj_LonLon_Door_A_01\0"
+  "Obj_LonLon_Door_A_03\0"
+  "Obj_LostWood_Target_A_01\0"
+  "Obj_MovableBox_A_01\0"
+  "Obj_MovableBox_A_04\0"
+  "Obj_MovableBox_A_05\0"
+  "Obj_Plant_Grass_A_01\0"
+  "Obj_Plant_Grass_A_01_Respawn\0"
+  "Obj_Plant_Grass_A_03\0"
+  "Obj_Plant_MagicBeanBud_A_01\0"
+  "Obj_Pot_A_01\0"
+  "Obj_Pot_A_02\0"
+  "Obj_Pot_A_02_Respawn\0"
+  "Obj_Pot_A_03\0"
+  "Obj_Pot_A_03_Dream\0"
+  "Obj_Pot_A_04\0"
+  "Obj_Pot_A_05\0"
+  "Obj_Pot_A_05_Dream\0"
+  "Obj_Pot_A_05_Respawn\0"
+  "Obj_Pot_A_06\0"
+  "Obj_Pot_A_06_Dream\0"
+  "Obj_Pot_A_07\0"
+  "Obj_Pot_A_07_Respawn\0"
+  "Obj_Pot_A_08\0"
+  "Obj_Pot_A_08_Respawn\0"
+  "Obj_RedIce_A_01\0"
+  "Obj_RedIce_A_02\0"
+  "Obj_RedIce_A_04\0"
+  "Obj_RedIce_A_06\0"
+  "Obj_RedIce_A_07\0"
+  "Obj_RedIce_A_08\0"
+  "Obj_RedIce_A_09\0"
+  "Obj_ShadowTemple_AreaStart_A_01\0"
+  "Obj_ShadowTemple_AreaStart_A_02\0"
+  "Obj_ShadowTemple_Door_A_01\0"
+  "Obj_ShadowTemple_Statue_A_01\0"
+  "Obj_ShadowTemple_SwitchShutter_A_01\0"
+  "Obj_ShadowTemple_SwitchShutter_A_03\0"
+  "Obj_ShadowTemple_SwitchShutter_A_04\0"
+  "Obj_Shop_SignBoard_A_01\0"
+  "Obj_Shop_SignBoard_A_02\0"
+  "Obj_SignBoard_A_01\0"
+  "Obj_SignBoard_Base\0"
+  "Obj_SliderBox_A_01\0"
+  "Obj_SmallFarm_A_01\0"
+  "Obj_SmallFarm_A_02\0"
+  "Obj_SpiritTemple_CapstanMirror_A_01\0"
+  "Obj_SpiritTemple_DoorChainLock_A_01\0"
+  "Obj_SpiritTemple_MovableBox_A_01\0"
+  "Obj_SpiritTemple_StoneTablet_A_01\0"
+  "Obj_SpiritTemple_StoneTablet_A_02\0"
+  "Obj_SpiritTemple_SwitchShutter_A_01\0"
+  "Obj_SpiritTemple_SwitchShutter_A_03\0"
+  "Obj_SpiritTemple_SwitchShutter_A_04\0"
+  "Obj_SpiritTemple_SwitchShutter_A_05\0"
+  "Obj_Spirit_Poe\0"
+  "Obj_Spirit_PoeFlat\0"
+  "Obj_Spirit_PoeFlat_Event\0"
+  "Obj_Spirit_PoeHyrule\0"
+  "Obj_Spirit_PoeSharp\0"
+  "Obj_Spirit_PoeSharp_Event\0"
+  "Obj_Spirit_Poe_Big\0"
+  "Obj_SwitchShutter_A_01\0"
+  "Obj_SwitchShutter_A_04\0"
+  "Obj_TBox_A_01\0"
+  "Obj_TBox_A_01_NoBake\0"
+  "Obj_TBox_A_01_memo11\0"
+  "Obj_TBox_A_02\0"
+  "Obj_TBox_A_02_NoBake\0"
+  "Obj_TBox_A_03\0"
+  "Obj_TBox_A_03_NoBake\0"
+  "Obj_TBox_A_04\0"
+  "Obj_TBox_A_06\0"
+  "Obj_TBox_A_06_NoBake\0"
+  "Obj_TBox_GlassTruth_A_01\0"
+  "Obj_TimeTemple_MasterSword_A_01\0"
+  "Obj_TimeTemple_SpiritStoneBase_A_01\0"
+  "Obj_Tombstone_A_01\0"
+  "Obj_Tombstone_A_02\0"
+  "Obj_Tombstone_A_03\0"
+  "Obj_UnderTheGrave_SwitchShutter_A_01\0"
+  "Obj_WaterTemple_SwitchShutter_A_01\0"
+  "Obj_WaterTemple_SwitchShutter_A_04\0"
+  "Obj_Well_Monument_A_02\0"
+  "Obj_Well_Monument_A_03\0"
+  "Obj_Well_Monument_A_03_B\0"
+  "Obj_Well_Monument_A_04\0"
+  "Obj_Well_Monument_A_05\0"
+  "Obj_Well_Monument_A_06\0"
+  "Obj_Well_SwitchShutter_A_01\0"
+  "Obj_Zora_GuidePost_A_01\0"
+  "Obj_Zora_GuidePost_A_02\0"
+  "Obj_Zora_SignBoard_A_01\0"
+  "Pot\0"
+;

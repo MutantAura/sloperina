@@ -49,14 +49,13 @@ void FrameTraceFeature::capture_one_frame() noexcept {
 
 void FrameTraceFeature::flush_to_sd() noexcept {
   auto& fs = platform::sd_fs();
-  (void)fs.create_dir("ootgz:/sloperinaGZ");
-  (void)fs.create_dir("ootgz:/sloperinaGZ/dump");
+  (void)platform::ensure_dir_path(fs, platform::sd_path<"dump">());
   std::array<char, 256> buf{};
   const int n = std::snprintf(buf.data(), buf.size(),
                               "frametrace: set_rt=%u draws=%u submits=%u\n", g_rt_events,
                               g_draw_events, g_submit_events);
   if (n > 0) {
-    (void)fs.write_file("ootgz:/sloperinaGZ/dump/frametrace.txt",
+    (void)fs.write_file(platform::sd_path<"dump/frametrace.txt">(),
                         {reinterpret_cast<const u8*>(buf.data()), static_cast<usize>(n)});
   }
 }
@@ -81,8 +80,7 @@ bool FrameTraceFeature::on_remote(std::string_view cmd, std::string_view args,
     return true;
   }
   if (cmd == "rtlist") {
-    out.append("rt=");
-    out.append_int(static_cast<i64>(rt_count_));
+    out.cat("rt=", static_cast<i64>(rt_count_));
     return true;
   }
   return false;

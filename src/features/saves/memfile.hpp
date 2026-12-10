@@ -81,7 +81,7 @@ inline constexpr u32 kGdSaveMagic = 0x01020304u;
 inline constexpr u32 kGdMaxSaveBuf = 4u << 20;
 using game::kDaySeconds;
 
-inline constexpr std::string_view kSzmDir = "ootgz:/sloperinaGZ/memfiles";
+inline constexpr std::string_view kSzmDir = platform::sd_path<"memfiles">();
 inline constexpr std::string_view kSzmExt = ".szm";
 
 // SZMF v2 binary container constants (must stay byte-compatible with existing .szm files).
@@ -366,19 +366,19 @@ std::string_view szm_error_message(SzmError err) noexcept;
 u32 szm_crc32(std::span<const u8> data) noexcept;
 
 // Encodes `slot` into the SZMF v2 binary wire format.
-Result<usize, SzmError> encode_szm(const MemfileSlot& slot, std::string_view name,
+[[nodiscard]] Result<usize, SzmError> encode_szm(const MemfileSlot& slot, std::string_view name,
                                    std::string_view game_version,
                                    std::string_view sloperina_version,
                                    std::span<u8> out) noexcept;
 
 // Allocates a PoolBuf and encodes `slot` into SZMF v2 binary format.
-Result<MemfileBuf, SzmError> encode_szm_alloc(const MemfileSlot& slot, std::string_view name,
+[[nodiscard]] Result<MemfileBuf, SzmError> encode_szm_alloc(const MemfileSlot& slot, std::string_view name,
                                               std::string_view game_version,
                                               std::string_view sloperina_version,
                                               MemfilePool& pool) noexcept;
 
 // Decodes an SZMF v2 binary buffer into `out_slot` (clears `out_slot` on failure).
-Result<void, SzmError> decode_szm(std::span<const u8> in, MemfileSlot& out_slot,
+[[nodiscard]] Result<void, SzmError> decode_szm(std::span<const u8> in, MemfileSlot& out_slot,
                                   std::string_view expected_game_version,
                                   MemfilePool& pool) noexcept;
 

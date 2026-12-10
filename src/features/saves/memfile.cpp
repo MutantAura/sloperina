@@ -534,16 +534,15 @@ void MemfileFeature::clear_slot(usize idx) noexcept {
 void MemfileFeature::format_slot_text(usize idx, StringSink& out) const noexcept {
   if (idx >= kMemfileSlots)
     return;
-  out.append_int(static_cast<i64>(idx + 1));
-  out.append(": ");
+  out.cat(static_cast<i64>(idx + 1), ": ");
   const auto& s = store().slots[idx];
   if (!s.occupied) {
-    out.append("empty");
+    out.cat("empty");
     return;
   }
-  out.append(s.map.view());
+  out.cat(s.map.view());
   if (s.is_child.has_value())
-    out.append(*s.is_child ? " (child)" : " (adult)");
+    out.cat(*s.is_child ? " (child)" : " (adult)");
 }
 
 bool MemfileFeature::save_slot(usize idx) noexcept {
@@ -1013,8 +1012,7 @@ bool MemfileFeature::export_slot(usize idx, platform::IFileSystem& fs, std::stri
     render::post_notice(szm_error_message(buf.error()));
     return false;
   }
-  (void)fs.create_dir("ootgz:/sloperinaGZ");
-  (void)fs.create_dir(kSzmDir);
+  (void)platform::ensure_dir_path(fs, kSzmDir);
   if (!fs.write_file(path, buf->span()).has_value()) {
     set_status("couldn't write memfile");
     render::post_notice("couldn't write the memfile to the SD card");
@@ -1097,28 +1095,28 @@ bool MemfileFeature::on_remote(std::string_view cmd, std::string_view args,
 
   if (sub == "save") {
     const usize idx = parse_slot(next_tok(args));
-    out.append(save_slot(idx) ? "ok" : "err");
+    out.cat(save_slot(idx) ? "ok" : "err");
     return true;
   }
   if (sub == "load") {
     const usize idx = parse_slot(next_tok(args));
-    out.append(load_slot(idx) ? "ok" : "err");
+    out.cat(load_slot(idx) ? "ok" : "err");
     return true;
   }
   if (sub == "slot") {
     auto tok = next_tok(args);
     if (!tok.empty())
       active_slot_ = parse_slot(tok);
-    out.append_int(static_cast<i64>(active_slot_ + 1));
+    out.cat(static_cast<i64>(active_slot_ + 1));
     return true;
   }
   if (sub == "status") {
-    out.append(status_.empty() ? "idle" : status_.view());
+    out.cat(status_.empty() ? "idle" : status_.view());
     return true;
   }
   if (sub == "clear") {
     clear_slot(parse_slot(next_tok(args)));
-    out.append("ok");
+    out.cat("ok");
     return true;
   }
   const std::pair<std::string_view, bool*> toggles[] = {
@@ -1129,10 +1127,10 @@ bool MemfileFeature::on_remote(std::string_view cmd, std::string_view args,
     const auto tok = next_tok(args);
     if (!tok.empty())
       *flag = (tok != "0" && tok != "off");
-    out.append(*flag ? "on" : "off");
+    out.cat(*flag ? "on" : "off");
     return true;
   }
-  out.append("usage: memfile <save|load|slot|clear|status|fast|session|actors> [1-5]");
+  out.cat("usage: memfile <save|load|slot|clear|status|fast|session|actors> [1-5]");
   return true;
 }
 

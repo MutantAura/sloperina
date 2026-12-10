@@ -3,6 +3,7 @@
 #include <array>
 #include <cmath>
 
+#include "app/remote_args.hpp"
 #include "core/binary.hpp"
 #include "features/views/guardview.hpp"
 #include "game/actors.hpp"
@@ -41,72 +42,51 @@ platform::IMemory* memory() noexcept {
   return env ? env.mem : nullptr;
 }
 
-template <typename T>
-T rd(platform::IMemory& mem, uptr addr) noexcept {
-  if (addr < 0x1000u)
-    return T{};
-  const auto r = mem.read<T>(addr);
-  return r.has_value() ? *r : T{};
-}
-
+// The 8-aligned pointer stored at addr, or 0.
 uptr rd_ptr(platform::IMemory& mem, uptr addr) noexcept {
-  const uptr p = rd<uptr>(mem, addr);
+  const uptr p = game::read_ptr(&mem, addr);
   return (p & 7) ? 0 : p;
 }
 
 void hex(StringSink& out, u64 v) noexcept {
-  out.append("0x");
-  out.append_hex(v, 0, false);
+  out.cat("0x", Hex{v, 0, false});
 }
-
-std::optional<u64> parse_hex(std::string_view s) noexcept { return parse_u64(s, 16); }
 
 bool run_actor(std::string_view args, StringSink& out) noexcept {
   const std::string_view name = next_token(args);
   const usize n = name.empty() ? 0 : game::actors_named(name, g_named);
   for (usize i = 0; i < n; ++i) {
-    out.append("actor: ");
-    out.append(name);
-    out.push_back(' ');
+    out.cat("actor: ", name, ' ');
     hex(out, g_named[i]);
-    out.append(" instance ");
-    out.append_int(game::actor_instance_id(g_named[i]).value_or(0));
-    out.append(" rails ");
-    out.append_int(features::guardview_feature().rails_of(g_named[i]));
-    out.push_back('\n');
+    out.cat(" instance ", game::actor_instance_id(g_named[i]).value_or(0), " rails ");
+    out.cat(features::guardview_feature().rails_of(g_named[i]), '\n');
   }
-  out.append(n ? "actor: " : "err: actor: ");
-  out.append_int(n);
-  out.append(" named ");
-  out.append(name);
-  out.push_back('\n');
+  out.cat(n ? "actor: " : "err: actor: ", n, " named ", name, '\n');
   return n > 0;
 }
 
 bool run_attention(StringSink& out) noexcept {
   platform::IMemory* mem = memory();
-  if (!mem) {
-    out.append("err: attention: no game\n");
-    return false;
-  }
+  if (!mem)
+    return reply_err(out, "attention: no game");
   const uptr link = game::link_actor();
   const uptr comps = link ? rd_ptr(*mem, link + game::off::kActorComponents) : 0;
   const uptr attention = comps ? rd_ptr(*mem, comps + kAttention) : 0;
   const uptr record = attention ? rd_ptr(*mem, attention + kAttentionSlot) : 0;
   const uptr target = record ? rd_ptr(*mem, record + 8) : 0;
-  out.append("attention: link ");
+  out.cat("attention: link ");
   hex(out, link);
-  out.append(" components ");
+  out.cat(" components ");
   hex(out, comps);
-  out.append(" attention ");
+  out.cat(" attention ");
   hex(out, attention);
-  out.append(" slot ");
+  out.cat(" slot ");
   hex(out, attention ? attention + kAttentionSlot : 0);
-  out.append(" record ");
+  out.cat(" record ");
   hex(out, record);
-  out.append(" target ");
+  out.cat(" target ");
   hex(out, target);
-  out.append(" main ");
+  out.cat(" main ");
   hex(out, game::active_env().main_base);
   out.push_back('\n');
   return true;
@@ -116,30 +96,26 @@ bool run_attention(StringSink& out) noexcept {
 // for the value, and (for an actor's address) its components, its attention sender and its id.
 bool run_findref(std::string_view args, StringSink& out) noexcept {
   platform::IMemory* mem = memory();
-  const u64 value = parse_hex(next_token(args)).value_or(0);
+  const u64 value = ArgReader(args).hex().value_or(0);
   const uptr link = game::link_actor();
   const uptr components = (mem && link) ? rd_ptr(*mem, link + game::off::kActorComponents) : 0;
-  if (!value || !components) {
-    out.append("err: findref: a hex value, with Link there\n");
-    return false;
-  }
+  if (!value || !components)
+    return reply_err(out, "findref: a hex value, with Link there");
   std::array<u64, 4> values{value, 0, 0, 0};
   static constexpr std::array<std::string_view, 4> kWhat{"actor", "components", "sender", "id"};
   if (!(value & 7) && mem->is_mapped(value + game::off::kActorComponents, 8, platform::MemPerm::Read)) {
     values[1] = rd_ptr(*mem, value + game::off::kActorComponents);
     values[2] = values[1] ? rd_ptr(*mem, values[1] + kAttentionSender) : 0;
-    values[3] = rd<u32>(*mem, value + kActorId);
+    values[3] = game::read_or<u32>(mem, value + kActorId);
   }
   i32 found = 0;
   auto report = [&](usize w, u32 k, u32 o, std::optional<u32> p) noexcept {
-    out.append("findref: ");
-    out.append(kWhat[w]);
-    out.append(p ? " at [[comp+" : " at [comp+");
+    out.cat("findref: ", kWhat[w], p ? " at [[comp+" : " at [comp+");
     hex(out, k);
-    out.append("]+");
+    out.cat("]+");
     hex(out, o);
     if (p) {
-      out.append("]+");
+      out.cat("]+");
       hex(out, *p);
     }
     out.push_back('\n');
@@ -171,45 +147,31 @@ bool run_findref(std::string_view args, StringSink& out) noexcept {
             report(w, k, o, p);
     }
   }
-  out.append("findref: ");
-  out.append_int(found);
-  out.append(" found\n");
+  out.cat("findref: ", found, " found\n");
   return true;
 }
 
 bool run_peek(std::string_view args, StringSink& out) noexcept {
   platform::IMemory* mem = memory();
-  const auto addr_opt = parse_hex(next_token(args));
-  i64 size = 64;
-  const std::string_view count = next_token(args);
-  if (!count.empty())
-    size = parse_i64(count).value_or(0);
-  if (!addr_opt || size < 8 || size > 256) {
-    out.append("err: peek: a hex address, then how many bytes (up to 256)\n");
-    return false;
-  }
+  ArgReader in(args);
+  const auto addr_opt = in.hex();
+  const i64 size = in.dec_or(64).value_or(0);
+  if (!addr_opt || size < 8 || size > 256)
+    return reply_err(out, "peek: a hex address, then how many bytes (up to 256)");
   const uptr addr = *addr_opt & ~static_cast<u64>(7);
   std::array<u8, 256> buf{};
   if (!mem || !addr ||
       !mem->read_bytes(addr, std::span<u8>(buf.data(), static_cast<usize>(size))).has_value()) {
-    out.append("err: peek: ");
-    hex(out, addr);
-    out.append(" isn't readable\n");
-    return false;
+    return reply_err(out, "peek: 0x", Hex{addr, 0, false}, " isn't readable");
   }
-  out.append("peek ");
+  out.cat("peek ");
   hex(out, addr);
-  out.push_back(' ');
-  out.append_int(size);
-  out.push_back('\n');
+  out.cat(' ', size, '\n');
   for (i64 o = 0; o + 8 <= size; o += 16) {
-    out.append("+");
-    out.append_hex(static_cast<u64>(o), 3, false);
-    out.push_back(' ');
-    out.append_hex(load_le<u64>(buf.data() + static_cast<usize>(o)), 16, false);
+    out.cat("+", Hex{static_cast<u64>(o), 3, false}, ' ');
+    out.cat(Hex{load_le<u64>(buf.data() + static_cast<usize>(o)), 16, false});
     if (o + 16 <= size) {
-      out.push_back(' ');
-      out.append_hex(load_le<u64>(buf.data() + static_cast<usize>(o + 8)), 16, false);
+      out.cat(' ', Hex{load_le<u64>(buf.data() + static_cast<usize>(o + 8)), 16, false});
     }
     out.push_back('\n');
   }
@@ -218,19 +180,17 @@ bool run_peek(std::string_view args, StringSink& out) noexcept {
 
 bool run_nohit(std::string_view args, StringSink& out) noexcept {
   platform::IMemory* mem = memory();
-  const u64 owner = parse_hex(next_token(args)).value_or(0);
-  const auto on = parse_i64(next_token(args));
+  ArgReader in(args);
+  const u64 owner = in.hex().value_or(0);
+  const auto on = in.dec();
   if (!mem || !owner || !on || *on < 0 || *on > 1 ||
       !mem->is_mapped(owner + kOwnerState, 8, platform::MemPerm::Read) ||
       !game::cct_force_no_hit(game::CctHandles{.body = owner}, *on != 0)) {
-    out.append("err: nohit: a body owner (hex), then 0 or 1\n");
-    return false;
+    return reply_err(out, "nohit: a body owner (hex), then 0 or 1");
   }
-  out.append("nohit ");
+  out.cat("nohit ");
   hex(out, owner);
-  out.push_back(' ');
-  out.append_int(*on);
-  out.push_back('\n');
+  out.cat(' ', *on, '\n');
   return true;
 }
 
@@ -244,81 +204,65 @@ bool run_guardbits(std::string_view args, StringSink& out) noexcept {
     const uptr actor = g_named[i];
     const uptr comps = rd_ptr(*mem, actor + game::off::kActorComponents);
     const uptr bsa = comps ? rd_ptr(*mem, comps + game::off::kCompActions) : 0;
-    const u32 flags = bsa ? rd<u32>(*mem, bsa + kBsaFlags) : 0;
-    const f32 rot2 = rd<f32>(*mem, actor + game::off::kActorRot + 2 * 4);
-    const f32 rot8 = rd<f32>(*mem, actor + game::off::kActorRot + 8 * 4);
+    const u32 flags = bsa ? game::read_or<u32>(mem, bsa + kBsaFlags) : 0;
+    const f32 rot2 = game::read_or<f32>(mem, actor + game::off::kActorRot + 2 * 4);
+    const f32 rot8 = game::read_or<f32>(mem, actor + game::off::kActorRot + 8 * 4);
     f32 yaw = std::atan2(rot2, rot8) * 57.29578f;
     if (yaw < 0)
       yaw += 360.0f;
     const uptr as = comps ? rd_ptr(*mem, comps + kCompAs) : 0;
     const uptr a1 = as ? rd_ptr(*mem, as + 0x18) : 0;
     const uptr ctl = a1 ? rd_ptr(*mem, a1 + 0x18) : 0;
-    const u32 n_slots = ctl ? rd<u32>(*mem, ctl + 0x18) : 0;
+    const u32 n_slots = ctl ? game::read_or<u32>(mem, ctl + 0x18) : 0;
     const uptr slots = ctl ? rd_ptr(*mem, ctl + 0x20) : 0;
     u32 holds = 0;
     for (u32 k = 0; slots && k < n_slots && k < 8; ++k) {
       const uptr e = rd_ptr(*mem, slots + k * kAsSlotSize);
       const uptr h = e ? rd_ptr(*mem, e + 0x58) : 0;
-      if (h && (rd<u32>(*mem, h + 0x40) & kHoldGuard))
+      if (h && (game::read_or<u32>(mem, h + 0x40) & kHoldGuard))
         holds |= 1u << k;
     }
     game::ActorInfo a{};
     const bool got = game::actor_read(actor, a);
-    out.append("guardbits ");
+    out.cat("guardbits ");
     hex(out, actor);
-    out.append(": bsa ");
+    out.cat(": bsa ");
     hex(out, bsa);
-    out.append(" flags ");
+    out.cat(" flags ");
     hex(out, flags);
-    out.append(" guard ");
+    out.cat(" guard ");
     out.append_int((flags >> 5) & 1);
-    out.append(", as slots ");
-    out.append_int(n_slots);
-    out.append(" guard holds ");
+    out.cat(", as slots ", n_slots, " guard holds ");
     hex(out, holds);
-    out.append(", facing ");
-    out.append_fixed(yaw, 1);
-    out.append(", life ");
-    out.append_int(got && a.has_life ? a.hp : -1);
-    out.append(" at ");
-    out.append_fixed(got ? a.pos.x : 0.0f, 2);
-    out.push_back(' ');
-    out.append_fixed(got ? a.pos.z : 0.0f, 2);
-    out.push_back('\n');
+    out.cat(", facing ", Fixed{yaw, 1}, ", life ", got && a.has_life ? a.hp : -1, " at ");
+    out.cat(Fixed{got ? a.pos.x : 0.0f, 2}, ' ', Fixed{got ? a.pos.z : 0.0f, 2}, '\n');
   }
-  out.append("guardbits: ");
-  out.append_int(n);
-  out.push_back('\n');
+  out.cat("guardbits: ", n, '\n');
   return true;
 }
 
 // hudtest <hex target> <hex cmd, 0 for any> <nth bind> | off
 bool run_hudtest(std::string_view args, StringSink& out) noexcept {
-  const std::string_view what = next_token(args);
+  ArgReader in(args);
+  const std::string_view what = in.word();
   uptr target = 0, cmd = 0;
   i64 bind = 0;
   if (!iequals(what, "off")) {
-    const auto t = parse_hex(what);
-    const std::string_view cmd_word = next_token(args);
-    const auto c = cmd_word.empty() ? std::optional<u64>(0) : parse_hex(cmd_word);
-    const std::string_view bind_word = next_token(args);
-    const auto k = bind_word.empty() ? std::optional<i64>(0) : parse_i64(bind_word);
-    if (!t || !c || !k || *k < 0) {
-      out.append("err: hudtest: a hex target, a hex command buffer (0 for any) and the nth bind; or off\n");
-      return false;
-    }
+    const auto t = parse_u64(what, 16);
+    const auto c = in.hex_or(0);
+    const auto k = in.dec_or(0);
+    if (!t || !c || !k || *k < 0)
+      return reply_err(out, "hudtest: a hex target, a hex command buffer (0 for any) and the nth bind; or off");
     target = *t;
     cmd = *c;
     bind = *k;
   }
   render::nvn_set_hud_test(target, cmd, static_cast<int>(bind));
-  out.append("hudtest ");
+  out.cat("hudtest ");
   hex(out, target);
   out.push_back(' ');
   hex(out, cmd);
-  out.push_back(' ');
-  out.append_int(bind);
-  out.push_back('\n');
+  out.cat(' ', bind, '\n');
   return true;
 }
 
@@ -327,15 +271,11 @@ bool run_rtbinds(StringSink& out) noexcept {
   std::array<int, 16> runs{};
   const usize n = render::nvn_hud_binds(cmds, runs);
   for (usize i = 0; i < n; ++i) {
-    out.append("rtbinds: cmd ");
+    out.cat("rtbinds: cmd ");
     hex(out, cmds[i]);
-    out.append(": ");
-    out.append_int(runs[i]);
-    out.append(" binds\n");
+    out.cat(": ", runs[i], " binds\n");
   }
-  out.append("rtbinds: ");
-  out.append_int(n);
-  out.append(" command buffers\n");
+  out.cat("rtbinds: ", n, " command buffers\n");
   render::nvn_hud_bind_log(out);
   return true;
 }

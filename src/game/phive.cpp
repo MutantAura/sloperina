@@ -99,20 +99,15 @@ struct CctChain {
 };
 
 std::optional<CctChain> cct_chain(const GameEnv& env, uptr actor) noexcept {
-  auto prop = env.ptr(actor)
-                  .follow(off::kActorComponents)
-                  .and_then([](auto p) { return p.follow(0x50u); })
-                  .and_then([](auto p) { return p.follow(0x20u); })
-                  .and_then([](auto p) { return p.follow(0x10u); })
-                  .and_then([](auto p) { return p.follow(0x08u); });
+  const auto prop = env.follow(actor, {off::kActorComponents, 0x50u, 0x20u, 0x10u, 0x08u});
   if (!prop)
     return std::nullopt;
-  auto body = prop->follow(0x20u);
-  if (!body || !env.has_vtable(prop->addr(), env.build->vt_cct_property) ||
-      !env.has_vtable(body->addr(), env.build->vt_cct_body)) {
+  const auto body = env.follow(*prop, {0x20u});
+  if (!body || !env.has_vtable(*prop, env.build->vt_cct_property) ||
+      !env.has_vtable(*body, env.build->vt_cct_body)) {
     return std::nullopt;
   }
-  return CctChain{prop->addr(), body->addr()};
+  return CctChain{*prop, *body};
 }
 
 bool resolve_cct(CctHandles& out) noexcept {
@@ -252,13 +247,8 @@ uptr phive_world_ptr(u32 world_idx) noexcept {
   const auto& env = active_env();
   if (!env || world_idx > 1u)
     return 0;
-  auto world = env.singleton(env.build->phive_mgr_ptr)
-                   .and_then([](auto mgr) { return mgr.follow(0xC0u); })
-                   .and_then([&](auto pw) {
-                     return pw.follow(0xC8u + static_cast<u32>(world_idx) * sizeof(uptr));
-                   })
-                   .and_then([](auto wrap) { return wrap.follow(0xE0u); });
-  return world.has_value() ? world->addr() : 0;
+  const u32 slot = 0xC8u + world_idx * static_cast<u32>(sizeof(uptr));
+  return env.follow_main(env.build->phive_mgr_ptr, {0, 0, 0xC0u, slot, 0xE0u}).value_or(0);
 }
 
 uptr phive_hknp_body_at(uptr world, u32 body_idx) noexcept {
@@ -305,7 +295,7 @@ uptr cct_motion_record() noexcept {
   const auto body = env.ptr(chain->body);
 
   auto flags = body.read_at<u64>(0x70u);
-  auto raw_id = body.follow(0x78u).and_then([](auto h) { return h.template read_at<u64>(8u); });
+  auto raw_id = env.read_at<u64>(chain->body, {0x78u}, 8u);
   if (!flags.has_value() || !raw_id.has_value() || *raw_id == ~0ull)
     return 0;
   const u32 world_idx = static_cast<u32>((*flags >> 5) & 1u);
@@ -421,8 +411,7 @@ std::optional<bool> cct_on_ground(uptr expected_actor) noexcept {
   auto slot = results->read_at<u32>(0x58u);
   if (!slot.has_value() || *slot >= 3u)
     return std::nullopt;
-  auto state = results->follow(0x40u + *slot * 8u)
-                   .and_then([](auto res) { return res.template read_at<u32>(0x10u); });
+  auto state = env.read_at<u32>(results->addr(), {0x40u + *slot * 8u}, 0x10u);
   if (!state.has_value())
     return std::nullopt;
   return *state == 0u;
@@ -536,10 +525,7 @@ bool phive_raycast_ready() noexcept {
   const auto& env = active_env();
   if (!env)
     return false;
-  auto ready = env.singleton(env.build->phive_mgr_ptr)
-                   .and_then([](auto mgr) { return mgr.follow(0x18u); })
-                   .and_then([](auto sub) { return sub.follow(0x48u); });
-  return ready.has_value();
+  return env.follow_main(env.build->phive_mgr_ptr, {0, 0, 0x18u, 0x48u}).has_value();
 }
 
 std::optional<RaycastHit> phive_ground_cast(Vec3 from, Vec3 to) noexcept {

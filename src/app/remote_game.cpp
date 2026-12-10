@@ -193,8 +193,7 @@ bool condition_met(Condition& c) noexcept {
       const auto now = game::link_drawn_pos();
       if (!now.has_value())
         return false;
-      const f32 dx = now->x - c.from.x, dy = now->y - c.from.y, dz = now->z - c.from.z;
-      return dx * dx + dy * dy + dz * dz > c.metres * c.metres;
+      return dist_sq(*now, c.from) > c.metres * c.metres;
     }
     case Until::Value: {
       FixedString<160> now;
@@ -212,32 +211,22 @@ void condition_usage(StringSink& out, std::string_view max_what) noexcept {
       "open, taking the stick), moved [metres] (somewhere else, with control), still (control and "
       "at rest for 8 frames), zr <item number>, value <menu path> = <value>, map <name> (loaded) "
       "or actor <name> [within <metres>], then max <");
-  out.append(max_what);
-  out.append(">\n");
+  out.cat(max_what, ">\n");
 }
 
 void trace_text(StringSink& out) noexcept {
   const auto pos = game::link_drawn_pos().value_or(Vec3{});
   const auto s = game::read_link_state();
-  out.append("t y=");
-  out.append_fixed(pos.y, 3);
+  out.cat("t y=", Fixed{pos.y, 3});
   if (s.has_velocity) {
-    out.append(" vy=");
-    out.append_fixed(s.velocity.y, 3);
-    out.append(" hs=");
-    out.append_fixed(std::hypot(s.velocity.x, s.velocity.z), 3);
+    out.cat(" vy=", Fixed{s.velocity.y, 3}, " hs=");
+    out.cat(Fixed{std::hypot(s.velocity.x, s.velocity.z), 3});
   } else {
-    out.append(" vy=- hs=-");
+    out.cat(" vy=- hs=-");
   }
-  out.append(" x=");
-  out.append_fixed(pos.x, 3);
-  out.append(" z=");
-  out.append_fixed(pos.z, 3);
+  out.cat(" x=", Fixed{pos.x, 3}, " z=", Fixed{pos.z, 3});
   auto field = [&out](std::string_view name, i32 v) noexcept {
-    out.push_back(' ');
-    out.append(name);
-    out.push_back('=');
-    out.append_int(v);
+    out.cat(' ', name, '=', v);
   };
   field("hand", s.hand);
   field("zr", s.zr);

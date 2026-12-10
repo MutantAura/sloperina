@@ -135,9 +135,9 @@ constexpr std::array<std::string_view, 11> kOpacityOptions = {
 
 void build_menu_tree() noexcept {
   g_about_heading.assign("sloperinaGZ - ");
-  g_about_heading.append(kBuildVersion);
+  g_about_heading.cat(kBuildVersion);
   g_about_date.assign("Build Date: ");
-  g_about_date.append(kBuildWhen);
+  g_about_date.cat(kBuildWhen);
 
   auto& ms = menu_system();
   ms.reset();
@@ -487,7 +487,7 @@ void publish_ui_frame(MenuSystem& ms, const BindManager& bm) noexcept {
     ui_buf.splash.alpha =
         (rem < kSplashFade) ? (static_cast<f32>(rem) / static_cast<f32>(kSplashFade)) : 1.0f;
     FixedString<96> prompt(format_bind(bm.bind(Command::MenuOpen)).view());
-    prompt.append(": open the menu");
+    prompt.cat(": open the menu");
     copy_to_array(ui_buf.splash.title, g_about_heading.view());
     copy_to_array(ui_buf.splash.date, g_about_date.view());
     copy_to_array(ui_buf.splash.url, "practicerom.com/oothd");

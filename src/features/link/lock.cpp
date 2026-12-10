@@ -66,11 +66,11 @@ bool LockFeature::on_remote(std::string_view cmd, std::string_view args,
   else if (iequals(args, "novoid")) no_void_outs = !no_void_outs;
   else if (iequals(args, "clear")) lock_x = lock_y = lock_z = false;
   else {
-    out.append("err: lock <x|y|z|novoid|clear>\n");
+    out.cat("err: lock <x|y|z|novoid|clear>\n");
     return true;
   }
   sync_slot();
-  out.append("lock ok\n");
+  out.cat("lock ok\n");
   return true;
 }
 

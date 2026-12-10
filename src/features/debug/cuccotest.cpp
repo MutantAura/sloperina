@@ -70,8 +70,8 @@ bool CuccoTestFeature::held() const noexcept {
   Vec3 c{};
   if (!l || !cucco_at(c))
     return false;
-  const f32 dx = c.x - l->x, dz = c.z - l->z, dy = c.y - l->y;
-  return dx * dx + dz * dz < 0.09f && dy > 0.7f && dy < 1.1f;
+  const f32 dy = c.y - l->y;
+  return dist_sq_xz(c, *l) < 0.09f && dy > 0.7f && dy < 1.1f;
 }
 
 bool CuccoTestFeature::find_held() noexcept {
@@ -138,10 +138,9 @@ void CuccoTestFeature::toggle() noexcept {
   }
   // To the ledge: up, across, down (or straight there when he's already close).
   const f32 top = (l->y > kLedge.y ? l->y : kLedge.y) + kRise;
-  const f32 dx = kLedge.x - l->x, dz = kLedge.z - l->z;
   cur_ = *l;
   way_n_ = 0;
-  if (dx * dx + dz * dz > 0.25f) {
+  if (dist_sq_xz(kLedge, *l) > 0.25f) {
     way_[0] = {l->x, top, l->z};
     way_[1] = {kLedge.x, top, kLedge.z};
     way_n_ = 2;
@@ -188,7 +187,7 @@ void CuccoTestFeature::on_frame(bool menu_open) noexcept {
         break;
       const Vec3 to = way_[way_i_];
       const Vec3 d = to - cur_;
-      const f32 len = fast_sqrtf(d.len_sq());
+      const f32 len = d.length();
       if (len <= kStep) {
         cur_ = to;
         ++way_i_;
@@ -207,10 +206,9 @@ void CuccoTestFeature::on_frame(bool menu_open) noexcept {
     case State::Settle: {  // put on the ledge until he stays within 1 cm, facing the water, holding it
       if (frames_ % kStepFrames != 0)
         break;
-      const f32 dx = l.x - kLedge.x, dz = l.z - kLedge.z;
       f32 turn = link_facing_deg() - kLedgeFacing;
       turn = turn > 180.0f ? turn - 360.0f : turn < -180.0f ? turn + 360.0f : turn;
-      if (dx * dx + dz * dz < 0.0001f && turn < 0.5f && turn > -0.5f && held()) {
+      if (dist_sq_xz(l, kLedge) < 0.0001f && turn < 0.5f && turn > -0.5f && held()) {
         tries_ = 0;
         go(State::Start);
         break;
@@ -250,12 +248,7 @@ void CuccoTestFeature::on_frame(bool menu_open) noexcept {
         FixedString<48> s;
         drown_state(s);
         FixedString<128> why("missed (the cucco at y ");
-        why.append_fixed(c.y, 2);
-        why.append(" after ");
-        why.append_int(frames_);
-        why.append(" frames: ");
-        why.append(s.view());
-        why.append(")");
+        why.cat(Fixed{c.y, 2}, " after ", frames_, " frames: ", s.view(), ")");
         stop(why.view());
         return;
       }
@@ -274,38 +267,23 @@ void CuccoTestFeature::on_frame(bool menu_open) noexcept {
       drowning_n_ = held() && drowning(s.view()) ? drowning_n_ + 1 : 0;
       FixedString<128> why;
       if (drowning_n_ >= 4) {
-        why.append("stored (");
-        why.append(s.view());
-        why.append(" in his hands; A at y ");
-        why.append_fixed(grab_y_, 2);
-        why.append(")");
+        why.cat("stored (", s.view(), " in his hands; A at y ", Fixed{grab_y_, 2}, ")");
         stop(why.view());
         return;
       }
       if (frames_ > 90) {
         if (!held()) {
-          why.append("not caught (A at y ");
-          why.append_fixed(grab_y_, 2);
-          why.append("; the cucco: ");
-          why.append(s.view());
-          why.append(")");
+          why.cat("not caught (A at y ", Fixed{grab_y_, 2}, "; the cucco: ", s.view(), ")");
           stop(why.view());
           return;
         }
         if (++tries_ >= kTries) {
-          why.append("caught but not drowning, ");
-          why.append_int(tries_);
-          why.append(" times (A at y ");
-          why.append_fixed(grab_y_, 2);
-          why.append(")");
+          why.cat("caught but not drowning, ", tries_, " times (A at y ", Fixed{grab_y_, 2}, ")");
           stop(why.view());
           return;
         }
-        why.append("cucco test: caught but not drowning (A at y ");
-        why.append_fixed(grab_y_, 2);
-        why.append("; ");
-        why.append(s.view());
-        why.append("): again");
+        why.cat("cucco test: caught but not drowning (A at y ", Fixed{grab_y_, 2}, "; ", s.view());
+        why.cat("): again");
         platform::log_raw(why.view());
         go(State::Start);
       }

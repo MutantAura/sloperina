@@ -254,8 +254,7 @@ void test_fs_mirror_archive_restore() {
 
   FixedString<256> arch_path{};
   auto s = arch_path.sink();
-  s.append("ootgz:/sloperinaGZ/save-archives/");
-  s.append(e.name);
+  s.cat("ootgz:/sloperinaGZ/save-archives/", e.name);
   assert(sb.restore_from(fs, arch_path.view(), "save:"));
   assert(sb.caption_reloader().active());
 

@@ -378,8 +378,8 @@ void draw_input_row(const InputCtx& c) noexcept {
   i32 col = 0;
   auto draw_stick_pair = [&](i32 sx, i32 sy) {
     FixedString<8> bx, by;
-    bx.append_int(sx);
-    by.append_int(sy);
+    bx.cat(sx);
+    by.cat(sy);
     const f32 wx = measure_text(bx, FontFace::Regular, em);
     const f32 wy = measure_text(by, FontFace::Regular, em);
     const f32 rx1 = ox + static_cast<f32>(col + 4) * kInputCellW * sc;
@@ -472,7 +472,7 @@ void draw_minimal_readouts(const InputCtx& c, f32 ox, f32 oy, f32 grid_w) noexce
     push_text(left, ty, s ? "R" : "L", FontFace::Regular, em, rgb_to_gpu(kLogRgb, 1.0f));
     for (int v = 0; v < 2; ++v) {
       FixedString<8> txt;
-      txt.append_int(c.sticks[2 * s + v]);
+      txt.cat(c.sticks[2 * s + v]);
       const f32 right = left + label_w + static_cast<f32>(v + 1) * (gap + slot_w);
       const f32 tw = measure_text(txt, FontFace::Regular, em);
       push_text(right - tw, ty, txt, FontFace::Regular, em, rgb_to_gpu(kLogRgb, 1.0f));
@@ -661,9 +661,7 @@ void draw_pic_readouts(const InputCtx& c, const PicView& v, f32 readouts_top) no
   for (int s = 0; s < 2; ++s) {
     if (!show_s[s]) continue;
     FixedString<16> txt;
-    txt.append_int(c.sticks[2 * s]);
-    txt.append(", ");
-    txt.append_int(c.sticks[2 * s + 1]);
+    txt.cat(c.sticks[2 * s], ", ", c.sticks[2 * s + 1]);
     const f32 tw = measure_text(txt, FontFace::Regular, em);
     f32 left = at[s] - tw * 0.5f;
     if (at[s] - widest * 0.5f < v.area_x)
@@ -759,15 +757,13 @@ void draw_fallback_readouts(const InputCtx& c, f32 ox, f32 readouts_top) noexcep
   const f32 ty = readouts_top + (kInputCellHt * sc - static_cast<f32>(c.em)) * 0.5f;
   if (c.pad.show_lstick) {
     FixedString<20> buf("L");
-    buf.append_int_padded(c.sticks[0], 4);
-    buf.append_int_padded(c.sticks[1], 4);
+    buf.cat(Pad{c.sticks[0], 4}, Pad{c.sticks[1], 4});
     push_text(ox + 1.0f * kInputCellW * sc, ty, buf, FontFace::Regular, c.em,
               rgb_to_gpu(kLogRgb, 1.0f));
   }
   if (c.pad.show_rstick) {
     FixedString<20> buf("R");
-    buf.append_int_padded(c.sticks[2], 4);
-    buf.append_int_padded(c.sticks[3], 4);
+    buf.cat(Pad{c.sticks[2], 4}, Pad{c.sticks[3], 4});
     push_text(ox + 11.0f * kInputCellW * sc, ty, buf, FontFace::Regular, c.em,
               rgb_to_gpu(kLogRgb, 1.0f));
   }

@@ -179,9 +179,7 @@ bool LangTable::load_from_fs(platform::IFileSystem& fs, std::string_view lang_co
     return true;
   for (const std::string_view dir : {platform::kSdDir, platform::kSdOldDir}) {
     FixedString<128> path(dir);
-    path.append("/lang/");
-    path.append(lang_code);
-    path.append(".json");
+    path.cat("/lang/", lang_code, ".json");
     auto buf = platform::read_file_alloc(fs, path.view(), kMaxFileSize, 1);
     if (!buf.has_value())
       continue;

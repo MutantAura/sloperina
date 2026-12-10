@@ -53,11 +53,7 @@ uptr active_camera() noexcept {
   const auto& env = active_env();
   if (!env || !env.build->camera_ptr)
     return 0;
-  return env.main_ptr(env.build->camera_ptr)
-      .follow()
-      .and_then([](auto mgr) { return mgr.follow(kCameraManagerCamera); })
-      .transform([](auto cam) { return cam.addr(); })
-      .value_or(0);
+  return env.follow_main(env.build->camera_ptr, {0, kCameraManagerCamera}).value_or(0);
 }
 
 std::optional<Mat44> camera_view_proj() noexcept {
@@ -80,13 +76,13 @@ std::optional<Mat44> camera_view_proj() noexcept {
     return std::nullopt;
 
   const Vec3 df = *look - *pos;
-  const f32 flen = fast_sqrtf(df.len_sq());
+  const f32 flen = df.length();
   if (flen < 1e-4f)
     return std::nullopt;
   const Vec3 fwd{df.x / flen, df.y / flen, df.z / flen};
 
   // right = normalize(forward x world_up)
-  const f32 rlen = fast_sqrtf(fwd.z * fwd.z + fwd.x * fwd.x);
+  const f32 rlen = fwd.length_xz();
   if (rlen < 1e-4f)
     return std::nullopt;
   const Vec3 right{-fwd.z / rlen, 0.0f, fwd.x / rlen};

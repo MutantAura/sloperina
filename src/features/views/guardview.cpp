@@ -119,44 +119,32 @@ struct Choice {
 };
 
 struct State {
-  std::array<Choice, kMaxChoices> choices{};
-  usize n_choices = 0;
+  game::PerActorSet<Choice, kMaxChoices> choices{};
   uptr selected_before = 0;
-  std::array<Guard, kMaxGuards> guards{};
-  usize n_guards = 0;
-  std::array<uptr, kMaxGuards> found{};
-  usize n_found = 0;
+  FixedVec<Guard, kMaxGuards> guards{};
+  FixedVec<uptr, kMaxGuards> found{};
   int scan_wait = 0;
   usize ray_next = 0;
 };
 
 constinit State g{};
 
-template <typename T>
-std::optional<T> rd(const game::GameEnv& env, uptr addr) noexcept {
-  return addr >= 0x1000u ? to_optional(env.mem->read<T>(addr)) : std::nullopt;
-}
-
-uptr rd_ptr(const game::GameEnv& env, uptr addr) noexcept {
-  return rd<uptr>(env, addr).value_or(0);
-}
-
 // Whether the actor has a SecurityGuardParam of its own (not the getter's shared default).
 bool is_guard(const game::GameEnv& env, uptr actor) noexcept {
-  const uptr components = rd_ptr(env, actor + game::off::kActorComponents);
-  const uptr table = components ? rd_ptr(env, components + kComponentsParamTable) : 0;
+  const uptr components = env.read_ptr(actor + game::off::kActorComponents);
+  const uptr table = components ? env.read_ptr(components + kComponentsParamTable) : 0;
   if (!table)
     return false;
-  const i32 count = rd<i32>(env, table + kTableCount).value_or(0);
-  const uptr entries = rd_ptr(env, table + kTableEntries);
+  const i32 count = env.read_or<i32>(table + kTableCount);
+  const uptr entries = env.read_ptr(table + kTableEntries);
   if (count <= 0 || count > 4096 || !entries)
     return false;
   for (i32 i = 0; i < count; ++i) {
-    const uptr e = rd_ptr(env, entries + static_cast<uptr>(i) * 8u);
-    if (!e || rd<u32>(env, e).value_or(0) != kHashSecurityGuardParam)
+    const uptr e = env.read_ptr(entries + static_cast<uptr>(i) * 8u);
+    if (!e || env.read_or<u32>(e) != kHashSecurityGuardParam)
       continue;
-    const uptr holder = rd_ptr(env, e + kEntryHolder);
-    return holder && rd_ptr(env, holder + kHolderParam) != 0;
+    const uptr holder = env.read_ptr(e + kEntryHolder);
+    return holder && env.read_ptr(holder + kHolderParam) != 0;
   }
   return false;
 }
@@ -175,7 +163,7 @@ bool read_guard(const game::GameEnv& env, uptr actor, std::string_view name, Gua
   if (!param)
     return false;
   const uptr alert_mode = game::call_game<uptr(uptr)>(env.main_base, env.build->guard_alert_mode, param);
-  const auto pos = rd<Vec3>(env, actor + game::off::kActorPos);
+  const auto pos = env.read_opt<Vec3>(actor + game::off::kActorPos);
   if (!pos)
     return false;
   gd = Guard{};
@@ -184,14 +172,14 @@ bool read_guard(const game::GameEnv& env, uptr actor, std::string_view name, Gua
   gd.feet = *pos;
   gd.on_duty = game::call_game<bool(uptr)>(env.main_base, env.build->guard_on_duty, actor);
   gd.dark = game::call_game<bool(uptr)>(env.main_base, env.build->guard_in_dark, actor);
-  gd.custom = alert_mode && rd<u8>(env, alert_mode + kAlertUseCustomLos).value_or(0) != 0;
-  const uptr close = alert_mode ? rd_ptr(env, alert_mode + kAlertClose) : 0;
-  gd.close = close ? rd<f32>(env, close + (gd.dark ? kCloseDark : kCloseLight)).value_or(0.0f) : 0.0f;
+  gd.custom = alert_mode && env.read_or<u8>(alert_mode + kAlertUseCustomLos) != 0;
+  const uptr close = alert_mode ? env.read_ptr(alert_mode + kAlertClose) : 0;
+  gd.close = close ? env.read_or<f32>(close + (gd.dark ? kCloseDark : kCloseLight)) : 0.0f;
   if (!(gd.close >= 0.0f && gd.close < 50.0f))
     gd.close = 0.0f;
-  const uptr components = rd_ptr(env, actor + game::off::kActorComponents);
-  const uptr bsa = components ? rd_ptr(env, components + kComponentsBsa) : 0;
-  gd.verb = bsa ? rd<u32>(env, bsa + kBsaBrainVerb).value_or(0) : 0;
+  const uptr components = env.read_ptr(actor + game::off::kActorComponents);
+  const uptr bsa = components ? env.read_ptr(components + kComponentsBsa) : 0;
+  gd.verb = bsa ? env.read_or<u32>(bsa + kBsaBrainVerb) : 0;
 
   if (const auto m = game::actor_bone_matrix(actor, "Head")) {
     gd.head_known = true;
@@ -200,7 +188,7 @@ bool read_guard(const game::GameEnv& env, uptr actor, std::string_view name, Gua
       for (usize c = 0; c < 3; ++c)
         gd.rows[r * 3 + c] = (*m)[r * 4 + c];
   } else {
-    gd.rows = rd<std::array<f32, 9>>(env, actor + game::off::kActorRot).value_or(std::array<f32, 9>{});
+    gd.rows = env.read_or<std::array<f32, 9>>(actor + game::off::kActorRot);
     gd.head = {pos->x, pos->y + 1.6f, pos->z};
   }
   // The front: the head's +Y; the body's +Z without a head.
@@ -247,8 +235,7 @@ void cast_rays(Guard& gd) noexcept {
     const Vec3 to{gd.head.x + d.x * range, gd.feet.y + kTargetUp, gd.head.z + d.y * range};
     gd.reach[static_cast<usize>(i)] = range;
     if (const auto hit = game::phive_ground_cast(gd.head, to)) {
-      const f32 dx = hit->pos.x - gd.head.x, dz = hit->pos.z - gd.head.z;
-      gd.reach[static_cast<usize>(i)] = fast_sqrtf(dx * dx + dz * dz);
+      gd.reach[static_cast<usize>(i)] = dist_xz(hit->pos, gd.head);
     }
   }
   gd.rays_known = true;
@@ -274,7 +261,7 @@ bool in_sight(const Guard& gd, const Sight& s, Vec3 link) noexcept {
   if (s.range <= 0.0f || s.angle <= 0.0f)
     return false;
   const f32 dx = link.x - gd.head.x, dz = link.z - gd.head.z;
-  const f32 across = fast_sqrtf(dx * dx + dz * dz);
+  const f32 across = dist_xz(link, gd.head);
   if (across >= s.range)
     return false;
   f32 off = 0.0f;
@@ -331,16 +318,9 @@ u64 instance_of(uptr actor) noexcept {
   return id == ~0ull || id == 0xFFFFFFFFull ? 0 : id;
 }
 
-int choice_of(uptr actor) noexcept {
-  for (usize i = 0; i < g.n_choices; ++i)
-    if (g.choices[i].actor == actor)
-      return static_cast<int>(i);
-  return -1;
-}
-
 bool own_of(uptr actor, int what) noexcept {
-  const int c = actor ? choice_of(actor) : -1;
-  return c >= 0 && g.choices[c].shown[what];
+  const Choice* c = g.choices.find(actor);
+  return c && c->shown[what];
 }
 
 bool shows(uptr actor, int what) noexcept {
@@ -360,44 +340,36 @@ std::span<const railowner_t> owners_of(u64 instance) noexcept {
   return {lo, hi};
 }
 
-// The guards with a choice of their own that are gone (a map change, killed) are forgotten.
-void forget_gone() noexcept {
-  usize kept = 0;
-  for (usize i = 0; i < g.n_choices; ++i) {
-    game::ActorInfo a{};
-    if (game::actor_read(g.choices[i].actor, a) && a.state >= 4 && a.state <= 5)
-      g.choices[kept++] = g.choices[i];
-  }
-  g.n_choices = kept;
-}
 
 // The NPC actors near Link (or the actor browser's spot) that are guards; the one the browser is
 // on first, and those with a choice of their own wherever they are.
 void scan(const game::GameEnv& env, Vec3 link) noexcept {
-  g.n_found = 0;
+  g.found.clear();
   const auto& placer = placer_feature();
   const uptr selected = placer.selected();
   const std::optional<Vec3> spot = placer.spot();
   if (selected && is_guard(env, selected))
-    g.found[g.n_found++] = selected;
+    (void)g.found.push_back(selected);
   game::for_each_actor([&](const game::ActorInfo& a) noexcept {
-    if (g.n_found >= kMaxGuards)
+    if (g.found.full())
       return false;
-    if (a.state < 4 || a.state > 5 || !a.name.view().starts_with("Npc_") || a.ptr == selected)
+    if (!game::actor_alive(a) || !a.name.view().starts_with("Npc_") || a.ptr == selected)
       return true;
     const bool near_link = (a.pos - link).len_sq() <= kRange * kRange;
     const bool near_spot = spot && (a.pos - *spot).len_sq() <= kRange * kRange;
     if ((near_link || near_spot) && is_guard(env, a.ptr))
-      g.found[g.n_found++] = a.ptr;
+      (void)g.found.push_back(a.ptr);
     return true;
   });
-  forget_gone();
-  for (usize i = 0; i < g.n_choices && g.n_found < kMaxGuards; ++i) {
+  g.choices.drop_gone();
+  for (const Choice& c : g.choices) {
+    if (g.found.full())
+      break;
     bool listed = false;
-    for (usize k = 0; k < g.n_found; ++k)
-      listed |= g.found[k] == g.choices[i].actor;
-    if (!listed && is_guard(env, g.choices[i].actor))
-      g.found[g.n_found++] = g.choices[i].actor;
+    for (usize k = 0; k < g.found.size(); ++k)
+      listed |= g.found[k] == c.actor;
+    if (!listed && is_guard(env, c.actor))
+      (void)g.found.push_back(c.actor);
   }
 }
 
@@ -521,7 +493,7 @@ const railmap_t* rail_map() noexcept {
 // A guard's feet within kPathNear across (and a few metres up or down) of the rail's run.
 bool rail_has_guard(const rail_t& rail) noexcept {
   const int segments = rail.closed ? rail.n : rail.n - 1;
-  for (usize i = 0; i < g.n_guards; ++i) {
+  for (usize i = 0; i < g.guards.size(); ++i) {
     if (!shows(g.guards[i].actor, GuardViewFeature::kPath))
       continue;
     const Vec3 f = g.guards[i].feet;
@@ -542,10 +514,10 @@ bool rail_has_guard(const rail_t& rail) noexcept {
 
 // An actor whose own path switch is on walks this rail (the layout links them).
 bool rail_chosen(int r) noexcept {
-  for (usize i = 0; i < g.n_choices; ++i) {
-    if (!g.choices[i].shown[GuardViewFeature::kPath])
+  for (const Choice& c : g.choices) {
+    if (!c.shown[GuardViewFeature::kPath])
       continue;
-    for (const railowner_t& o : owners_of(g.choices[i].instance))
+    for (const railowner_t& o : owners_of(c.instance))
       if (o.rail == r)
         return true;
   }
@@ -596,8 +568,8 @@ void GuardViewFeature::on_frame(bool /*menu_open*/) noexcept {
   const auto& env = game::active_env();
   const auto link = game::link_drawn_pos();
   if (!active() || !env || !link) {
-    g.n_guards = 0;
-    g.n_found = 0;
+    g.guards.clear();
+    g.found.clear();
     g.scan_wait = 0;
     return;
   }
@@ -607,46 +579,46 @@ void GuardViewFeature::on_frame(bool /*menu_open*/) noexcept {
     g.scan_wait = kScanFrames;
     g.selected_before = selected;
   }
-  const std::array<Guard, kMaxGuards> was = g.guards;
-  const usize n_was = g.n_guards;
+  const auto was = g.guards;
   const auto before_of = [&](uptr actor) noexcept -> const Guard* {
-    for (usize k = 0; k < n_was; ++k)
-      if (was[k].actor == actor)
-        return &was[k];
-    return nullptr;
+    return was.find([actor](const Guard& w) { return w.actor == actor; });
   };
-  g.n_guards = 0;
-  for (usize i = 0; i < g.n_found; ++i) {
+  g.guards.clear();
+  for (usize i = 0; i < g.found.size(); ++i) {
     game::ActorInfo a{};
-    if (!game::actor_read(g.found[i], a) || a.state < 4 || a.state > 5)
+    if (!game::actor_read(g.found[i], a) || !game::actor_alive(a))
       continue;
-    Guard& gd = g.guards[g.n_guards];
-    if (!read_guard(env, g.found[i], a.name.view(), gd))
+    Guard* slot = g.guards.emplace_back();
+    if (!slot)
+      break;
+    Guard& gd = *slot;
+    if (!read_guard(env, g.found[i], a.name.view(), gd)) {
+      g.guards.pop_back();
       continue;
+    }
     const Guard* before = before_of(gd.actor);
     if (before && before->rays_known) {
       gd.reach = before->reach;
       gd.rays_known = true;
     }
     gd.logged = before ? before->logged + 1 : 0;
-    ++g.n_guards;
   }
   // The rays: a few guards a frame, in turn (a new one first).
   int budget = kRayBudget;
-  for (usize i = 0; i < g.n_guards && budget >= kRays; ++i) {
+  for (usize i = 0; i < g.guards.size() && budget >= kRays; ++i) {
     if (!g.guards[i].rays_known && shows(g.guards[i].actor, kVision)) {
       cast_rays(g.guards[i]);
       budget -= kRays;
     }
   }
-  for (usize tries = 0; tries < g.n_guards && budget >= kRays; ++tries) {
-    g.ray_next = (g.ray_next + 1) % g.n_guards;
+  for (usize tries = 0; tries < g.guards.size() && budget >= kRays; ++tries) {
+    g.ray_next = (g.ray_next + 1) % g.guards.size();
     if (!shows(g.guards[g.ray_next].actor, kVision))
       continue;
     cast_rays(g.guards[g.ray_next]);
     budget -= kRays;
   }
-  for (usize i = 0; i < g.n_guards; ++i) {
+  for (usize i = 0; i < g.guards.size(); ++i) {
     Guard& gd = g.guards[i];
     gd.sees_link = gd.on_duty && (in_sight(gd, gd.find, *link) ||
                                   (gd.custom && in_sight(gd, gd.alert, *link)) || too_close(gd, *link));
@@ -666,10 +638,10 @@ void GuardViewFeature::on_frame(bool /*menu_open*/) noexcept {
 void GuardViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
   if (!active())
     return;
-  for (usize i = 0; i < g.n_guards; ++i)
+  for (usize i = 0; i < g.guards.size(); ++i)
     if (shows(g.guards[i].actor, kVision))
       sight_faces(ov, g.guards[i]);
-  for (usize i = 0; i < g.n_guards; ++i) {
+  for (usize i = 0; i < g.guards.size(); ++i) {
     const Guard& gd = g.guards[i];
     if (!shows(gd.actor, kVision))
       continue;
@@ -700,17 +672,7 @@ bool GuardViewFeature::own(uptr actor, Part what) const noexcept { return own_of
 
 void GuardViewFeature::toggle(uptr actor, Part what) noexcept {
   const bool now = !own(actor, what);
-  int c = choice_of(actor);
-  if (c < 0) {
-    if (g.n_choices >= kMaxChoices) {
-      for (usize i = 1; i < kMaxChoices; ++i)
-        g.choices[i - 1] = g.choices[i];
-      --g.n_choices;
-    }
-    c = static_cast<int>(g.n_choices++);
-    g.choices[c] = Choice{actor, instance_of(actor), {}};
-  }
-  g.choices[c].shown[what] = now;
+  g.choices.find_or_add(Choice{actor, instance_of(actor), {}}).shown[what] = now;
   g.scan_wait = 0;
   platform::log_printf("guard vision: %#lx %s %s (%d rails its own)", static_cast<unsigned long>(actor),
                        what == kVision ? "vision" : "path", now ? "on" : "off",
@@ -720,54 +682,46 @@ void GuardViewFeature::toggle(uptr actor, Part what) noexcept {
 bool GuardViewFeature::active() const noexcept {
   if (shown)
     return true;
-  for (usize i = 0; i < g.n_choices; ++i)
-    if (g.choices[i].shown[kVision] || g.choices[i].shown[kPath])
+  for (const Choice& c : g.choices)
+    if (c.shown[kVision] || c.shown[kPath])
       return true;
   return false;
 }
 
 void GuardViewFeature::status_text(StringSink& out) const noexcept {
   if (!shown) {
-    out.append("off");
+    out.cat("off");
     return;
   }
   int on = 0, alerted = 0, caught = 0;
-  for (usize i = 0; i < g.n_guards; ++i) {
+  for (usize i = 0; i < g.guards.size(); ++i) {
     on += g.guards[i].on_duty;
     alerted += g.guards[i].status == kAlerted;
     caught += g.guards[i].status == kCaught;
   }
-  if (g.n_guards == 0) {
-    out.append("no guards near");
+  if (g.guards.size() == 0) {
+    out.cat("no guards near");
     return;
   }
-  out.append_int(static_cast<i32>(g.n_guards));
-  out.append(" guards, ");
-  out.append_int(on);
-  out.append(" on duty");
+  out.cat(static_cast<i32>(g.guards.size()), " guards, ", on, " on duty");
   if (caught) {
-    out.append("   CAUGHT by ");
-    out.append_int(caught);
+    out.cat("   CAUGHT by ", caught);
   } else if (alerted) {
-    out.append("   ");
-    out.append_int(alerted);
-    out.append(" alerted");
+    out.cat("   ", alerted, " alerted");
   }
 }
 
 void GuardViewFeature::on_menu(app::MenuBuilder& root) noexcept {
-  root.submenu("scene").submenu("environment", [this](app::MenuBuilder& env) {
-    env.submenu("guards", [this](app::MenuBuilder& m) {
-         m.setting_toggle("guard vision", shown)
-             .hint("where guards catch link   green searching, blue alerted, red caught")
-             .setting_toggle("patrol paths", show_rails)
-             .hint("the paths they walk; a ring where they stop and look round")
-             .indent(2)
-             .back("return")
-             .dynamic_value("", [this](StringSink& out) noexcept { status_text(out); }, false)
-             .footer_rows(1);
-       }).hint("where guards catch link, and the paths they walk");
-  });
+  app::environment_page(
+      root, "guards", "where guards catch link, and the paths they walk",
+      [this](app::MenuBuilder& m) {
+        m.setting_toggle("guard vision", shown)
+            .hint("where guards catch link   green searching, blue alerted, red caught")
+            .setting_toggle("patrol paths", show_rails)
+            .hint("the paths they walk; a ring where they stop and look round")
+            .indent(2);
+      },
+      [this](StringSink& out) noexcept { status_text(out); });
 }
 
 void GuardViewFeature::on_settings(app::SettingsVisitor& s) noexcept {
@@ -777,10 +731,7 @@ void GuardViewFeature::on_settings(app::SettingsVisitor& s) noexcept {
 
 bool GuardViewFeature::on_remote(std::string_view cmd, std::string_view args,
                                  StringSink& out) noexcept {
-  if (cmd != "guardview")
-    return false;
-  (void)app::remote_toggle_flag("guardview", args, shown, out);
-  return true;
+  return app::remote_toggle_verb("guardview", cmd, args, shown, out);
 }
 
 }  // namespace gz::features

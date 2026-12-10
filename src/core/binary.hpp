@@ -36,7 +36,7 @@ class BinaryReader {
 
   template <typename T>
     requires std::is_trivially_copyable_v<T>
-  Result<T, BinaryError> read_le() noexcept {
+  [[nodiscard]] Result<T, BinaryError> read_le() noexcept {
     static_assert(std::endian::native == std::endian::little,
                   "BinaryReader assumes little-endian platform");
     if (remaining() < sizeof(T))
@@ -48,11 +48,11 @@ class BinaryReader {
   }
 
   template <std::integral T>
-  Result<T, BinaryError> read_be() noexcept {
+  [[nodiscard]] Result<T, BinaryError> read_be() noexcept {
     return read_le<T>().transform([](T v) { return std::byteswap(v); });
   }
 
-  Result<std::span<const u8>, BinaryError> read_bytes(usize n) noexcept {
+  [[nodiscard]] Result<std::span<const u8>, BinaryError> read_bytes(usize n) noexcept {
     if (remaining() < n)
       return Err(BinaryError::EndOfBuffer);
     auto out = buf_.subspan(pos_, n);
@@ -63,7 +63,7 @@ class BinaryReader {
   // The unread remainder, without consuming it.
   constexpr std::span<const u8> peek_rest() const noexcept { return buf_.subspan(pos_); }
 
-  Result<void, BinaryError> skip(usize n) noexcept {
+  [[nodiscard]] Result<void, BinaryError> skip(usize n) noexcept {
     if (remaining() < n)
       return Err(BinaryError::EndOfBuffer);
     pos_ += n;
@@ -86,7 +86,7 @@ class BinaryWriter {
 
   template <typename T>
     requires std::is_trivially_copyable_v<T>
-  Result<void, BinaryError> write_le(const T& val) noexcept {
+  [[nodiscard]] Result<void, BinaryError> write_le(const T& val) noexcept {
     static_assert(std::endian::native == std::endian::little,
                   "BinaryWriter assumes little-endian platform");
     if (remaining() < sizeof(T))
@@ -97,15 +97,15 @@ class BinaryWriter {
   }
 
   template <std::integral T>
-  Result<void, BinaryError> write_be(T val) noexcept {
+  [[nodiscard]] Result<void, BinaryError> write_be(T val) noexcept {
     const T be = std::byteswap(val);
     return write_le(be);
   }
 
-  Result<void, BinaryError> write_be16(u16 val) noexcept { return write_be<u16>(val); }
-  Result<void, BinaryError> write_be32(u32 val) noexcept { return write_be<u32>(val); }
+  [[nodiscard]] Result<void, BinaryError> write_be16(u16 val) noexcept { return write_be<u16>(val); }
+  [[nodiscard]] Result<void, BinaryError> write_be32(u32 val) noexcept { return write_be<u32>(val); }
 
-  Result<void, BinaryError> write_bytes(std::span<const u8> src) noexcept {
+  [[nodiscard]] Result<void, BinaryError> write_bytes(std::span<const u8> src) noexcept {
     if (remaining() < src.size())
       return Err(BinaryError::Overflow);
     if (!src.empty())

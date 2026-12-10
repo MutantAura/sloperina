@@ -177,7 +177,7 @@ void full_match(usize g) noexcept {
   }
   f.top = 0;
   f.label.assign("name has: ");
-  f.label.append(f.filter.empty() ? std::string_view{"anything"} : f.filter.view());
+  f.label.cat(f.filter.empty() ? std::string_view{"anything"} : f.filter.view());
 }
 
 usize full_rows(usize g) noexcept { return g_full[g].n < kAllRows ? g_full[g].n : kAllRows; }
@@ -463,7 +463,7 @@ void ActorsMenuFeature::add_full_list(app::MenuBuilder& b, usize g) noexcept {
          "",
          [g, row](StringSink& out) noexcept {
            if (const int i = full_index(g, row); i >= 0)
-             out.append(actor_names[i]);
+             out.cat(actor_names[i]);
          },
          true,
          [this, g, row]() noexcept {
@@ -575,7 +575,7 @@ void ActorsMenuFeature::on_menu(app::MenuBuilder& root) noexcept {
 bool ActorsMenuFeature::on_remote(std::string_view cmd, std::string_view args,
                                   StringSink& out) noexcept {
   if (cmd == "spawn" && !args.empty()) {
-    out.append(spawn_near_link(args) ? "ok" : "err");
+    out.cat(spawn_near_link(args) ? "ok" : "err");
     return true;
   }
   return false;

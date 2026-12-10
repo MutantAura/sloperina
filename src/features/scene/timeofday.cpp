@@ -95,26 +95,24 @@ void TimeOfDayFeature::on_menu(app::MenuBuilder& root) noexcept {
              [](StringSink& out) noexcept {
                const auto mins = clock_minutes();
                if (!mins) {
-                 out.append("no clock now");
+                 out.cat("no clock now");
                  return;
                }
                const i32 hh = *mins / 60;
-               out.append("now ");
-               out.append_int_padded(static_cast<u64>(hh), 2, '0');
-               out.push_back(':');
-               out.append_int_padded(static_cast<u64>(*mins % 60), 2, '0');
+               out.cat("now ", Pad{static_cast<u64>(hh), 2, '0'}, ':');
+               out.cat(Pad{static_cast<u64>(*mins % 60), 2, '0'});
                out.append((hh >= 6 && hh < 18) ? "  (day)" : "  (night)");
                if (g_tod.frozen)
-                 out.append("  frozen");
+                 out.cat("  frozen");
              },
              false)
           .dynamic_value(
               "hour",
               [](StringSink& out) noexcept {
                 if (const auto mins = clock_minutes())
-                  out.append_int(*mins / 60);
+                  out.cat(*mins / 60);
                 else
-                  out.append("?");
+                  out.cat("?");
               },
               true)
           .on_change(shift_part<false>)
@@ -123,9 +121,9 @@ void TimeOfDayFeature::on_menu(app::MenuBuilder& root) noexcept {
               "minute",
               [](StringSink& out) noexcept {
                 if (const auto mins = clock_minutes())
-                  out.append_int(*mins % 60);
+                  out.cat(*mins % 60);
                 else
-                  out.append("?");
+                  out.cat("?");
               },
               true)
           .on_change(shift_part<true>)
@@ -164,14 +162,14 @@ bool TimeOfDayFeature::on_remote(std::string_view cmd, std::string_view args,
     return false;
   if (iequals(args, "freeze")) {
     frozen = !frozen;
-    out.append(frozen ? "time frozen\n" : "time unfrozen\n");
+    out.cat(frozen ? "time frozen\n" : "time unfrozen\n");
     return true;
   }
   if (auto secs = parse_u64(args, 10); secs.has_value()) {
-    out.append(set_seconds(static_cast<f32>(*secs % 86400u)) ? "time ok\n" : "time failed\n");
+    out.cat(set_seconds(static_cast<f32>(*secs % 86400u)) ? "time ok\n" : "time failed\n");
     return true;
   }
-  out.append("err: time <seconds 0..86399|freeze>\n");
+  out.cat("err: time <seconds 0..86399|freeze>\n");
   return true;
 }
 

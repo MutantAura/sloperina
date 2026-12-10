@@ -9,6 +9,7 @@
 #include "core/string.hpp"
 #include "core/triple_buffer.hpp"
 #include "core/types.hpp"
+#include "render/overlay_palette.hpp"
 
 namespace gz::render {
 
@@ -139,6 +140,56 @@ class Overlay3D {
  private:
   Overlay3DList& list_;
   bool hit_ = false;
+};
+
+// Draws onto an Overlay3D within a line and a face budget, depth-tested, or through the scenery
+// when xray. Lines and faces past their budget are dropped.
+class BudgetedOverlay {
+ public:
+  struct Style {
+    usize max_lines = 0;
+    usize max_faces = 0;
+    f32 line_width = 2.0f;
+    f32 face_alpha = 1.0f;  // the alpha of faces drawn without one
+  };
+
+  constexpr BudgetedOverlay() noexcept = default;
+  constexpr BudgetedOverlay(Overlay3D& ov, bool xray, const Style& style) noexcept
+      : ov_(&ov), xray_(xray), style_(style) {}
+
+  void line(Vec3 a, Vec3 b, u32 rgb) noexcept {
+    if (!ov_ || lines_ >= style_.max_lines)
+      return;
+    ++lines_;
+    ov_->line(a, b, rgb, !xray_, style_.line_width, xray_);
+  }
+  void tri(Vec3 a, Vec3 b, Vec3 c, u32 rgb) noexcept { tri(a, b, c, rgb, style_.face_alpha); }
+  void tri(Vec3 a, Vec3 b, Vec3 c, u32 rgb, f32 alpha) noexcept {
+    if (take_face())
+      ov_->tri(a, b, c, palette::with_alpha(rgb, alpha), !xray_, xray_);
+  }
+  // The parallelogram a, b, c, d (d = a + c - b), as one face.
+  void quad(Vec3 a, Vec3 b, Vec3 c, Vec3 d, u32 rgb, f32 alpha) noexcept {
+    if (take_face())
+      ov_->quad(a, b, c, d, palette::with_alpha(rgb, alpha), !xray_, xray_);
+  }
+
+  usize lines_left() const noexcept { return style_.max_lines - lines_; }
+  bool lines_full() const noexcept { return lines_ >= style_.max_lines; }
+
+ private:
+  bool take_face() noexcept {
+    if (!ov_ || faces_ >= style_.max_faces)
+      return false;
+    ++faces_;
+    return true;
+  }
+
+  Overlay3D* ov_ = nullptr;
+  bool xray_ = false;
+  Style style_{};
+  usize lines_ = 0;
+  usize faces_ = 0;
 };
 
 // Projects a world-space point into pixel coordinates (returns nullopt if behind near plane).

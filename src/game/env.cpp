@@ -22,18 +22,14 @@ void set_active_env(GameEnv env) noexcept { g_active_env = env; }
 std::optional<SceneComponents> scene_components(const GameEnv& env) noexcept {
   if (!env)
     return std::nullopt;
-  auto scene = env.main_ptr<void>(env.build->scene_mgr_ptr)
-                   .follow<void>(0)
-                   .and_then([](auto sm) { return sm.template follow<void>(kSceneCurrentOff); });
-  if (!scene.has_value())
+  const auto scene = env.follow_main(env.build->scene_mgr_ptr, {0, kSceneCurrentOff});
+  if (!scene)
     return std::nullopt;
-  auto count = scene->read_at<u32>(kSceneCountOff);
-  auto table = scene->follow<void>(kSceneComponentsOff);
-  if (!count.has_value() || !table.has_value() || *count > kSceneComponentsMax ||
-      !ptr_aligned(table->addr())) {
+  const auto count = env.read_opt<u32>(*scene + kSceneCountOff);
+  const auto table = env.follow(*scene, {kSceneComponentsOff});
+  if (!count || !table || *count > kSceneComponentsMax || !ptr_aligned(*table))
     return std::nullopt;
-  }
-  return SceneComponents{.scene = scene->addr(), .table = table->addr(), .count = *count};
+  return SceneComponents{.scene = *scene, .table = *table, .count = *count};
 }
 
 uptr SceneComponents::at(const GameEnv& env, u32 index) const noexcept {

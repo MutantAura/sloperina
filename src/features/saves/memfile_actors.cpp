@@ -347,10 +347,10 @@ uptr handle_actor_from_link(const game::GameEnv& env, uptr link_addr) noexcept {
 template <typename Fn>
 void walk_actor_tree(const game::GameEnv& env, Fn&& fn) noexcept {
   auto& mem = *env.mem;
-  auto holder = mem.read_ptr(env.main_base + env.build->actor_mgr_ptr);
-  if (!holder || *holder < 0x1000u)
+  const uptr holder = env.read_ptr(env.main_base + env.build->actor_mgr_ptr);
+  if (holder < 0x1000u)
     return;
-  const uptr root = aptr(mem, *holder + kAmgrTreeRoot);
+  const uptr root = aptr(mem, holder + kAmgrTreeRoot);
   if (!root)
     return;
 

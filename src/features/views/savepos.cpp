@@ -96,20 +96,6 @@ struct State {
 
 constinit State g{};
 
-template <typename T>
-std::optional<T> rd(const game::GameEnv& env, uptr addr) noexcept {
-  return addr >= 0x1000u ? to_optional(env.mem->read<T>(addr)) : std::nullopt;
-}
-
-uptr rd_ptr(const game::GameEnv& env, uptr addr) noexcept {
-  return rd<uptr>(env, addr).value_or(0);
-}
-
-f32 distance(Vec3 a, Vec3 b) noexcept {
-  const Vec3 d = a - b;
-  return fast_sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
-}
-
 // The current scene's AutoSaveMgr, or 0; kept while the scene stays the same.
 uptr autosave_mgr(const game::GameEnv& env) noexcept {
   const auto comps = game::scene_components(env);
@@ -137,9 +123,9 @@ bool read_slots(const game::GameEnv& env, std::array<SlotPos, kSlots>& slots) no
     return false;
   for (usize s = 0; s < kSlots; ++s) {
     const uptr at = mgr + kSlotOffset[s];
-    slots[s].yaw = rd<f32>(env, at).value_or(0.0f);
-    slots[s].pos = rd<Vec3>(env, at + 4u).value_or(Vec3{});
-    slots[s].valid = rd<u8>(env, at + kSlotValid).value_or(0) != 0;
+    slots[s].yaw = env.read_or<f32>(at);
+    slots[s].pos = env.read_or<Vec3>(at + 4u);
+    slots[s].valid = env.read_or<u8>(at + kSlotValid) != 0;
   }
   return true;
 }
@@ -180,7 +166,7 @@ void marker(render::Overlay3D& ov, const SlotPos& s, f32 pole, bool taken, u32 r
 // --- the load's search ------------------------------------------------------------------------
 
 bool search_moves_link(const Search& s) noexcept {
-  return s.done && s.found && distance(s.from, s.to) > kMovedMin;
+  return s.done && s.found && dist(s.from, s.to) > kMovedMin;
 }
 
 void run_search(const game::GameEnv& env, Search& s, uptr actor, Vec3 from,
@@ -194,7 +180,7 @@ void run_search(const game::GameEnv& env, Search& s, uptr actor, Vec3 from,
       env.call<bool(uptr, const Vec3*, Vec3*, const void*, bool, int)>(
              env.build->safety_search, actor, &from, &out, nullptr, false, 0)
           .value_or(false);
-  const bool moved = found && distance(from, out) > kMovedMin;
+  const bool moved = found && dist(from, out) > kMovedMin;
   if (!g.search_logged || moved != search_moves_link(s) || on_point != s.exact)
     platform::log_printf(
         "save position: %s %s (%.2f, %.2f, %.2f)%s; from (%.2f, %.2f, %.2f), link %s",
@@ -216,12 +202,12 @@ void run_search(const game::GameEnv& env, Search& s, uptr actor, Vec3 from,
 // every kSearchRefresh frames).
 void update_search(const game::GameEnv& env, Search& s, Vec3 from) noexcept {
   const uptr actor = game::link_actor();
-  const auto link = actor ? rd<Vec3>(env, actor + kActorPos) : std::nullopt;
+  const auto link = actor ? env.read_opt<Vec3>(actor + kActorPos) : std::nullopt;
   if (!link) {
     s.done = false;
     return;
   }
-  const bool on_point = distance(*link, from) < kOnPoint;
+  const bool on_point = dist(*link, from) < kOnPoint;
   const u32 since = g.frames - s.frame;
   const bool same = s.done && s.from.x == from.x && s.from.y == from.y && s.from.z == from.z;
   if (!s.done || (!same && since >= kSearchGap) ||
@@ -241,22 +227,22 @@ void load_marker(render::Overlay3D& ov, const Search& s, u32 rgb) noexcept {
 
 // Link's state id ([[components+0x188]+0x1C0] +0x28, or +0x4C when that is 0x11A), or -1.
 int link_state(const game::GameEnv& env, uptr components) noexcept {
-  const uptr holder = rd_ptr(env, components + 0x188u);
-  const uptr state = holder ? rd_ptr(env, holder + 0x1C0u) : 0;
-  auto id = state ? rd<u32>(env, state + 0x28u) : std::nullopt;
+  const uptr holder = env.read_ptr(components + 0x188u);
+  const uptr state = holder ? env.read_ptr(holder + 0x1C0u) : 0;
+  auto id = state ? env.read_opt<u32>(state + 0x28u) : std::nullopt;
   if (id && *id == 0x11Au)
-    id = rd<u32>(env, state + 0x4Cu);
+    id = env.read_opt<u32>(state + 0x4Cu);
   return id ? static_cast<int>(*id) : -1;
 }
 
 bool standing_on_body(const game::GameEnv& env, uptr components) noexcept {
-  const uptr body = rd_ptr(env, components + kComponentsBody);
-  return body && rd<u32>(env, body + 0x38u).value_or(0) == 1u;
+  const uptr body = env.read_ptr(components + kComponentsBody);
+  return body && env.read_or<u32>(body + 0x38u) == 1u;
 }
 
 bool event_running(const game::GameEnv& env) noexcept {
-  const uptr events = rd_ptr(env, env.main_base + env.build->event_state_ptr);
-  return !events || rd_ptr(env, events + kEventRunning) != 0;
+  const uptr events = env.read_ptr(env.main_base + env.build->event_state_ptr);
+  return !events || env.read_ptr(events + kEventRunning) != 0;
 }
 
 bool state_holds_point(int state) noexcept {
@@ -280,15 +266,15 @@ bool only_ground_holds_point(const game::GameEnv& env, uptr components, u32 grou
 void note_ocarina(const game::GameEnv& env) noexcept {
   g.ocarina_shown = false;
   const uptr actor = game::link_actor();
-  const uptr components = actor ? rd_ptr(env, actor + game::off::kActorComponents) : 0;
-  const uptr player = components ? rd_ptr(env, components + kComponentsPlayer) : 0;
+  const uptr components = actor ? env.read_ptr(actor + game::off::kActorComponents) : 0;
+  const uptr player = components ? env.read_ptr(components + kComponentsPlayer) : 0;
   if (!player)
     return;
-  const auto ground = rd<u32>(env, player + kPlayerGround);
-  const auto forced = rd<u32>(env, player + kPlayerForced);
-  const auto pos = rd<Vec3>(env, actor + kActorPos);
-  const auto fx = rd<f32>(env, actor + kActorFacingX);
-  const auto fz = rd<f32>(env, actor + kActorFacingZ);
+  const auto ground = env.read_opt<u32>(player + kPlayerGround);
+  const auto forced = env.read_opt<u32>(player + kPlayerForced);
+  const auto pos = env.read_opt<Vec3>(actor + kActorPos);
+  const auto fx = env.read_opt<f32>(actor + kActorFacingX);
+  const auto fz = env.read_opt<f32>(actor + kActorFacingZ);
   if (!ground || !forced || !pos || !fx || !fz ||
       !only_ground_holds_point(env, components, *ground, *forced))
     return;
@@ -301,56 +287,52 @@ void note_ocarina(const game::GameEnv& env) noexcept {
 
 void slot_text(usize slot, StringSink& out) noexcept {
   static constexpr std::array<std::string_view, kSlots> kNames = {"a", "b"};
-  out.append(kNames[slot]);
+  out.cat(kNames[slot]);
   const auto& env = game::active_env();
   std::array<SlotPos, kSlots> slots{};
   if (!env || !read_slots(env, slots)) {
-    out.append("  not found");
+    out.cat("  not found");
     return;
   }
   const SlotPos& s = slots[slot];
   if (!s.valid) {
-    out.append("  not set");
+    out.cat("  not set");
     return;
   }
   for (f32 v : {s.pos.x, s.pos.y, s.pos.z}) {
-    out.append("  ");
-    out.append_fixed(v, 2);
+    out.cat("  ", Fixed{v, 2});
   }
-  out.append("  yaw ");
-  out.append_fixed(s.yaw * kRadToDeg, 0);
+  out.cat("  yaw ", Fixed{s.yaw * kRadToDeg, 0});
   if (slot == kSlotA || !slots[kSlotA].valid)
-    out.append("  *");
+    out.cat("  *");
 }
 
 void load_text(StringSink& out) noexcept {
   const Search& s = g.load;
   if (!g_savepos.shown || !g_savepos.load || !s.done) {
-    out.append("load  not searched");
+    out.cat("load  not searched");
     return;
   }
   if (!search_moves_link(s)) {
-    out.append("load  stays");
+    out.cat("load  stays");
   } else {
-    out.append("load");
+    out.cat("load");
     for (f32 v : {s.to.x, s.to.y, s.to.z}) {
-      out.append("  ");
-      out.append_fixed(v, 2);
+      out.cat("  ", Fixed{v, 2});
     }
-    out.append("  moved ");
-    out.append_fixed(distance(s.from, s.to), 2);
+    out.cat("  moved ", Fixed{dist(s.from, s.to), 2});
   }
   if (!s.exact)
-    out.append("  (approx.)");
+    out.cat("  (approx.)");
 }
 
 void here_text(StringSink& out) noexcept {
   if (!g.ocarina_shown)
-    out.append("here  kept by the game");
+    out.cat("here  kept by the game");
   else if (g.ocarina_no_valid_ground)
-    out.append("here  not kept: no valid ground near (ocarina keeps it)");
+    out.cat("here  not kept: no valid ground near (ocarina keeps it)");
   else
-    out.append("here  not kept: ground marked not to keep (ocarina keeps it)");
+    out.cat("here  not kept: ground marked not to keep (ocarina keeps it)");
 }
 
 }  // namespace

@@ -218,9 +218,10 @@ std::optional<bool> read_event_running() noexcept {
   const auto& env = active_env();
   if (!env)
     return std::nullopt;
-  return to_optional(env.singleton(env.build->event_mgr_ptr)
-                         .and_then([](auto mgr) { return mgr.template read_at<uptr>(0x68u); }))
-      .transform([](uptr event) { return event != 0; });
+  const auto mgr = env.follow_main(env.build->event_mgr_ptr, {0, 0});
+  if (!mgr)
+    return std::nullopt;
+  return env.read_opt<uptr>(*mgr + 0x68u).transform([](uptr event) { return event != 0; });
 }
 
 bool request_banc_change(std::string_view map_name, std::string_view spawn_name,
@@ -229,7 +230,7 @@ bool request_banc_change(std::string_view map_name, std::string_view spawn_name,
     g_map_buf.assign(map_name);
     g_spawn_buf.assign(spawn_name);
     g_spawn_air_buf.assign(spawn_name);
-    g_spawn_air_buf.append("_Air");
+    g_spawn_air_buf.cat("_Air");
     g_arrival_buf.assign(arrival_event);
     const bool check_air = false;
 

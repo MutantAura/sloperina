@@ -54,15 +54,15 @@ uptr find_bgm_group(platform::IMemory& mem, uptr group_mgr, u32 crc) noexcept {
   auto count = mem.read<u32>(group_mgr + kGroupMgrTableCount);
   if (!count || *count == 0 || *count > 512)
     return 0;
-  auto entries = mem.read_ptr(group_mgr + kGroupMgrTableEntries);
-  if (!entries || *entries < 0x1000u || (*entries & 7u) != 0)
+  const uptr entries = game::read_ptr(&mem, group_mgr + kGroupMgrTableEntries);
+  if (!game::aligned_ptr(entries))
     return 0;
 
   u32 lo = 0;
   u32 hi = *count;
   while (lo < hi) {
     const u32 mid = lo + (hi - lo) / 2u;
-    const uptr e = *entries + static_cast<usize>(mid) * 16u;
+    const uptr e = entries + static_cast<usize>(mid) * 16u;
     auto h = mem.read<u32>(e);
     if (!h)
       return 0;
@@ -93,27 +93,27 @@ void CheatsFeature::apply_bgm_mute() noexcept {
   if (!env.valid() || !env.build->aal_system_ptr)
     return;
   auto& mem = *env.mem;
-  auto aal_sys = env.main_ptr<uptr>(env.build->aal_system_ptr).read();
-  if (!aal_sys || *aal_sys < 0x1000u)
+  const uptr aal_sys = env.read_ptr(env.main_base + env.build->aal_system_ptr);
+  if (aal_sys < 0x1000u)
     return;
-  auto group_mgr = mem.read_ptr(*aal_sys + kAalSysGroupMgr);
-  if (!group_mgr || *group_mgr < 0x1000u || (*group_mgr & 7u) != 0 ||
-      !mem.is_mapped(*group_mgr, kGroupMgrSize, platform::MemPerm::Read)) {
+  const uptr group_mgr = env.read_ptr(aal_sys + kAalSysGroupMgr);
+  if (!game::aligned_ptr(group_mgr) ||
+      !mem.is_mapped(group_mgr, kGroupMgrSize, platform::MemPerm::Read)) {
     return;
   }
-  auto ready = mem.read<u8>(*group_mgr + kGroupMgrReady);
+  auto ready = mem.read<u8>(group_mgr + kGroupMgrReady);
   if (!ready || *ready != 1)
     return;
 
   bool any = false;
   for (u32 crc : kBgmGroupCrcs) {
-    const uptr grp = find_bgm_group(mem, *group_mgr, crc);
+    const uptr grp = find_bgm_group(mem, group_mgr, crc);
     if (!grp)
       continue;
-    auto vt = mem.read_ptr(grp);
-    if (!vt || *vt < 0x1000u)
+    const uptr vt = env.read_ptr(grp);
+    if (vt < 0x1000u)
       continue;
-    auto fn = mem.read_ptr(*vt + kGroupVtSetMute);
+    auto fn = mem.read_ptr(vt + kGroupVtSetMute);
     if (!fn || !mem.is_mapped(*fn, 4, platform::MemPerm::Read | platform::MemPerm::Exec))
       continue;
     using SetMuteFn = void (*)(uptr, bool, f32);
@@ -230,7 +230,7 @@ bool CheatsFeature::on_remote(std::string_view cmd, std::string_view args,
     }
   }
   if (!target) {
-    out.append("err: unknown cheat\n");
+    out.cat("err: unknown cheat\n");
     return true;
   }
 
@@ -241,9 +241,7 @@ bool CheatsFeature::on_remote(std::string_view cmd, std::string_view args,
   else
     *target = !(*target);
 
-  out.append("cheat ");
-  out.append(which);
-  out.append(*target ? "=on\n" : "=off\n");
+  out.cat("cheat ", which, *target ? "=on\n" : "=off\n");
   return true;
 }
 

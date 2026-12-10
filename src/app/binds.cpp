@@ -24,13 +24,13 @@ FixedString<64> format_bind(u32 bind) noexcept {
   FixedString<64> out;
   const int n = bind_length(bind);
   if (n == 0) {
-    out.append("unbound");
+    out.cat("unbound");
     return out;
   }
   for (int i = 0; i < n; ++i) {
     if (i > 0)
-      out.append(" + ");
-    out.append(button_name(bind_button(bind, i)));
+      out.cat(" + ");
+    out.cat(button_name(bind_button(bind, i)));
   }
   return out;
 }
@@ -257,7 +257,7 @@ void BindManager::expand(std::string_view text, StringSink& out) const noexcept 
         for (usize c = 0; c < kCommandCount; ++c) {
           if (kCommandMeta[c].key == key) {
             const auto fmt = format_bind(cmds_[c].bind);
-            out.append(fmt.view());
+            out.cat(fmt.view());
             matched = true;
             break;
           }

@@ -46,16 +46,16 @@ static void test_fixed_string_and_parse() {
   assert(!parse_i64(""));
 
   FixedString<32> fmt;
-  fmt.append_fixed(-12.346, 2);
+  fmt.cat(Fixed{-12.346, 2});
   assert(fmt == "-12.35");
   fmt.clear();
-  fmt.append_fixed(-0.0001, 2);
+  fmt.cat(Fixed{-0.0001, 2});
   assert(fmt == "0.00");
   fmt.clear();
-  fmt.append_int_padded(7, 3, '0');
+  fmt.cat(Pad{7, 3, '0'});
   assert(fmt == "007");
   fmt.clear();
-  fmt.append_hex(0xABu, 4, false);
+  fmt.cat(Hex{0xABu, 4, false});
   assert(fmt == "00ab");
 
   std::array<char, 6> arr{};
@@ -222,10 +222,7 @@ static void test_cpp23_refactors() {
   // PT-08: StringSink <charconv> formatting
   std::array<char, 64> buf{};
   StringSink sink(buf);
-  sink.append("v=");
-  sink.append_int(-12345);
-  sink.append(" hex=0x");
-  sink.append_hex(0xABu, 4);
+  sink.cat("v=", -12345, " hex=0x", Hex{0xABu, 4});
   assert(sink.view() == "v=-12345 hex=0x00AB");
 
   // PT-17: ScopeExit, ScopedHandle, GameBuf

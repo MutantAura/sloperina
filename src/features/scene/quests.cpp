@@ -100,22 +100,22 @@ bool QuestsFeature::on_remote(std::string_view cmd, std::string_view args,
     return false;
   if (iequals(args, "tutorials")) {
     act_mark_tutorials_seen();
-    out.append("tutorials marked seen\n");
+    out.cat("tutorials marked seen\n");
     return true;
   }
   const usize sp = args.find(' ');
   if (sp == std::string_view::npos) {
-    out.append("err: quest <index> <stage>\n");
+    out.cat("err: quest <index> <stage>\n");
     return true;
   }
   auto qi = parse_u64(sv_slice(args, 0, sp), 10);
   auto stage = trim_ascii(sv_slice(args, sp + 1));
   if (!qi || *qi >= static_cast<u64>(data_n_quests) || stage.empty()) {
-    out.append("err: bad quest index or stage\n");
+    out.cat("err: bad quest index or stage\n");
     return true;
   }
   const bool ok = set_stage(data_quests[*qi], murmur3(stage));
-  out.append(ok ? "quest ok\n" : "quest failed\n");
+  out.cat(ok ? "quest ok\n" : "quest failed\n");
   return true;
 }
 

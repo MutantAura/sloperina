@@ -25,8 +25,8 @@ namespace gz::features {
 
 namespace {
 
-constexpr std::string_view kBackupsRoot = "ootgz:/sloperinaGZ/save-backups";
-constexpr std::string_view kArchivesRoot = "ootgz:/sloperinaGZ/save-archives";
+constexpr std::string_view kBackupsRoot = platform::sd_path<"save-backups">();
+constexpr std::string_view kArchivesRoot = platform::sd_path<"save-archives">();
 constexpr std::array<std::string_view, 3> kBackupKindLabels = {
     {"autosaves", "hard saves", "both"}};
 
@@ -113,10 +113,10 @@ bool files_equal(platform::IFileSystem& fs, std::string_view a, std::string_view
 void join_path(FixedString<256>& out, std::string_view base, std::string_view child) noexcept {
   out.clear();
   auto s = out.sink();
-  s.append(base);
+  s.cat(base);
   if (!base.empty() && base.back() != '/')
     s.push_back('/');
-  s.append(child);
+  s.cat(child);
 }
 
 bool copy_tree(platform::IFileSystem& fs, std::string_view src_dir, std::string_view dst_dir,
@@ -169,13 +169,12 @@ void format_timestamp(FixedString<32>& out) noexcept {
                                                         {cal->minute, '-'},
                                                         {cal->second, '\0'}}};
     for (usize i = 0; i < parts.size(); ++i) {
-      out.append_int_padded(parts[i].first, i == 0 ? 4 : 2, '0');
+      out.cat(Pad{parts[i].first, i == 0 ? 4u : 2u, '0'});
       if (parts[i].second)
         out.push_back(parts[i].second);
     }
   } else {
-    out.append("0000-00-00_");
-    out.append_int_padded(platform::monotonic_ms(), 9, '0');
+    out.cat("0000-00-00_", Pad{platform::monotonic_ms(), 9, '0'});
   }
 }
 
@@ -184,8 +183,7 @@ u32 compute_changed_caption_slots(platform::IFileSystem& fs, std::string_view sr
   u32 mask = 0;
   for (u32 slot = 0; slot < 12; ++slot) {
     FixedString<32> rel("slot_");
-    rel.append_int_padded(slot, 2, '0');
-    rel.append("/caption.sav");
+    rel.cat(Pad{slot, 2, '0'}, "/caption.sav");
     FixedString<256> sa{};
     FixedString<256> sb{};
     join_path(sa, src_dir, rel);
@@ -201,8 +199,8 @@ uptr live_caption_mgr() noexcept {
   const auto env = game::active_env();
   if (!env.valid() || !env.build->caption_mgr_ptr)
     return 0;
-  auto p = env.main_ptr<uptr>(env.build->caption_mgr_ptr).read();
-  return (p.has_value() && *p >= 0x1000u) ? *p : 0;
+  const uptr p = env.read_ptr(env.main_base + env.build->caption_mgr_ptr);
+  return p >= 0x1000u ? p : 0;
 }
 
 bool live_is_mapped(uptr addr, usize len) noexcept {
@@ -437,7 +435,6 @@ constinit SaveBackupFeature g_savebackup{};
 
 namespace {
 
-constexpr std::string_view kSdDir = "ootgz:/sloperinaGZ";
 constexpr usize kListed = 128;
 constexpr usize kStampLen = 96;
 constexpr usize kNameMax = 30;
@@ -586,12 +583,7 @@ FixedString<256> archive_path(std::string_view rel) noexcept {
 
 // The folders of `dir` under save-archives/, made one by one.
 void make_archive_dirs(platform::IFileSystem& fs, std::string_view dir) noexcept {
-  (void)fs.create_dir(kSdDir);
-  (void)fs.create_dir(kArchivesRoot);
-  for (usize i = kArchivesRoot.size() + 1; i < dir.size(); ++i)
-    if (dir[i] == '/')
-      (void)fs.create_dir(sv_slice(dir, 0, i));
-  (void)fs.create_dir(dir);
+  (void)platform::ensure_dir_path(fs, dir);
 }
 
 // Whether `rel` is a folder path made here: '/'-separated names, none empty, ".", ".." or
@@ -631,23 +623,21 @@ i32 number_after_highest(platform::IFileSystem& fs, std::string_view rel) noexce
 Stamp archive_name(i32 number, std::string_view label) noexcept {
   Stamp out{};
   auto s = out.sink();
-  s.push_back('#');
-  s.append_int_padded(number, 3, '0');
+  s.cat('#', Pad{number, 3, '0'});
   if (!label.empty()) {
-    s.append(" - ");
+    s.cat(" - ");
     append_clean(s, label);
   }
   if (const auto cal = platform::now_calendar(); cal && cal->year >= 2000) {
-    s.append(" - ");
-    s.append_int_padded(cal->day, 2, '0');
+    s.cat(" - ", Pad{cal->day, 2, '0'});
     s.push_back('-');
-    s.append_int_padded(cal->month, 2, '0');
+    s.cat(Pad{cal->month, 2, '0'});
     s.push_back('-');
-    s.append_int_padded(cal->year, 4, '0');
+    s.cat(Pad{cal->year, 4, '0'});
     s.push_back(' ');
-    s.append_int_padded(cal->hour, 2, '0');
+    s.cat(Pad{cal->hour, 2, '0'});
     s.push_back('-');
-    s.append_int_padded(cal->minute, 2, '0');
+    s.cat(Pad{cal->minute, 2, '0'});
   }
   return out;
 }
@@ -671,8 +661,7 @@ usize list_folder(platform::IFileSystem& fs, std::string_view path) noexcept {
 void folder_text(FixedString<160>& out, std::string_view rel) noexcept {
   out.assign("save-archives");
   if (!rel.empty()) {
-    out.push_back('/');
-    out.append(rel);
+    out.cat('/', rel);
   }
 }
 
@@ -735,15 +724,14 @@ bool SaveBackupFeature::make_backup(platform::IFileSystem& fs, std::string_view 
 
 bool SaveBackupFeature::mirror_now(platform::IFileSystem& fs, std::string_view src_root,
                                    std::string_view location_label) noexcept {
-  (void)fs.create_dir(kSdDir);
-  (void)fs.create_dir(kBackupsRoot);
+  (void)platform::ensure_dir_path(fs, kBackupsRoot);
   FixedString<32> ts{};
   format_timestamp(ts);
   Stamp stamp{};
   auto s = stamp.sink();
-  s.append(ts.view());
+  s.cat(ts.view());
   if (backup_location && !location_label.empty()) {
-    s.append(" - ");
+    s.cat(" - ");
     append_clean(s, location_label);
   }
   return make_backup(fs, src_root, kBackupsRoot, stamp.view(), Kind::Auto, true);
@@ -814,8 +802,7 @@ bool SaveBackupFeature::archive_now(platform::IFileSystem& fs, std::string_view 
 bool SaveBackupFeature::restore_from(platform::IFileSystem& fs, std::string_view src_dir,
                                      std::string_view dst_root) noexcept {
   // What the save holds now, first: a restore can always be undone.
-  (void)fs.create_dir(kSdDir);
-  (void)fs.create_dir(kBackupsRoot);
+  (void)platform::ensure_dir_path(fs, kBackupsRoot);
   FixedString<32> ts{};
   format_timestamp(ts);
   if (!make_backup(fs, dst_root, kBackupsRoot, ts.view(), Kind::Restore, false)) {
@@ -902,20 +889,13 @@ void SaveBackupFeature::on_frame(bool /*menu_open*/) noexcept {
 
 void SaveBackupFeature::format_status(StringSink& out) const noexcept {
   if (hook_error_) {
-    out.append("unavailable: ");
-    out.append(hook_error_);
+    out.cat("unavailable: ", hook_error_);
   } else if (!reports_) {
-    out.append("no backup yet this session");
+    out.cat("no backup yet this session");
   } else if (last_failed_) {
-    out.append("last: ");
-    out.append(g_last_stamp.view());
-    out.append(" failed (see the log)");
+    out.cat("last: ", g_last_stamp.view(), " failed (see the log)");
   } else {
-    out.append("last: ");
-    out.append(g_last_stamp.view());
-    out.append(" (");
-    out.append(kKindNames[static_cast<usize>(last_kind_)]);
-    out.append(")");
+    out.cat("last: ", g_last_stamp.view(), " (", kKindNames[static_cast<usize>(last_kind_)], ")");
   }
 }
 
@@ -939,10 +919,9 @@ bool SaveBackupFeature::browse_into(usize i) noexcept {
     return false;
   FixedString<kFolderLen * 2> next{};
   if (!g_browsing.empty()) {
-    next.append(g_browsing.view());
-    next.push_back('/');
+    next.cat(g_browsing.view(), '/');
   }
-  next.append(g_list_names[i].view());
+  next.cat(g_list_names[i].view());
   if (next.size() >= kFolderLen || !good_folder(next.view())) {
     render::post_notice("that folder is too deep to open here");
     return false;
@@ -974,10 +953,9 @@ bool SaveBackupFeature::make_folder(std::string_view typed) noexcept {
   }
   FixedString<kFolderLen * 2> rel{};
   if (!g_browsing.empty()) {
-    rel.append(g_browsing.view());
-    rel.push_back('/');
+    rel.cat(g_browsing.view(), '/');
   }
-  rel.append(name.view());
+  rel.cat(name.view());
   if (!good_folder(rel.view())) {
     render::post_notice("that folder name can't be used here");
     return false;
@@ -1213,13 +1191,13 @@ void SaveBackupFeature::build_archive_pages() noexcept {
     if (const auto* p = app::menu_system().page(sb.archive_page_);
         sb.armed_ == action && p && p->cursor != static_cast<usize>(action) + 1)
       sb.armed_ = -1;
-    out.append(sb.armed_ == action ? armed_what : what);
+    out.cat(sb.armed_ == action ? armed_what : what);
   };
 
   app::MenuBuilder a(ms, archive_page_);
   a.dynamic_value("", [](StringSink& out) noexcept {
      if (g_savebackup.archive_open_ < g_list_count)
-       out.append(g_list_names[g_savebackup.archive_open_].view());
+       out.cat(g_list_names[g_savebackup.archive_open_].view());
    })
       .dynamic_value(
           "", [armed_text](StringSink& out) noexcept {
@@ -1239,17 +1217,13 @@ void SaveBackupFeature::build_archive_pages() noexcept {
   app::MenuBuilder d(ms, delete_page_);
   d.dynamic_value("", [](StringSink& out) noexcept {
      folder_text(g_delete_text, g_browsing.view());
-     out.append("delete ");
-     out.append(g_delete_text.view());
+     out.cat("delete ", g_delete_text.view());
    })
       .dynamic_value("", [this](StringSink& out) noexcept {
         const usize archives = named_count_ - named_folders_;
-        out.append("and everything in it: ");
-        out.append_int(static_cast<i64>(archives));
-        out.append(archives == 1 ? " archive, " : " archives, ");
-        out.append_int(static_cast<i64>(named_folders_));
-        out.append(named_folders_ == 1 ? " folder" : " folders");
-        out.append(" (with what they hold)");
+        out.cat("and everything in it: ", static_cast<i64>(archives));
+        out.cat(archives == 1 ? " archive, " : " archives, ", static_cast<i64>(named_folders_));
+        out.cat(named_folders_ == 1 ? " folder" : " folders", " (with what they hold)");
       })
       .label("this can't be undone")
       .blank()
@@ -1327,8 +1301,7 @@ void SaveBackupFeature::on_menu(app::MenuBuilder& root) noexcept {
                                         [this](StringSink& out) noexcept {
                                           FixedString<160> where{};
                                           folder_text(where, archive_folder.view());
-                                          out.append("new archives go to: ");
-                                          out.append(where.view());
+                                          out.cat("new archives go to: ", where.view());
                                         })
                          .footer_rows(1);
                    })
@@ -1336,8 +1309,7 @@ void SaveBackupFeature::on_menu(app::MenuBuilder& root) noexcept {
               "archive now",
               [this](StringSink& out) noexcept {
                 if (!archive_folder.empty()) {
-                  out.append("to ");
-                  out.append(archive_folder.view());
+                  out.cat("to ", archive_folder.view());
                 }
               },
               true,
@@ -1353,7 +1325,7 @@ void SaveBackupFeature::on_menu(app::MenuBuilder& root) noexcept {
           .dynamic_value(
               "next number",
               [this](StringSink& out) noexcept {
-                out.append_int(static_cast<i64>(next_number(platform::sd_fs())));
+                out.cat(static_cast<i64>(next_number(platform::sd_fs())));
               },
               true, {},
               [this](int delta) noexcept {
@@ -1389,14 +1361,13 @@ bool SaveBackupFeature::on_remote(std::string_view cmd, std::string_view args,
     return false;
   const bool mirror = iequals(args, "mirror");
   if (!mirror && !iequals(args, "archive")) {
-    out.append("err: savebackup <mirror|archive>\n");
+    out.cat("err: savebackup <mirror|archive>\n");
     return true;
   }
   auto& fs = platform::sd_fs();
   const bool ok =
       mirror ? mirror_now(fs, "save:/", "remote") : archive_now(fs, "remote", "save:/");
-  out.append(mirror ? "savebackup mirror " : "savebackup archive ");
-  out.append(ok ? "ok\n" : "failed\n");
+  out.cat(mirror ? "savebackup mirror " : "savebackup archive ", ok ? "ok\n" : "failed\n");
   return true;
 }
 

@@ -305,4 +305,18 @@ class MenuBuilder {
   bool grouping_ = false;
 };
 
+// The page `name` under scene > environment: `body` adds its rows, then a "return" row and a
+// one-row footer showing `status`. `hint` is the hint of the row that opens it.
+template <typename Body>
+  requires std::is_invocable_v<Body&, MenuBuilder&>
+void environment_page(MenuBuilder& root, std::string_view name, std::string_view hint, Body&& body,
+                      SmallFn<void(StringSink&)> status) noexcept {
+  root.submenu("scene").submenu("environment", [&](MenuBuilder& env) {
+    env.submenu(name, [&](MenuBuilder& m) {
+         body(m);
+         m.back("return").dynamic_value("", status, false).footer_rows(1);
+       }).hint(hint);
+  });
+}
+
 }  // namespace gz::app

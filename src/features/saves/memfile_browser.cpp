@@ -46,15 +46,12 @@ bool valid_item_name(std::string_view name) noexcept {
 void MemfileFeature::build_sd_path(FixedString<256>& out, std::string_view name,
                                    std::string_view ext) const noexcept {
   out.clear();
-  out.append(kSzmDir);
+  out.cat(kSzmDir);
   if (!browsing_.empty()) {
-    out.push_back('/');
-    out.append(browsing_.view());
+    out.cat('/', browsing_.view());
   }
   if (!name.empty()) {
-    out.push_back('/');
-    out.append(name);
-    out.append(ext);
+    out.cat('/', name, ext);
   }
 }
 
@@ -120,7 +117,7 @@ bool MemfileFeature::browse_into(i32 i, platform::IFileSystem& fs) noexcept {
     return false;
   if (!browsing_.empty())
     browsing_.push_back('/');
-  browsing_.append(sub);
+  browsing_.cat(sub);
   (void)list_files(fs);
   return true;
 }
@@ -147,8 +144,7 @@ bool MemfileFeature::make_folder(std::string_view name, platform::IFileSystem& f
     render::post_notice("no name: no folder made");
     return false;
   }
-  (void)fs.create_dir("ootgz:/sloperinaGZ");
-  (void)fs.create_dir(kSzmDir);
+  (void)platform::ensure_dir_path(fs, kSzmDir);
   FixedString<256> path{};
   build_sd_path(path, name, {});
   if (!fs.create_dir(path.view()).has_value()) {
@@ -229,19 +225,15 @@ void MemfileFeature::rebuild_delete_page() noexcept {
 
   static constinit FixedString<96> s_del_title{};
   s_del_title.clear();
-  s_del_title.append("delete memfiles");
+  s_del_title.cat("delete memfiles");
   if (!browsing_.empty()) {
-    s_del_title.append("/");
-    s_del_title.append(browsing_.view());
+    s_del_title.cat("/", browsing_.view());
   }
   static constinit FixedString<96> s_del_counts{};
   s_del_counts.clear();
   const i32 n_files = file_count_ - folder_count_;
-  s_del_counts.append("and everything in it: ");
-  s_del_counts.append_int(n_files);
-  s_del_counts.append(n_files == 1 ? " memfile, " : " memfiles, ");
-  s_del_counts.append_int(folder_count_);
-  s_del_counts.append(folder_count_ == 1 ? " folder" : " folders");
+  s_del_counts.cat("and everything in it: ", n_files, n_files == 1 ? " memfile, " : " memfiles, ");
+  s_del_counts.cat(folder_count_, folder_count_ == 1 ? " folder" : " folders");
 
   app::MenuBuilder b(ms, delete_page_id_);
   b.label(s_del_title.view(), true)
@@ -285,26 +277,24 @@ void MemfileFeature::rebuild_browser_page() noexcept {
   const bool top = browsing_.empty();
   static constinit FixedString<96> s_path_label{};
   s_path_label.clear();
-  s_path_label.append("memfiles");
+  s_path_label.cat("memfiles");
   if (!top) {
-    s_path_label.append("/");
-    s_path_label.append(browsing_.view());
+    s_path_label.cat("/", browsing_.view());
   }
 
   static constinit FixedString<96> s_slot_line{};
   s_slot_line.clear();
-  s_slot_line.append("slot ");
-  s_slot_line.append_int(static_cast<i64>(active_slot_ + 1));
-  s_slot_line.append(": select a file to import, export here writes it");
+  s_slot_line.cat("slot ", static_cast<i64>(active_slot_ + 1));
+  s_slot_line.cat(": select a file to import, export here writes it");
 
   static constinit FixedString<48> s_cur_folder{};
   s_cur_folder.clear();
   if (top) {
-    s_cur_folder.append("memfiles");
+    s_cur_folder.cat("memfiles");
   } else {
     const auto sv = browsing_.view();
     const usize slash = sv.rfind('/');
-    s_cur_folder.append(slash == std::string_view::npos ? sv : sv_slice(sv, slash + 1));
+    s_cur_folder.cat(slash == std::string_view::npos ? sv : sv_slice(sv, slash + 1));
   }
 
   app::MenuBuilder b(ms, browser_page_id_);
@@ -374,13 +364,13 @@ void MemfileFeature::rebuild_browser_page() noexcept {
          store().file_names[i].view(),
          [this, i](StringSink& out) noexcept {
            if (armed_delete_ == i) {
-             out.append("press again: delete");
+             out.cat("press again: delete");
            } else if (armed_import_ == i) {
-             out.append("press again: replace");
+             out.cat("press again: replace");
            } else if (file_part_idx_ == i && file_part_ == 1) {
-             out.append("[delete]");
+             out.cat("[delete]");
            } else {
-             out.append("import");
+             out.cat("import");
            }
          },
          true,

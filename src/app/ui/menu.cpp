@@ -44,7 +44,7 @@ void format_int_value(const IntRangeData& ir, i32 val, StringSink& out) noexcept
   if (ir.format)
     ir.format(val, out);
   else
-    out.append_int(val);
+    out.cat(val);
 }
 
 render::GamePic effective_icon(const MenuItem& it) noexcept {
@@ -541,11 +541,11 @@ void MenuSystem::render(render::TextPanel& out, i32 scale) const noexcept {
     if (id >= pages_.size())
       continue;
     if (i > 0)
-      crumb.append(" > ");
-    crumb.append(tr(pages_[id].title));
+      crumb.cat(" > ");
+    crumb.cat(tr(pages_[id].title));
   }
   if (crumb.empty())
-    crumb.append(tr(p.title));
+    crumb.cat(tr(p.title));
   out.set_crumb(crumb.view());
 
   out.put_text(0, 0, crumb.view(), kColorTitle);

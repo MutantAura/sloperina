@@ -66,18 +66,17 @@ void WarpFeature::format_state(StringSink& out) const noexcept {
   else if (last_requested_)
     state = "done";
   if (state.empty() || last_map_.empty()) {
-    out.append("none");
+    out.cat("none");
     return;
   }
-  out.append(state);
-  out.append(": ");
+  out.cat(state, ": ");
   for (int i = 0; i < data_n_warp_maps; ++i) {
     if (last_map_.view() == data_warp_maps[i].name) {
-      out.append(data_warp_maps[i].label);
+      out.cat(data_warp_maps[i].label);
       return;
     }
   }
-  out.append(last_map_.view());
+  out.cat(last_map_.view());
 }
 
 void WarpFeature::start_warp(std::string_view map, std::string_view spawn, bool has_starter,
@@ -222,28 +221,24 @@ bool WarpFeature::on_remote(std::string_view cmd, std::string_view args,
     return false;
   if (iequals(args, "cancel")) {
     cancel();
-    out.append("warp cancelled\n");
+    out.cat("warp cancelled\n");
     return true;
   }
   if (iequals(args, "status")) {
     format_state(out);
-    out.append("\n");
+    out.cat("\n");
     return true;
   }
   const usize sp = args.find(' ');
   if (sp == std::string_view::npos) {
-    out.append("err: warp <map> <spawn>\n");
+    out.cat("err: warp <map> <spawn>\n");
     return true;
   }
   const std::string_view map = sv_slice(args, 0, sp);
   const std::string_view spawn = trim_ascii(sv_slice(args, sp + 1));
   age_feature().prepare_warp();
   start_warp(map, spawn, true, {}, false);
-  out.append("warp ");
-  out.append(map);
-  out.append(" ");
-  out.append(spawn);
-  out.append("\n");
+  out.cat("warp ", map, " ", spawn, "\n");
   return true;
 }
 

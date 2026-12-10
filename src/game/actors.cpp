@@ -28,8 +28,6 @@ constexpr u32 kActorState = 0x2C;
 constexpr u32 kActorPackName = 0x260;
 constexpr u32 kActorPreActor = 0x3D8;
 
-constexpr u32 kStateRunning = 4;
-constexpr u32 kStateRunningLast = 5;
 
 constexpr u32 kComponentsDeath = 0x1C0;
 constexpr u32 kDeathActor = 0x18;
@@ -88,14 +86,12 @@ template <typename Visitor>
 void walk_actor_tree(const GameEnv& env, Visitor&& visit) noexcept {
   if (!env || !env.build->actor_mgr_ptr)
     return;
-  auto root = env.main_ptr(env.build->actor_mgr_ptr)
-                  .follow()
-                  .and_then([](auto mgr) { return mgr.follow(kActorMgrRoot); });
-  if (!root.has_value())
+  const auto root = env.follow_main(env.build->actor_mgr_ptr, {0, kActorMgrRoot});
+  if (!root)
     return;
 
   FixedVec<platform::GamePtr<void>, 64> stack{};
-  (void)stack.push_back(*root);
+  (void)stack.push_back(env.ptr(*root));
   usize visited = 0;
   while (!stack.empty() && visited < 1024) {
     const auto node = stack.back();
@@ -207,10 +203,8 @@ bool read_actor_info(const GameEnv& env, platform::GamePtr<void> actor, ActorInf
         vt_ok = vt.has_value() && *vt == env.main_base + env.build->vt_life;
       }
       if (vt_ok) {
-        auto cur = life->follow(kLifeCurrent)
-                       .and_then([](auto p) { return p.template read_at<i32>(kParamValue); });
-        auto mx = life->follow(kLifeMax)
-                      .and_then([](auto p) { return p.template read_at<i32>(kParamValue); });
+        auto cur = env.read_at<i32>(life->addr(), {kLifeCurrent}, kParamValue);
+        auto mx = env.read_at<i32>(life->addr(), {kLifeMax}, kParamValue);
         if (cur.has_value() && mx.has_value()) {
           info.hp = *cur;
           info.max_hp = *mx;
@@ -252,7 +246,7 @@ bool read_byml_string(const GameEnv& env, uptr table, u32 idx, FixedString<64>& 
 // True for actors in the running state band (spawned/updating), false if unreadable.
 bool is_running(platform::GamePtr<void> actor) noexcept {
   const auto st = actor.read_at<u32>(kActorState);
-  return st.has_value() && *st >= kStateRunning && *st <= kStateRunningLast;
+  return st.has_value() && *st >= kActorStateRunning && *st <= kActorStateRunningLast;
 }
 
 bool delete_actor(const GameEnv& env, uptr actor) noexcept {
@@ -426,9 +420,7 @@ std::optional<u64> actor_instance_id(uptr actor) noexcept {
   const auto& env = active_env();
   if (!env || !actor)
     return std::nullopt;
-  auto id = env.ptr(actor)
-                .follow(kActorPreActor)
-                .and_then([](auto pre) { return pre.template read_at<u64>(kPreInstanceId); });
+  auto id = env.read_at<u64>(actor, {kActorPreActor}, kPreInstanceId);
   if (!id.has_value() || *id == 0 || *id == ~0ull || *id == 0xFFFFFFFFull)
     return std::nullopt;
   return *id;
@@ -559,13 +551,9 @@ ActorKillResult actor_kill(uptr actor) noexcept {
   if (actor == link_actor())
     return ActorKillResult::NotAllowed;
 
-  auto death = env.ptr(actor)
-                   .follow(off::kActorComponents)
-                   .and_then([](auto c) { return c.follow(kComponentsDeath); });
-  if (death.has_value()) {
-    auto owner = death->read_at<uptr>(kDeathActor);
-    if (owner.has_value() && *owner == actor) {
-      uptr death_addr = death->addr();
+  if (const auto death = env.follow(actor, {off::kActorComponents, kComponentsDeath})) {
+    if (env.read_ptr(*death + kDeathActor) == actor) {
+      uptr death_addr = *death;
       const bool ok = call_game<bool(uptr*, u32, u32)>(env.main_base, env.build->death_request,
                                                        &death_addr, kDeathFallIntoAbyss, 0u);
       return ok ? ActorKillResult::Death : ActorKillResult::DeathRefused;
@@ -668,15 +656,13 @@ bool actor_calm_horse(uptr horse) noexcept {
   const auto& env = active_env();
   if (!env || !horse)
     return false;
-  auto quad = env.ptr(horse)
-                  .follow(off::kActorComponents)
-                  .and_then([](auto c) { return c.follow(kComponentsQuadruped); });
-  if (!quad.has_value())
+  const auto quad = env.follow(horse, {off::kActorComponents, kComponentsQuadruped});
+  if (!quad)
     return false;
-  auto bits = quad->read_at<u32>(kQuadrupedBits);
-  if (!bits.has_value() || (*bits & kQuadrupedCanRodeo) == 0)
+  const auto bits = env.read_opt<u32>(*quad + kQuadrupedBits);
+  if (!bits || (*bits & kQuadrupedCanRodeo) == 0)
     return false;
-  return quad->at_offset<u32>(kQuadrupedBits).write(*bits & ~kQuadrupedCanRodeo).has_value();
+  return env.mem->write<u32>(*quad + kQuadrupedBits, *bits & ~kQuadrupedCanRodeo).has_value();
 }
 
 uptr actor_component(platform::IMemory& mem, uptr actor, u32 comp_off) noexcept {

@@ -5,7 +5,6 @@
 #include <optional>
 
 #include "platform/memory.hpp"
-#include "platform/svc.hpp"
 
 namespace gz::platform {
 
@@ -57,10 +56,10 @@ bool cstr_equals(const char* a, std::string_view b) noexcept {
 }
 
 bool code_outside(uptr addr, uptr module_base) noexcept {
-  svc::MemInfo region{};
-  if (svc::query_memory(&region, addr) != 0 || (region.perm & svc::kPermX) == 0)
+  const auto region = region_at(addr);
+  if (!region || !region->perm.has(MemPerm::Exec))
     return false;
-  return module_base < region.addr || (module_base - region.addr) >= region.size;
+  return module_base < region->base || (module_base - region->base) >= region->size;
 }
 
 // The module's dynamic-section tables, as offsets from module_base (sizes as-is); nullopt when
@@ -166,10 +165,10 @@ void* got_export(uptr module_base, std::string_view symbol_name) noexcept {
 }
 
 uptr got_module_of(uptr addr) noexcept {
-  svc::MemInfo region{};
-  if (svc::query_memory(&region, addr) != 0 || (region.perm & svc::kPermX) == 0)
+  const auto region = region_at(addr);
+  if (!region || !region->perm.has(MemPerm::Exec))
     return 0;
-  const uptr base = static_cast<uptr>(region.addr);
+  const uptr base = region->base;
   auto& mem = safe_mem();
   if (!mem.is_mapped(base, 8, MemPerm::Read))
     return 0;

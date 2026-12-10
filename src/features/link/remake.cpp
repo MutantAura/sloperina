@@ -143,9 +143,7 @@ void RemakeFeature::on_frame(bool /*menu_open*/) noexcept {
           [&](ToTarget& tt) { handle_load_phase(tt.lost, tt.found_frame, false); },
           [&](PutBack& pb) {
             if (auto at = game::link_drawn_pos(); at.has_value()) {
-              const f32 dx = at->x - spot_.x;
-              const f32 dz = at->z - spot_.z;
-              if (dx * dx + dz * dz <= kPutBackNearSq && !position_feature().busy()) {
+              if (dist_sq_xz(*at, spot_) <= kPutBackNearSq && !position_feature().busy()) {
                 finish();
                 return;
               }

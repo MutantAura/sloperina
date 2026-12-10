@@ -56,15 +56,15 @@ struct CoreSettings {
 
 CoreSettings& core_settings() noexcept;
 
-inline constexpr std::string_view kSettingsDir = "sd:/sloperinaGZ";
-inline constexpr std::string_view kSettingsPath = "sd:/sloperinaGZ/settings.ini";
+inline constexpr std::string_view kSettingsDir = platform::kSdDir;
+inline constexpr std::string_view kSettingsPath = platform::sd_path<"settings.ini">();
 inline constexpr std::string_view kLegacySettingsPath = "sd:/ootgz/settings.ini";
-inline constexpr std::string_view kLogFilePath = "sd:/sloperinaGZ/log.txt";
+inline constexpr std::string_view kLogFilePath = platform::sd_path<"log.txt">();
 
-Result<void, platform::FsError> load_settings(platform::IFileSystem& fs) noexcept;
-Result<void, platform::FsError> save_settings(platform::IFileSystem& fs) noexcept;
+[[nodiscard]] Result<void, platform::FsError> load_settings(platform::IFileSystem& fs) noexcept;
+[[nodiscard]] Result<void, platform::FsError> save_settings(platform::IFileSystem& fs) noexcept;
 
-// Periodically flushes platform::log_take_pending() to sd:/sloperinaGZ/log.txt.
+// Periodically flushes platform::log_take_pending() to kLogFilePath.
 void settings_log_frame(platform::IFileSystem& fs) noexcept;
 
 }  // namespace gz::app

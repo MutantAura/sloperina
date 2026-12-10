@@ -31,9 +31,9 @@ namespace gz::features {
 
 namespace {
 
-constexpr std::string_view kFlagLogDir = "ootgz:/sloperinaGZ/flaglog";
-constexpr std::string_view kStatusFile = "ootgz:/sloperinaGZ/flaglog/PlayerStatusChanges.csv";
-constexpr std::string_view kStoryFile = "ootgz:/sloperinaGZ/flaglog/StoryEvents.csv";
+constexpr std::string_view kFlagLogDir = platform::sd_path<"flaglog">();
+constexpr std::string_view kStatusFile = platform::sd_path<"flaglog/PlayerStatusChanges.csv">();
+constexpr std::string_view kStoryFile = platform::sd_path<"flaglog/StoryEvents.csv">();
 constexpr std::string_view kStatusPrefix = "PlayerStatus.";
 constexpr std::string_view kEventPrefix = "HavePlayedEvent.";
 constexpr std::string_view kTalkedPrefix = "HaveTalked_Special.";
@@ -121,12 +121,10 @@ struct State {
   Sink flags{}, status{}, story{};
   int file_number = 0;  // the flags-NNN.csv in use; 0 = not looked for yet
   bool recording = false;
-  std::array<Tracked, kMaxTracked> fields{};
-  usize n_fields = 0;
+  FixedVec<Tracked, kMaxTracked> fields{};
   std::array<int, 4> n_by_kind{};
   std::array<Place, 4> places{};
-  std::array<TrackedStr, kMaxStrings> strings{};
-  usize n_strings = 0;
+  FixedVec<TrackedStr, kMaxStrings> strings{};
   Place string_place{};
   u64 start_tick = 0;
   int frames_since_write = 0;
@@ -225,10 +223,9 @@ void format_value(StringSink& out, game::GdKind kind, u32 hash, u32 value) noexc
     case game::GdKind::Int: out.append_int(static_cast<i32>(value)); return;
     case game::GdKind::Enum:
       if (const auto c = choice_name(hash, value); !c.empty()) {
-        out.append(c);
+        out.cat(c);
       } else {
-        out.append("0x");
-        out.append_hex(value, 8, false);
+        out.cat("0x", Hex{value, 8, false});
       }
       return;
     case game::GdKind::Float: out.append_fixed(std::bit_cast<f32>(value), 3); return;
@@ -257,22 +254,12 @@ bool file_exists(std::string_view path) noexcept {
 void flush(Sink& out) noexcept {
   if (!out.len || out.path.empty())
     return;
-  auto& fs = platform::sd_fs();
-  auto h = fs.open_file(out.path.view(), platform::OpenMode::Write | platform::OpenMode::AllowAppend);
-  if (!h) {
-    platform::log_printf("flag logging: couldn't open %s", out.path.c_str());
-    out.failed = true;
-    out.open = false;
-    out.len = 0;
-    return;
-  }
-  const i64 size = fs.file_size(*h).value_or(0);
-  if (!fs.write_at(*h, size, {reinterpret_cast<const u8*>(out.buf.data()), out.len}, true)) {
-    platform::log_printf("flag logging: write failed (%s)", out.path.c_str());
+  const std::span<const u8> bytes{reinterpret_cast<const u8*>(out.buf.data()), out.len};
+  if (!platform::append_file(platform::sd_fs(), out.path.view(), bytes)) {
+    platform::log_printf("flag logging: couldn't write %s", out.path.c_str());
     out.failed = true;
     out.open = false;
   }
-  fs.close_file(*h);
   out.len = 0;
 }
 
@@ -298,7 +285,7 @@ void append(Sink& out, std::string_view text) noexcept {
 // else `file`. Each is added to, and made with `header` when new.
 bool open_sink(Sink& out, bool numbered, std::string_view file, std::string_view header) noexcept {
   auto& fs = platform::sd_fs();
-  (void)fs.create_dir(kFlagLogDir);
+  (void)platform::ensure_dir_path(fs, kFlagLogDir);
   out.len = 0;
   out.rows = out.muted = 0;
   auto numbered_path = [&out](int n) noexcept {
@@ -356,58 +343,38 @@ bool add_row(Sink& out, bool by_module, std::string_view type, u32 hash, std::st
   std::array<char, 1536> row{};
   StringSink s(row);
   const auto& t = local_time();
-  s.append(t.full.data());
-  s.append(",");
+  s.cat(t.full.data(), ",");
   const u64 freq = platform::tick_frequency();
   const u64 centis = freq ? (platform::monotonic_ticks() - g.start_tick) * 100u / freq : 0;
-  s.append_int(centis / 100u);
-  s.append(".");
-  s.append_int_padded(centis % 100u, 2, '0');
-  s.append(",");
-  s.append_int(frame_now());
-  s.append(by_module ? ",sloperinaGZ," : ",game,");
+  s.cat(centis / 100u, ".", Pad{centis % 100u, 2, '0'}, ",", frame_now());
+  s.cat(by_module ? ",sloperinaGZ," : ",game,");
   FixedString<48> clean{};
   if (const auto gd = game::active_gamedata()) {
     if (const auto map = gd->get_str(kStrMap))
       csv_text(clean, map->view());
   }
-  s.append(clean.view());
-  s.append(",");
+  s.cat(clean.view(), ",");
   if (const auto pos = game::link_drawn_pos()) {
-    s.append_fixed(pos->x, 2);
-    s.append(",");
-    s.append_fixed(pos->y, 2);
-    s.append(",");
-    s.append_fixed(pos->z, 2);
+    s.cat(Fixed{pos->x, 2}, ",", Fixed{pos->y, 2}, ",", Fixed{pos->z, 2});
   } else {
-    s.append(",,");
+    s.cat(",,");
   }
-  s.append(",");
+  s.cat(",");
   FixedString<32> state{};
   (void)savepos_link_state(state);
   csv_text(clean, state.view());
-  s.append(clean.view());
-  s.append(",");
-  s.append(type);
-  s.append(",");
+  s.cat(clean.view(), ",", type, ",");
   if (hash) {
-    s.append("0x");
-    s.append_hex(hash, 8, false);
+    s.cat("0x", Hex{hash, 8, false});
   }
-  s.append(",");
+  s.cat(",");
   if (hash)
-    s.append(field_name(hash));
-  s.append(",");
-  s.append(old_value);
-  s.append(",");
-  s.append(new_value);
-  s.append(",");
-  s.append(note);
+    s.cat(field_name(hash));
+  s.cat(",", old_value, ",", new_value, ",", note);
   if (!extra.empty()) {
-    s.append(",");
-    s.append(extra);
+    s.cat(",", extra);
   }
-  s.append("\n");
+  s.cat("\n");
   append(out, s.view());
   ++out.rows;
   return out.open;
@@ -422,10 +389,10 @@ void add_start_row(Sink& out) noexcept {
                 "sloperinaGZ %s on game %.*s: watching %d fields (Bool %d; Int %d; Enum %d; Float %d; "
                 "String %d)",
                 PACKAGE_VERSION, static_cast<int>(version.size()), version.data(),
-                static_cast<int>(g.n_fields + g.n_strings),
+                static_cast<int>(g.fields.size() + g.strings.size()),
                 g.n_by_kind[kind_index(game::GdKind::Bool)], g.n_by_kind[kind_index(game::GdKind::Int)],
                 g.n_by_kind[kind_index(game::GdKind::Enum)], g.n_by_kind[kind_index(game::GdKind::Float)],
-                static_cast<int>(g.n_strings));
+                static_cast<int>(g.strings.size()));
   FixedString<200> clean{};
   csv_text(clean, note.data());
   (void)add_row(out, false, "start", 0, "", "", clean.view());
@@ -516,20 +483,20 @@ void add_story_row(u32 hash, std::string_view old_text, std::string_view new_tex
   FixedString<400> clean{};
   auto column = [&](std::string_view text, bool comma = true) noexcept {
     csv_text(clean, text);
-    e.append(clean.view());
+    e.cat(clean.view());
     if (comma)
-      e.append(",");
+      e.cat(",");
   };
   column(cause.data());
   column(ev);
   if (event_ago >= 0)
-    e.append_int(event_ago);
-  e.append(",");
+    e.cat(event_ago);
+  e.cat(",");
   column(npc);
   column(g.recent_area.view());
   if (area_ago >= 0)
-    e.append_int(area_ago);
-  e.append(",");
+    e.cat(area_ago);
+  e.cat(",");
   column(g.recent_entrance.view());
   column(g.recent_arrival.view());
   FixedString<64> target{};
@@ -567,7 +534,7 @@ u32 read_value(const game::GameEnv& env, const Tracked& f) noexcept {
 
 // Every watched String64 field, and its text now.
 void take_strings(const game::GameData& gd, const game::GameEnv& env) noexcept {
-  g.n_strings = 0;
+  g.strings.clear();
   g.reserved_spawn.clear();
   g.reserved_event.clear();
   g.reserved_starter.clear();
@@ -575,7 +542,7 @@ void take_strings(const game::GameData& gd, const game::GameEnv& env) noexcept {
   g.string_place = type ? Place{type->objects, type->count} : Place{};
   if (!type)
     return;
-  for (u32 slot = 0; slot < type->table_size && g.n_strings < kMaxStrings; ++slot) {
+  for (u32 slot = 0; slot < type->table_size && !g.strings.full(); ++slot) {
     const auto pair = env.mem->read<std::array<u32, 2>>(type->table + static_cast<usize>(slot) * 8u);
     if (!pair)
       continue;
@@ -586,7 +553,7 @@ void take_strings(const game::GameData& gd, const game::GameEnv& env) noexcept {
     const auto text = gd.get_str_index(*type, index);
     if (!text)
       continue;
-    TrackedStr& t = g.strings[g.n_strings++];
+    TrackedStr& t = *g.strings.emplace_back();
     t = TrackedStr{};
     t.index = index;
     t.hash = hash;
@@ -597,7 +564,7 @@ void take_strings(const game::GameData& gd, const game::GameEnv& env) noexcept {
 
 // Takes the copy: every watched saved progress field of each kind. False if GameData isn't ready.
 bool take_copy() noexcept {
-  g.n_fields = 0;
+  g.fields.clear();
   const auto env = game::active_env();
   const auto gd = game::active_gamedata();
   if (!env.valid() || !gd)
@@ -607,7 +574,7 @@ bool take_copy() noexcept {
     const auto lay = game::GameData::layout(kind);
     if (!type || !env.mem->is_mapped(type->objects, static_cast<usize>(type->count) * lay.stride,
                                      platform::MemPerm::Read)) {
-      g.n_fields = 0;
+      g.fields.clear();
       return false;
     }
     g.n_by_kind[kind_index(kind)] = 0;
@@ -617,14 +584,14 @@ bool take_copy() noexcept {
         continue;
       const u32 hash = (*pair)[0], index = (*pair)[1];
       bool status = false;
-      if (!hash || index >= type->count || g.n_fields >= kMaxTracked || !watched(hash, status))
+      if (!hash || index >= type->count || g.fields.full() || !watched(hash, status))
         continue;
       const uptr object = type->objects + static_cast<usize>(index) * lay.stride;
       const u32 reset_bits = env.mem->read<u32>(object + kFieldResetBits).value_or(1);
       const i32 save_file = env.mem->read<i32>(object + kFieldSaveFile).value_or(-1);
       if (save_file != 0 || (reset_bits & 1u))
         continue;
-      Tracked& f = g.fields[g.n_fields++];
+      Tracked& f = *g.fields.emplace_back();
       f = Tracked{};
       f.value = object + lay.value_off;
       f.hash = hash;
@@ -641,7 +608,7 @@ bool take_copy() noexcept {
     g.places[kind_index(kind)] = {type->objects, type->count};
   }
   take_strings(*gd, env);
-  return g.n_fields > 0;
+  return g.fields.size() > 0;
 }
 
 // The types' objects are where the copy found them.
@@ -662,7 +629,7 @@ void stop() noexcept {
   close_sink(g.status, "player status");
   close_sink(g.story, "story events");
   g.recording = false;
-  g.n_fields = 0;
+  g.fields.clear();
 }
 
 // The copy, when a switch is on: false until GameData is ready.
@@ -679,7 +646,7 @@ bool start() noexcept {
   g.recent_arrival.clear();
   g.recent_area_tick = 0;
   g.start_tick = platform::monotonic_ticks();
-  platform::log_printf("flag logging: watching %d fields", static_cast<int>(g.n_fields + g.n_strings));
+  platform::log_printf("flag logging: watching %d fields", static_cast<int>(g.fields.size() + g.strings.size()));
   return true;
 }
 
@@ -712,7 +679,7 @@ bool count_quick(u32& last_frame, u8& burst, u32 now) noexcept {
 void compare(const game::GameEnv& env, bool by_module) noexcept {
   const u32 now = frame_now();
   int n_changed = 0;
-  for (usize i = 0; i < g.n_fields; ++i) {
+  for (usize i = 0; i < g.fields.size(); ++i) {
     Tracked& f = g.fields[i];
     const u32 value = read_value(env, f);
     if (value == f.last)
@@ -774,7 +741,7 @@ void compare_strings(const game::GameData& gd, bool by_module) noexcept {
   const auto type = gd.read_type(game::GdKind::String64);
   if (!type)
     return;
-  for (usize i = 0; i < g.n_strings; ++i) {
+  for (usize i = 0; i < g.strings.size(); ++i) {
     TrackedStr& t = g.strings[i];
     const auto text = gd.get_str_index(*type, t.index);
     if (!text || text->view() == t.last.view())
@@ -802,8 +769,7 @@ void compare_strings(const game::GameData& gd, bool by_module) noexcept {
       csv_text(clean, note.data());
       (void)add_row(out, by_module, "area", t.hash, old_text.view(), new_text.view(), clean.view());
       g.recent_area.assign(old_text.empty() ? std::string_view{"-"} : old_text.view());
-      g.recent_area.append(" -> ");
-      g.recent_area.append(new_text.view());
+      g.recent_area.cat(" -> ", new_text.view());
       g.recent_entrance = g.reserved_spawn;
       g.recent_arrival = g.reserved_event;
       g.recent_area_tick = platform::monotonic_ticks();
@@ -828,24 +794,20 @@ void compare_strings(const game::GameData& gd, bool by_module) noexcept {
 
 // "flags: flags-003.csv, 412 rows" (or off, waiting, ...).
 void sink_text(const Sink& out, bool on, std::string_view what, StringSink& s) noexcept {
-  s.append(what);
-  s.append(": ");
+  s.cat(what, ": ");
   if (!on) {
-    s.append("off");
+    s.cat("off");
   } else if (!platform::sd_fs().is_mounted()) {
-    s.append("no SD card access");
+    s.cat("no SD card access");
   } else if (out.failed) {
-    s.append("couldn't write the file (see the log)");
+    s.cat("couldn't write the file (see the log)");
   } else if (out.open) {
     auto file = out.path.view();
     if (file.size() > kFlagLogDir.size() + 1)
       file.remove_prefix(kFlagLogDir.size() + 1);
-    s.append(file);
-    s.append(", ");
-    s.append_int(out.rows);
-    s.append(" rows");
+    s.cat(file, ", ", out.rows, " rows");
   } else {
-    s.append("waiting for the game's fields");
+    s.cat("waiting for the game's fields");
   }
 }
 
@@ -941,10 +903,7 @@ void FlagLogFeature::on_settings(app::SettingsVisitor& s) noexcept {
 
 bool FlagLogFeature::on_remote(std::string_view cmd, std::string_view args,
                                StringSink& out) noexcept {
-  if (cmd != "flaglog")
-    return false;
-  (void)app::remote_toggle_flag("flaglog", args, enabled, out);
-  return true;
+  return app::remote_toggle_verb("flaglog", cmd, args, enabled, out);
 }
 
 }  // namespace gz::features

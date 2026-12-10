@@ -32,16 +32,10 @@ uptr link_player_component() noexcept {
   if (!actor_addr || !env)
     return 0;
 
-  auto player = env.ptr(actor_addr)
-                    .follow(off::kActorComponents)
-                    .and_then([](auto comps) { return comps.follow(off::kCompPlayer); });
-  if (!player.has_value() || (player->addr() & 7u) != 0)
+  const auto player = env.follow(actor_addr, {off::kActorComponents, off::kCompPlayer});
+  if (!player || (*player & 7u) != 0 || env.read_ptr(*player + kPlayerActor) != actor_addr)
     return 0;
-
-  auto owner = player->read_at<uptr>(kPlayerActor);
-  if (!owner.has_value() || *owner != actor_addr)
-    return 0;
-  return player->addr();
+  return *player;
 }
 
 }  // namespace
@@ -55,14 +49,9 @@ uptr link_actor() noexcept {
   for (const auto& lp : env.build->link_paths) {
     if (!lp.global)
       break;
-    auto actor = env.main_ptr(lp.global)
-                     .follow()
-                     .and_then([&](auto holder) { return holder.follow(lp.member); });
-    if (!actor.has_value())
-      continue;
-    auto vt = actor->read_at<uptr>(0);
-    if (vt.has_value() && *vt == expected_vt)
-      return actor->addr();
+    const auto actor = env.follow_main(lp.global, {0, lp.member});
+    if (actor && env.read_ptr(*actor) == expected_vt)
+      return *actor;
   }
   return 0;
 }
@@ -74,36 +63,22 @@ std::optional<HealthPair> link_health() noexcept {
     return std::nullopt;
   const uptr expected_vt = env.main_base + env.build->vt_param;
 
-  auto params = env.ptr(actor_addr)
-                    .follow(kActorStatePtr)
-                    .and_then([](auto state) { return state.follow(kStateParamsPtr); });
-  if (!params.has_value())
+  const auto params = env.follow(actor_addr, {kActorStatePtr, kStateParamsPtr});
+  if (!params)
     return std::nullopt;
-
-  auto cur_p = params->follow(kParamsHealthCur);
-  auto max_p = params->follow(kParamsHealthMax);
-  if (!cur_p.has_value() || !max_p.has_value())
+  const auto cur = env.follow(*params, {kParamsHealthCur});
+  const auto max = env.follow(*params, {kParamsHealthMax});
+  if (!cur || !max || env.read_ptr(*cur) != expected_vt || env.read_ptr(*max) != expected_vt)
     return std::nullopt;
-
-  auto vt_cur = cur_p->read_at<uptr>(0);
-  auto vt_max = max_p->read_at<uptr>(0);
-  if (!vt_cur.has_value() || !vt_max.has_value() || *vt_cur != expected_vt ||
-      *vt_max != expected_vt) {
-    return std::nullopt;
-  }
-
-  return HealthPair{
-      cur_p->at_offset<i32>(kParamValue),
-      max_p->at_offset<i32>(kParamValue),
-  };
+  return HealthPair{env.ptr<i32>(*cur + kParamValue), env.ptr<i32>(*max + kParamValue)};
 }
 
 std::optional<Vec3> link_drawn_pos() noexcept {
   const auto& env = active_env();
   if (!env)
     return std::nullopt;
-  return to_optional(env.singleton(env.build->disp_ptr)
-                         .and_then([](auto disp) { return disp.template read_at<Vec3>(kDispPosition); }));
+  const auto disp = env.follow_main(env.build->disp_ptr, {0, 0});
+  return disp ? env.read_opt<Vec3>(*disp + kDispPosition) : std::nullopt;
 }
 
 std::optional<LinkFacing> link_facing() noexcept {
@@ -186,15 +161,13 @@ LinkState read_link_state() noexcept {
   s.ground = read_i32(p, off::kPlayerOnGround);
   if (s.ground != -1)
     s.ground &= 1;
-  auto actions = env.ptr(actor_addr)
-                     .follow(off::kActorComponents)
-                     .and_then([](auto comps) { return comps.follow(off::kCompActions); });
-  if (!actions.has_value())
+  const auto actions = env.follow(actor_addr, {off::kActorComponents, off::kCompActions});
+  if (!actions)
     return s;
-  if (auto main = actions->follow(off::kActionMainSlot); main.has_value())
-    s.action = read_i32(*main, off::kActionId);
-  if (auto weapon = actions->follow(off::kActionWeaponSlot); weapon.has_value())
-    s.weapon = read_i32(*weapon, off::kActionId);
+  if (const auto main = env.follow(*actions, {off::kActionMainSlot}))
+    s.action = read_i32(env.ptr(*main), off::kActionId);
+  if (const auto weapon = env.follow(*actions, {off::kActionWeaponSlot}))
+    s.weapon = read_i32(env.ptr(*weapon), off::kActionId);
   return s;
 }
 

@@ -13,7 +13,6 @@
 #include "features/debug/memview.hpp"
 #include "game/gamedata.hpp"
 #include "platform/log.hpp"
-#include "platform/svc.hpp"
 #include "render/cpu_ui.hpp"
 
 namespace gz::features {
@@ -22,10 +21,6 @@ namespace {
 
 // --- heap -----------------------------------------------------------------------------------------
 
-constexpr u32 kInfoHeapRegionAddress = 4;
-constexpr u32 kInfoHeapRegionSize = 5;
-constexpr u32 kInfoTotalMemorySize = 6;
-constexpr u32 kInfoUsedMemorySize = 7;
 constexpr u32 kMemoryTypeHeap = 5;
 constexpr u32 kHeapRefreshFrames = 30;
 
@@ -42,34 +37,29 @@ void heap_update() noexcept {
   const u32 now = app::runtime_state().frames_run;
   if (g_heap.ok && now - g_heap.updated_at < kHeapRefreshFrames)
     return;
-  namespace svc = platform::svc;
   g_heap.updated_at = now;
-  g_heap.ok = svc::get_info(kInfoHeapRegionAddress, 0, &g_heap.start) &&
-              svc::get_info(kInfoHeapRegionSize, 0, &g_heap.size);
-  if (!svc::get_info(kInfoTotalMemorySize, 0, &g_heap.total))
-    g_heap.total = 0;
-  if (!svc::get_info(kInfoUsedMemorySize, 0, &g_heap.used))
-    g_heap.used = 0;
+  const auto heap = platform::heap_region();
+  g_heap.ok = heap.has_value();
+  g_heap.start = heap ? heap->base : 0;
+  g_heap.size = heap ? heap->size : 0;
+  g_heap.total = platform::total_memory().value_or(0);
+  g_heap.used = platform::used_memory().value_or(0);
   g_heap.mapped = 0;
   g_heap.blocks = 0;
-  for (u64 addr = g_heap.start; g_heap.ok && addr < g_heap.start + g_heap.size;) {
-    svc::MemInfo info{};
-    if (svc::query_memory(&info, addr) != 0 || info.size == 0)
-      break;
-    if ((info.type & 0xFFu) == kMemoryTypeHeap) {
-      g_heap.mapped += info.size;
+  if (!heap)
+    return;
+  platform::for_each_region(heap->base, heap->end(), {}, [](const platform::Region& r) {
+    if ((r.type & 0xFFu) == kMemoryTypeHeap) {
+      g_heap.mapped += r.size;
       ++g_heap.blocks;
     }
-    addr = info.addr + info.size;
-  }
+    return true;
+  });
 }
 
 // Bytes as MiB with one decimal.
 void append_mib(StringSink& out, u64 bytes) noexcept {
-  out.append_int(bytes >> 20);
-  out.append(".");
-  out.append_int(((bytes & 0xFFFFFu) * 10u) >> 20);
-  out.append(" MiB");
+  out.cat(bytes >> 20, ".", ((bytes & 0xFFFFFu) * 10u) >> 20, " MiB");
 }
 
 enum HeapLine : int { kHeapRegion, kHeapMapped, kHeapMemory, kHeapFree, kHeapLines };
@@ -79,30 +69,26 @@ void format_heap_line(int line, StringSink& out) noexcept {
   switch (line) {
     case kHeapRegion:
       if (!g_heap.ok) {
-        out.append("heap region   unknown");
+        out.cat("heap region   unknown");
         return;
       }
-      out.append("heap region   ");
-      out.append_hex(g_heap.start, 10, false);
-      out.append("  ");
+      out.cat("heap region   ", Hex{g_heap.start, 10, false}, "  ");
       append_mib(out, g_heap.size);
       return;
     case kHeapMapped:
-      out.append("heap in use   ");
+      out.cat("heap in use   ");
       append_mib(out, g_heap.mapped);
-      out.append(" in ");
-      out.append_int(g_heap.blocks);
-      out.append(" blocks");
+      out.cat(" in ", g_heap.blocks, " blocks");
       return;
     case kHeapMemory:
-      out.append("memory        ");
+      out.cat("memory        ");
       append_mib(out, g_heap.used);
-      out.append(" of ");
+      out.cat(" of ");
       append_mib(out, g_heap.total);
-      out.append(" used");
+      out.cat(" used");
       return;
     default:
-      out.append("memory free   ");
+      out.cat("memory free   ");
       append_mib(out, g_heap.total > g_heap.used ? g_heap.total - g_heap.used : 0);
       return;
   }
@@ -178,13 +164,13 @@ std::optional<u32> extra_value(const ExtraField& f) noexcept {
 
 void format_extra(const ExtraField& f, std::optional<u32> raw, StringSink& out) noexcept {
   if (!raw)
-    out.append("??");
+    out.cat("??");
   else if (f.type == 'e')
-    out.append_hex(*raw, 8, false);
+    out.cat(Hex{*raw, 8, false});
   else if (f.type == 'f')
-    out.append_fixed(std::bit_cast<f32>(*raw), 2);
+    out.cat(Fixed{std::bit_cast<f32>(*raw), 2});
   else
-    out.append_int(*raw);
+    out.cat(*raw);
 }
 
 void research_frame() noexcept {
@@ -325,7 +311,7 @@ int log_window() noexcept {
 
 void format_log_filter(StringSink& out) noexcept {
   log_scan_types();
-  out.append(filter_name(g_log_filter));
+  out.cat(filter_name(g_log_filter));
 }
 
 void change_log_filter(int delta) noexcept {
@@ -340,11 +326,7 @@ void format_log_arrow(int dir, StringSink& out) noexcept {
     return;
   const int count = log_window();
   const int last = g_log_top + kLogRows < count ? g_log_top + kLogRows : count;
-  out.append_int(count ? g_log_top + 1 : 0);
-  out.append("-");
-  out.append_int(last);
-  out.append(" / ");
-  out.append_int(count);
+  out.cat(count ? g_log_top + 1 : 0, "-", last, " / ", count);
 }
 
 void scroll_log(int dir) noexcept {
@@ -357,7 +339,7 @@ void format_log_row(int row, StringSink& out) noexcept {
     (void)log_window();
   const auto message = log_nth(g_log_top + row);
   if (message.size() <= kLogLineWidth) {
-    out.append(message);
+    out.cat(message);
     return;
   }
   usize cut = kLogLineWidth - 3;
@@ -365,8 +347,7 @@ void format_log_row(int row, StringSink& out) noexcept {
     --cut;
   if (message[cut] != ' ')
     cut = kLogLineWidth - 3;
-  out.append(sv_slice(message, 0, cut));
-  out.append("...");
+  out.cat(sv_slice(message, 0, cut), "...");
 }
 
 }  // namespace
@@ -411,9 +392,9 @@ void DebugInfoFeature::on_menu(app::MenuBuilder& root) noexcept {
               f.name,
               [p](StringSink& out) noexcept {
                 if (auto v = pause_value(*p))
-                  out.append_int(*v);
+                  out.cat(*v);
                 else
-                  out.append("-");
+                  out.cat("-");
               },
               true, {},
               [p](int delta) noexcept {

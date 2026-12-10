@@ -22,6 +22,11 @@ namespace gz::game {
 // game/offsets.hpp); 0 unless the actor, table and component pointers are 8-aligned and readable.
 uptr actor_component(platform::IMemory& mem, uptr actor, u32 comp_off) noexcept;
 
+// ActorInfo::state values: an actor between kActorStateRunning and kActorStateRunningLast is
+// spawned and updating.
+inline constexpr u32 kActorStateRunning = 4;
+inline constexpr u32 kActorStateRunningLast = 5;
+
 struct ActorInfo {
   uptr ptr = 0;
   u32 id = 0;
@@ -83,6 +88,49 @@ usize actors_near_point(Vec3 center, f32 radius, std::span<ActorNear> out) noexc
 
 // Reads a single actor if it is still live in ActorMgr's tree.
 bool actor_read(uptr actor, ActorInfo& out) noexcept;
+
+// Whether an actor read by actor_read() is spawned and updating.
+constexpr bool actor_alive(const ActorInfo& a) noexcept {
+  return a.state >= kActorStateRunning && a.state <= kActorStateRunningLast;
+}
+
+// Up to N entries keyed by their `actor` member, oldest first. Adding to a full set drops the
+// oldest entry.
+template <typename Entry, usize N>
+class PerActorSet {
+ public:
+  Entry* find(uptr actor) noexcept {
+    return actor ? entries_.find([actor](const Entry& e) { return e.actor == actor; }) : nullptr;
+  }
+  const Entry* find(uptr actor) const noexcept {
+    return actor ? entries_.find([actor](const Entry& e) { return e.actor == actor; }) : nullptr;
+  }
+  // The entry for fresh.actor, adding fresh when there is none.
+  Entry& find_or_add(const Entry& fresh) noexcept {
+    Entry* e = find(fresh.actor);
+    return e ? *e : entries_.insert_evict_front(fresh);
+  }
+  void remove(uptr actor) noexcept {
+    entries_.erase_if([actor](const Entry& e) { return e.actor == actor; });
+  }
+  // Drops the entries whose actor is gone or no longer running.
+  void drop_gone() noexcept {
+    entries_.erase_if([](const Entry& e) {
+      ActorInfo a{};
+      return !actor_read(e.actor, a) || !actor_alive(a);
+    });
+  }
+
+  bool empty() const noexcept { return entries_.empty(); }
+  usize size() const noexcept { return entries_.size(); }
+  Entry* begin() noexcept { return entries_.begin(); }
+  Entry* end() noexcept { return entries_.end(); }
+  const Entry* begin() const noexcept { return entries_.begin(); }
+  const Entry* end() const noexcept { return entries_.end(); }
+
+ private:
+  FixedVec<Entry, N> entries_{};
+};
 
 // Reads an actor's pack name (Gyaml name at +0x260).
 bool actor_pack_name(uptr actor, FixedString<64>& out) noexcept;

@@ -50,11 +50,10 @@ std::optional<HookshotState> HsStoreFeature::read_state() const noexcept {
     if (!key.has_value() || (*key != kKeyLongshot && *key != kKeyHookshot))
       continue;
     auto nrec = mem.read<u32>(b + 0x08);
-    auto recs = mem.read_ptr(b + 0x10);
-    if (!nrec.has_value() || *nrec == 0u || !recs.has_value() || *recs < 0x1000u)
+    const uptr r = game::read_ptr(&mem, b + 0x10);
+    if (!nrec.has_value() || *nrec == 0u || r < 0x1000u)
       continue;
 
-    const uptr r = *recs;
     auto act = mem.read<u8>(r + kRecActive);
     auto st = mem.read<u8>(r + kRecHookState);
     auto rdy = mem.read<u8>(r + kRecReady);
@@ -166,14 +165,14 @@ bool HsStoreFeature::on_remote(std::string_view cmd, std::string_view /*args*/,
     return false;
   auto st = read_state();
   if (!st.has_value()) {
-    out.append("hsstore=N/A\n");
+    out.cat("hsstore=N/A\n");
     return true;
   }
   char buf[96]{};
   std::snprintf(buf, sizeof(buf), "hsstore active=%d stored=%d state=%u aim=(%.1f,%.1f,%.1f)\n",
                 st->active ? 1 : 0, st->stored ? 1 : 0, st->hook_state, st->aim_pos.x,
                 st->aim_pos.y, st->aim_pos.z);
-  out.append(buf);
+  out.cat(buf);
   return true;
 }
 

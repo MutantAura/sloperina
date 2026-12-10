@@ -16,8 +16,6 @@ struct MemInfo {
   u32 pad = 0;
 };
 
-inline constexpr u32 kPermX = 4u;
-
 u32 query_memory(MemInfo* info, u64 addr) noexcept;
 void sleep_ns(i64 ns) noexcept;
 bool get_info(u32 type, u64 sub, u64* out) noexcept;

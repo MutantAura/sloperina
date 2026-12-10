@@ -328,8 +328,8 @@ bool with_pictures_cache(Fn&& fn) noexcept {
   if (!fs.is_mounted() && !fs.mount())
     return false;
   constexpr std::array<std::string_view, 2> kPaths = {
-      "sd:/sloperinaGZ/cache/pictures-1.0.0.bin",
-      "sd:/sloperinaGZ/cache/pictures-1.1.1.bin",
+      platform::sd_path<"cache/pictures-1.0.0.bin">(),
+      platform::sd_path<"cache/pictures-1.1.1.bin">(),
   };
   for (std::string_view path : kPaths) {
     auto fh = fs.open_file(path, platform::OpenMode::Read);
@@ -470,9 +470,9 @@ void load_one_icon(GamePic pic) noexcept {
   // Try SD cache first if mounted.
   auto& fs = platform::sd_fs();
   FixedString<128> cache_path(platform::kSdDir);
-  cache_path.append("/cache/icon_");
-  cache_path.sink().append_int(slot);
-  cache_path.append(".rgba");
+  cache_path.cat("/cache/icon_");
+  cache_path.sink().cat(slot);
+  cache_path.cat(".rgba");
 
   if (fs.is_mounted()) {
     if (auto n = fs.read_file(cache_path.view(), {dst, kIconBytes});
@@ -484,8 +484,7 @@ void load_one_icon(GamePic pic) noexcept {
 
   // Read and decompress from RomFS.
   FixedString<128> rom_path("content:/UI/Tex/Icon/");
-  rom_path.append(kIconNames[name_idx]);
-  rom_path.append(".bntx.zs");
+  rom_path.cat(kIconNames[name_idx], ".bntx.zs");
   GameBuf bntx = game::romfs_read_zs(rom_path.view());
   if (!bntx || !decode_bntx_icon(bntx.span(), dst)) {
     meta.lost.store(true, std::memory_order_release);
@@ -495,10 +494,7 @@ void load_one_icon(GamePic pic) noexcept {
   mark_ready();
 
   if (fs.is_mounted()) {
-    FixedString<96> dir(platform::kSdDir);
-    dir.append("/cache");
-    (void)fs.create_dir(platform::kSdDir);
-    (void)fs.create_dir(dir.view());
+    (void)platform::ensure_dir_path(fs, platform::sd_path<"cache">());
     (void)fs.write_file(cache_path.view(), {dst, kIconBytes});
   }
 }

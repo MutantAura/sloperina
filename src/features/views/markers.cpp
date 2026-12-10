@@ -168,9 +168,7 @@ bool MarkersFeature::mark(MarkSource source) noexcept {
   if (!pos)
     return false;
   if (name.empty()) {
-    name.append(kSourceWords[static_cast<usize>(source)]);
-    name.push_back(' ');
-    name.append_int(static_cast<i64>(g_list.size() + 1));
+    name.cat(kSourceWords[static_cast<usize>(source)], ' ', static_cast<i64>(g_list.size() + 1));
   }
   const auto map = game::current_map();
   if (!add_marker(*pos, map.view(), name.view()))
@@ -187,9 +185,7 @@ bool MarkersFeature::mark(MarkSource source) noexcept {
 void MarkersFeature::remove(usize i) noexcept {
   if (i >= g_list.size())
     return;
-  for (usize k = i; k + 1 < g_list.size(); ++k)
-    g_list[k] = g_list[k + 1];
-  g_list.pop_back();
+  g_list.remove_at(i);
   changed();
 }
 
@@ -235,20 +231,15 @@ bool MarkersFeature::goto_marker(usize i) noexcept {
 
 bool MarkersFeature::save_file(platform::IFileSystem& fs) const noexcept {
   StringSink out(g_io);
-  out.append("# sloperinaGZ markers: shown, x, y, z, map, name\n");
+  out.cat("# sloperinaGZ markers: shown, x, y, z, map, name\n");
   for (const Marker& m : g_list) {
-    out.append(m.hidden ? "0" : "1");
+    out.cat(m.hidden ? "0" : "1");
     for (const f32 v : {m.pos.x, m.pos.y, m.pos.z}) {
-      out.append(", ");
-      out.append_fixed(v, 2);
+      out.cat(", ", Fixed{v, 2});
     }
-    out.append(", ");
-    out.append(m.map.view());
-    out.append(", ");
-    out.append(m.name.view());
-    out.append("\n");
+    out.cat(", ", m.map.view(), ", ", m.name.view(), "\n");
   }
-  (void)fs.create_dir("ootgz:/sloperinaGZ");
+  (void)fs.create_dir(platform::kSdDir);
   return fs.write_file(kMarkersPath, {reinterpret_cast<const u8*>(g_io.data()), out.size()})
       .has_value();
 }
@@ -369,7 +360,7 @@ MarkersFeature::Columns MarkersFeature::columns() const noexcept {
 // The column headings (i -1) or marker i's row.
 void MarkersFeature::format_line(i32 i, StringSink& out) const noexcept {
   if (i >= static_cast<i32>(g_list.size())) {
-    out.append("-");
+    out.cat("-");
     return;
   }
   const Columns c = columns();
@@ -574,7 +565,7 @@ void MarkersFeature::build_edit_page() noexcept {
          kAxisLabels[axis],
          [this, axis](StringSink& out) noexcept {
            if (editing_ >= g_list.size()) {
-             out.append("-");
+             out.cat("-");
              return;
            }
            std::array<char, 24> v{};
@@ -596,7 +587,7 @@ void MarkersFeature::build_edit_page() noexcept {
       .hint("L: take Link to the marker, in this map (as load position moves him)")
       .dynamic_value("",
                      [this](StringSink& out) noexcept {
-                       out.append("marked in ");
+                       out.cat("marked in ");
                        out.append(editing_ < g_list.size() ? map_text(g_list[editing_])
                                                            : std::string_view{"?"});
                      })
@@ -625,23 +616,23 @@ bool MarkersFeature::on_remote(std::string_view cmd, std::string_view args,
   if (cmd != "markers")
     return false;
   if (args == "count") {
-    out.append_int(static_cast<i64>(g_list.size()));
+    out.cat(static_cast<i64>(g_list.size()));
     return true;
   }
   if (args == "clear") {
     clear();
-    out.append("ok");
+    out.cat("ok");
     return true;
   }
   if (args == "save") {
-    out.append(save_file(platform::sd_fs()) ? "ok" : "err");
+    out.cat(save_file(platform::sd_fs()) ? "ok" : "err");
     return true;
   }
   if (args == "load") {
-    out.append(load_file(platform::sd_fs()) ? "ok" : "err");
+    out.cat(load_file(platform::sd_fs()) ? "ok" : "err");
     return true;
   }
-  out.append("usage: markers <count|clear|save|load>");
+  out.cat("usage: markers <count|clear|save|load>");
   return true;
 }
 

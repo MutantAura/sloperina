@@ -17,13 +17,13 @@ struct InputArbitrator;
 namespace gz::app {
 
 // Direct protocol: every line of remote_cmd.txt runs, results overwrite remote_out.txt.
-inline constexpr std::string_view kRemoteCmdPath = "sd:/sloperinaGZ/remote_cmd.txt";
-inline constexpr std::string_view kRemoteOutPath = "sd:/sloperinaGZ/remote_out.txt";
+inline constexpr std::string_view kRemoteCmdPath = platform::sd_path<"remote_cmd.txt">();
+inline constexpr std::string_view kRemoteOutPath = platform::sd_path<"remote_out.txt">();
 // tools/remote.py protocol: "id <tag>" then lines; results are appended to out.txt as
 // "<frame> <tag> <line> ok|err <text>" with "<frame> <tag> end" once the script is done.
-inline constexpr std::string_view kToolRemoteDir = "sd:/sloperinaGZ/remote";
-inline constexpr std::string_view kToolCmdPath = "sd:/sloperinaGZ/remote/cmd.txt";
-inline constexpr std::string_view kToolOutPath = "sd:/sloperinaGZ/remote/out.txt";
+inline constexpr std::string_view kToolRemoteDir = platform::sd_path<"remote">();
+inline constexpr std::string_view kToolCmdPath = platform::sd_path<"remote/cmd.txt">();
+inline constexpr std::string_view kToolOutPath = platform::sd_path<"remote/out.txt">();
 
 // The new state for an on/off feature verb: "on"/"1" -> true, "off"/"0" -> false, "" -> toggled;
 // nullopt for anything else.
@@ -42,6 +42,16 @@ constexpr std::optional<bool> remote_toggle(std::string_view args, bool current)
 // whether `flag` changed.
 bool remote_toggle_flag(std::string_view name, std::string_view args, bool& flag,
                         StringSink& out) noexcept;
+
+// When cmd is `verb`, applies remote_toggle_flag() to `flag` under that name. Returns whether cmd
+// was `verb`.
+inline bool remote_toggle_verb(std::string_view verb, std::string_view cmd, std::string_view args,
+                               bool& flag, StringSink& out) noexcept {
+  if (cmd != verb)
+    return false;
+  (void)remote_toggle_flag(verb, args, flag, out);
+  return true;
+}
 
 // File-driven remote control script runner with per-feature command routing.
 //

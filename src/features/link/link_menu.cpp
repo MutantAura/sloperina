@@ -234,9 +234,9 @@ void add_gear(app::MenuBuilder& m, std::initializer_list<std::string_view> needl
 template <f32 Vec3::*Axis>
 void format_pos_axis(StringSink& out) noexcept {
   if (auto p = game::link_drawn_pos(); p.has_value())
-    out.append_fixed((*p).*Axis, 2);
+    out.cat(Fixed{(*p).*Axis, 2});
   else
-    out.append("-");
+    out.cat("-");
 }
 
 // `value` moved by `delta` within [lo, hi]: single steps wrap round; bigger steps stop at the ends
@@ -321,25 +321,25 @@ void set_containers(i32 containers) noexcept {
 void format_map(StringSink& out) noexcept {
   const auto map = game::current_map();
   if (map.empty()) {
-    out.append("-");
+    out.cat("-");
     return;
   }
   for (const warp_map_t& wm : game::data::warp_maps()) {
     if (map.view() == std::string_view(wm.name)) {
-      out.append(wm.label);
+      out.cat(wm.label);
       if (wm.category == WC_CHILD)
-        out.append(" (child)");
+        out.cat(" (child)");
       else if (wm.category == WC_ADULT)
-        out.append(" (adult)");
+        out.cat(" (adult)");
       return;
     }
   }
-  out.append(map.view());
+  out.cat(map.view());
 }
 
 void format_worn_name(std::string_view game_name, StringSink& out) noexcept {
   if (game_name.empty()) {
-    out.append("none");
+    out.cat("none");
     return;
   }
   struct WornMap {
@@ -367,7 +367,7 @@ void format_worn_name(std::string_view game_name, StringSink& out) noexcept {
   };
   for (const auto& w : kWornNames) {
     if (game_name == w.game) {
-      out.append(w.shown);
+      out.cat(w.shown);
       return;
     }
   }
@@ -416,10 +416,9 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
                  // Quarter hearts: "3", "3.25", "3.5", "3.75".
                  static constexpr std::array<std::string_view, 4> kQuarters = {"", ".25", ".5",
                                                                                ".75"};
-                 out.append_int(cur / 4);
-                 out.append(kQuarters[static_cast<usize>(cur % 4 + 4) % 4]);
+                 out.cat(cur / 4, kQuarters[static_cast<usize>(cur % 4 + 4) % 4]);
                } else {
-                 out.append("-");
+                 out.cat("-");
                }
              },
              true,
@@ -443,9 +442,9 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
              "heart containers",
              [](StringSink& out) noexcept {
                if (auto hc = containers_now(); hc.has_value())
-                 out.append_int(*hc);
+                 out.cat(*hc);
                else
-                 out.append("-");
+                 out.cat("-");
              },
              true)
           .on_change([](int delta) noexcept {
@@ -458,13 +457,12 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
                const auto gd = game::active_gamedata();
                const auto v = gd ? gd->get_int(game::field::kRupees) : std::nullopt;
                if (!v) {
-                 out.append("-");
+                 out.cat("-");
                  return;
                }
-               out.append_int(*v);
+               out.cat(*v);
                if (auto cap = gd->get_int(game::field::kWalletCap); cap.has_value()) {
-                 out.append(" / ");
-                 out.append_int(*cap);
+                 out.cat(" / ", *cap);
                }
              },
              true,
@@ -494,7 +492,7 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
                       [field_hash](const auto& gd) { return gd.get_str(field_hash); })) {
                 format_worn_name(s->view(), out);
               } else {
-                out.append("none");
+                out.cat("none");
               }
             },
             false);
@@ -524,15 +522,15 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
         .dynamic_value("current age",
                        [](StringSink& out) noexcept {
                          const int a = age_feature().current();
-                         out.append(a == kAgeChild ? "child" : (a == kAgeAdult ? "adult" : "-"));
+                         out.cat(a == kAgeChild ? "child" : (a == kAgeAdult ? "adult" : "-"));
                        })
         .dynamic_value("map", format_map)
         .dynamic_value("hookshot storage",
                        [](StringSink& out) noexcept {
                          if (auto hs = hsstore_feature().read_state(); hs.has_value())
-                           out.append(hs->stored ? "yes" : "no");
+                           out.cat(hs->stored ? "yes" : "no");
                          else
-                           out.append("-");
+                           out.cat("-");
                        })
         .footer_rows(8);
   });
@@ -756,35 +754,35 @@ bool InventoryFeature::on_remote(std::string_view cmd, std::string_view args,
                                  StringSink& out) noexcept {
   if (iequals(cmd, "give")) {
     if (args.empty()) {
-      out.append("err: give <item_name>\n");
+      out.cat("err: give <item_name>\n");
       return true;
     }
     const bool ok = game::pouch_add_now(args, false);
     game::pouch_refresh_ui();
-    out.append(ok ? "give ok\n" : "give refused\n");
+    out.cat(ok ? "give ok\n" : "give refused\n");
     return true;
   }
   if (iequals(cmd, "remove")) {
     if (args.empty()) {
-      out.append("err: remove <item_name>\n");
+      out.cat("err: remove <item_name>\n");
       return true;
     }
     (void)game::pouch_remove_now(args);
     game::pouch_refresh_ui();
-    out.append("remove ok\n");
+    out.cat("remove ok\n");
     return true;
   }
   if (iequals(cmd, "equip")) {
     const usize sp = args.find(' ');
     if (sp == std::string_view::npos) {
-      out.append("err: equip <weapon|shield|tunic|boots> <item>\n");
+      out.cat("err: equip <weapon|shield|tunic|boots> <item>\n");
       return true;
     }
     const std::string_view slot = sv_slice(args, 0, sp);
     const std::string_view item = trim_ascii(sv_slice(args, sp + 1));
     auto gd = game::active_gamedata();
     if (!gd.has_value()) {
-      out.append("err: gamedata unavailable\n");
+      out.cat("err: gamedata unavailable\n");
       return true;
     }
     u32 hash = 0;
@@ -793,7 +791,7 @@ bool InventoryFeature::on_remote(std::string_view cmd, std::string_view args,
     else if (iequals(slot, "tunic")) hash = game::field::kEquipTunic;
     else if (iequals(slot, "boots")) hash = game::field::kEquipBoots;
     if (!hash) {
-      out.append("err: unknown slot\n");
+      out.cat("err: unknown slot\n");
       return true;
     }
     (void)gd->set_str(hash, item);
@@ -801,24 +799,24 @@ bool InventoryFeature::on_remote(std::string_view cmd, std::string_view args,
       (void)game::pouch_equip_shield_now(item);
     game::gear_reapply_now();
     game::pouch_refresh_ui();
-    out.append("equip ok\n");
+    out.cat("equip ok\n");
     return true;
   }
   if (iequals(cmd, "button")) {
     const usize sp = args.find(' ');
     if (sp == std::string_view::npos) {
-      out.append("err: button <0..3> <item>\n");
+      out.cat("err: button <0..3> <item>\n");
       return true;
     }
     auto idx = parse_u64(sv_slice(args, 0, sp), 10);
     const std::string_view item = trim_ascii(sv_slice(args, sp + 1));
     if (!idx || *idx > 3u) {
-      out.append("err: button index 0..3\n");
+      out.cat("err: button index 0..3\n");
       return true;
     }
     game::pouch_button(static_cast<int>(*idx), item);
     game::hud_refresh_now();
-    out.append("button ok\n");
+    out.cat("button ok\n");
     return true;
   }
   return false;

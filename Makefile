@@ -134,7 +134,8 @@ NSO_ONLY_SRCS         = $(addprefix $(SRCDIR)/, \
                         platform/log.cpp platform/memory.cpp platform/runtime.cpp \
                         platform/svc.cpp platform/swkbd.cpp platform/time.cpp \
                         game/romfs.cpp game/zstd.cpp \
-                        render/nvn_hook.cpp render/gpu/gpu_context.cpp \
+                        render/nvn_hook.cpp render/gpu/gpu_atlas.cpp \
+                        render/gpu/gpu_context.cpp render/gpu/gpu_draw.cpp \
                         render/gpu/gpu_hud.cpp render/gpu/gpu_input_display.cpp \
                         render/gpu/gpu_menu.cpp render/gpu/gpu_overlay3d.cpp \
                         render/gpu/gpu_shapes.cpp \
@@ -173,11 +174,9 @@ $(OBJDIR)/host_syntax/%.ok: $(SRCDIR)/%.cpp | $(OBJDIR)/build_info.hpp
 syntax-check: $(NSO_SYNTAX_STAMPS)
 
 # Enforce architecture layer boundaries (docs/ARCHITECTURE.md §1.3).
-# TODO(R1): drop the 3 features -> platform/svc.hpp allowlist entries once R1 moves region queries to IMemory.
 check-layers:
 	@fail=0; \
-	hits=$$(grep -rnE '#include "platform/(svc|got|nn_sdk)\.hpp"' $(SRCDIR)/features/ \
-	  | grep -vE '^$(SRCDIR)/features/(views/interactview|debug/debuginfo|debug/memview)\.cpp:.*platform/svc\.hpp' || true); \
+	hits=$$(grep -rnE '#include "platform/(svc|got|nn_sdk)\.hpp"' $(SRCDIR)/features/ || true); \
 	if [ -n "$$hits" ]; then echo "layer violation (features -> platform/{svc,got,nn_sdk}):"; echo "$$hits"; fail=1; fi; \
 	hits=$$(grep -rnE '#include "(app|features)/' $(SRCDIR)/core/ $(SRCDIR)/platform/ $(SRCDIR)/game/ $(SRCDIR)/render/ || true); \
 	if [ -n "$$hits" ]; then echo "layer violation (lower layer -> app/features):"; echo "$$hits"; fail=1; fi; \

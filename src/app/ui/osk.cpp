@@ -57,9 +57,7 @@ void OskState::open(std::string_view title, std::string_view initial, usize max_
 
 void OskState::replace_range(usize pos, usize len, std::string_view repl) noexcept {
   FixedString<64> next;
-  next.append(sv_slice(text_.view(), 0, pos));
-  next.append(repl);
-  next.append(sv_slice(text_.view(), pos + len));
+  next.cat(sv_slice(text_.view(), 0, pos), repl, sv_slice(text_.view(), pos + len));
   text_ = next;
 }
 
@@ -240,9 +238,7 @@ void OskState::render(render::TextPanel& panel) const noexcept {
 
   // Row 2: editable text field.
   FixedString<64> field;
-  field.append(sv_slice(text_.view(), 0, cursor_));
-  field.push_back('_');
-  field.append(sv_slice(text_.view(), cursor_));
+  field.cat(sv_slice(text_.view(), 0, cursor_), '_', sv_slice(text_.view(), cursor_));
   grid_row(2, field.view(), nav_row_ == 0, 0, cursor_, 1);
 
   // Rows 3..6: 4 keyboard rows.
@@ -252,7 +248,7 @@ void OskState::render(render::TextPanel& panel) const noexcept {
     const auto rstr = rows[r];
     for (usize c = 0; c < rstr.size(); ++c) {
       if (c > 0)
-        line.append("  ");
+        line.cat("  ");
       line.push_back(rstr[c]);
     }
     grid_row(static_cast<usize>(3 + r), line.view(), nav_row_ == r + 1, 1 + r,
@@ -265,12 +261,12 @@ void OskState::render(render::TextPanel& panel) const noexcept {
   usize cmd_len = 0;
   for (i32 i = 0; i < kCmdCount; ++i) {
     if (i > 0)
-      cmd_line.append("  ");
+      cmd_line.cat("  ");
     if (i == cmd_col_) {
       cmd_start = cmd_line.size();
       cmd_len = kCmds[i].size();
     }
-    cmd_line.append(kCmds[i]);
+    cmd_line.cat(kCmds[i]);
   }
   grid_row(7, cmd_line.view(), nav_row_ == 5, 5, cmd_start, cmd_len);
 

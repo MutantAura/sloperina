@@ -47,8 +47,6 @@ class JobQueue {
     u32 serial = 0;  // distinguishes a re-submitted job from the entry it replaced
   };
 
-  void erase_at(usize idx) noexcept;
-
   FixedVec<Entry, 32> jobs_{};
   u32 next_serial_ = 0;
 };

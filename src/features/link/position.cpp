@@ -5,6 +5,7 @@
 #include <numbers>
 
 #include "app/binds.hpp"
+#include "app/remote_args.hpp"
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
 #include "features/link/levitate.hpp"
@@ -216,7 +217,7 @@ void PositionFeature::on_menu(app::MenuBuilder& root) noexcept {
              if (auto p = game::link_drawn_pos(); p.has_value()) {
                out.append_fixed(axis == 0 ? p->x : (axis == 1 ? p->y : p->z), 2);
              } else {
-               out.append("-");
+               out.cat("-");
              }
            },
            true,
@@ -255,29 +256,29 @@ bool PositionFeature::on_remote(std::string_view cmd, std::string_view args,
   if (!iequals(cmd, "pos") && !iequals(cmd, "place"))
     return false;
   if (iequals(cmd, "place")) {
-    std::string_view rest = args;
-    const auto x = parse_f64(next_token(rest));
-    const auto y = parse_f64(next_token(rest));
-    const auto z = parse_f64(next_token(rest));
+    app::ArgReader in(args);
+    const auto x = in.real();
+    const auto y = in.real();
+    const auto z = in.real();
     if (!x || !y || !z) {
-      out.append("err: place <x> <y> <z> [deg]\n");
+      (void)app::reply_err(out, "place <x> <y> <z> [deg]");
       return true;
     }
-    set_saved(*x, *y, *z, parse_f64(next_token(rest)).value_or(0.0));
+    set_saved(*x, *y, *z, in.real().value_or(0.0));
     (void)load_now();
-    out.append("place ok\n");
+    out.cat("place ok\n");
     return true;
   }
   if (iequals(args, "save")) {
     save_now();
-    out.append(saved_ ? "pos saved\n" : "pos save failed\n");
+    out.cat(saved_ ? "pos saved\n" : "pos save failed\n");
     return true;
   }
   if (iequals(args, "load")) {
-    out.append(load_now() ? "pos loaded\n" : "pos load failed\n");
+    out.cat(load_now() ? "pos loaded\n" : "pos load failed\n");
     return true;
   }
-  out.append("err: pos <save|load>\n");
+  out.cat("err: pos <save|load>\n");
   return true;
 }
 

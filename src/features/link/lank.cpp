@@ -217,9 +217,9 @@ void LankFeature::on_menu(app::MenuBuilder& root) noexcept {
           .dynamic_value(
               "applied",
               [](StringSink& out) noexcept {
-                out.append(kModeNames[static_cast<usize>(g_lank.mode_applied())]);
+                out.cat(kModeNames[static_cast<usize>(g_lank.mode_applied())]);
                 if (remake_feature().pending())
-                  out.append(", reloading");
+                  out.cat(", reloading");
               })
           .footer_rows(1);
     });
@@ -238,7 +238,7 @@ bool LankFeature::on_remote(std::string_view cmd, std::string_view args,
   if (iequals(args, "off") || iequals(args, "nothing")) {
     mode_choose(kLankModeOff);
     (void)apply();
-    out.append("lank=off\n");
+    out.cat("lank=off\n");
     return true;
   }
   for (const int mode : {kLankModeLank, kLankModeLonk}) {
@@ -246,11 +246,10 @@ bool LankFeature::on_remote(std::string_view cmd, std::string_view args,
       continue;
     mode_choose(mode_chosen() == mode ? kLankModeOff : mode);
     (void)apply();
-    out.append(kModeNames[static_cast<usize>(mode)]);
-    out.append(mode_chosen() == mode ? "=on\n" : "=off\n");
+    out.cat(kModeNames[static_cast<usize>(mode)], mode_chosen() == mode ? "=on\n" : "=off\n");
     return true;
   }
-  out.append("err: lank <off|lank|lonk>\n");
+  out.cat("err: lank <off|lank|lonk>\n");
   return true;
 }
 

@@ -3,10 +3,12 @@
 #include <array>
 #include <concepts>
 #include <cstring>
+#include <optional>
 #include <span>
 #include <type_traits>
 
 #include "core/containers.hpp"
+#include "core/fn_ref.hpp"
 #include "core/types.hpp"
 
 namespace gz::platform {
@@ -31,6 +33,41 @@ enum class MemError : u8 {
   NoPermission,
 };
 
+// One svcQueryMemory region.
+struct Region {
+  uptr base = 0;
+  usize size = 0;
+  MemPerms perm{};
+  u32 type = 0;
+
+  constexpr uptr end() const noexcept { return base + size; }
+};
+
+// The region containing addr; nullopt when the query fails or reports a zero size.
+std::optional<Region> region_at(uptr addr) noexcept;
+
+// True when addr lies in an executable region.
+bool is_executable(uptr addr) noexcept;
+
+// Calls fn for each region overlapping [from, to) whose perms include need, in address order,
+// until fn returns false or a query fails.
+void for_each_region(uptr from, uptr to, MemPerms need, FnRef<bool(const Region&)> fn) noexcept;
+
+struct AddrRange {
+  uptr base = 0;
+  usize size = 0;
+
+  constexpr uptr end() const noexcept { return base + size; }
+};
+
+// The process heap and ASLR address ranges (svcGetInfo); nullopt when unavailable or empty.
+std::optional<AddrRange> heap_region() noexcept;
+std::optional<AddrRange> aslr_region() noexcept;
+
+// Total and used process memory in bytes (svcGetInfo); nullopt when unavailable.
+std::optional<u64> total_memory() noexcept;
+std::optional<u64> used_memory() noexcept;
+
 // Abstract guest-memory interface so game/app/feature logic can be unit-tested on host
 // with FakeMemory without #include-ing .cpp files.
 class IMemory {
@@ -40,12 +77,12 @@ class IMemory {
  public:
   virtual void begin_frame() noexcept = 0;
   virtual bool is_mapped(uptr addr, usize size, MemPerms perm) noexcept = 0;
-  virtual Result<void, MemError> read_bytes(uptr addr, std::span<u8> out) noexcept = 0;
-  virtual Result<void, MemError> write_bytes(uptr addr, std::span<const u8> in) noexcept = 0;
+  [[nodiscard]] virtual Result<void, MemError> read_bytes(uptr addr, std::span<u8> out) noexcept = 0;
+  [[nodiscard]] virtual Result<void, MemError> write_bytes(uptr addr, std::span<const u8> in) noexcept = 0;
 
   template <typename T>
     requires std::is_trivially_copyable_v<T>
-  Result<T, MemError> read(uptr addr) noexcept {
+  [[nodiscard]] Result<T, MemError> read(uptr addr) noexcept {
     if ((addr & (alignof(T) - 1u)) != 0)
       return Err(MemError::Unaligned);
     // Keep these hot, everywhere-inlined paths as explicit has_value() checks: rewriting them with
@@ -59,13 +96,13 @@ class IMemory {
 
   template <typename T>
     requires std::is_trivially_copyable_v<T>
-  Result<void, MemError> write(uptr addr, const T& val) noexcept {
+  [[nodiscard]] Result<void, MemError> write(uptr addr, const T& val) noexcept {
     if ((addr & (alignof(T) - 1u)) != 0)
       return Err(MemError::Unaligned);
     return write_bytes(addr, {reinterpret_cast<const u8*>(&val), sizeof(T)});
   }
 
-  Result<uptr, MemError> read_ptr(uptr addr) noexcept { return read<uptr>(addr); }
+  [[nodiscard]] Result<uptr, MemError> read_ptr(uptr addr) noexcept { return read<uptr>(addr); }
 };
 
 // Typed, checked guest pointer: impossible to dereference without going through IMemory.
@@ -88,7 +125,7 @@ class GamePtr {
 
   template <typename U = T>
     requires(std::same_as<U, T> && !std::is_void_v<U> && std::is_trivially_copyable_v<U>)
-  Result<U, MemError> read() const noexcept {
+  [[nodiscard]] Result<U, MemError> read() const noexcept {
     if (!valid())
       return Err(MemError::NullOrLow);
     return mem_->read<U>(addr_);
@@ -96,13 +133,13 @@ class GamePtr {
 
   template <typename U>
     requires(!std::is_void_v<U> && std::is_trivially_copyable_v<U>)
-  Result<U, MemError> read_at(isize offset) const noexcept {
+  [[nodiscard]] Result<U, MemError> read_at(isize offset) const noexcept {
     return at_offset<U>(offset).read();
   }
 
   template <typename U = T>
     requires(std::same_as<U, T> && !std::is_void_v<U> && std::is_trivially_copyable_v<U>)
-  Result<void, MemError> write(const U& val) const noexcept {
+  [[nodiscard]] Result<void, MemError> write(const U& val) const noexcept {
     if (!valid())
       return Err(MemError::NullOrLow);
     return mem_->write<U>(addr_, val);
@@ -110,7 +147,7 @@ class GamePtr {
 
   // Dereference a pointer stored at (addr_ + offset) and wrap it as GamePtr<U>.
   template <typename U = void>
-  Result<GamePtr<U>, MemError> follow(isize offset = 0) const noexcept {
+  [[nodiscard]] Result<GamePtr<U>, MemError> follow(isize offset = 0) const noexcept {
     if (!valid())
       return Err(MemError::NullOrLow);
     const uptr ptr_addr = static_cast<uptr>(static_cast<isize>(addr_) + offset);
@@ -134,8 +171,8 @@ class SafeMem final : public IMemory {
 
   void begin_frame() noexcept override;
   bool is_mapped(uptr addr, usize size, MemPerms perm) noexcept override;
-  Result<void, MemError> read_bytes(uptr addr, std::span<u8> out) noexcept override;
-  Result<void, MemError> write_bytes(uptr addr, std::span<const u8> in) noexcept override;
+  [[nodiscard]] Result<void, MemError> read_bytes(uptr addr, std::span<u8> out) noexcept override;
+  [[nodiscard]] Result<void, MemError> write_bytes(uptr addr, std::span<const u8> in) noexcept override;
 
  private:
   struct CachedRegion {

@@ -13,7 +13,6 @@
 #include "game/gamedata.hpp"
 #include "game/link.hpp"
 #include "platform/log.hpp"
-#include "platform/svc.hpp"
 #include "render/cpu_ui.hpp"
 
 namespace gz::features {
@@ -53,10 +52,8 @@ uptr at_main() noexcept {
 }
 
 uptr at_module() noexcept {
-  platform::svc::MemInfo info{};
-  if (platform::svc::query_memory(&info, reinterpret_cast<u64>(&memview_feature)) != 0)
-    return 0;
-  return static_cast<uptr>(info.addr);
+  const auto region = platform::region_at(reinterpret_cast<uptr>(&memview_feature));
+  return region ? region->base : 0;
 }
 
 uptr at_link() noexcept { return game::link_actor(); }
@@ -483,8 +480,7 @@ bool MemViewFeature::on_remote(std::string_view cmd, std::string_view /*args*/,
                                StringSink& out) noexcept {
   if (cmd != "memview")
     return false;
-  out.append("0x");
-  out.append_hex(base_addr_, 16);
+  out.cat("0x", Hex{base_addr_, 16});
   return true;
 }
 

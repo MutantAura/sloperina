@@ -111,8 +111,8 @@ constexpr std::array<usize, kKinds> kKindPart = {kHitAttack, kHitInvincible, kHi
                                                  kHitBump,   kHitHurt,       kHitPickup};
 
 constexpr usize kMaxFound = 384;
-constexpr usize kMaxLines = 1100;
-constexpr usize kMaxFacesDrawn = 2400;
+constexpr render::BudgetedOverlay::Style kDrawStyle{
+    .max_lines = 1100, .max_faces = 2400, .line_width = 2.0f, .face_alpha = render::palette::kHitFaceAlpha};
 constexpr usize kMaxSeen = 64;
 constexpr usize kMaxOwn = 16;
 constexpr u32 kPartsEvery = 30;  // frames between scans of one actor's parts
@@ -177,46 +177,33 @@ struct Own {
 };
 
 struct State {
-  std::array<Own, kMaxOwn> own{};
-  usize n_own = 0;
+  game::PerActorSet<Own, kMaxOwn> own{};
   int forget_wait = 0;
   u32 frame_no = 0;
   uptr parts_actor = 0;
   u8 parts = 0;
   u32 parts_scanned = 0;
-  std::array<Found, kMaxFound> found{};
-  usize n_found = 0;
+  FixedVec<Found, kMaxFound> found{};
   std::array<int, kKinds> counts{};
-  std::array<Seen, kMaxSeen> seen{};
-  usize n_seen = 0;
+  FixedVec<Seen, kMaxSeen> seen{};
   u32 link_number = 0;
-  usize n_lines = 0;
-  usize n_faces = 0;
+  render::BudgetedOverlay out{};
   bool outline = true;
   bool camera_inside = false;
   Cam cam{};
-  render::Overlay3D* ov = nullptr;
   std::array<u8, kBodiesPerBlock * kBodySize> block{};
   std::array<u8, kShapeMaxSize> shape{};
 };
 
 constinit State g{};
 
-bool heap_ptr(uptr p) noexcept {
-  return p && !(p & 7) && p > 0x10000000ull && p < 0x8000000000ull;
-}
-
-template <typename T>
-std::optional<T> rd(const game::GameEnv& env, uptr addr) noexcept {
-  return addr >= 0x1000u ? to_optional(env.mem->read<T>(addr)) : std::nullopt;
-}
-
+// The pointer at p + off, when p is a heap pointer.
 uptr rd_ptr(const game::GameEnv& env, uptr p, u32 off) noexcept {
-  return heap_ptr(p) ? rd<uptr>(env, p + off).value_or(0) : 0;
+  return game::plausible_heap_ptr(p) ? env.read_ptr(p + off) : 0;
 }
 
 bool unit(Vec3& v) noexcept {
-  const f32 l = fast_sqrtf(v.len_sq());
+  const f32 l = v.length();
   if (!(l > 1e-6f))
     return false;
   v *= 1.0f / l;
@@ -269,30 +256,30 @@ bool is_pickup(const game::GameEnv& env, uptr actor) noexcept {
 bool running(const game::GameEnv& env, uptr actor) noexcept {
   if (!actor)
     return true;
-  const u32 state = rd<u32>(env, actor + kActorState).value_or(0);
-  return state == 4 || state == 5;
+  const u32 state = env.read_or<u32>(actor + kActorState);
+  return state >= game::kActorStateRunning && state <= game::kActorStateRunningLast;
 }
 
 // Whether the body is on as the game reads it; a change queued for the physics' next step counts.
 bool switched_on(const game::GameEnv& env, uptr owner) noexcept {
-  const auto state = rd<u64>(env, owner + kOwnerState);
+  const auto state = env.read_opt<u64>(owner + kOwnerState);
   if (!state || (*state & kStateRemoved))
     return false;
   const uptr request = rd_ptr(env, owner, kOwnerRequest);
-  const u64 flags = request ? rd<u64>(env, request + kRequestFlags).value_or(0) : 0;
+  const u64 flags = request ? env.read_or<u64>(request + kRequestFlags) : 0;
   const bool no_hit = (flags & kRequestNoHitPending)
-                          ? (rd<u8>(env, request + kRequestNoHit).value_or(0) & 1) != 0
+                          ? (env.read_or<u8>(request + kRequestNoHit) & 1) != 0
                           : (*state & kStateNoHit) != 0;
   if (no_hit)
     return false;
   if (flags & kRequestPending)
-    return rd<u32>(env, request + kRequestOn).value_or(0) != 0;
+    return env.read_or<u32>(request + kRequestOn) != 0;
   return !(*state & kStateOff);
 }
 
 // This frame's answer for an actor: invincible now, and Link or an actor that can be fought.
 void combat_of(uptr actor, uptr link, bool& invincible, bool& fightable) noexcept {
-  for (usize i = 0; i < g.n_seen; ++i)
+  for (usize i = 0; i < g.seen.size(); ++i)
     if (g.seen[i].actor == actor) {
       invincible = g.seen[i].invincible;
       fightable = g.seen[i].fightable;
@@ -302,34 +289,24 @@ void combat_of(uptr actor, uptr link, bool& invincible, bool& fightable) noexcep
   const bool ok = game::actor_read(actor, info);
   invincible = ok && info.invincible;
   fightable = actor == link || (ok && info.killable);
-  if (g.n_seen < kMaxSeen)
-    g.seen[g.n_seen++] = Seen{actor, invincible, fightable};
+  if (!g.seen.full())
+    (void)g.seen.push_back(Seen{actor, invincible, fightable});
 }
 
 u8 own_parts(uptr actor) noexcept {
-  for (usize i = 0; actor && i < g.n_own; ++i)
-    if (g.own[i].actor == actor)
-      return g.own[i].parts;
-  return 0;
-}
-
-void forget_gone() noexcept {
-  for (usize i = 0; i < g.n_own; ++i) {
-    game::ActorInfo a{};
-    if (!game::actor_read(g.own[i].actor, a) || a.state < 4 || a.state > 5)
-      g.own[i--] = g.own[--g.n_own];
-  }
+  const Own* o = g.own.find(actor);
+  return o ? o->parts : 0;
 }
 
 int classify(const game::GameEnv& env, const HitViewFeature& f, int world, uptr owner, uptr link,
              uptr shape) noexcept {
   const uptr layer_obj = rd_ptr(env, owner, kOwnerLayer);
-  const auto layer_bits = layer_obj ? rd<u64>(env, layer_obj + 8) : std::nullopt;
-  const auto mask_r = rd<u64>(env, owner + kOwnerHitMask);
+  const auto layer_bits = layer_obj ? env.read_opt<u64>(layer_obj + 8) : std::nullopt;
+  const auto mask_r = env.read_opt<u64>(owner + kOwnerHitMask);
   if (!layer_bits || !mask_r)
     return -1;
   const int layer = static_cast<int>(*layer_bits & kLayerMask);
-  const u32 number = rd<u32>(env, layer_obj + kLayerNumber).value_or(0);
+  const u32 number = env.read_or<u32>(layer_obj + kLayerNumber);
   const u64 mask = *mask_r;
   const uptr actor_link = rd_ptr(env, owner, kOwnerActor);
   const uptr actor = actor_link ? rd_ptr(env, actor_link, 8) : 0;
@@ -359,7 +336,7 @@ int classify(const game::GameEnv& env, const HitViewFeature& f, int world, uptr 
     if (layer == kSensorPlayerAttack)
       return on[kHitAttack] && mask && running(env, actor) ? kAttack : -1;
     if (layer == kSensorChemicalElement) {
-      const f32 r = heap_ptr(shape) ? rd<f32>(env, shape + kShapeRadius).value_or(0.0f) : 0.0f;
+      const f32 r = game::plausible_heap_ptr(shape) ? env.read_or<f32>(shape + kShapeRadius) : 0.0f;
       return on[kHitAttack] && r >= kBlastMinRadius && is_explosive(env, actor) ? kAttack : -1;
     }
     if (layer == kSensorEnemyAttack || layer == kSensorNpcAttack || layer == kSensorAttackAll)
@@ -394,12 +371,12 @@ int classify(const game::GameEnv& env, const HitViewFeature& f, int world, uptr 
 // on (or the actor running) left aside; bodies taken out of the world for good don't count.
 u8 part_of_body(const game::GameEnv& env, int world, uptr owner, uptr actor, bool links, uptr shape) noexcept {
   const uptr layer_obj = rd_ptr(env, owner, kOwnerLayer);
-  const auto layer_bits = layer_obj ? rd<u64>(env, layer_obj + 8) : std::nullopt;
-  const auto state = rd<u64>(env, owner + kOwnerState);
+  const auto layer_bits = layer_obj ? env.read_opt<u64>(layer_obj + 8) : std::nullopt;
+  const auto state = env.read_opt<u64>(owner + kOwnerState);
   if (!layer_bits || !state || (*state & kStateRemoved))
     return 0;
   const int layer = static_cast<int>(*layer_bits & kLayerMask);
-  const u64 mask = rd<u64>(env, owner + kOwnerHitMask).value_or(0);
+  const u64 mask = env.read_or<u64>(owner + kOwnerHitMask);
   if (world == 1) {
     if (layer != kSensorPlayerAttack && !rd_ptr(env, owner, kOwnerContacts))
       return 0;
@@ -409,7 +386,7 @@ u8 part_of_body(const game::GameEnv& env, int world, uptr owner, uptr actor, boo
     if (layer == kSensorPlayerAttack)
       return links ? 1u << kHitAttack : 0;
     if (layer == kSensorChemicalElement) {
-      const f32 r = heap_ptr(shape) ? rd<f32>(env, shape + kShapeRadius).value_or(0.0f) : 0.0f;
+      const f32 r = game::plausible_heap_ptr(shape) ? env.read_or<f32>(shape + kShapeRadius) : 0.0f;
       return r >= kBlastMinRadius && is_explosive(env, actor) ? 1u << kHitAttack : 0;
     }
     if (layer == kSensorEnemyAttack || layer == kSensorNpcAttack || layer == kSensorAttackAll)
@@ -431,13 +408,12 @@ void consider(const game::GameEnv& env, const HitViewFeature& f, int world, uptr
     return;
   const uptr owner = load_le<uptr>(b + kBodyOwner);
   const uptr shape = load_le<uptr>(b + kBodyShape);
-  if (!heap_ptr(owner) || !heap_ptr(shape))
+  if (!game::plausible_heap_ptr(owner) || !game::plausible_heap_ptr(shape))
     return;
   const Vec3 p = load_le<Vec3>(b + kBodyPos);
   if (!p.bounded(game::kPlausibleCoord))
     return;
-  const Vec3 dl = p - link_pos, dc = p - g.cam.pos;
-  const f32 to_link = fast_sqrtf(dl.len_sq()), to_cam = fast_sqrtf(dc.len_sq());
+  const f32 to_link = dist(p, link_pos), to_cam = dist(p, g.cam.pos);
   const f32 distance = to_link < to_cam ? to_link : to_cam;
   if (distance > kRange)
     return;
@@ -446,13 +422,13 @@ void consider(const game::GameEnv& env, const HitViewFeature& f, int world, uptr
     return;
   g.counts[static_cast<usize>(kind)]++;
 
-  usize slot = g.n_found;
-  if (g.n_found < kMaxFound) {
-    ++g.n_found;
+  usize slot = g.found.size();
+  if (!g.found.full()) {
+    (void)g.found.push_back(Found{});
   } else {
     // Full: in place of the furthest of a later kind, or of its own.
     bool have = false;
-    for (usize i = 0; i < g.n_found; ++i) {
+    for (usize i = 0; i < g.found.size(); ++i) {
       const Found& o = g.found[i];
       if (o.kind < kind || (o.kind == kind && o.distance <= distance))
         continue;
@@ -478,7 +454,7 @@ void walk(const game::GameEnv& env, const HitViewFeature& f, Vec3 link_pos, uptr
     const uptr world = game::phive_world_ptr(static_cast<u32>(w));
     if (!world)
       continue;
-    const u32 capacity = rd<u32>(env, world + kWorldBodyCapacity).value_or(0);
+    const u32 capacity = env.read_or<u32>(world + kWorldBodyCapacity);
     if (!capacity || capacity > kMaxBodies)
       continue;
     const uptr blocks = rd_ptr(env, world, kWorldBodyBlocks);
@@ -486,8 +462,8 @@ void walk(const game::GameEnv& env, const HitViewFeature& f, Vec3 link_pos, uptr
       continue;
     const u32 n_blocks = (capacity + kBodiesPerBlock - 1) / kBodiesPerBlock;
     for (u32 bi = 0; bi < n_blocks; ++bi) {
-      const uptr block = rd<uptr>(env, blocks + bi * 8u).value_or(0);
-      if (!heap_ptr(block) || !env.mem->read_bytes(block, g.block).has_value())
+      const uptr block = env.read_ptr(blocks + bi * 8u);
+      if (!game::plausible_heap_ptr(block) || !env.mem->read_bytes(block, g.block).has_value())
         continue;
       for (u32 i = 0; i < kBodiesPerBlock && bi * kBodiesPerBlock + i < capacity; ++i)
         consider(env, f, w, block + i * kBodySize, g.block.data() + i * kBodySize, link_pos, link);
@@ -498,19 +474,11 @@ void walk(const game::GameEnv& env, const HitViewFeature& f, Vec3 link_pos, uptr
 // --- drawing ---
 
 void line(Vec3 a, Vec3 b, u32 colour) noexcept {
-  if (!g.outline || g.n_lines >= kMaxLines)
-    return;
-  ++g.n_lines;
-  g.ov->line(a, b, colour, !g_hitview.xray, 2.0f, g_hitview.xray);
+  if (g.outline)
+    g.out.line(a, b, colour);
 }
 
-void triangle(Vec3 a, Vec3 b, Vec3 c, u32 colour) noexcept {
-  if (g.n_faces >= kMaxFacesDrawn)
-    return;
-  ++g.n_faces;
-  g.ov->tri(a, b, c, render::palette::with_alpha(colour, render::palette::kHitFaceAlpha),
-            !g_hitview.xray, g_hitview.xray);
-}
+void triangle(Vec3 a, Vec3 b, Vec3 c, u32 colour) noexcept { g.out.tri(a, b, c, colour); }
 
 Vec3 circle_at(Vec3 c, Vec3 u, Vec3 v, f32 r, f32 angle) noexcept {
   return c + u * (std::cos(angle) * r) + v * (std::sin(angle) * r);
@@ -709,7 +677,7 @@ void polytope(const Found& f, const u8* shape, u32 size, std::span<const Vec3> l
 }
 
 void draw(const game::GameEnv& env, const HitViewFeature& hv, const Found& f) noexcept {
-  const u32 size = rd<u32>(env, f.shape + kShapeSize).value_or(0);
+  const u32 size = env.read_or<u32>(f.shape + kShapeSize);
   if (size < kShapeMinSize || size > kShapeMaxSize ||
       !env.mem->read_bytes(f.shape, {g.shape.data(), size}).has_value())
     return;
@@ -759,14 +727,14 @@ bool guard_held(const game::GameEnv& env, uptr actor) noexcept {
   const uptr ctl = rd_ptr(env, a1, 0x18);
   if (!ctl)
     return false;
-  const u32 n = rd<u32>(env, ctl + 0x18).value_or(0);
+  const u32 n = env.read_or<u32>(ctl + 0x18);
   const uptr slots = rd_ptr(env, ctl, 0x20);
   if (!slots || n > kAsMaxSlots)
     return false;
   for (u32 k = 0; k < n; ++k) {
-    const uptr e = rd<uptr>(env, slots + k * kAsSlotSize).value_or(0);
-    const uptr h = heap_ptr(e) ? rd_ptr(env, e, 0x58) : 0;
-    if (h && (rd<u32>(env, h + 0x40).value_or(0) & kGuardHold))
+    const uptr e = env.read_ptr(slots + k * kAsSlotSize);
+    const uptr h = game::plausible_heap_ptr(e) ? rd_ptr(env, e, 0x58) : 0;
+    if (h && (env.read_or<u32>(h + 0x40) & kGuardHold))
       return true;
   }
   return false;
@@ -817,8 +785,8 @@ void guards(const game::GameEnv& env, const HitViewFeature& f, Vec3 link_pos, up
     const uptr a = near[i].ptr;
     if (a == link || !running(env, a) || !guard_held(env, a))
       continue;
-    const auto fx = rd<f32>(env, a + kActorRot + 2 * 4);
-    const auto fz = rd<f32>(env, a + kActorRot + 8 * 4);
+    const auto fx = env.read_opt<f32>(a + kActorRot + 2 * 4);
+    const auto fz = env.read_opt<f32>(a + kActorRot + 8 * 4);
     if (!fx || !fz)
       continue;
     const f32 len = fast_sqrtf(*fx * *fx + *fz * *fz);
@@ -855,7 +823,7 @@ constexpr std::array<std::string_view, kKinds> kKindNames = {"attack", "invincib
 constinit HitViewFeature g_hitview{};
 
 bool HitViewFeature::active() const noexcept {
-  if (g.n_own > 0)
+  if (!g.own.empty())
     return true;
   if (!shown)
     return false;
@@ -872,23 +840,12 @@ bool HitViewFeature::own(uptr actor, usize part) const noexcept {
 void HitViewFeature::toggle(uptr actor, usize part) noexcept {
   if (!actor || part >= kHitParts)
     return;
-  usize i = 0;
-  while (i < g.n_own && g.own[i].actor != actor)
-    ++i;
-  if (i == g.n_own) {
-    if (g.n_own == kMaxOwn) {
-      for (usize k = 1; k < kMaxOwn; ++k)
-        g.own[k - 1] = g.own[k];
-      --g.n_own;
-      i = g.n_own;
-    }
-    g.own[g.n_own++] = Own{actor, 0};
-  }
-  g.own[i].parts ^= static_cast<u8>(1u << part);
+  Own& o = g.own.find_or_add(Own{actor, 0});
+  o.parts ^= static_cast<u8>(1u << part);
   platform::log_printf("hitboxes: %#lx's part %u %s", static_cast<unsigned long>(actor), static_cast<unsigned>(part),
-                       (g.own[i].parts >> part) & 1u ? "on" : "off");
-  if (!g.own[i].parts)
-    g.own[i] = g.own[--g.n_own];
+                       (o.parts >> part) & 1u ? "on" : "off");
+  if (!o.parts)
+    g.own.remove(actor);
 }
 
 u8 HitViewFeature::parts_of(uptr actor) noexcept {
@@ -911,7 +868,7 @@ u8 HitViewFeature::parts_of(uptr actor) noexcept {
   for (int pass = 0; pass < 2; ++pass) {
     for (int w = 0; w < 2; ++w) {
       const uptr world = game::phive_world_ptr(static_cast<u32>(w));
-      const u32 capacity = world ? rd<u32>(env, world + kWorldBodyCapacity).value_or(0) : 0;
+      const u32 capacity = world ? env.read_or<u32>(world + kWorldBodyCapacity) : 0;
       if (!capacity || capacity > kMaxBodies)
         continue;
       const uptr blocks = rd_ptr(env, world, kWorldBodyBlocks);
@@ -919,24 +876,24 @@ u8 HitViewFeature::parts_of(uptr actor) noexcept {
         continue;
       const u32 n_blocks = (capacity + kBodiesPerBlock - 1) / kBodiesPerBlock;
       for (u32 bi = 0; bi < n_blocks; ++bi) {
-        const uptr block = rd<uptr>(env, blocks + bi * 8u).value_or(0);
-        if (!heap_ptr(block) || !env.mem->read_bytes(block, g.block).has_value())
+        const uptr block = env.read_ptr(blocks + bi * 8u);
+        if (!game::plausible_heap_ptr(block) || !env.mem->read_bytes(block, g.block).has_value())
           continue;
         for (u32 i = 0; i < kBodiesPerBlock && bi * kBodiesPerBlock + i < capacity; ++i) {
           const u8* b = g.block.data() + i * kBodySize;
           const uptr owner = load_le<uptr>(b + kBodyOwner);
-          if (!heap_ptr(owner))
+          if (!game::plausible_heap_ptr(owner))
             continue;
           const uptr al = rd_ptr(env, owner, kOwnerActor), lo = rd_ptr(env, owner, kOwnerLayer);
           const uptr whose = al ? rd_ptr(env, al, 8) : 0;
-          const u32 n = lo ? rd<u32>(env, lo + kLayerNumber).value_or(0) : 0;
+          const u32 n = lo ? env.read_or<u32>(lo + kLayerNumber) : 0;
           if (pass == 0) {
             if (whose == actor && n && !number)
               number = n;
             continue;
           }
           const bool sword = is_link && w == 1 && lo &&
-                             (rd<u8>(env, lo + 8).value_or(0) & kLayerMask) == kSensorPlayerAttack;
+                             (env.read_or<u8>(lo + 8) & kLayerMask) == kSensorPlayerAttack;
           if (whose != actor && !(number && n == number) && !sword)
             continue;
           g.parts |= part_of_body(env, w, owner, actor, is_link, load_le<uptr>(b + kBodyShape));
@@ -955,40 +912,35 @@ u8 HitViewFeature::parts_of(uptr actor) noexcept {
 
 void HitViewFeature::status_text(StringSink& out) const noexcept {
   if (!active()) {
-    out.append("off");
+    out.cat("off");
     return;
   }
-  out.append_int(g.counts[kAttack]);
-  out.append(" attacks, ");
-  out.append_int(g.counts[kBump] + g.counts[kBumpLink]);
-  out.append(" bodies, ");
-  out.append_int(g.counts[kInvincible]);
-  out.append(" invincible near");
+  out.cat(g.counts[kAttack], " attacks, ", g.counts[kBump] + g.counts[kBumpLink], " bodies, ");
+  out.cat(g.counts[kInvincible], " invincible near");
 }
 
 void HitViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
   ov.set_hit(true);
   ++g.frame_no;
-  g.n_found = 0;
-  g.n_seen = 0;
-  g.n_lines = 0;
-  g.n_faces = 0;
+  g.found.clear();
+  g.seen.clear();
+  g.out = {};
   g.counts = {};
   if (!active())
     return;
   const auto& env = game::active_env();
-  if (g.n_own && --g.forget_wait <= 0) {
-    forget_gone();
+  if (!g.own.empty() && --g.forget_wait <= 0) {
+    g.own.drop_gone();
     g.forget_wait = 30;
   }
   const auto link_pos = game::link_drawn_pos();
   if (!env || !link_pos || !read_cam(g.cam))
     return;
   const uptr link = game::link_actor();
-  g.ov = &ov;
+  g.out = render::BudgetedOverlay(ov, xray, kDrawStyle);
 
   walk(env, *this, *link_pos, link);
-  for (usize i = 1; i < g.n_found; ++i) {
+  for (usize i = 1; i < g.found.size(); ++i) {
     const Found f = g.found[i];
     usize j = i;
     for (; j > 0 && (g.found[j - 1].kind > f.kind ||
@@ -997,11 +949,11 @@ void HitViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
       g.found[j] = g.found[j - 1];
     g.found[j] = f;
   }
-  for (usize i = 0; i < g.n_found && g.n_lines < kMaxLines; ++i)
+  for (usize i = 0; i < g.found.size() && !g.out.lines_full(); ++i)
     draw(env, *this, g.found[i]);
   if (shown && guard)
     guards(env, *this, *link_pos, link);
-  g.ov = nullptr;
+  g.out = {};
 }
 
 void HitViewFeature::on_menu(app::MenuBuilder& root) noexcept {
@@ -1014,26 +966,24 @@ void HitViewFeature::on_menu(app::MenuBuilder& root) noexcept {
       "blue (gz's AC): where link or an actor can be hit now",
       "gold: where link picks up a rupee, heart or other drop, or catches a bug or fish",
   };
-  root.submenu("scene").submenu("environment", [this](app::MenuBuilder& env) {
-    env.submenu("hitboxes", [this](app::MenuBuilder& m) {
-         m.setting_toggle("show", shown).hint("the kinds under it, near link and the camera");
-         for (usize p = 0; p < kHitParts; ++p)
-           m.setting_choice(kParts[p], style[p], kStyles).hint(kHints[p]).indent(2);
-         m.setting_toggle("shield guard angle", guard)
-             .hint("green, while link guards: where his shield blocks attacks from (110 degrees "
-                   "each way)")
-             .indent(2)
-             .setting_toggle("only link's", link_only)
-             .hint("show: link's own alone (his body, his sword...)")
-             .indent(2)
-             .setting_toggle("through walls", xray)
-             .hint("also behind walls and scenery (else hidden by whatever is nearer, as in gz)")
-             .indent(2)
-             .back("return")
-             .dynamic_value("", [this](StringSink& out) noexcept { status_text(out); }, false)
-             .footer_rows(1);
-       }).hint("attacks, bodies and invincibility, as the game's physics has them");
-  });
+  app::environment_page(
+      root, "hitboxes", "attacks, bodies and invincibility, as the game's physics has them",
+      [&](app::MenuBuilder& m) {
+        m.setting_toggle("show", shown).hint("the kinds under it, near link and the camera");
+        for (usize p = 0; p < kHitParts; ++p)
+          m.setting_choice(kParts[p], style[p], kStyles).hint(kHints[p]).indent(2);
+        m.setting_toggle("shield guard angle", guard)
+            .hint("green, while link guards: where his shield blocks attacks from (110 degrees "
+                  "each way)")
+            .indent(2)
+            .setting_toggle("only link's", link_only)
+            .hint("show: link's own alone (his body, his sword...)")
+            .indent(2)
+            .setting_toggle("through walls", xray)
+            .hint("also behind walls and scenery (else hidden by whatever is nearer, as in gz)")
+            .indent(2);
+      },
+      [this](StringSink& out) noexcept { status_text(out); });
 }
 
 void HitViewFeature::on_settings(app::SettingsVisitor& s) noexcept {
@@ -1060,7 +1010,7 @@ static void list_bodies(std::string_view name, StringSink& out) noexcept {
   usize n = 0;
   for (u32 w = 0; w < 2; ++w) {
     const uptr world = game::phive_world_ptr(w);
-    const u32 capacity = world ? rd<u32>(env, world + kWorldBodyCapacity).value_or(0) : 0;
+    const u32 capacity = world ? env.read_or<u32>(world + kWorldBodyCapacity) : 0;
     if (!capacity || capacity > kMaxBodies)
       continue;
     const uptr blocks = rd_ptr(env, world, kWorldBodyBlocks);
@@ -1068,13 +1018,13 @@ static void list_bodies(std::string_view name, StringSink& out) noexcept {
       continue;
     const u32 n_blocks = (capacity + kBodiesPerBlock - 1) / kBodiesPerBlock;
     for (u32 bi = 0; bi < n_blocks; ++bi) {
-      const uptr block = rd<uptr>(env, blocks + bi * 8u).value_or(0);
-      if (!heap_ptr(block) || !env.mem->read_bytes(block, g.block).has_value())
+      const uptr block = env.read_ptr(blocks + bi * 8u);
+      if (!game::plausible_heap_ptr(block) || !env.mem->read_bytes(block, g.block).has_value())
         continue;
       for (u32 i = 0; i < kBodiesPerBlock && bi * kBodiesPerBlock + i < capacity; ++i) {
         const u8* b = g.block.data() + i * kBodySize;
         const uptr owner = load_le<uptr>(b + kBodyOwner);
-        if (!heap_ptr(owner))
+        if (!game::plausible_heap_ptr(owner))
           continue;
         const uptr al = rd_ptr(env, owner, kOwnerActor);
         const uptr actor = al ? rd_ptr(env, al, 8) : 0;
@@ -1082,7 +1032,7 @@ static void list_bodies(std::string_view name, StringSink& out) noexcept {
         std::array<char, 72> buf{};
         const std::string_view actor_nm = actor ? actor_name(env, actor, buf) : std::string_view{};
         if (by_number) {
-          if (!lo || rd<u32>(env, lo + kLayerNumber).value_or(0) != want)
+          if (!lo || env.read_or<u32>(lo + kLayerNumber) != want)
             continue;
         } else if (actor_nm.find(name) == std::string_view::npos) {
           continue;
@@ -1090,51 +1040,29 @@ static void list_bodies(std::string_view name, StringSink& out) noexcept {
         if (++n > kListMax)
           continue;
         const uptr shape = load_le<uptr>(b + kBodyShape);
-        const u32 pts = heap_ptr(shape) ? rd<u32>(env, shape + kShapePoints + 4).value_or(0) : 0;
-        const f32 r = heap_ptr(shape) ? rd<f32>(env, shape + kShapeRadius).value_or(-1.0f) : -1.0f;
-        out.push_back('w');
-        out.append_int(w);
-        out.push_back(' ');
-        out.append(actor_nm.empty() ? std::string_view{"(no actor)"} : actor_nm);
-        out.append(" owner 0x");
-        out.append_hex(owner, 0, false);
-        out.append(" state 0x");
-        out.append_hex(rd<u64>(env, owner + kOwnerState).value_or(0), 0, false);
-        out.append(" layer 0x");
-        out.append_hex(lo ? rd<u64>(env, lo + 8).value_or(0) : 0, 0, false);
-        out.append(" mask 0x");
-        out.append_hex(rd<u64>(env, owner + kOwnerHitMask).value_or(0), 0, false);
-        out.append(" contacts ");
-        out.append_int(rd_ptr(env, owner, kOwnerContacts) != 0 ? 1 : 0);
-        out.append(" on ");
-        out.append_int(switched_on(env, owner) ? 1 : 0);
-        out.append(" world ");
-        out.append_int(is_bounded(load_le<f32>(b + kBodyAabbMax), game::kPlausibleCoord) ? 1 : 0);
-        out.append(", ");
-        out.append_int(pts);
-        out.append(" points r ");
-        out.append_fixed(r, 2);
-        out.append(" at ");
-        out.append_fixed(load_le<f32>(b + kBodyPos), 2);
-        out.push_back(' ');
-        out.append_fixed(load_le<f32>(b + kBodyPos + 4), 2);
-        out.push_back(' ');
-        out.append_fixed(load_le<f32>(b + kBodyPos + 8), 2);
-        out.push_back('\n');
+        const u32 pts = game::plausible_heap_ptr(shape) ? env.read_or<u32>(shape + kShapePoints + 4) : 0;
+        const f32 r = game::plausible_heap_ptr(shape) ? env.read_or<f32>(shape + kShapeRadius, -1.0f) : -1.0f;
+        out.cat('w', w, ' ', actor_nm.empty() ? std::string_view{"(no actor)"} : actor_nm);
+        out.cat(" owner 0x", Hex{owner, 0, false}, " state 0x");
+        out.cat(Hex{env.read_or<u64>(owner + kOwnerState), 0, false}, " layer 0x");
+        out.cat(Hex{lo ? env.read_or<u64>(lo + 8) : 0, 0, false}, " mask 0x");
+        out.cat(Hex{env.read_or<u64>(owner + kOwnerHitMask), 0, false}, " contacts ");
+        out.cat(rd_ptr(env, owner, kOwnerContacts) != 0 ? 1 : 0, " on ");
+        out.cat(switched_on(env, owner) ? 1 : 0, " world ");
+        out.cat(is_bounded(load_le<f32>(b + kBodyAabbMax), game::kPlausibleCoord) ? 1 : 0, ", ");
+        out.cat(pts, " points r ", Fixed{r, 2}, " at ", Fixed{load_le<f32>(b + kBodyPos), 2}, ' ');
+        out.cat(Fixed{load_le<f32>(b + kBodyPos + 4), 2}, ' ');
+        out.cat(Fixed{load_le<f32>(b + kBodyPos + 8), 2}, '\n');
       }
     }
   }
-  out.append("hitlist: ");
-  out.append_int(n);
-  out.push_back('\n');
+  out.cat("hitlist: ", n, '\n');
 }
 
 bool HitViewFeature::on_remote(std::string_view cmd, std::string_view args,
                                StringSink& out) noexcept {
-  if (cmd == "hitview") {
-    (void)app::remote_toggle_flag("hitview", args, shown, out);
+  if (app::remote_toggle_verb("hitview", cmd, args, shown, out))
     return true;
-  }
   if (cmd == "hitparts") {
     static constexpr std::array<std::string_view, kHitParts> kPartNames{"attack", "bump", "invincible",
                                                                        "hurt", "pickup"};
@@ -1142,24 +1070,15 @@ bool HitViewFeature::on_remote(std::string_view cmd, std::string_view args,
     const usize n = game::actors_named(args, found);
     for (usize i = 0; i < n; ++i) {
       const u8 parts = parts_of(found[i]);
-      out.append("hitparts: ");
-      out.append(args);
-      out.append(" 0x");
-      out.append_hex(found[i], 0, false);
-      out.push_back(':');
+      out.cat("hitparts: ", args, " 0x", Hex{found[i], 0, false}, ':');
       for (usize p = 0; p < kHitParts; ++p) {
         if ((parts >> p) & 1u) {
-          out.push_back(' ');
-          out.append(kPartNames[p]);
+          out.cat(' ', kPartNames[p]);
         }
       }
-      out.append(parts ? "\n" : " none\n");
+      out.cat(parts ? "\n" : " none\n");
     }
-    out.append(n ? "hitparts: " : "err: hitparts: ");
-    out.append_int(n);
-    out.append(" named ");
-    out.append(args);
-    out.push_back('\n');
+    out.cat(n ? "hitparts: " : "err: hitparts: ", n, " named ", args, '\n');
     return true;
   }
   if (cmd == "hitlist" && !args.empty()) {
@@ -1170,25 +1089,16 @@ bool HitViewFeature::on_remote(std::string_view cmd, std::string_view args,
     const auto& env = game::active_env();
     if (!env)
       return true;
-    for (usize i = 0; i < g.n_found; ++i) {
+    for (usize i = 0; i < g.found.size(); ++i) {
       const Found& f = g.found[i];
-      const uptr owner = rd<uptr>(env, f.body + kBodyOwner).value_or(0);
+      const uptr owner = env.read_ptr(f.body + kBodyOwner);
       const uptr al = rd_ptr(env, owner, kOwnerActor);
       const uptr actor = al ? rd_ptr(env, al, 8) : 0;
       std::array<char, 72> buf{};
       const std::string_view name = actor ? actor_name(env, actor, buf) : std::string_view{};
-      out.append(kKindNames[f.kind]);
-      out.push_back(' ');
-      out.append(name.empty() ? std::string_view{"-"} : name);
-      out.push_back(' ');
-      out.append_fixed(f.distance, 1);
-      out.append(" m at ");
-      out.append_fixed(f.m[12], 2);
-      out.push_back(' ');
-      out.append_fixed(f.m[13], 2);
-      out.push_back(' ');
-      out.append_fixed(f.m[14], 2);
-      out.push_back('\n');
+      out.cat(kKindNames[f.kind], ' ', name.empty() ? std::string_view{"-"} : name, ' ');
+      out.cat(Fixed{f.distance, 1}, " m at ", Fixed{f.m[12], 2}, ' ', Fixed{f.m[13], 2}, ' ');
+      out.cat(Fixed{f.m[14], 2}, '\n');
     }
     return true;
   }

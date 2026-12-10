@@ -166,11 +166,11 @@ bool WatchesFeature::reset_js_height(uptr link_actor, platform::IMemory& mem) no
 
 void WatchesFeature::format_js_height(std::optional<f32> height, StringSink& out) noexcept {
   if (!height)
-    out.append("N/A");
+    out.cat("N/A");
   else if (*height == std::numeric_limits<f32>::max())
-    out.append("Max");
+    out.cat("Max");
   else
-    out.append_fixed(*height, 2);
+    out.cat(Fixed{*height, 2});
 }
 
 bool WatchesFeature::add_watch(uptr addr, WatchType type, std::string_view label) noexcept {
@@ -214,55 +214,52 @@ FixedString<48> WatchesFeature::format_watch(const MemoryWatch& w,
                                              platform::IMemory& mem) noexcept {
   FixedString<48> out{};
   if (!w.label.empty()) {
-    out.append(w.label.view());
-    out.append(": ");
+    out.cat(w.label.view(), ": ");
   }
   auto sink = out.sink();
   const usize before = sink.size();
   switch (w.type) {
     case WatchType::U8:
       if (auto v = mem.read<u8>(w.addr))
-        sink.append_int(*v);
+        sink.cat(*v);
       break;
     case WatchType::I8:
       if (auto v = mem.read<i8>(w.addr))
-        sink.append_int(*v);
+        sink.cat(*v);
       break;
     case WatchType::U16:
       if (auto v = mem.read<u16>(w.addr))
-        sink.append_int(*v);
+        sink.cat(*v);
       break;
     case WatchType::I16:
       if (auto v = mem.read<i16>(w.addr))
-        sink.append_int(*v);
+        sink.cat(*v);
       break;
     case WatchType::U32:
       if (auto v = mem.read<u32>(w.addr))
-        sink.append_int(*v);
+        sink.cat(*v);
       break;
     case WatchType::I32:
       if (auto v = mem.read<i32>(w.addr))
-        sink.append_int(*v);
+        sink.cat(*v);
       break;
     case WatchType::F32:
       if (auto v = mem.read<f32>(w.addr))
-        sink.append_fixed(static_cast<f64>(*v), 3);
+        sink.cat(Fixed{static_cast<f64>(*v), 3});
       break;
     case WatchType::Hex32:
       if (auto v = mem.read<u32>(w.addr)) {
-        sink.append("0x");
-        sink.append_hex(*v, 8);
+        sink.cat("0x", Hex{*v, 8});
       }
       break;
     case WatchType::Hex64:
       if (auto v = mem.read<u64>(w.addr)) {
-        sink.append("0x");
-        sink.append_hex(*v, 16);
+        sink.cat("0x", Hex{*v, 16});
       }
       break;
   }
   if (sink.size() == before)
-    sink.append("?");
+    sink.cat("?");
   return out;
 }
 
@@ -373,64 +370,59 @@ void WatchesFeature::format_builtin_value(BuiltinWatch id, StringSink& out) cons
   switch (id) {
     case BuiltinWatch::X:
       if (has_pos_)
-        out.append_fixed(pos_.x, 2);
+        out.cat(Fixed{pos_.x, 2});
       break;
     case BuiltinWatch::Y:
       if (has_pos_)
-        out.append_fixed(pos_.y, 2);
+        out.cat(Fixed{pos_.y, 2});
       break;
     case BuiltinWatch::Z:
       if (has_pos_)
-        out.append_fixed(pos_.z, 2);
+        out.cat(Fixed{pos_.z, 2});
       break;
     case BuiltinWatch::Speed:
-      out.append_fixed(h_speed_, 2);
+      out.cat(Fixed{h_speed_, 2});
       break;
     case BuiltinWatch::YSpeed:
-      out.append_fixed(y_speed_, 2);
+      out.cat(Fixed{y_speed_, 2});
       break;
     case BuiltinWatch::Facing:
-      out.append_fixed(facing_deg_, 1);
+      out.cat(Fixed{facing_deg_, 1});
       break;
     case BuiltinWatch::Health:
       if (has_hp_) {
-        out.append_int(hp_cur_);
-        out.push_back('/');
-        out.append_int(hp_max_);
+        out.cat(hp_cur_, '/', hp_max_);
       }
       break;
     case BuiltinWatch::Rupees:
-      out.append_int(rupees_);
+      out.cat(rupees_);
       break;
     case BuiltinWatch::Magic:
-      out.append_int(magic_);
+      out.cat(magic_);
       break;
     case BuiltinWatch::Map:
-      out.append(map_name_.view());
+      out.cat(map_name_.view());
       return;
     case BuiltinWatch::Age:
-      out.append(is_child_ ? "child" : "adult");
+      out.cat(is_child_ ? "child" : "adult");
       return;
     case BuiltinWatch::Frame:
-      out.append_int(game_frame_);
+      out.cat(game_frame_);
       break;
     case BuiltinWatch::Timer: {
       const u32 total_cs = (timer_frames_ * 100u) / 60u;
-      out.append_int(total_cs / 6000u);
-      out.push_back(':');
-      out.append_int_padded((total_cs / 100u) % 60u, 2, '0');
-      out.push_back('.');
-      out.append_int_padded(total_cs % 100u, 2, '0');
+      out.cat(total_cs / 6000u, ':', Pad{(total_cs / 100u) % 60u, 2, '0'}, '.');
+      out.cat(Pad{total_cs % 100u, 2, '0'});
       break;
     }
     case BuiltinWatch::Lag:
-      out.append_int(lag_frames_);
+      out.cat(lag_frames_);
       break;
     case BuiltinWatch::Airwall:
       if (auto q = airwall_feature().query_link()) {
-        out.append_fixed(q->penetration, 2);
+        out.cat(Fixed{q->penetration, 2});
         if (q->inside)
-          out.append(" IN");
+          out.cat(" IN");
       }
       break;
     case BuiltinWatch::JsHeight:
@@ -440,9 +432,7 @@ void WatchesFeature::format_builtin_value(BuiltinWatch id, StringSink& out) cons
     case BuiltinWatch::TimeOfDay:
       if (auto sec = timeofday_feature().get_seconds()) {
         const u32 s_int = static_cast<u32>(*sec);
-        out.append_int_padded((s_int / 3600u) % 24u, 2, '0');
-        out.push_back(':');
-        out.append_int_padded((s_int / 60u) % 60u, 2, '0');
+        out.cat(Pad{(s_int / 3600u) % 24u, 2, '0'}, ':', Pad{(s_int / 60u) % 60u, 2, '0'});
       }
       break;
     case BuiltinWatch::DoorClose:
@@ -462,21 +452,21 @@ void WatchesFeature::format_builtin_value(BuiltinWatch id, StringSink& out) cons
       break;
     case BuiltinWatch::RespawnX:
       if (drown.respawn_point(respawn))
-        out.append_fixed(respawn.x, 3);
+        out.cat(Fixed{respawn.x, 3});
       break;
     case BuiltinWatch::RespawnY:
       if (drown.respawn_point(respawn))
-        out.append_fixed(respawn.y, 3);
+        out.cat(Fixed{respawn.y, 3});
       break;
     case BuiltinWatch::RespawnZ:
       if (drown.respawn_point(respawn))
-        out.append_fixed(respawn.z, 3);
+        out.cat(Fixed{respawn.z, 3});
       break;
     default:
       break;
   }
   if (out.size() == before)
-    out.append("--");
+    out.cat("--");
 }
 
 void WatchesFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
@@ -679,29 +669,18 @@ void WatchesFeature::on_settings(app::SettingsVisitor& v) noexcept {
 bool WatchesFeature::on_remote(std::string_view cmd, std::string_view args,
                                StringSink& out) noexcept {
   if (cmd == "watch") {
-    out.append("map=");
-    out.append(map_name_.view());
+    out.cat("map=", map_name_.view());
     if (has_pos_) {
-      out.append(" pos=(");
-      out.append_fixed(static_cast<f64>(pos_.x), 2);
-      out.push_back(',');
-      out.append_fixed(static_cast<f64>(pos_.y), 2);
-      out.push_back(',');
-      out.append_fixed(static_cast<f64>(pos_.z), 2);
-      out.push_back(')');
+      out.cat(" pos=(", Fixed{static_cast<f64>(pos_.x), 2}, ',');
+      out.cat(Fixed{static_cast<f64>(pos_.y), 2}, ',', Fixed{static_cast<f64>(pos_.z), 2}, ')');
     }
     if (has_hp_) {
-      out.append(" hp=");
-      out.append_int(hp_cur_);
-      out.push_back('/');
-      out.append_int(hp_max_);
+      out.cat(" hp=", hp_cur_, '/', hp_max_);
     }
     return true;
   }
-  if (cmd == "watches") {
-    (void)app::remote_toggle_flag("watches", args, show_hud, out);
+  if (app::remote_toggle_verb("watches", cmd, args, show_hud, out))
     return true;
-  }
   if (cmd == "timer") {
     if (args == "start")
       timer_running = true;
@@ -711,7 +690,7 @@ bool WatchesFeature::on_remote(std::string_view cmd, std::string_view args,
       reset_timer();
     else
       toggle_timer();
-    out.append(timer_running ? "running" : "stopped");
+    out.cat(timer_running ? "running" : "stopped");
     return true;
   }
   return false;

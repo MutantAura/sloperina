@@ -63,8 +63,7 @@ bool resolve_age_version(std::string_view name, int age, FixedString<64>& out) n
     return true;
   }
   auto sink = out.sink();
-  sink.append(sv_slice(name, 0, suffix));
-  sink.append(age == kAgeChild ? "_Child" : "_Adult");
+  sink.cat(sv_slice(name, 0, suffix), age == kAgeChild ? "_Child" : "_Adult");
   return find_warp_map(out.view()) != nullptr;
 }
 
@@ -348,7 +347,7 @@ void AgeFeature::on_menu(app::MenuBuilder& root) noexcept {
             "current",
             [](StringSink& out) noexcept {
               const auto map = game::current_map();
-              out.append(map.empty() ? std::string_view{"-"} : map.view());
+              out.cat(map.empty() ? std::string_view{"-"} : map.view());
             })
         .dynamic_value(
             "warp",
@@ -362,24 +361,24 @@ bool AgeFeature::on_remote(std::string_view cmd, std::string_view args,
   if (iequals(cmd, "age")) {
     if (iequals(args, "child") || iequals(args, "adult")) {
       set_child(iequals(args, "child"));
-      out.append(iequals(args, "child") ? "age=child\n" : "age=adult\n");
+      out.cat(iequals(args, "child") ? "age=child\n" : "age=adult\n");
     } else if (iequals(args, "override off")) {
       set_override(kAgeNone);
-      out.append("override=off\n");
+      out.cat("override=off\n");
     } else if (iequals(args, "override child")) {
       set_override(kAgeChild);
-      out.append("override=child\n");
+      out.cat("override=child\n");
     } else if (iequals(args, "override adult")) {
       set_override(kAgeAdult);
-      out.append("override=adult\n");
+      out.cat("override=adult\n");
     } else {
-      out.append("err: age <child|adult|override off|child|adult>\n");
+      out.cat("err: age <child|adult|override off|child|adult>\n");
     }
     return true;
   }
   if (iequals(cmd, "reload")) {
     reload_scene();
-    out.append("reload ok\n");
+    out.cat("reload ok\n");
     return true;
   }
   return false;

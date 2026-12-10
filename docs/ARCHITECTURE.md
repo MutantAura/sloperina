@@ -68,7 +68,7 @@ flowchart TD
 ```
 
 > [!NOTE]
-> `L5 --> L1` is restricted to portable platform interface headers (`fs.hpp`, `input.hpp`, `time.hpp`, `log.hpp`, `memory.hpp` types). Low-level OS/ELF plumbing (`platform/got.hpp`, `platform/svc.hpp`, `platform/nn_sdk.hpp`) belongs strictly in Layers 1–2 (and Layer 4 startup). Enforced by `make check-layers` (see §4.4 for the 3 remaining `svc.hpp` exceptions tracked by R1).
+> `L5 --> L1` is restricted to portable platform interface headers (`fs.hpp`, `input.hpp`, `time.hpp`, `log.hpp`, `memory.hpp` types). Low-level OS/ELF plumbing (`platform/got.hpp`, `platform/svc.hpp`, `platform/nn_sdk.hpp`) belongs strictly in Layers 1–2 (and Layer 4 startup). Enforced by `make check-layers`.
 
 **Golden rule for testability:** `core/`, `game/` domain logic, `app/`, and `features/` access memory, filesystem, and input through lightweight typed interfaces (`platform::IMemory`, `platform::IFileSystem`, `platform::IInput`). On Switch 2 these resolve to zero-overhead direct Horizon implementations (or compile-time policy/singletons); on host (`x86_64`) unit tests inject fakes directly—eliminating `#include "../src/ootgz/foo.c"` test hacks.
 
@@ -81,8 +81,8 @@ src/
 ├── core/                         # Layer 0: Pure freestanding C++23 utilities (host + Switch)
 │   ├── types.hpp                 # u8..u64, i8..i64, f32, f64, usize, Result<T, E>, Err, to_optional, GZ_TRY, NonCopyable
 │   ├── math.hpp                  # Vec2, Vec3, Vec4, Mat34, Mat44, kPi/kTwoPi/kDegToRad/kRadToDeg, is_bounded, fast_sqrtf
-│   ├── string.hpp                # StringSink, FixedString<N>, sv_slice, copy_to_array, cstr_view, trim/iequals, parse_u64/i64
-│   ├── containers.hpp            # FixedVec<T, N>, RingBuf<T, N>, BitFlags<E>
+│   ├── string.hpp                # StringSink (cat with Hex/Fixed/Pad), FixedString<N>, sv_slice, copy_to_array, cstr_view, trim/iequals/istarts_with/icontains, parse_u64/i64
+│   ├── containers.hpp            # FixedVec<T, N> (remove_at/erase_if/find/insert_evict_front), RingBuf<T, N>, BitFlags<E>
 │   ├── alloc.hpp                 # ScopeExit, ScopedHandle, GameBuf, ScratchArena, FixedPool<N>, PoolBuf<N>
 │   ├── binary.hpp                # BinaryReader / BinaryWriter (bounds-checked LE/BE ser/de via std::byteswap), load_le<T>
 │   ├── text_formats.hpp          # LineTokenizer, IniEntry, parse_ini_line
@@ -99,9 +99,11 @@ src/
 │   ├── time.hpp / time.cpp       # nn::time wall clock + cntpct_el0/cntfrq_el0 monotonic ticks & ms
 │   ├── log.hpp / log.cpp         # Prefixed svcOutputDebugString + in-memory ring buffer for UI log
 │   ├── memory.hpp / memory.cpp   # IMemory, SafeMem (4-slot cached svcQueryMemory), GamePtr<T>
+│   ├── regions.cpp               # Region queries: region_at/is_executable/for_each_region, heap/ASLR ranges, memory totals
 │   ├── got.hpp / got.cpp         # ELF MOD0 / .dynamic (shared parse_dynamic) / GOT hooker & export lookup
 │   ├── nn_sdk.hpp                # Real C++ declarations for nn::fs, nn::hid, nn::time
-│   ├── fs.hpp / fs.cpp           # IFileSystem, ScopedFile/ScopedDir, SdFs (nn::fs native/debug + kaiHEN fallback)
+│   ├── fs.hpp / fs.cpp           # IFileSystem, ScopedFile/ScopedDir, SdFs (nn::fs native/debug + kaiHEN fallback),
+│   │                             # kSdDir + sd_path<"rel">(), ensure_dir_path, append_file
 │   ├── sd_ipc.hpp / sd_ipc.cpp   # Minimal CMIF client for kaiHEN homebrew SD API
 │   ├── buttons.hpp               # Switch button bitmasks (btn::, btn_idx::), bind packing & button names
 │   ├── input.hpp / input.cpp     # IInput, InputArbitrator, NpadInput (GOT-hooked nn::hid::GetNpadStates)
@@ -111,7 +113,8 @@ src/
 ├── game/                         # Layer 2: OoT Switch 2 ABI, assets & typed engine facades
 │   ├── build_info.hpp            # ReqOff/OptOff wrappers, BuildOffsets struct & consteval validator
 │   ├── builds.hpp                # 1.0.0 & 1.1.1 BuildOffsets tables (shared with host mkips)
-│   ├── env.hpp / env.cpp         # GameEnv (IMemory*, main_base, BuildOffsets*, call/singleton/virtual_fn/has_vtable/read_cstr), active_env(),
+│   ├── env.hpp / env.cpp         # GameEnv (IMemory*, main_base, BuildOffsets*, call/singleton/virtual_fn/has_vtable/read_cstr,
+│   │                             # read_opt/read_or/read_ptr, follow/follow_main/read_at pointer chains), active_env(),
 │   │                             # call_game<Sig>(), scene_components() (current scene component table)
 │   ├── offsets.hpp               # gz::game::off: struct-member offsets identical in every build (actor, components, probe)
 │   ├── world.hpp / .cpp          # WorldManager singleton & clock: time of day get/set
@@ -121,7 +124,8 @@ src/
 │   ├── astc.hpp / astc.cpp       # ASTC 4x4 LDR decoder
 │   ├── gamedata.hpp / .cpp       # Typed GameData facade + consteval GdField<T> / GdTraits<T> handles
 │   ├── link.hpp / .cpp           # Link actor, health/rupees/magic/age, frame counter & JS height
-│   ├── actors.hpp / .cpp         # ActorMgr traversal (for_each_actor(FnRef)), ActorInfo, spawning/deletion, life/position
+│   ├── actors.hpp / .cpp         # ActorMgr traversal (for_each_actor(FnRef)), ActorInfo, actor_alive, PerActorSet<E, N>,
+│   │                             # spawning/deletion, life/position
 │   ├── pouch.hpp / .cpp          # PouchMgr direct calls & multi-frame inventory mutations
 │   ├── events.hpp / .cpp         # EventMgr request builder/submitter & running check
 │   ├── camera.hpp / .cpp         # World/view/projection extraction & CameraSteer vtable hijack
@@ -142,9 +146,13 @@ src/
 │   ├── scene_depth.hpp / .cpp    # Capturing the game's scene depth buffer for occluded 3D overlays
 │   ├── ui_shader.hpp / .cpp      # Loading Layout2 MergeShader from RomFS
 │   ├── ui_theme.hpp              # Shared UI color palette & native-preview layout theme constants
+│   ├── ui_curves.hpp             # Easing & fade curves (smooth, hermite, ease_out_quint, fade_ramp)
 │   ├── gpu_ui.hpp                # Public GPU UI init/render entry points
 │   ├── gpu/                      # Modular GPU NVN2 renderer
-│   │   ├── gpu_context.hpp/.cpp  # NVN device/pools/shaders/atlas/quad batcher & frame orchestration
+│   │   ├── gpu_context.hpp/.cpp  # GPU UI API; NVN procs, pools, shaders, textures & frame submission
+│   │   ├── gpu_state.hpp         # State shared by gpu_context / gpu_atlas / gpu_draw
+│   │   ├── gpu_atlas.cpp         # Glyph/shape atlas, text, 2D lines & triangles
+│   │   ├── gpu_draw.cpp          # Quad batcher: rects, bands, strips & depth-tested quads
 │   │   ├── gpu_shapes.cpp        # SDF checkboxes, chevrons, discs & rich-text button glyph formatting
 │   │   ├── gpu_menu.cpp          # Game-styled feathered menu panel layout & smooth open/page animations
 │   │   ├── gpu_hud_internal.hpp  # Shared internal helpers between gpu_hud and gpu_input_display
@@ -156,7 +164,8 @@ src/
 │   ├── game_font.hpp / .cpp      # RomFS Clarimo UD PE / button glyph rasterizer (stb_truetype)
 │   ├── game_image.hpp / .cpp     # Controller & item icon loader (RomFS -> ASTC -> GPU texture)
 │   ├── overlay_palette.hpp       # Shared 3D overlay colour constants across visualization features
-│   └── overlay3d.hpp / .cpp      # Unified 3D primitive batcher (lines, tris, rings, beams, boxes, bars, labels)
+│   └── overlay3d.hpp / .cpp      # Unified 3D primitive batcher (lines, tris, rings, beams, boxes, bars, labels),
+│                                 # BudgetedOverlay (line/face budget, x-ray)
 │
 ├── app/                          # Layer 4: Practice-ROM shell & bolt-on extension framework
 │   ├── feature.hpp               # Feature base interface (on_module_init/init/input/frame/pause/overlay/ui/menu/settings/remote)
@@ -165,11 +174,13 @@ src/
 │   ├── binds.hpp / .cpp          # Command enum, chord state machine, rebinding
 │   ├── ui/                       # Declarative menu framework
 │   │   ├── menu.hpp / .cpp       # SmallFn<Sig, 24>, std::variant MenuItemPayload, navigation, scrolling, editing
-│   │   ├── builder.hpp           # Fluent/lambda MenuBuilder (auto-merging submenu, toggle, choice, enum choice, action)
+│   │   ├── builder.hpp           # Fluent/lambda MenuBuilder (auto-merging submenu, toggle, choice, enum choice, action),
+│   │   │                         # environment_page()
 │   │   └── osk.hpp / .cpp        # On-screen keyboard (gz grid + swkbd bridge)
 │   ├── settings.hpp / .cpp       # INI load/save visitor (including enum overload; features register their own keys)
 │   ├── lang.hpp / .cpp           # Translation lookup table (sd:/sloperinaGZ/lang/)
 │   ├── remote.hpp / .cpp         # Dual-protocol file-driven script runner + per-feature command router
+│   ├── remote_args.hpp           # ArgReader (word/dec/hex/real) & reply_err for remote commands
 │   ├── remote_game.hpp / .cpp    # Game-state remote commands (wait, until, trace, pause/step)
 │   ├── remote_menu.hpp / .cpp    # Menu navigation & inspection remote commands
 │   └── remote_debug.hpp / .cpp   # Memory/actor/debug inspection remote commands
@@ -289,8 +300,10 @@ tests/                            # Real C++23 host unit tests (14 suites linkin
 
 ### 3.4 Layer 3 (`render/`) — NVN2 & Unified 3D/2D Presentation
 - **Strict thread separation:** Game-thread code never calls NVN directly. It writes frame snapshots into all-zero `.bss` `TripleBuffer<T>` channels (`CpuUiFrame`, `Overlay3DList`), and the NVN present hook (`nvn_hook.cpp`) consumes the latest complete snapshot on the render thread.
-- **Modular GPU renderer (`src/render/gpu/` + `ui_theme.hpp`):** Split out of the original single `gpu_ui.cpp` into 5 focused units sharing internal helpers in `gpu_context.hpp`:
-  - `gpu_context.cpp` — NVN device/pools/shaders/atlas/quad batching & frame orchestration
+- **Modular GPU renderer (`src/render/gpu/` + `ui_theme.hpp`):** Split into focused units sharing the drawing API in `gpu_context.hpp` (and, for the first three, the NVN state in `gpu_state.hpp`):
+  - `gpu_context.cpp` — NVN procs, pools, shaders, textures & frame submission
+  - `gpu_atlas.cpp` — glyph/shape atlas, text, 2D lines & triangles
+  - `gpu_draw.cpp` — quad batching, rects, bands & depth-tested quads
   - `gpu_shapes.cpp` — SDF checkboxes/chevrons/discs & rich-text button glyph layout
   - `gpu_menu.cpp` — feathered native menu panel & smooth animations
   - `gpu_hud.cpp` — watches, notices, guide, splash & pause icon
@@ -374,6 +387,6 @@ Concrete freestanding, NVN, and architectural notes to keep in mind for ongoing 
 
 ### 4.4 Known Architectural Gaps & Tracked Divergences
 The following deviations between the current implementation and the target architecture above are tracked for cleanup:
-- **Layer 2 facade & `svc::query_memory` gaps:** actor component lookups go through `game::actor_component()` (offsets in `game/offsets.hpp`), and event-flow inspection and skipping live in `game/events`. The memfile-specific blackboard and actor-tree walks stay in `memfile_actors.cpp`. `game/game_patch.cpp` and three Layer 5 features (`features/views/interactview.cpp`, `features/debug/debuginfo.cpp`, `features/debug/memview.cpp` — currently allowlisted in `make check-layers`) still call `svc::query_memory` directly instead of going through `IMemory` (tracked by `R1` in `docs/TODO.md`).
+- **Layer 2 facades:** actor component lookups go through `game::actor_component()` (offsets in `game/offsets.hpp`), and event-flow inspection and skipping live in `game/events`. The memfile-specific blackboard and actor-tree walks stay in `memfile_actors.cpp`. Memory-region queries go through the `platform/regions.cpp` helpers; only `platform/` calls `svc::query_memory` directly.
 - **`.data` & stack budget conventions:** a polymorphic `Feature` global lands in `.data` (its vptr is non-zero), so large per-feature storage lives in separate all-zero `constinit` globals (`MemfileStore`, `WatchesStore`, marker / settings I/O buffers) reached through a `store()` accessor; any non-zero default member initialiser in such storage moves it to `.data`, so prefer zero defaults (e.g. `std::optional`, inverted `hidden` flags).
 - **GOT hook ordering:** `got_hook<Fn>(..., Fn& next, ...)` writes the trampoline before swapping the slot, so a replacement never runs with `next` unset; use it rather than assigning a returned trampoline after the fact.

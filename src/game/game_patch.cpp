@@ -11,8 +11,8 @@
 #include "platform/got.hpp"
 #include "platform/libc_imports.hpp"
 #include "platform/log.hpp"
+#include "platform/memory.hpp"
 #include "platform/nn_sdk.hpp"
-#include "platform/svc.hpp"
 
 namespace gz::game {
 
@@ -240,14 +240,13 @@ i32 fix_known(GamePatch& p) noexcept {
   for (uptr& hit : p.known) {
     if (!hit)
       continue;
-    platform::svc::MemInfo info{};
-    if (platform::svc::query_memory(&info, hit) != 0 || (info.perm & 3u) != 3u) {
+    const auto region = platform::region_at(hit);
+    if (!region || !region->perm.has(platform::MemPerm::ReadWrite)) {
       hit = 0;
       continue;
     }
     uptr lo = 0, hi = 0;
-    compute_window(p, hit, static_cast<uptr>(info.addr), static_cast<uptr>(info.addr + info.size),
-                   lo, hi);
+    compute_window(p, hit, region->base, region->end(), lo, hi);
     const i32 n = p.fix(p, {reinterpret_cast<u8*>(lo), hi - lo}, p.on);
     if (n < 0)
       hit = 0;
@@ -258,13 +257,11 @@ i32 fix_known(GamePatch& p) noexcept {
 }
 
 void start_search() noexcept {
-  u64 addr = 0, size = 0;
-  if (!platform::svc::get_info(12, 0, &addr) || !platform::svc::get_info(13, 0, &size) ||
-      size == 0) {
+  const auto aslr = platform::aslr_region();
+  if (!aslr)
     return;
-  }
-  g_search_at = static_cast<uptr>(addr);
-  g_search_end = static_cast<uptr>(addr + size);
+  g_search_at = aslr->base;
+  g_search_end = aslr->end();
   g_region_start = g_region_end = g_search_at;
   g_search_max_region = 0;
   for (const GamePatch* p : g_patches) {
@@ -300,15 +297,15 @@ void search_step() noexcept {
   usize budget = kSearchBytesPerFrame;
   while (budget > 0 && g_search_at < g_search_end) {
     if (g_search_at >= g_region_end) {
-      platform::svc::MemInfo info{};
-      if (platform::svc::query_memory(&info, g_search_at) != 0 || info.size == 0) {
+      const auto region = platform::region_at(g_search_at);
+      if (!region) {
         g_search_at = g_search_end;
         break;
       }
-      g_region_start = static_cast<uptr>(info.addr);
-      g_region_end = static_cast<uptr>(info.addr + info.size);
-      if (g_region_end <= g_search_at || (info.perm & 3u) != 3u ||
-          (g_search_max_region != 0 && info.size > g_search_max_region)) {
+      g_region_start = region->base;
+      g_region_end = region->end();
+      if (g_region_end <= g_search_at || !region->perm.has(platform::MemPerm::ReadWrite) ||
+          (g_search_max_region != 0 && region->size > g_search_max_region)) {
         g_search_at = (g_region_end > g_search_at) ? g_region_end : g_search_end;
         continue;
       }

@@ -130,8 +130,7 @@ struct State {
   std::array<f32, kRateFrames> rate{};
   usize n_rate = 0, rate_at = 0;
 
-  std::array<Shown, kShownMax> shown{};
-  usize n_shown = 0;
+  FixedVec<Shown, kShownMax> shown{};
   bool was_loading = false;
   u32 last_frame = 0;
 };
@@ -139,28 +138,20 @@ struct State {
 constinit State g{};
 constinit std::array<u64, kNodeSpan / 8> g_scan{};
 
-bool aligned(uptr p) noexcept { return p >= 0x1000u && (p & 7u) == 0; }
-
 bool mapped(const game::GameEnv& env, uptr p, usize n) noexcept {
   return env.mem->is_mapped(p, n, MemPerm::Read);
 }
 
-uptr ptr_at(const game::GameEnv& env, uptr a) noexcept { return env.mem->read<uptr>(a).value_or(0); }
-
-u32 u32_at(const game::GameEnv& env, uptr a) noexcept { return env.mem->read<u32>(a).value_or(0); }
-
-f32 f32_at(const game::GameEnv& env, uptr a) noexcept { return env.mem->read<f32>(a).value_or(0.0f); }
-
 bool is_ctrl(const game::GameEnv& env, uptr p, uptr actor) noexcept {
-  return aligned(p) && mapped(env, p, kCtrlDefs + 8) && ptr_at(env, p + kCtrlActor) == actor;
+  return game::aligned_ptr(p) && mapped(env, p, kCtrlDefs + 8) && env.read_ptr(p + kCtrlActor) == actor;
 }
 
 // A definition's name (its file's first string: "Kokko.action.interruptdrown.module").
 std::optional<FixedString<64>> def_name(const game::GameEnv& env, uptr def) noexcept {
-  const uptr file = aligned(def) && mapped(env, def, 0x18) ? ptr_at(env, def + 0x10) : 0;
-  if (!file || !mapped(env, file, 0x80) || u32_at(env, file) != 0x20424941u)  // "AIB "
+  const uptr file = game::aligned_ptr(def) && mapped(env, def, 0x18) ? env.read_ptr(def + 0x10) : 0;
+  if (!file || !mapped(env, file, 0x80) || env.read_or<u32>(file) != 0x20424941u)  // "AIB "
     return std::nullopt;
-  const u32 pool = u32_at(env, file + 0x24);
+  const u32 pool = env.read_or<u32>(file + 0x24);
   if (pool < 0x80 || pool > 0x1000000)
     return std::nullopt;
   return env.read_cstr<64>(file + pool);
@@ -169,16 +160,16 @@ std::optional<FixedString<64>> def_name(const game::GameEnv& env, uptr def) noex
 // The drowning module this controller loaded: its kind, and its definition (and a horse's return
 // one).
 DrownKind drown_def(const game::GameEnv& env, uptr ctrl, uptr& def, uptr& back) noexcept {
-  const u32 n = u32_at(env, ctrl + kCtrlDefsN);
+  const u32 n = env.read_or<u32>(ctrl + kCtrlDefsN);
   if (!n || n > kDefsMax)
     return kDrownNone;
-  const uptr defs = ptr_at(env, ctrl + kCtrlDefs);
-  if (!aligned(defs) || !mapped(env, defs, n * 8u))
+  const uptr defs = env.read_ptr(ctrl + kCtrlDefs);
+  if (!game::aligned_ptr(defs) || !mapped(env, defs, n * 8u))
     return kDrownNone;
   DrownKind kind = kDrownNone;
   def = back = 0;
   for (u32 i = 0; i < n; ++i) {
-    const uptr d = ptr_at(env, defs + 8u * i);
+    const uptr d = env.read_ptr(defs + 8u * i);
     const auto name = def_name(env, d);
     if (!name)
       continue;
@@ -198,25 +189,25 @@ DrownKind drown_def(const game::GameEnv& env, uptr ctrl, uptr& def, uptr& back) 
 }
 
 uptr unit_of(const game::GameEnv& env, uptr ctrl, uptr def) noexcept {
-  const u32 n = def ? u32_at(env, ctrl + kCtrlUnitsN) : 0;
+  const u32 n = def ? env.read_or<u32>(ctrl + kCtrlUnitsN) : 0;
   if (!n || n > 64)
     return 0;
-  const uptr units = ptr_at(env, ctrl + kCtrlUnits);
-  if (!aligned(units) || !mapped(env, units, n * kUnitSize))
+  const uptr units = env.read_ptr(ctrl + kCtrlUnits);
+  if (!game::aligned_ptr(units) || !mapped(env, units, n * kUnitSize))
     return 0;
   for (u32 j = 0; j < n; ++j) {
-    const uptr unit = ptr_at(env, units + kUnitSize * j);
-    if (aligned(unit) && mapped(env, unit, 0x40) && ptr_at(env, unit + kUnitDef) == def)
+    const uptr unit = env.read_ptr(units + kUnitSize * j);
+    if (game::aligned_ptr(unit) && mapped(env, unit, 0x40) && env.read_ptr(unit + kUnitDef) == def)
       return unit;
   }
   return 0;
 }
 
 bool counter_ok(const game::GameEnv& env, const Counter& c, uptr unit) noexcept {
-  if (!mapped(env, c.node, 0x58) || ptr_at(env, c.node + kNodeUnit) != unit)
+  if (!mapped(env, c.node, 0x58) || env.read_ptr(c.node + kNodeUnit) != unit)
     return false;
   const u32 vt = c.frames ? env.build->vt_frame_counter_node : env.build->vt_generic_counter_node;
-  return ptr_at(env, c.node) == env.main_base + vt;
+  return env.read_ptr(c.node) == env.main_base + vt;
 }
 
 // The unit's counter nodes, made just after it.
@@ -238,7 +229,7 @@ void find_counters(const game::GameEnv& env, Info& in, uptr unit) noexcept {
     if (g_scan[w] != frames && g_scan[w] != generic)
       continue;
     const uptr node = unit + w * 8;
-    if (!mapped(env, node, 0x58) || ptr_at(env, node + kNodeUnit) != unit)
+    if (!mapped(env, node, 0x58) || env.read_ptr(node + kNodeUnit) != unit)
       continue;
     Counter& c = in.counters[in.n_counters++];
     c = Counter{};
@@ -251,21 +242,21 @@ void find_counters(const game::GameEnv& env, Info& in, uptr unit) noexcept {
 // The action controller: where cuccos' and horses' is, else looked for under it.
 uptr find_ctrl(const game::GameEnv& env, uptr actor, DrownKind& kind, uptr& def, uptr& back) noexcept {
   kind = kDrownNone;
-  const uptr comps = ptr_at(env, actor + 0x270);
-  if (!aligned(comps) || !mapped(env, comps, 0x190))
+  const uptr comps = env.read_ptr(actor + 0x270);
+  if (!game::aligned_ptr(comps) || !mapped(env, comps, 0x190))
     return 0;
-  const uptr bsa = ptr_at(env, comps + 0x188);
-  if (!aligned(bsa) || !mapped(env, bsa, 0x200))
+  const uptr bsa = env.read_ptr(comps + 0x188);
+  if (!game::aligned_ptr(bsa) || !mapped(env, bsa, 0x200))
     return 0;
-  const uptr holder = ptr_at(env, bsa + 0x1B0);
-  const uptr ctrl = aligned(holder) && mapped(env, holder, 0x88) ? ptr_at(env, holder + 0x80) : 0;
+  const uptr holder = env.read_ptr(bsa + 0x1B0);
+  const uptr ctrl = game::aligned_ptr(holder) && mapped(env, holder, 0x88) ? env.read_ptr(holder + 0x80) : 0;
   if (is_ctrl(env, ctrl, actor) && (kind = drown_def(env, ctrl, def, back)) != kDrownNone)
     return ctrl;
   std::array<uptr, 0x200 / 8> under{};
   if (!env.mem->read_bytes(bsa, std::span<u8>(reinterpret_cast<u8*>(under.data()), sizeof(under))))
     return 0;
   for (const uptr d : under) {
-    if (!aligned(d) || d == actor || d == comps || !mapped(env, d, 0x100))
+    if (!game::aligned_ptr(d) || d == actor || d == comps || !mapped(env, d, 0x100))
       continue;
     std::array<uptr, 0x100 / 8> inner{};
     if (!env.mem->read_bytes(d, std::span<u8>(reinterpret_cast<u8*>(inner.data()), sizeof(inner))))
@@ -315,15 +306,15 @@ bool counter_read(const game::GameEnv& env, const Info& in, const Counter& c, f3
                   f32& length) noexcept {
   if (!counter_ok(env, c, in.counting_unit()))
     return false;
-  const f32 v = f32_at(env, c.node + kCountNow);
+  const f32 v = env.read_or<f32>(c.node + kCountNow);
   f32 len = 0.0f;
   if (c.frames) {
-    const uptr p = ptr_at(env, c.node + kFrameCountLen) & ~static_cast<uptr>(3);
+    const uptr p = env.read_ptr(c.node + kFrameCountLen) & ~static_cast<uptr>(3);
     if (p >= 0x1000u)
-      len = f32_at(env, p);
+      len = env.read_or<f32>(p);
     left = len - v;
   } else {
-    len = f32_at(env, c.node + kGenericLen);
+    len = env.read_or<f32>(c.node + kGenericLen);
     left = v;
   }
   if (left < 0)
@@ -369,7 +360,7 @@ bool actor_gone(uptr actor, bool* running = nullptr) noexcept {
   if (!game::actor_read(actor, a) || a.state >= 7u)
     return true;
   if (running)
-    *running = a.state == 4u || a.state == 5u;
+    *running = game::actor_alive(a);
   return false;
 }
 
@@ -401,7 +392,7 @@ void watch_step(const game::GameEnv& env) noexcept {
     f32 left = 0, len = 0;
     if (!counter_read(env, *in, c, left, len))
       continue;
-    const f32 v = f32_at(env, c.node + kCountNow);
+    const f32 v = env.read_or<f32>(c.node + kCountNow);
     const bool changed = c.last >= 0 && v != c.last;
     const f32 d = changed ? v - c.last : 0;
     c.delta = d < 0 ? -d : d;
@@ -508,11 +499,11 @@ Now now_of(const game::GameEnv& env, const Info& in) noexcept {
 bool home_of(const game::GameEnv& env, uptr actor, Vec3& out) noexcept {
   uptr at = actor + kActorHome;
   if (env.mem->read<u8>(actor + kActorHomeFlags).value_or(0) & 2) {
-    const uptr comps = ptr_at(env, actor + 0x270);
-    const uptr phys = aligned(comps) ? ptr_at(env, comps + 0x50) : 0;
-    const uptr a = aligned(phys) && mapped(env, phys, 0x28) ? ptr_at(env, phys + 0x20) : 0;
-    const uptr b = aligned(a) && mapped(env, a, 0x188) ? ptr_at(env, a + 0x180) : 0;
-    if (aligned(b) && mapped(env, b + 0x10, 12))
+    const uptr comps = env.read_ptr(actor + 0x270);
+    const uptr phys = game::aligned_ptr(comps) ? env.read_ptr(comps + 0x50) : 0;
+    const uptr a = game::aligned_ptr(phys) && mapped(env, phys, 0x28) ? env.read_ptr(phys + 0x20) : 0;
+    const uptr b = game::aligned_ptr(a) && mapped(env, a, 0x188) ? env.read_ptr(a + 0x180) : 0;
+    if (game::aligned_ptr(b) && mapped(env, b + 0x10, 12))
       at = b + 0x10;
   }
   const auto p = env.mem->read<Vec3>(at);
@@ -524,19 +515,19 @@ bool home_of(const game::GameEnv& env, uptr actor, Vec3& out) noexcept {
 
 // Where a Vec3f of the actor's blackboard is kept, by name ("WarpPos"), or 0.
 uptr blackboard_vec3_at(const game::GameEnv& env, uptr actor, std::string_view name) noexcept {
-  const uptr comps = ptr_at(env, actor + 0x270);
-  const uptr first = aligned(comps) ? ptr_at(env, comps) : 0;
-  const uptr bb = aligned(first) && mapped(env, first, 0x18) ? ptr_at(env, first + 0x10) : 0;
-  if (!aligned(bb) || !mapped(env, bb, kBbVec3Values + 8))
+  const uptr comps = env.read_ptr(actor + 0x270);
+  const uptr first = game::aligned_ptr(comps) ? env.read_ptr(comps) : 0;
+  const uptr bb = game::aligned_ptr(first) && mapped(env, first, 0x18) ? env.read_ptr(first + 0x10) : 0;
+  if (!game::aligned_ptr(bb) || !mapped(env, bb, kBbVec3Values + 8))
     return 0;
-  const u32 n = u32_at(env, bb + kBbVec3Count);
+  const u32 n = env.read_or<u32>(bb + kBbVec3Count);
   if (!n || n > 64)
     return 0;
-  const uptr names = ptr_at(env, bb + kBbVec3Names), values = ptr_at(env, bb + kBbVec3Values);
-  if (!aligned(names) || values < 0x1000u || !mapped(env, names, n * 8u) || !mapped(env, values, n * 12u))
+  const uptr names = env.read_ptr(bb + kBbVec3Names), values = env.read_ptr(bb + kBbVec3Values);
+  if (!game::aligned_ptr(names) || values < 0x1000u || !mapped(env, names, n * 8u) || !mapped(env, values, n * 12u))
     return 0;
   for (u32 i = 0; i < n; ++i) {
-    const auto s = env.read_cstr<32>(ptr_at(env, names + 8u * i));
+    const auto s = env.read_cstr<32>(env.read_ptr(names + 8u * i));
     if (s && s->view() == name)
       return values + 12u * i;
   }
@@ -557,14 +548,14 @@ bool blackboard_vec3(const game::GameEnv& env, uptr actor, std::string_view name
 // A horse's last landing (QueryRidableGetLastLandingMtx): its ridable [comps+0x3A0], whose [+0x78]
 // gives a matrix (3 rows of 4) at +0xC through its slot 4 (add x0, x0, #0xc; ret); NaN: none yet.
 bool last_landing(const game::GameEnv& env, uptr actor, Vec3& out) noexcept {
-  const uptr comps = ptr_at(env, actor + 0x270);
-  const uptr rid = aligned(comps) && mapped(env, comps, 0x3A8) ? ptr_at(env, comps + 0x3A0) : 0;
-  const uptr land = aligned(rid) && mapped(env, rid, 0x80) ? ptr_at(env, rid + 0x78) : 0;
-  if (!aligned(land) || !mapped(env, land, 0x3C))
+  const uptr comps = env.read_ptr(actor + 0x270);
+  const uptr rid = game::aligned_ptr(comps) && mapped(env, comps, 0x3A8) ? env.read_ptr(comps + 0x3A0) : 0;
+  const uptr land = game::aligned_ptr(rid) && mapped(env, rid, 0x80) ? env.read_ptr(rid + 0x78) : 0;
+  if (!game::aligned_ptr(land) || !mapped(env, land, 0x3C))
     return false;
-  const uptr vt = ptr_at(env, land);
-  const uptr get = vt >= 0x1000u && mapped(env, vt, 0x28) ? ptr_at(env, vt + 0x20) : 0;
-  if (get < 0x1000u || u32_at(env, get) != 0x91003000u || u32_at(env, get + 4) != 0xD65F03C0u)
+  const uptr vt = env.read_ptr(land);
+  const uptr get = vt >= 0x1000u && mapped(env, vt, 0x28) ? env.read_ptr(vt + 0x20) : 0;
+  if (get < 0x1000u || env.read_or<u32>(get) != 0x91003000u || env.read_or<u32>(get + 4) != 0xD65F03C0u)
     return false;
   std::array<f32, 12> m{};
   if (!env.mem->read_bytes(land + 0xC, std::span<u8>(reinterpret_cast<u8*>(m.data()), sizeof(m))))
@@ -669,7 +660,7 @@ bool DrownViewFeature::lock_set(bool on) noexcept {
       counter_ok(env, in->counters[g.active], in->counting_unit())) {
     const Counter& c = in->counters[g.active];
     g.lock_index = c.index;
-    g.lock_value = f32_at(env, c.node + kCountNow);
+    g.lock_value = env.read_or<f32>(c.node + kCountNow);
   }
   return true;
 }
@@ -687,34 +678,32 @@ void DrownViewFeature::text(DrownWatch which, StringSink& out) noexcept {
   const auto& env = game::active_env();
   const Info* in = g.watched ? info_of(env, g.watched) : nullptr;
   if (!in || in->kind == kDrownNone) {
-    out.append("-");
+    out.cat("-");
     return;
   }
   const Now n = now_of(env, *in);
   const f32 left = n.counts * n.scale;
   if (which == kDwState) {
     if (n.st == kStDrowning && in->kind == kDrownCucco && n.index == kCuccoInWater) {
-      out.append("in the water");
+      out.cat("in the water");
     } else if (n.st == kStDrowning && in->kind == kDrownCucco && n.index == kCuccoLook) {
-      out.append("looking for land");
+      out.cat("looking for land");
     } else if (n.st == kStDrowning && in->kind == kDrownCucco) {
-      out.append("jump ");
-      out.append_int(g.jumps < 1 ? 1 : g.jumps > kCuccoJumps ? kCuccoJumps : g.jumps);
-      out.append(" of ");
-      out.append_int(kCuccoJumps);
+      out.cat("jump ", g.jumps < 1 ? 1 : g.jumps > kCuccoJumps ? kCuccoJumps : g.jumps, " of ");
+      out.cat(kCuccoJumps);
     } else {
       static constexpr std::array<std::string_view, 7> kWords = {
           "idle", "drowning", "fading out", "hidden", "finding a safe spot", "respawned", "jumped out"};
-      out.append(kWords[n.st]);
+      out.cat(kWords[n.st]);
     }
     return;
   }
   if (n.st == kStNone || n.st == kStOut) {
-    out.append("-");
+    out.cat("-");
     return;
   }
   if (n.st == kStBack) {
-    out.append("0");
+    out.cat("0");
     return;
   }
   const f32 out_len =
@@ -737,28 +726,28 @@ void DrownViewFeature::text(DrownWatch which, StringSink& out) noexcept {
   switch (which) {
     case kDwDrown:
       if (n.st != kStDrowning)
-        out.append("0");
+        out.cat("0");
       else if (in->kind == kDrownCucco && n.index != kCuccoInWater && n.index != kCuccoLook)
-        out.append("-");
+        out.cat("-");
       else
         put_frames(out, left);
       break;
     case kDwFade:
       if (in->kind == kDrownDog)
-        out.append("no fade");
+        out.cat("no fade");
       else if (n.st == kStDrowning)
         put_frames(out, out_len);
       else if (n.st == kStFading)
         put_frames(out, fade_left > 0 ? fade_left : 0);
       else
-        out.append("0");
+        out.cat("0");
       break;
     default:
       if (n.st == kStFinding) {
-        out.append("finding a safe spot");
+        out.cat("finding a safe spot");
       } else if (back < 0) {
         put_frames(out, kCuccoSinkLen * n.scale);
-        out.append(" after its jumps");
+        out.cat(" after its jumps");
       } else {
         put_frames(out, back);
       }
@@ -797,26 +786,20 @@ bool DrownViewFeature::address(uptr& addr, bool& is_f32) noexcept {
 }
 
 bool DrownViewFeature::own(uptr actor) const noexcept {
-  for (usize i = 0; actor && i < g.n_shown; ++i)
+  for (usize i = 0; actor && i < g.shown.size(); ++i)
     if (g.shown[i].actor == actor)
       return true;
   return false;
 }
 
 void DrownViewFeature::toggle(uptr actor) noexcept {
-  for (usize i = 0; i < g.n_shown; ++i)
+  for (usize i = 0; i < g.shown.size(); ++i)
     if (g.shown[i].actor == actor) {
-      g.shown[i] = g.shown[--g.n_shown];
+      g.shown.remove_at(i);
       platform::log_printf("respawn point: %#lx off", static_cast<unsigned long>(actor));
       return;
     }
-  if (g.n_shown == kShownMax) {
-    for (usize i = 1; i < kShownMax; ++i)
-      g.shown[i - 1] = g.shown[i];
-    --g.n_shown;
-  }
-  Shown& e = g.shown[g.n_shown++];
-  e = Shown{};
+  Shown& e = g.shown.insert_evict_front(Shown{});
   e.actor = actor;
   e.id = game::actor_instance_id(actor).value_or(0);
   (void)game::actor_pack_name(actor, e.pack);
@@ -830,7 +813,7 @@ void DrownViewFeature::toggle(uptr actor) noexcept {
 }
 
 bool DrownViewFeature::active() const noexcept {
-  for (usize i = 0; i < g.n_shown; ++i)
+  for (usize i = 0; i < g.shown.size(); ++i)
     if (g.shown[i].actor)
       return true;
   return false;
@@ -893,7 +876,7 @@ void DrownViewFeature::on_frame(bool /*menu_open*/) noexcept {
       }
     }
   }
-  for (usize i = 0; i < g.n_shown; ++i) {
+  for (usize i = 0; i < g.shown.size(); ++i) {
     Shown& s = g.shown[i];
     if (s.actor) {
       if (actor_gone(s.actor)) {
@@ -901,7 +884,7 @@ void DrownViewFeature::on_frame(bool /*menu_open*/) noexcept {
           s.actor = 0;
           s.rebind = kRebindFrames;
         } else {
-          g.shown[i--] = g.shown[--g.n_shown];
+          g.shown.remove_at(i--);
         }
       }
     } else if (!loading) {
@@ -911,7 +894,7 @@ void DrownViewFeature::on_frame(bool /*menu_open*/) noexcept {
         s.rebind = 0;
         log_actor("respawn point: rebound", found, s.id);
       } else if (--s.rebind <= 0) {
-        g.shown[i--] = g.shown[--g.n_shown];
+        g.shown.remove_at(i--);
       }
     }
   }
@@ -923,7 +906,7 @@ void DrownViewFeature::on_frame(bool /*menu_open*/) noexcept {
 }
 
 void DrownViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
-  for (usize s = 0; s < g.n_shown; ++s) {
+  for (usize s = 0; s < g.shown.size(); ++s) {
     if (!g.shown[s].actor)
       continue;
     Vec3 p{};
@@ -991,15 +974,12 @@ bool DrownViewFeature::on_remote(std::string_view cmd, std::string_view args, St
   if (cmd == "aidump") {
     for (usize i = 0; i < n; ++i)
       dump(found[i]);
-    out.append("aidump: ");
-    out.append_int(n);
-    out.append(" to the log");
+    out.cat("aidump: ", n, " to the log");
     return true;
   }
   // "drown <name | 0xactor> [show]": the drown watches follow it; show: its respawn point drawn too.
   if (!n) {
-    out.append("drown: none named ");
-    out.append(name);
+    out.cat("drown: none named ", name);
     return true;
   }
   static constexpr std::array<std::string_view, 4> kKinds = {"doesn't drown", "cucco", "dog", "horse"};
@@ -1011,26 +991,15 @@ bool DrownViewFeature::on_remote(std::string_view cmd, std::string_view args, St
     toggle(found[0]);
   Vec3 p{};
   const DrownAt at = respawn(found[0], p);
-  out.append("drown: ");
-  out.append(name);
-  out.append(" (");
-  out.append(kKinds[k]);
-  out.append("): ");
+  out.cat("drown: ", name, " (", kKinds[k], "): ");
   text(kDwState, out);
-  out.append(", drown ");
+  out.cat(", drown ");
   text(kDwDrown, out);
-  out.append(", fade ");
+  out.cat(", fade ");
   text(kDwFade, out);
-  out.append(", respawn ");
+  out.cat(", respawn ");
   text(kDwRespawn, out);
-  out.append("; back at ");
-  out.append(kAts[at]);
-  out.push_back(' ');
-  out.append_fixed(p.x, 2);
-  out.push_back(' ');
-  out.append_fixed(p.y, 2);
-  out.push_back(' ');
-  out.append_fixed(p.z, 2);
+  out.cat("; back at ", kAts[at], ' ', Fixed{p.x, 2}, ' ', Fixed{p.y, 2}, ' ', Fixed{p.z, 2});
   return true;
 }
 

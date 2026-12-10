@@ -447,17 +447,12 @@ usize nvn_hud_binds(std::span<uptr> cmds, std::span<int> runs) noexcept {
 }
 
 void nvn_hud_bind_log(StringSink& out) noexcept {
-  out.append("the HUD's picture 0x");
-  out.append_hex(reinterpret_cast<uptr>(g_hud_picture.load(std::memory_order_relaxed)), 0, false);
-  out.append(", present ");
-  out.append_int(g_presents.load(std::memory_order_relaxed));
-  out.append("\nruns");
+  out.cat("the HUD's picture 0x");
+  out.cat(Hex{reinterpret_cast<uptr>(g_hud_picture.load(std::memory_order_relaxed)), 0, false});
+  out.cat(", present ", g_presents.load(std::memory_order_relaxed), "\nruns");
   runs_lock();
   for (usize i = 1; i < kRunHist; ++i) {
-    out.push_back(' ');
-    out.append_int(i);
-    out.push_back(':');
-    out.append_int(g_run_hist[i]);
+    out.cat(' ', i, ':', g_run_hist[i]);
   }
   runs_unlock();
   out.push_back('\n');

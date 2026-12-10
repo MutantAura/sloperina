@@ -31,8 +31,8 @@ Suggested order: **1 → 7 (P1/P3/P6 quick wins) → 4 (core additions) → 3 �
 - [x] **B6 — `-fno-math-errno`.** Added to `COMMON_FLAGS` and `HOST_CXXFLAGS`; dropped aarch64 inline asm in
   `fast_sqrtf` (`core/math.hpp`) and unified direct `__builtin_sqrtf` call sites (`airwall.cpp`,
   `watches.cpp`, `freecam.cpp`, `memfile.cpp`, `actors.cpp`) onto `fast_sqrtf`. Import allowlist verified.
-- [x] **B7 — Layer check.** Added `check-layers` target run by `make test` (temporarily allowlists the 3
-  R1-tracked `features -> platform/svc.hpp` includes in `interactview.cpp`, `debuginfo.cpp`, `memview.cpp`).
+- [x] **B7 — Layer check.** Added `check-layers` target run by `make test` (its allowlist of 3
+  `features -> platform/svc.hpp` includes was removed by R1).
 - [ ] **B8 — CMake migration (deferred; tooling benefit, not LoC).** Design notes:
   - Two configure presets — `switch` (toolchain file for `aarch64-none-elf-*`, `-nostdlib`, custom linker
     script) and `host` (tests, `mkips`, `nativepreview`) — plus a workflow preset that builds both. CMake has
@@ -154,110 +154,93 @@ Not recommended: **ETL** (containers hold internal pointers → non-zero init �
 
 ## 4. Core additions (enablers for section 5)
 
-- [ ] **M1 — `Vec3` operations** in `core/math.hpp`: `length()`, `length_xz()`, `normalized()` (returns
-  zero vector for zero length), free `dist(a, b)`, `dist_sq(a, b)`, `dist_xz(a, b)`, `is_finite()`.
-  ~41 hand-written `dx*dx + …` expressions and 46 `fast_sqrtf` calls across 19 files. Convert the `f32`/`Vec3`
-  sites: `interactview.cpp:306, 311, 1106`, `guardview.cpp:255, 281, 303, 540`, `savepos.cpp:111-113`
-  (delete local `distance`), `airwall.cpp:78, 266, 364, 398`, `voidmap.cpp:722, 863, 1055, 1229`,
-  `cuccotest.cpp:76, 146, 215`, `trail.cpp:491`. Leave the integer grid-cell math in `voidmap.cpp:959, 986,
-  1070, 1249` and the `f64` accumulation in `trail.cpp:158` as is.
-- [ ] **M2 — `FixedVec` erase/find API** in `core/containers.hpp`: `erase_if(pred)` (order-preserving,
-  returns count), `remove_at(i)`, `insert_evict_front(v)` (drop oldest when full), `find(pred)` → `T*`.
-  Keep the type trivially destructible and all-zero (stays `.bss`/`constinit`). `std::ranges::find(v, key,
-  &T::member)` then works on it (header-only; avoid `stable_sort`/`inplace_merge`, which allocate a temporary
-  buffer and would trip `lib/imports.txt`). Add `begin()/end()` iteration to `RingBuf` while there.
-- [ ] **M3 — `StringSink::cat(args...)`** — variadic appender dispatching on type, to replace the 904
-  `append*` calls incrementally (worst: `app/remote*.cpp` with 85/44/61 calls).
-  - Overloads: `std::string_view` / `const char*`, `char`, `std::integral` (excluding `bool`, which must be
-    spelled explicitly), and tag types `Hex{v, width, upper}`, `Fixed{v, decimals}`, `Pad{v, width, fill}`.
-  - `static_assert` on bare `f32`/`f64` so decimals are always chosen at the call site.
-  - Returns total chars written; `FixedString::cat` forwards to it (replacing X2's forwarders).
-  ```cpp
-  out.cat("ok frames=", rt.frames_run, open ? " menu=open\n" : " menu=closed\n");
-  sink.cat("0x", Hex{*v, 8});
-  out.cat(Fixed{pos_.x, 2});
-  ```
-- [ ] **M4 — `[[nodiscard]]`** on every `Result`-returning function, starting with `platform/fs.hpp` and
-  the `game/` facades (28 uses today; the `Result` alias cannot carry it). Existing intentional discards are
-  already spelled `(void)fs.create_dir(...)`.
+- [x] **M1 — `Vec3` operations.** Added `len_sq_xz()`, `length()`, `length_xz()`, `normalized()` (zero vector
+  for zero length) and free `dist`, `dist_sq`, `dist_xz`, `dist_sq_xz` to `core/math.hpp` (finiteness is
+  covered by X4's `bounded`). Converted the `Vec3` sites in `savepos` (local `distance` removed), `airwall`,
+  `voidmap`, `guardview`, `interactview`, `hitview`, `trail`, `cuccotest`, `placer`, `remake`,
+  `app/remote_game` and `game/camera`.
+  - Left as is: sites working on `std::array<f32, 3>` / `f64` / mixed-scale axes (`memfile.cpp` void-ring
+    distances, `memfile_actors.cpp` dead-actor radius, `levitate.cpp` speed steps, `trail.cpp` jump and
+    accumulation, `guardview.cpp` rail segments, `placer.cpp place_distance_sq`, `voidmap.cpp` edge steps
+    and integer grid cells) and 2D screen-space math in `render/`. They become candidates once those
+    values are read as `Vec3` (see R2/R3).
+- [x] **M2 — `FixedVec` erase/find API.** Added `remove_at(i)`, `erase_if(pred)` (order-preserving, returns
+  count), `insert_evict_front(v)` and `find(pred)`; the type stays trivially destructible. Added
+  oldest-to-newest `begin()/end()` to `RingBuf`. `markers.cpp remove` and `JobQueue` (`erase_at` removed,
+  `submit`/`is_pending`/`cancel`) now use them. `insert_evict_front` has no user until R4.
+- [x] **M3 — `StringSink::cat(args...)`.** Added with tags `Hex{v, width, upper}`, `Fixed{v, decimals}`,
+  `Pad{v, width, fill}` (`bool` and bare floating-point arguments fail a `static_assert`). `FixedString`'s
+  forwarders collapse to one `cat`. Converted ~895 `append*` calls into ~600 `cat` calls, merging consecutive appends to the same sink
+  (including `push_back('c')`); `.text` shrank ~6 KiB.
+  - Remaining ~25 `append*` calls are multi-line, brace-initialised (`append({p, n})`) or `append_int(v,
+    base)`; convert when touching those files.
+- [x] **M4 — `[[nodiscard]]`.** Added to every `Result`-returning declaration not already marked (`core/binary.hpp`,
+  `platform/memory.hpp`, `platform/fs.hpp` helpers and `ScopedFile`/`ScopedDir`, `platform/swkbd.hpp`,
+  `app/settings.hpp`, `features/saves/memfile.hpp`, `platform/fs.cpp ok_or`). No call site was discarding a
+  result.
 
 ---
 
 ## 5. Push shared code into lower layers
 
-- [ ] **R1 — Memory-region helpers in `platform/memory`.** Eight hand-rolled `svc::query_memory` loops
-  (query → check size/perm → advance to `addr + size`):
-  `game/game_patch.cpp:244, 262, 304`, `platform/got.cpp:61, 170`, `platform/memory.cpp:36`,
-  `features/views/interactview.cpp:608, 639`, `features/debug/debuginfo.cpp:48-58`,
-  `features/debug/memview.cpp:58`.
-  - API: `struct Region { uptr base; usize size; MemPerms perm; u32 type; }`,
-    `std::optional<Region> region_at(uptr)`, `bool is_executable(uptr)`,
-    `void for_each_region(uptr from, uptr to, MemPerms need, FnRef<bool(const Region&)>)`.
-  - Expose `region_at` through `IMemory` (new virtual) so `FakeMemory` / `tests/fakes/fake_svc.hpp` can serve
-    it; this makes the `game_patch` scanner host-testable (ARCHITECTURE.md §4.4) and removes the three
-    feature → `svc.hpp` includes (B7).
-  - `got.cpp` stays on raw svc if it must run before `IMemory` exists in `DT_INIT`; give it the free function.
-- [ ] **R2 — One set of guarded-read helpers.** Re-implemented in 7 views + `app/remote_debug.cpp` with three
-  different validity rules:
-  - `hitview.cpp:207-218` `heap_ptr` (non-null, 8-aligned, `0x10000000 < p < 0x8000000000`), `rd`, `rd_ptr`
-  - `guardview.cpp:140-146` `rd` (`addr >= 0x1000`), `rd_ptr`; `app/remote_debug.cpp` `rd`, `rd_ptr`
-  - `savepos.cpp:102-109` `rd`, `rd_ptr`; `voidmap.cpp:249-260` `read_ptr`, `read`;
-    `interactview.cpp:134-140` `read_ptr`; `drownview.cpp:146-154` `mapped`, `ptr_at`, `u32_at`, `f32_at`
-    (no guard); `trail.cpp` `ptr_at`.
-  - Target: `game/env.hpp` (or `game/memread.hpp`): `read_or<T>(addr, fallback)`, `read_ptr(addr)` → `uptr`
-    (0 on failure), and a separate `plausible_heap_ptr(p)` predicate. Keep the predicate explicit at call
-    sites rather than folded into every read — the sites currently differ, so check each one when converting.
-  - Grep for the literal guards to find stragglers: `0x1000`, `0x10000000`, `0x8000000000` appear in 12
-    feature files (`cheats`, `hsstore`, `memfile`, `memfile_actors`, `savebackup`, `drownview`, `guardview`,
-    `hitview`, `interactview`, `savepos`, `trail`, `voidmap`).
-- [ ] **R3 — Pointer-chain helper for `game/` facades.** 165 `active_env()` calls; facades repeat
-  `read_ptr(base + a) → read_ptr(+ b) → read<T>(+ c)` ladders (e.g. `game/link.cpp:14-28`; also `actors.cpp`,
-  `phive.cpp`, `pouch.cpp`, `events.cpp`). Add `follow(base, {off0, off1, …})` → `std::optional<uptr>`
-  (each hop non-null) and `read_at<T>(base, {offs…}, last)` on `GameEnv`. Fetch `active_env()` once per
-  function. ~100–150 LoC.
-- [ ] **R4 — Per-actor selection set + `actor_alive()`.** Same "choices" pattern (find by actor, toggle,
-  evict oldest when full, drop dead actors) in:
-  - `interactview.cpp:119, 345-377, 1212-1233`
-  - `guardview.cpp:127, 338-352, 368-378, 705-722`
-  - `hitview.cpp:183, 333, 891-911` (with a `parts` bitmask); likely `trail.cpp:109`.
-  - Target: `PerActorSet<Entry, N>` on `FixedVec` (M2) in `core/containers.hpp` or `game/actors.hpp`.
-  - `a.state >= 4 && a.state <= 5` appears at `interactview.cpp:373, 717`, `guardview.cpp:372` → add
-    `game::actor_alive(const ActorInfo&)` with named state constants in `game/actors.hpp`.
-  - ~35 other array+count pairs to move onto `FixedVec`: `hitview.cpp:183-196`, `interactview.cpp:100-126,
-    467-474`, `guardview.cpp:127-132`, `drownview.cpp:101-135`, `voidmap.cpp:219-223`, `enemyhp.cpp:58`,
-    `flaglog.cpp:127, 131`.
-- [ ] **R5 — Budgeted overlay emitter + shape primitives in `render/overlay3d`.**
-  - `class Emit` in `interactview.cpp:840-863` and `voidmap.cpp:1105-1131`; `hitview.cpp:518-531`
-    (`line`/`triangle` over globals). All carry a line/face budget, an x-ray flag and
-    `with_alpha(rgb, kXFaceAlpha)` → `BudgetedOverlay{Overlay3D&, xray, max_lines, max_faces}`.
-  - Generic shapes `arc`, `circle_at`, `capsule_mesh`, `sphere` (`hitview.cpp:533-640`) and
-    `ring_lines`, `band_lines`, `sight_faces` (`guardview.cpp:432-475`) → `Overlay3D` helpers.
-- [ ] **R6 — SD paths and directories.**
-  - The settings root is spelled two ways: `"ootgz:/sloperinaGZ…"` (18×) and `"sd:/sloperinaGZ…"` (10×);
-    `platform/fs.cpp:38` rewrites `sd:` → `ootgz:`. Use `app::kSettingsDir` (`app/settings.hpp`)
-    everywhere, with a `sd_path("dump/frametrace.txt")` builder.
-  - Add `platform::ensure_dir_path(fs, path)` (creates each component) and replace the `create_dir` chains:
-    `physdump.cpp:21-22`, `frametrace.cpp:54-55`, `markers.cpp:254`, `memfile.cpp:1018`,
-    `memfile_browser.cpp:150`, `flaglog.cpp:36-38`, `savebackup.cpp:30-31, 443`.
-  - `flaglog.cpp:251-277` hand-rolls open/size/write/close → `platform::append_file` (`platform/fs.hpp:195`).
-- [ ] **R7 — Menu helpers in `app/ui/builder.hpp`.**
-  - "environment page" skeleton (`submenu("scene").submenu("environment", …)`, hint, `back("return")`,
-    `dynamic_value(status)`, `footer_rows(1)`) in `guardview.cpp:762-790`, `interactview.cpp:1323-1383`,
-    `airwall.cpp:419-496`, `hitview.cpp:1026`, `voidmap.cpp:1373` → `environment_page(name, hint, body, status)`.
-  - Identical "toggle by remote verb" `on_remote` bodies in the same views → a shared helper (see M5).
-- [ ] **R8 — Backend-neutral menu layout (`render/menu_layout.hpp`).** Panel/row geometry and animation
-  curves are re-derived in `render/gpu/gpu_menu.cpp:237-377` (`measure_menu`, `measure_text(...) + 22*fp_px`
-  ×6 at `:243-268`), `render/cpu_ui.cpp`, and `host/native_ui.cpp:36-193`; `hermite`/`fade_ramp` live in
-  `render/gpu/gpu_context.hpp:103` and `gpu_context.cpp:463-515`. Pure math → host tests cover GPU layout.
-- [ ] **R9 — Remote argument/reply helpers** (`app/remote_args.hpp`): `ArgReader{ word(), dec(), hex(),
-  f32() }` over `next_token` + `parse_*` + `value_or` (repeated at `remote_debug.cpp:125, 188, 227, 307, 309`;
-  `parse_hex` at `remote_debug.cpp:68` wraps `parse_u64(s, 16)`), and `reply_ok(out, …)` /
-  `reply_err(out, …)` for the 15 `ok`/`err:` prefixes (`remote.cpp:54, 155, 248, 406, 427, 458`;
-  `remote_debug.cpp:95, 129, 194, 201, 232, 313`).
-- [ ] **R10 — `gpu_context.cpp` quad helpers and split.** `push_rect` (`:457`), `push_rect_corners` (`:439`),
-  `push_rect_outline` (`:450`), `draw_band` (`:475`), `draw_faded_strip` (`:498`) differ only in corner
-  colours (`:486-489` spells out four `rgb_to_gpu(kBandDarkRgb, alpha * ax * ay)`) → one corner-colour
-  helper. Split the 1,501-line file into atlas / pipeline+frame / draw units.
+- [x] **R1 — Memory-region helpers in `platform/memory`.** Added `Region`, `region_at()`,
+  `is_executable()`, `for_each_region()`, `heap_region()`, `aslr_region()`, `total_memory()` and
+  `used_memory()` (`platform/regions.cpp`, built for host and Switch; the host build uses the `fake_svc`
+  stubs, so `game_patch` stays host-testable without an `IMemory` virtual). Converted `game_patch.cpp`
+  (3 sites + ASLR range), `got.cpp` (2), `interactview.cpp` (heap scan), `debuginfo.cpp` (heap walk via
+  `for_each_region`) and `memview.cpp`. No feature includes `platform/svc.hpp` now; the `check-layers`
+  allowlist is gone and `svc::kPermX` was removed. `SafeMem::is_mapped` keeps its own cached query.
+- [x] **R2 — One set of guarded-read helpers.** `game/env.hpp`: `read_opt<T>`, `read_or<T>`, `read_ptr`
+  (free functions over `IMemory*`, and `GameEnv` members), plus the `aligned_ptr()` and
+  `plausible_heap_ptr()` predicates. `IMemory::read` already rejects null/low and misaligned addresses,
+  so the per-view `addr >= 0x1000` guards were dropped. Converted hitview (its `rd_ptr` keeps the heap
+  check), guardview, savepos, voidmap, interactview (its `read_ptr` keeps the aligned-result check),
+  drownview, trail, `app/remote_debug.cpp`, and the guard literals in cheats, hsstore, memfile_actors
+  and savebackup.
+- [x] **R3 — Pointer-chain helper.** `GameEnv::follow(base, {offs…})`, `follow_main(global_off, {offs…})`
+  and `read_at<T>(base, {offs…}, last)`. Converted the `.follow().and_then(...)` ladders in `link.cpp`
+  (5), `actors.cpp` (5), `phive.cpp` (5), `events.cpp`, `pouch.cpp`, `camera.cpp` and `env.cpp`
+  (`scene_components`). `GamePtr`/`singleton()` remain for the callers that keep a `GamePtr`.
+- [x] **R4 — Per-actor selection set + `actor_alive()`.** `game::PerActorSet<Entry, N>` (`find`,
+  `find_or_add` evicting the oldest, `remove`, `drop_gone`) and `actor_alive()` with
+  `kActorStateRunning`/`kActorStateRunningLast` in `game/actors.hpp`; used by interactview, guardview and
+  hitview (its parts bitmask entry). The `state 4..5` checks in interactview, guardview, enemyhp, drownview,
+  placer and hitview use them. Moved 13 array+count pairs onto `FixedVec` (hitview found/seen,
+  interactview found and door nodes/ctrls/held, guardview guards/found, drownview shown, voidmap
+  walls/shift quads, flaglog fields/strings); added `FixedVec::truncate()`. Left as arrays: voidmap `posts`
+  (an open-addressing hash table), voidmap `edges` (parallel `edge_step` array), interactview per-client
+  arrays (four parallel arrays sharing `n_clients`), drownview `rate` (a ring) and per-info counters.
+- [x] **R5 — Budgeted overlay emitter.** `render::BudgetedOverlay{Overlay3D&, xray, Style{max_lines,
+  max_faces, line_width, face_alpha}}` in `render/overlay3d.hpp` replaces the `Emit` classes in
+  interactview and voidmap and hitview's global line/face counters. The shape helpers stay in their views:
+  hitview's `arc`/`capsule_mesh`/`sphere` depend on its camera state and outline switch, and guardview's
+  `ring_lines`/`band_lines`/`sight_faces` on its guard geometry.
+- [x] **R6 — SD paths and directories.** `platform::kSdDir` is the one settings root;
+  `platform::sd_path<"rel">()` builds a static path under it at compile time, and
+  `platform::ensure_dir_path(fs, path)` creates each directory down to `path`. All `"sd:/sloperinaGZ…"`
+  and `"ootgz:/sloperinaGZ…"` literals in code (settings, remote, game_image, markers, flaglog, physdump,
+  frametrace, memfile, savebackup) use them; the `create_dir` chains and savebackup's `make_archive_dirs`
+  loop call `ensure_dir_path`. flaglog's hand-rolled append uses `platform::append_file`.
+- [x] **R7 — Menu helpers.** `app::environment_page(root, name, hint, body, status)` in
+  `app/ui/builder.hpp` (guardview, hitview, interactview). airwall (a two-row footer under its own
+  "collision" heading) and voidmap (under scene, not environment) keep their own pages.
+  `app::remote_toggle_verb(verb, cmd, args, flag, out)` replaces the identical toggle-by-verb `on_remote`
+  bodies (guardview, interactview, voidmap, flaglog, hitview, watches).
+- [x] **R8 — UI curves out of the GPU backend.** `hermite`, `ease_out_quint`, `smooth` and `fade_ramp`
+  moved to `render/ui_curves.hpp` (pure, host-built). No backend-neutral menu layout: `cpu_ui.cpp` and
+  `host/native_ui.cpp` lay out a fixed bitmap-glyph grid and share no geometry with `gpu_menu.cpp`'s
+  font-metric layout, so `measure_menu` stays with the GPU backend.
+- [x] **R9 — Remote argument/reply helpers** (`app/remote_args.hpp`): `ArgReader{word(), dec(), hex(),
+  real(), dec_or(), hex_or()}` and `reply_err(out, parts…)`. Converted `remote_debug.cpp` (findref,
+  peek, nohit, hudtest, attention; `parse_hex` removed), position's `place`, remote.cpp's 26 `fail()`
+  calls (helper removed) and remote_menu's `fail()`. `ok` replies have no common shape (`ok frames=…`,
+  `place ok`), so there is no `reply_ok`. `remote_game.cpp`'s condition parser keeps `next_token` (it also
+  slices its remainder by hand).
+- [x] **R10 — `gpu_context.cpp` quad helpers and split.** `push_rect_alphas(x, y, w, h, rgb, {4 alphas})`
+  replaces the per-corner `rgb_to_gpu` blocks in `draw_band` / `draw_faded_strip`. The 1,501-line file is
+  now `gpu_context.cpp` (procs, init, frame submission; 786 lines), `gpu_atlas.cpp` (atlas slots, shapes,
+  glyphs, text, 2D lines/triangles), `gpu_draw.cpp` (quads, rects, bands, depth-tested quads) and the
+  internal `gpu_state.hpp` (shared NVN state as `inline constinit` in `gpu::detail`).
 
 ---
 
@@ -389,3 +372,7 @@ Measured against `bin/ootgz.elf` (`5eeb46b`): `.text` `936 KiB`, `.rodata` `791 
     and use it in `Overlay3DList::copy_active_from` / `CpuUiFrame::copy_active_from` (or let
     `TripleBuffer::write_buf_carry()` call `copy_active_from` when `T` provides it via a `requires` clause).
     Cuts paused-frame copy work from 215 KiB down to only active elements (often ~200 B).
+- [ ] **P7 — Recover `.text` growth from section 5.** The Switch `.text` went from 951,468 to 959,532 bytes
+  (+7.9 KiB) over R1–R10. Compare per-object sizes against the section 4 build to find which helpers
+  are inlined at every call site (`GameEnv::follow`'s `initializer_list` loop, `read_opt`/`read_or`,
+  `PerActorSet`, `ensure_dir_path`, `reply_err`'s variadic `cat`) and move the large ones out of line.

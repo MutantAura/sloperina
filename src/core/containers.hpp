@@ -47,6 +47,61 @@ class FixedVec {
     return &data_[count_++];
   }
 
+  // Removes element `i`, shifting later elements down; out-of-range `i` is a no-op.
+  constexpr void remove_at(usize i) noexcept {
+    if (i >= count_)
+      return;
+    for (usize j = i + 1; j < count_; ++j)
+      data_[j - 1] = std::move(data_[j]);
+    --count_;
+  }
+
+  // Drops the elements from index n on.
+  constexpr void truncate(usize n) noexcept {
+    if (n < count_)
+      count_ = n;
+  }
+
+  // Removes every element matching `pred` (order preserved); returns how many were removed.
+  template <typename Pred>
+  constexpr usize erase_if(Pred pred) noexcept {
+    usize kept = 0;
+    for (usize i = 0; i < count_; ++i) {
+      if (pred(std::as_const(data_[i])))
+        continue;
+      if (kept != i)
+        data_[kept] = std::move(data_[i]);
+      ++kept;
+    }
+    const usize removed = count_ - kept;
+    count_ = kept;
+    return removed;
+  }
+
+  // Appends `v`, first dropping the oldest (front) element when full. Returns the new element.
+  constexpr T& insert_evict_front(const T& v) noexcept {
+    if (full())
+      remove_at(0);
+    data_[count_] = v;
+    return data_[count_++];
+  }
+
+  // First element matching `pred`, or nullptr.
+  template <typename Pred>
+  constexpr T* find(Pred pred) noexcept {
+    for (usize i = 0; i < count_; ++i)
+      if (pred(std::as_const(data_[i])))
+        return &data_[i];
+    return nullptr;
+  }
+  template <typename Pred>
+  constexpr const T* find(Pred pred) const noexcept {
+    for (usize i = 0; i < count_; ++i)
+      if (pred(data_[i]))
+        return &data_[i];
+    return nullptr;
+  }
+
   constexpr T& front() noexcept { return data_[0]; }
   constexpr const T& front() const noexcept { return data_[0]; }
   constexpr T& back() noexcept { return data_[count_ - 1]; }
@@ -94,6 +149,30 @@ class RingBuf {
 
   constexpr const T& operator[](usize i) const noexcept { return data_[(head_ + i) % Capacity]; }
   constexpr T& operator[](usize i) noexcept { return data_[(head_ + i) % Capacity]; }
+
+  // Iterates oldest to newest.
+  template <typename Buf, typename Ref>
+  class Iter {
+   public:
+    constexpr Iter(Buf* buf, usize i) noexcept : buf_(buf), i_(i) {}
+    constexpr Ref operator*() const noexcept { return (*buf_)[i_]; }
+    constexpr Iter& operator++() noexcept {
+      ++i_;
+      return *this;
+    }
+    constexpr bool operator==(const Iter& o) const noexcept { return i_ == o.i_; }
+
+   private:
+    Buf* buf_;
+    usize i_;
+  };
+  using iterator = Iter<RingBuf, T&>;
+  using const_iterator = Iter<const RingBuf, const T&>;
+
+  constexpr iterator begin() noexcept { return {this, 0}; }
+  constexpr iterator end() noexcept { return {this, count_}; }
+  constexpr const_iterator begin() const noexcept { return {this, 0}; }
+  constexpr const_iterator end() const noexcept { return {this, count_}; }
 
  private:
   std::array<T, Capacity> data_{};

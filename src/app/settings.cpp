@@ -86,17 +86,11 @@ class SaveVisitor final : public SettingsVisitor {
   }
 
   void visit(std::string_view key, i32& value) noexcept override {
-    sink_.append(key);
-    sink_.push_back('=');
-    sink_.append_int(value);
-    sink_.push_back('\n');
+    sink_.cat(key, '=', value, '\n');
   }
 
   void visit(std::string_view key, u32& value) noexcept override {
-    sink_.append(key);
-    sink_.append("=0x");
-    sink_.append_hex(value, 8);
-    sink_.push_back('\n');
+    sink_.cat(key, "=0x", Hex{value, 8}, '\n');
   }
 
   void visit_bind(std::string_view key, u32& bind_value) noexcept override {
@@ -111,10 +105,7 @@ class SaveVisitor final : public SettingsVisitor {
 
  private:
   void write_key(std::string_view key, std::string_view value) noexcept {
-    sink_.append(key);
-    sink_.push_back('=');
-    sink_.append(value);
-    sink_.push_back('\n');
+    sink_.cat(key, '=', value, '\n');
   }
 
   StringSink sink_;

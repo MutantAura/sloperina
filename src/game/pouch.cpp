@@ -36,13 +36,11 @@ uptr pouch_manager() noexcept {
 }
 
 bool call_screen_refresh(const GameEnv& env, uptr screen) noexcept {
-  auto fn = env.ptr(screen)
-                .follow(0)
-                .and_then([](auto vt) { return vt.follow(static_cast<isize>(kUiRefreshSlot) * 8); });
-  if (!fn.has_value())
+  const auto fn = env.follow(screen, {0, static_cast<u32>(kUiRefreshSlot) * 8u});
+  if (!fn)
     return false;
   using RefreshFn = void (*)(uptr);
-  reinterpret_cast<RefreshFn>(fn->addr())(screen);
+  reinterpret_cast<RefreshFn>(*fn)(screen);
   return true;
 }
 
@@ -53,8 +51,7 @@ i32 pouch_stock(std::string_view item) noexcept {
   if (!gd.has_value())
     return -1;
   FixedString<160> key("PouchData.");
-  key.append(item);
-  key.append(".StockNum");
+  key.cat(item, ".StockNum");
   return gd->get_int(murmur3(key.view())).value_or(-1);
 }
 

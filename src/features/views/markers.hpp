@@ -11,7 +11,7 @@
 
 namespace gz::features {
 
-inline constexpr std::string_view kMarkersPath = "ootgz:/sloperinaGZ/markers.txt";
+inline constexpr std::string_view kMarkersPath = platform::sd_path<"markers.txt">();
 inline constexpr usize kMarkersMax = 16;
 inline constexpr usize kMarkerNameMax = 20;
 inline constexpr usize kMarkerMapMax = 39;

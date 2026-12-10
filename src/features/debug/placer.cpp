@@ -160,7 +160,6 @@ bool near_xyz(Vec3 a, Vec3 b, f32 d) noexcept {
   return std::abs(a.x - b.x) < d && std::abs(a.y - b.y) < d && std::abs(a.z - b.z) < d;
 }
 
-bool running(const game::ActorInfo& a) noexcept { return a.state == 4 || a.state == 5; }
 
 std::optional<game::RaycastHit> cast(Vec3 from, Vec3 to) noexcept {
   return game::phive_ground_cast(from, to);
@@ -224,9 +223,9 @@ void find_hover() noexcept {
     const auto& a = g.hover_read[i];
     if (!kind_of(a.name.view(), kPlacerAll))
       continue;
-    const f32 dx = a.pos.x - g.spot.x, dz = a.pos.z - g.spot.z;
-    if (dx * dx + dz * dz < best) {
-      best = dx * dx + dz * dz;
+    const f32 d2 = dist_sq_xz(a.pos, g.spot);
+    if (d2 < best) {
+      best = d2;
       g.hover = a.ptr;
       g.hover_name.assign(a.name.view());
     }
@@ -260,7 +259,7 @@ void step(int dir) noexcept {
   for (int tries = 0; tries < n; ++tries) {
     g.cycle_at = g.cycle_at < 0 ? (dir > 0 ? 0 : n - 1) : (g.cycle_at + dir + n) % n;
     game::ActorInfo a{};
-    if (!game::actor_read(g.cycle[static_cast<usize>(g.cycle_at)].ptr, a) || !running(a))
+    if (!game::actor_read(g.cycle[static_cast<usize>(g.cycle_at)].ptr, a) || !game::actor_alive(a))
       continue;
     g.target = a.ptr;
     g.raised = false;
@@ -575,28 +574,28 @@ void option_set(uptr actor, Opt o, bool on) noexcept {
 void option_label(uptr actor, Opt o, StringSink& out) noexcept {
   switch (o.kind) {
     case kOptVision:
-      out.append("vision");
+      out.cat("vision");
       break;
     case kOptPath:
-      out.append(guardview_feature().is_guard(actor) ? "patrol path" : "path");
+      out.cat(guardview_feature().is_guard(actor) ? "patrol path" : "path");
       break;
     case kOptInteract:
       interactview_feature().part_label(actor, static_cast<InteractViewFeature::Part>(o.part), out);
       break;
     case kOptDoorWatch:
-      out.append("close timer watch");
+      out.cat("close timer watch");
       break;
     case kOptDrownWatch:
-      out.append("drown timer watches");
+      out.cat("drown timer watches");
       break;
     case kOptRespawn:
-      out.append("respawn point");
+      out.cat("respawn point");
       break;
     case kOptTrail:
-      out.append("teleport trail");
+      out.cat("teleport trail");
       break;
     case kOptHit:
-      out.append(kHitLabels[o.part]);
+      out.cat(kHitLabels[o.part]);
       break;
   }
 }
@@ -678,7 +677,7 @@ void open_options(uptr actor) noexcept {
         b.dynamic_value(
              "",
              [](StringSink& out) noexcept {
-               out.append(interactview_feature().door_is_open(g_opts.actor) == 1 ? "close door" : "open door");
+               out.cat(interactview_feature().door_is_open(g_opts.actor) == 1 ? "close door" : "open door");
              },
              true, []() noexcept { act_door(g_opts.actor); })
             .hint("A: it opens by itself, or it shuts at once, even with link holding it open");
@@ -724,7 +723,7 @@ bool PlacerFeature::start(PlacerMode m, std::string_view actor_name) noexcept {
                  static_cast<f32>(pose->eye[2])};
   Vec3 d{static_cast<f32>(pose->at[0] - pose->eye[0]), static_cast<f32>(pose->at[1] - pose->eye[1]),
          static_cast<f32>(pose->at[2] - pose->eye[2])};
-  f32 len = fast_sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+  f32 len = d.length();
   if (len < 1e-4f) {
     d = {0.0f, -1.0f, 0.0f};
     len = 1.0f;
@@ -748,11 +747,11 @@ bool PlacerFeature::start(PlacerMode m, std::string_view actor_name) noexcept {
     settle(eye.x, eye.y, eye.z);
 
   // The camera as it was, swung round the spot; from the game's camera, higher, looking down.
-  const f32 ex = eye.x - g.spot.x, ey = eye.y - g.spot.y - kLookAbove, ez = eye.z - g.spot.z;
-  const f32 across = fast_sqrtf(ex * ex + ez * ez);
-  g.yaw = across > 0.01f ? std::atan2(-ex, -ez) : std::atan2(d.x, d.z);
-  g.tilt = std::clamp(std::atan2(ey, across), kTiltMin, kTiltMax);
-  g.dist = std::clamp(fast_sqrtf(ex * ex + ey * ey + ez * ez), kDistMin, kDistMax);
+  const Vec3 e = eye - g.spot - Vec3{0.0f, kLookAbove, 0.0f};
+  const f32 across = e.length_xz();
+  g.yaw = across > 0.01f ? std::atan2(-e.x, -e.z) : std::atan2(d.x, d.z);
+  g.tilt = std::clamp(std::atan2(e.y, across), kTiltMin, kTiltMax);
+  g.dist = std::clamp(e.length(), kDistMin, kDistMax);
   if (!flying) {
     g.tilt = g.tilt < kTiltStart ? kTiltStart : g.tilt;
     g.dist = kDistStart;
@@ -827,7 +826,7 @@ void PlacerFeature::on_frame(bool menu_open) noexcept {
 
   if (g.target) {
     game::ActorInfo a{};
-    if (game::actor_read(g.target, a) && running(a))
+    if (game::actor_read(g.target, a) && game::actor_alive(a))
       g.spot = a.pos;
     else
       g.target = 0;
@@ -972,7 +971,7 @@ void PlacerFeature::on_frame(bool menu_open) noexcept {
   if (mode == PlacerMode::Look && !g.target && g.hover && fwd == 0.0f && side == 0.0f &&
       rise == 0.0f) {
     game::ActorInfo a{};
-    if (game::actor_read(g.hover, a) && running(a)) {
+    if (game::actor_read(g.hover, a) && game::actor_alive(a)) {
       g.target = g.hover;
       g.raised = false;
       g.target_name = g.hover_name;
@@ -1047,7 +1046,7 @@ void PlacerFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
     title.assign("browse actors");
   } else {
     title.assign("place ");
-    title.append(spawn_actor.view());
+    title.cat(spawn_actor.view());
   }
 
   uptr at = g.target ? g.target : g.hover;
@@ -1065,28 +1064,27 @@ void PlacerFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
     under.assign(a.name.view());
     if (a.killable) {
       stats.assign("life ");
-      stats.sink().append_int(a.hp);
+      stats.sink().cat(a.hp);
       stats.push_back('/');
-      stats.sink().append_int(a.max_hp);
+      stats.sink().cat(a.max_hp);
       if (a.invincible)
-        stats.append(", invincible");
+        stats.cat(", invincible");
     }
     const bool chest = a.name.view().find("TBox") != std::string_view::npos;
     FixedString<64> drop, check;
     if (game::actor_layout_string(at, "Drop__DropActor", drop)) {
       holds.assign(chest ? "contains " : "drops ");
-      holds.append(drop.view());
+      holds.cat(drop.view());
     } else if (chest) {
       holds.assign("contents not in its layout");
     }
     if (game::actor_layout_string(at, "Drop__DropActor_Substitute", drop)) {
       instead.assign(drop.view());
       if (game::actor_layout_string(at, "Drop__CheckActor", check)) {
-        instead.append(" if Link has ");
-        instead.append(check.view());
+        instead.cat(" if Link has ", check.view());
       } else {
         instead.assign("or ");
-        instead.append(drop.view());
+        instead.cat(drop.view());
       }
     }
   } else {
@@ -1102,25 +1100,23 @@ void PlacerFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
     if (g.places_made && !g.n_places) {
       count.assign("none in this map");
     } else if (g.place_at >= 0 && g.places_at >= 0) {
-      count.sink().append_int(g.places_at + 1);
-      count.append(" of ");
-      count.sink().append_int(static_cast<i64>(g.n_places));
+      count.sink().cat(g.places_at + 1);
+      count.cat(" of ");
+      count.sink().cat(static_cast<i64>(g.n_places));
     }
   } else if (g.cycle_made && !g.n_cycle) {
     list.assign("no ");
-    list.append(kind_name);
-    list.append(" within ");
-    list.sink().append_int(static_cast<i64>(kCycleRadius));
-    list.append(" m");
+    list.cat(kind_name, " within ");
+    list.sink().cat(static_cast<i64>(kCycleRadius));
+    list.cat(" m");
   } else if (g.target && g.cycle_at >= 0) {
-    list.sink().append_int(g.cycle_at + 1);
-    list.append(" of ");
-    list.sink().append_int(static_cast<i64>(g.n_cycle));
+    list.sink().cat(g.cycle_at + 1);
+    list.cat(" of ");
+    list.sink().cat(static_cast<i64>(g.n_cycle));
     if (listed() != kPlacerAll) {
-      list.push_back(' ');
-      list.append(kind_name);
+      list.cat(' ', kind_name);
     }
-    list.append(" near");
+    list.cat(" near");
   } else {
     list.assign(kind_name);
   }
@@ -1160,11 +1156,11 @@ void PlacerFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
   const Vec3 where = on_actor ? pa.pos : g.spot;
   panel_row(p, row++, render::RowKind::Line, on_actor ? "position" : "cursor", false);
   FixedString<64> xyz;
-  xyz.sink().append_fixed(where.x, 2);
-  xyz.append("  ");
-  xyz.sink().append_fixed(where.y, 2);
-  xyz.append("  ");
-  xyz.sink().append_fixed(where.z, 2);
+  xyz.sink().cat(Fixed{where.x, 2});
+  xyz.cat("  ");
+  xyz.sink().cat(Fixed{where.y, 2});
+  xyz.cat("  ");
+  xyz.sink().cat(Fixed{where.z, 2});
   panel_row(p, row++, render::RowKind::Line, xyz.view(), true);
   p.rows = row;
 
@@ -1173,16 +1169,15 @@ void PlacerFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
       "LS move  d-up/down height  RS camera  ZL/ZR zoom  X faster  L3 back to Link\n";
   FixedString<192> guide(kMove);
   if (mode == PlacerMode::Place) {
-    guide.append("d-left/right next  L/R turn  A spawn  Y kill/despawn  R3 hide controls  B done");
+    guide.cat("d-left/right next  L/R turn  A spawn  Y kill/despawn  R3 hide controls  B done");
   } else if (mode == PlacerMode::Look) {
-    guide.append("d-left/right next  L/R kind  A go to  Y kill/despawn  ");
+    guide.cat("d-left/right next  L/R kind  A go to  Y kill/despawn  ");
     if (n_opts)
-      guide.append("minus actor options  ");
-    guide.append("R3 hide controls  B done");
+      guide.cat("minus actor options  ");
+    guide.cat("R3 hide controls  B done");
   } else {
-    guide.append("d-left/right next  L/R kind  A go to  Y take Link: ");
-    guide.append(take_link ? "on" : "off");
-    guide.append("  R3 hide controls  B done");
+    guide.cat("d-left/right next  L/R kind  A go to  Y take Link: ", take_link ? "on" : "off");
+    guide.cat("  R3 hide controls  B done");
   }
   ui.guide.visible = true;
   ui.guide.alpha = 1.0f;
@@ -1213,15 +1208,15 @@ bool PlacerFeature::on_remote(std::string_view cmd, std::string_view args,
     return false;
   if (args == "off") {
     stop();
-    out.append("off");
+    out.cat("off");
   } else if (args == "explore") {
-    out.append(explore() ? "explore" : "failed");
+    out.cat(explore() ? "explore" : "failed");
   } else if (args == "look") {
-    out.append(look(look_kind) ? "look" : "failed");
+    out.cat(look(look_kind) ? "look" : "failed");
   } else if (!args.empty()) {
-    out.append(start(PlacerMode::Place, args) ? "place" : "failed");
+    out.cat(start(PlacerMode::Place, args) ? "place" : "failed");
   } else {
-    out.append(mode == PlacerMode::Off ? "off" : "active");
+    out.cat(mode == PlacerMode::Off ? "off" : "active");
   }
   return true;
 }

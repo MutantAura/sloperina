@@ -142,9 +142,7 @@ constexpr f32 kShiftMergeDy = 0.08f;
 constexpr f32 kShiftMaxSlope = 2.5f;
 constexpr int kShiftRings = 4;
 
-constexpr int kMaxLines = 900;
-constexpr int kMaxFaces = 960;
-constexpr f32 kLineW = 2.4f;
+constexpr render::BudgetedOverlay::Style kDrawStyle{.max_lines = 900, .max_faces = 960, .line_width = 2.4f};
 
 enum : u8 { kShiftNone = 0, kShiftFail = 1, kShiftOk = 2 };
 
@@ -216,8 +214,7 @@ struct State {
   std::array<Edge, kMaxEdges> edges{};
   std::array<u8, kMaxEdges> edge_step{};
   int n_edges = 0;
-  std::array<Face, kMaxWalls> walls{};
-  int n_walls = 0;
+  FixedVec<Face, kMaxWalls> walls{};
   std::array<u32, kPostSlots> posts{};
   int n_posts = 0;
   bool full_logged = false;
@@ -238,25 +235,11 @@ struct State {
   bool shift_anchor_had = false;
   Vec3 shift_anchor{};
   f32 shift_eval_dy = 0.0f;
-  std::array<Face, kShiftGrid * kShiftGrid> shift_quads{};
-  int n_shift_quads = 0;
+  FixedVec<Face, kShiftGrid * kShiftGrid> shift_quads{};
   bool shift_quads_dirty = false;
 };
 
 constinit State g{};
-
-uptr read_ptr(uptr addr) noexcept {
-  if (addr < 0x1000u || !g.mem)
-    return 0;
-  return g.mem->read<uptr>(addr).value_or(0);
-}
-
-template <typename T>
-std::optional<T> read(uptr addr) noexcept {
-  if (addr < 0x1000u || !g.mem)
-    return std::nullopt;
-  return to_optional(g.mem->read<T>(addr));
-}
 
 int to_cell(f32 v) noexcept {
   const int i = static_cast<int>(v);
@@ -272,9 +255,9 @@ uptr map_manager(const game::GameEnv& env) noexcept {
     return 0;
   g.mem = env.mem;
   g.formats_base = env.main_base + env.build->voxel_formats;
-  const uptr owner = read_ptr(read_ptr(env.main_base + env.build->phive_mgr_ptr));
-  const uptr inner = owner ? read_ptr(owner + kMgrOwner) : 0;
-  return inner ? read_ptr(inner + kMgrInOwner) : 0;
+  const uptr owner = game::read_ptr(g.mem, game::read_ptr(g.mem, env.main_base + env.build->phive_mgr_ptr));
+  const uptr inner = owner ? game::read_ptr(g.mem, owner + kMgrOwner) : 0;
+  return inner ? game::read_ptr(g.mem, inner + kMgrInOwner) : 0;
 }
 
 void load_formats() noexcept {
@@ -287,8 +270,8 @@ void load_formats() noexcept {
 Field level_field(uptr chunk, int level, int field, u32 width) noexcept {
   Field f{};
   const uptr records = chunk + kChunkRecords + static_cast<uptr>(level) * kRecordsSize;
-  const auto bits = read<u32>(records + kRecordsBits);
-  const auto format = read<u32>(records + kRecordsFormat);
+  const auto bits = game::read_opt<u32>(g.mem, records + kRecordsBits);
+  const auto format = game::read_opt<u32>(g.mem, records + kRecordsFormat);
   if (!bits || !format)
     return f;
   f.bits = *bits;
@@ -296,7 +279,7 @@ Field level_field(uptr chunk, int level, int field, u32 width) noexcept {
   if (!g.format_ok[fi] || g.formats[fi][kFormatPresent + field] != 1)
     return f;
   std::memcpy(&f.first, &g.formats[fi][kFormatBit + static_cast<u32>(field) * 4u], sizeof(f.first));
-  f.data = read_ptr(records + kRecordsData);
+  f.data = game::read_ptr(g.mem, records + kRecordsData);
   f.present = f.data && f.first >= 0 && static_cast<u32>(f.first) + width <= f.bits;
   return f;
 }
@@ -327,7 +310,7 @@ bool open_chunk(uptr addr, Chunk& c) noexcept {
 // `width` bits of record `index`, lowest first.
 u32 field_bits(const Field& f, u32 index, u32 width) noexcept {
   const u64 bit = static_cast<u64>(index) * f.bits + static_cast<u32>(f.first);
-  const auto two = read<u16>(f.data + static_cast<uptr>(bit >> 3));
+  const auto two = game::read_opt<u16>(g.mem, f.data + static_cast<uptr>(bit >> 3));
   if (!two)
     return 0;
   return (static_cast<u32>(*two) >> (bit & 7u)) & ((1u << width) - 1u);
@@ -398,7 +381,7 @@ void walk(const Chunk& c, int level, u32 index, const std::array<int, 3>& at,
           std::array<u32, kLevels>& path) noexcept {
   if (!c.nodes[level])
     return;
-  const auto word = read<u32>(c.nodes[level] + static_cast<uptr>(index) * sizeof(u32));
+  const auto word = game::read_opt<u32>(g.mem, c.nodes[level] + static_cast<uptr>(index) * sizeof(u32));
   if (!word)
     return;
   const u32 mask = *word & kNodeChildMask, first = *word >> kNodeFirstShift;
@@ -438,23 +421,23 @@ void read_cells(uptr mgr, const std::array<int, 3>& middle) noexcept {
   for (auto& row : g.below_flags)
     row.fill(0);
   g.box_valid = false;
-  const auto node_offset = read<i32>(mgr + kMgrNodeOffset);
+  const auto node_offset = game::read_opt<i32>(g.mem, mgr + kMgrNodeOffset);
   if (!node_offset)
     return;
   load_formats();
   int seen = 0;
-  uptr node = read_ptr(mgr + kMgrListFirst);
+  uptr node = game::read_ptr(g.mem, mgr + kMgrListFirst);
   for (int area = 0; node && node != mgr + kMgrListHead && area < kMaxAreas; ++area) {
-    const uptr holder = read_ptr(node - static_cast<uptr>(static_cast<isize>(*node_offset)) + kAreaHolder);
-    const uptr list = holder ? read_ptr(holder + kHolderChunks) : 0;
-    const auto count = list ? read<i32>(holder + kHolderCount) : std::nullopt;
+    const uptr holder = game::read_ptr(g.mem, node - static_cast<uptr>(static_cast<isize>(*node_offset)) + kAreaHolder);
+    const uptr list = holder ? game::read_ptr(g.mem, holder + kHolderChunks) : 0;
+    const auto count = list ? game::read_opt<i32>(g.mem, holder + kHolderCount) : std::nullopt;
     for (int k = 0; count && k < *count && seen < kMaxChunks; ++k, ++seen) {
-      if (const uptr chunk = read_ptr(list + static_cast<uptr>(k) * sizeof(uptr))) {
+      if (const uptr chunk = game::read_ptr(g.mem, list + static_cast<uptr>(k) * sizeof(uptr))) {
         read_chunk(chunk);
         g.box_valid = true;
       }
     }
-    node = read_ptr(node + kNodeNext);
+    node = game::read_ptr(g.mem, node + kNodeNext);
   }
   // A deep deadly cell (below the box, with no safe ground over it) goes into layer 1 (unmapped)
   // so its column still rises to Link's height.
@@ -526,10 +509,10 @@ void add_edge(f32 x0, int y0, f32 z0, f32 x1, int y1, f32 z1, u32 rgb) noexcept 
 }
 
 void add_wall(f32 x0, f32 z0, f32 x1, f32 z1, int y0, int y1, u32 rgb) noexcept {
-  if (g.n_walls >= kMaxWalls)
+  if (g.walls.full())
     return;
-  g.walls[g.n_walls++] = Face{box_point(x0, y0, z0), {x1 - x0, 0.0f, z1 - z0},
-                              {0.0f, static_cast<f32>(y1 - y0), 0.0f}, rgb};
+  (void)g.walls.push_back(Face{box_point(x0, y0, z0), {x1 - x0, 0.0f, z1 - z0},
+                               {0.0f, static_cast<f32>(y1 - y0), 0.0f}, rgb});
 }
 
 // An upright, once (quantized to 0.1 cell so padded corners dedupe).
@@ -647,17 +630,17 @@ void rebuild(uptr mgr, const std::array<int, 3>& middle, bool ground, bool deadl
   read_cells(mgr, middle);
   g.n_edges = 0;
   g.n_posts = 0;
-  g.n_walls = 0;
+  g.walls.clear();
   g.posts.fill(0);
   // Deadly columns first: if room runs out, the ground's edges go.
   if (g.box_valid && deadly)
     outline(Outline{is_deadly, &g.layer_deadly, render::palette::kVoidDeadly, true});
   if (g.box_valid && ground)
     outline(Outline{is_ground, &g.layer_mapped, render::palette::kVoidGround, false});
-  const bool full = g.n_edges >= kMaxEdges || g.n_walls >= kMaxWalls;
+  const bool full = g.n_edges >= kMaxEdges || g.walls.full();
   if (full && !g.full_logged)
     platform::log_printf("void out: more than fits round here (%d lines, %d faces); the farthest left out",
-                         g.n_edges, g.n_walls);
+                         g.n_edges, static_cast<int>(g.walls.size()));
   g.full_logged = full;
   g.built_frame = g.frames;
   g.built_ground = ground;
@@ -669,41 +652,41 @@ void rebuild(uptr mgr, const std::array<int, 3>& middle, bool ground, bool deadl
 
 std::optional<LinkState> link_state() noexcept {
   const uptr actor = game::link_actor();
-  const uptr parts = actor ? read_ptr(actor + game::off::kActorComponents) : 0;
-  const uptr player = parts ? read_ptr(parts + game::off::kCompPlayer) : 0;
-  const uptr probe = parts ? read_ptr(parts + game::off::kCompProbe) : 0;
+  const uptr parts = actor ? game::read_ptr(g.mem, actor + game::off::kActorComponents) : 0;
+  const uptr player = parts ? game::read_ptr(g.mem, parts + game::off::kCompPlayer) : 0;
+  const uptr probe = parts ? game::read_ptr(g.mem, parts + game::off::kCompProbe) : 0;
   if (!player || !probe)
     return std::nullopt;
-  const auto pos = read<Vec3>(actor + kActorPos);
-  const auto flags = read<u32>(player + kPlayerGroundFlags);
-  const auto pflags = read<u32>(probe + kProbeFlags);
-  const auto h = read<f32>(probe + kProbeHeight);
+  const auto pos = game::read_opt<Vec3>(g.mem, actor + kActorPos);
+  const auto flags = game::read_opt<u32>(g.mem, player + kPlayerGroundFlags);
+  const auto pflags = game::read_opt<u32>(g.mem, probe + kProbeFlags);
+  const auto h = game::read_opt<f32>(g.mem, probe + kProbeHeight);
   if (!pos || !flags || !pflags || !h)
     return std::nullopt;
   LinkState s{};
   s.pos = *pos;
   s.flags = *flags;
   s.probe_h = *h;
-  s.probe_pos = read<Vec3>(probe + kProbePos).value_or(s.pos);
-  s.aabb_max = read<Vec3>(probe + kProbeAabbMax).value_or(Vec3{});
-  s.aabb_min = read<Vec3>(probe + kProbeAabbMin).value_or(Vec3{});
+  s.probe_pos = game::read_or<Vec3>(g.mem, probe + kProbePos, s.pos);
+  s.aabb_max = game::read_or<Vec3>(g.mem, probe + kProbeAabbMax);
+  s.aabb_min = game::read_or<Vec3>(g.mem, probe + kProbeAabbMin);
   const Vec3& mn = s.aabb_min;
   const Vec3& mx = s.aabb_max;
   s.has_bounds = mn.x < mx.x && mn.z < mx.z && mn.bounded(game::kPlausibleCoord) &&
                  mx.bounded(game::kPlausibleCoord);
-  const uptr owner = read_ptr(probe + kProbeOwner);
-  const uptr cfg = owner ? read_ptr(owner + kProbeOwnerCfg) : 0;
-  if (cfg && (read<u8>(cfg + kProbeCfgReady).value_or(0) & 1u)) {
-    const f32 rl = read<f32>(cfg + kProbeCfgRayLen).value_or(-1.0f);
+  const uptr owner = game::read_ptr(g.mem, probe + kProbeOwner);
+  const uptr cfg = owner ? game::read_ptr(g.mem, owner + kProbeOwnerCfg) : 0;
+  if (cfg && (game::read_or<u8>(g.mem, cfg + kProbeCfgReady) & 1u)) {
+    const f32 rl = game::read_or<f32>(g.mem, cfg + kProbeCfgRayLen, -1.0f);
     if (rl > 0.0f && rl <= kProbeDefaultRay)
       s.ray_len = rl;
   }
   s.outside = (*pflags & kProbeOutside) != 0;
-  s.on_map = (read<u8>(probe + kProbeAHit).value_or(0) & 1u) != 0;
-  s.landed = read<Vec3>(probe + kProbeAPoint).value_or(Vec3{});
-  s.has_point = (read<u8>(probe + game::off::kProbeCHit).value_or(0) & 1u) != 0;
-  s.point = read<Vec3>(probe + game::off::kProbeCPoint).value_or(Vec3{});
-  s.level = read<f32>(probe + kProbeCLevel).value_or(0.0f);
+  s.on_map = (game::read_or<u8>(g.mem, probe + kProbeAHit) & 1u) != 0;
+  s.landed = game::read_or<Vec3>(g.mem, probe + kProbeAPoint);
+  s.has_point = (game::read_or<u8>(g.mem, probe + game::off::kProbeCHit) & 1u) != 0;
+  s.point = game::read_or<Vec3>(g.mem, probe + game::off::kProbeCPoint);
+  s.level = game::read_or<f32>(g.mem, probe + kProbeCLevel);
   return s;
 }
 
@@ -718,7 +701,7 @@ void init_probe_rays() noexcept {
     const f32 r = r2 > 0.0f ? fast_sqrtf(r2) : 0.0f;
     const f32 theta = static_cast<f32>(i) * kGoldenAngle;
     const Vec3 d{r * cosf(theta), y, r * sinf(theta)};
-    const f32 len = fast_sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+    const f32 len = d.length();
     if (len > 1e-6f)
       g.probe_rays[i] = d * (1.0f / len);
   }
@@ -847,7 +830,7 @@ bool will_ring_shift(const LinkState& s, f32 dy_probe, f32 wx, f32 wy, f32 wz) n
     const Vec3 ac{static_cast<f32>(acell[0]) + 0.5f, static_cast<f32>(acell[1]) + 0.5f,
                   static_cast<f32>(acell[2]) + 0.5f};
     const Vec3 v = q - ac;
-    const f32 len = fast_sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    const f32 len = v.length();
     if (len > 1e-4f) {
       f32 ht = 0.0f;
       std::array<int, 3> hc{};
@@ -858,8 +841,7 @@ bool will_ring_shift(const LinkState& s, f32 dy_probe, f32 wx, f32 wy, f32 wz) n
   }
   f32 limit = s.ray_len;
   if (s.has_point) {
-    const Vec3 d = q - s.point;
-    const f32 cur = fast_sqrtf(d.x * d.x + d.y * d.y + d.z * d.z) - 1e-3f;
+    const f32 cur = dist(q, s.point) - 1e-3f;
     if (cur <= 0.0f)
       return false;
     if (cur < limit)
@@ -939,7 +921,7 @@ void sample_ground_cell(const LinkState& s, bool use_phive, f32 ref_y, f32 wx, f
 
 // Ground tiles from shift_grid, nearest ring first; flat runs of one shade merge along +X.
 void build_shift_quads() noexcept {
-  g.n_shift_quads = 0;
+  g.shift_quads.clear();
   const f32 ring_w = static_cast<f32>(kShiftRadius + 1) / static_cast<f32>(kShiftRings);
   const auto ring_of = [ring_w](f32 d) noexcept {
     const int r = static_cast<int>(d / ring_w);
@@ -974,21 +956,21 @@ void build_shift_quads() noexcept {
           const int len = run_end - gx;
           const f32 mid_dx = static_cast<f32>(dx) + static_cast<f32>(len) * 0.5f - 0.5f;
           if (ring_of(fast_sqrtf(mid_dx * mid_dx + static_cast<f32>(dz * dz))) == ring_no &&
-              g.n_shift_quads < kShiftGrid * kShiftGrid) {
+              !g.shift_quads.full()) {
             const f32 y = sum_y / static_cast<f32>(len) + kShiftGroundLift;
-            g.shift_quads[g.n_shift_quads++] =
+            (void)g.shift_quads.push_back(
                 Face{{static_cast<f32>(g.shift_ox + dx), y, wz0}, {static_cast<f32>(len), 0.0f, 0.0f},
-                     {0.0f, 0.0f, 1.0f}, colour(c.state)};
+                     {0.0f, 0.0f, 1.0f}, colour(c.state)});
           }
           gx = run_end;
         } else {
           if (ring_of(fast_sqrtf(static_cast<f32>(dx * dx + dz * dz))) == ring_no &&
-              g.n_shift_quads < kShiftGrid * kShiftGrid) {
+              !g.shift_quads.full()) {
             const f32 sx = std::clamp(-c.nx / c.ny, -kShiftMaxSlope, kShiftMaxSlope);
             const f32 sz = std::clamp(-c.nz / c.ny, -kShiftMaxSlope, kShiftMaxSlope);
             const f32 base_y = c.y - 0.5f * (sx + sz) + kShiftGroundLift;
-            g.shift_quads[g.n_shift_quads++] = Face{{static_cast<f32>(g.shift_ox + dx), base_y, wz0},
-                                                    {1.0f, sx, 0.0f}, {0.0f, sz, 1.0f}, colour(c.state)};
+            (void)g.shift_quads.push_back(Face{{static_cast<f32>(g.shift_ox + dx), base_y, wz0},
+                                               {1.0f, sx, 0.0f}, {0.0f, sz, 1.0f}, colour(c.state)});
           }
           ++gx;
         }
@@ -1002,7 +984,7 @@ void update_shift_grid(const LinkState& s, const std::array<int, 3>& here) noexc
   init_probe_rays();
   if (!g.box_valid) {
     g.shift_grid_valid = false;
-    g.n_shift_quads = 0;
+    g.shift_quads.clear();
     return;
   }
   f32 dy_probe = s.probe_pos.y - s.pos.y;
@@ -1100,32 +1082,10 @@ bool rebuild_due(const std::array<int, 3>& here, bool ground, bool deadly) noexc
 
 // --- drawing -----------------------------------------------------------------------------------
 
-class Emit {
- public:
-  Emit(render::Overlay3D& ov, bool xray) noexcept : ov_(ov), xray_(xray) {}
-
-  void line(Vec3 a, Vec3 b, u32 rgb) noexcept {
-    if (lines_ >= kMaxLines)
-      return;
-    ++lines_;
-    ov_.line(a, b, rgb, !xray_, kLineW, xray_);
-  }
-  void face(const Face& f, f32 alpha) noexcept {
-    if (faces_ >= kMaxFaces)
-      return;
-    ++faces_;
-    const Vec3 p1 = f.corner + f.u;
-    ov_.quad(f.corner, p1, p1 + f.v, f.corner + f.v, render::palette::with_alpha(f.rgb, alpha), !xray_,
-             xray_);
-  }
-  int lines_left() const noexcept { return kMaxLines - lines_; }
-
- private:
-  render::Overlay3D& ov_;
-  bool xray_;
-  int lines_ = 0;
-  int faces_ = 0;
-};
+void face(render::BudgetedOverlay& e, const Face& f, f32 alpha) noexcept {
+  const Vec3 p1 = f.corner + f.u;
+  e.quad(f.corner, p1, p1 + f.v, f.corner + f.v, f.rgb, alpha);
+}
 
 Vec3 fence_corner(Vec3 centre, int j) noexcept {
   const f32 angle = kTwoPi * static_cast<f32>(j) / kRingSegments;
@@ -1134,7 +1094,7 @@ Vec3 fence_corner(Vec3 centre, int j) noexcept {
 
 // The fence Link has to stay in while off the map: rings at his feet and kRingReach over and under,
 // joined by eight uprights, its sides filled; and a line back to the point while nothing's under him.
-void draw_fence(Emit& e, const LinkState& s) noexcept {
+void draw_fence(render::BudgetedOverlay& e, const LinkState& s) noexcept {
   const u32 rgb = (s.flags & kFlagFarFromGround) ? render::palette::kVoidDeadly : render::palette::kVoidRing;
   const f32 y = s.pos.y + kLift;
   for (int j = 0; j < kRingSegments; ++j) {
@@ -1150,20 +1110,20 @@ void draw_fence(Emit& e, const LinkState& s) noexcept {
     e.line({s.pos.x, y, s.pos.z}, s.point, rgb);
 }
 
-void fence_faces(Emit& e, const LinkState& s) noexcept {
+void fence_faces(render::BudgetedOverlay& e, const LinkState& s) noexcept {
   const u32 rgb = (s.flags & kFlagFarFromGround) ? render::palette::kVoidDeadly : render::palette::kVoidRing;
   const f32 y = s.pos.y + kLift;
   for (int j = 0; j < kRingSegments; ++j) {
     Vec3 a = fence_corner(s.point, j);
     const Vec3 b = fence_corner(s.point, j + 1);
     a.y = y - kRingReach;
-    e.face(Face{a, {b.x - a.x, 0.0f, b.z - a.z}, {0.0f, 2.0f * kRingReach, 0.0f}, rgb},
+    face(e, Face{a, {b.x - a.x, 0.0f, b.z - a.z}, {0.0f, 2.0f * kRingReach, 0.0f}, rgb},
            render::palette::kFaceAlpha);
   }
 }
 
 // One plane of the outer box: outline, a cross through it, and its fill.
-void bounds_patch(Emit& e, Vec3 c, Vec3 u, Vec3 v, u32 rgb) noexcept {
+void bounds_patch(render::BudgetedOverlay& e, Vec3 c, Vec3 u, Vec3 v, u32 rgb) noexcept {
   const Vec3 p1 = c + u, p2 = p1 + v, p3 = c + v;
   e.line(c, p1, rgb);
   e.line(p1, p2, rgb);
@@ -1171,11 +1131,11 @@ void bounds_patch(Emit& e, Vec3 c, Vec3 u, Vec3 v, u32 rgb) noexcept {
   e.line(p3, c, rgb);
   e.line(c + u * 0.5f, p3 + u * 0.5f, rgb);
   e.line(c + v * 0.5f, p1 + v * 0.5f, rgb);
-  e.face(Face{c, u, v, rgb}, render::palette::kFaceAlpha);
+  face(e, Face{c, u, v, rgb}, render::palette::kFaceAlpha);
 }
 
 // The sides and floor of the ground map's box (+5) within kBoundsShowRange of Link.
-void draw_outer_bounds(Emit& e, const LinkState& s) noexcept {
+void draw_outer_bounds(render::BudgetedOverlay& e, const LinkState& s) noexcept {
   const u32 rgb = s.outside ? render::palette::kVoidDeadly : render::palette::kVoidBounds;
   const f32 x0 = s.aabb_min.x - kProbeBoxMargin, x1 = s.aabb_max.x + kProbeBoxMargin;
   const f32 y0 = s.aabb_min.y - kProbeBoxMargin;
@@ -1216,7 +1176,7 @@ void draw_outer_bounds(Emit& e, const LinkState& s) noexcept {
 
 // The edges nearest Link that fit in `room`: counted by distance step, then taken up to the step
 // that fits.
-void nearest_edges(Emit& e, const LinkState& s, int room) noexcept {
+void nearest_edges(render::BudgetedOverlay& e, const LinkState& s, int room) noexcept {
   const f32 reach = static_cast<f32>(kBoxX);
   std::array<int, kEdgeSteps> counts{};
   for (int i = 0; i < g.n_edges; ++i) {
@@ -1237,14 +1197,14 @@ void nearest_edges(Emit& e, const LinkState& s, int room) noexcept {
 }
 
 // Deadly columns' sides within kWallRange of Link (level), the nearest ring first.
-void column_faces(Emit& e, const LinkState& s) noexcept {
+void column_faces(render::BudgetedOverlay& e, const LinkState& s) noexcept {
   const f32 ring_width = kWallRange / kWallRings;
   for (int ring = 0; ring < kWallRings; ++ring) {
-    for (int i = 0; i < g.n_walls; ++i) {
+    for (usize i = 0; i < g.walls.size(); ++i) {
       const Face& w = g.walls[i];
       const f32 dx = w.corner.x + w.u.x / 2 - s.pos.x, dz = w.corner.z + w.u.z / 2 - s.pos.z;
       if (static_cast<int>(fast_sqrtf(dx * dx + dz * dz) / ring_width) == ring)
-        e.face(w, render::palette::kFaceAlpha);
+        face(e, w, render::palette::kFaceAlpha);
     }
   }
 }
@@ -1291,7 +1251,7 @@ void VoidMapFeature::on_overlay(render::Overlay3D& ov) noexcept {
   const auto s = mgr ? link_state() : std::nullopt;
 
   if (s) {
-    Emit e(ov, xray);
+    render::BudgetedOverlay e(ov, xray, kDrawStyle);
     // Faces first (drawn under the lines), then lines, in priority order.
     if (show_ring && s->has_point)
       fence_faces(e, *s);
@@ -1306,14 +1266,14 @@ void VoidMapFeature::on_overlay(render::Overlay3D& ov) noexcept {
       if (show_shift) {
         update_shift_grid(*s, here);
         if (g.shift_grid_valid && g.box_valid) {
-          for (int i = 0; i < g.n_shift_quads; ++i)
-            e.face(g.shift_quads[i], render::palette::kGroundFaceAlpha);
+          for (usize i = 0; i < g.shift_quads.size(); ++i)
+            face(e, g.shift_quads[i], render::palette::kGroundFaceAlpha);
         }
       }
       if (show_deadly && g.box_valid)
         column_faces(e, *s);
       if (show_ground || show_deadly)
-        nearest_edges(e, *s, e.lines_left());
+        nearest_edges(e, *s, static_cast<int>(e.lines_left()));
     }
   }
 
@@ -1345,25 +1305,22 @@ void VoidMapFeature::on_frame(bool) noexcept {
 void VoidMapFeature::status_text(StringSink& out) const noexcept {
   const auto env = game::active_env();
   if (!env.valid()) {
-    out.append("not known for this game version");
+    out.cat("not known for this game version");
     return;
   }
   const auto s = map_manager(env) ? link_state() : std::nullopt;
   if (!s) {
-    out.append("no ground map here");
+    out.cat("no ground map here");
   } else if (s->flags & kFlagDeadlyCell) {
-    out.append(s->outside ? "VOID  outside the map's box" : "VOID  deadly cell");
+    out.cat(s->outside ? "VOID  outside the map's box" : "VOID  deadly cell");
   } else if (s->flags & kFlagFarFromGround) {
-    out.append("VOID  far from the ground");
+    out.cat("VOID  far from the ground");
   } else if (s->on_map) {
-    out.append("on the map");
+    out.cat("on the map");
   } else if (s->has_point) {
-    out.append("off the map  ");
-    out.append_fixed(s->level, 1);
-    out.append(" of ");
-    out.append_fixed(kVoidDistance, 1);
+    out.cat("off the map  ", Fixed{s->level, 1}, " of ", Fixed{kVoidDistance, 1});
   } else {
-    out.append("off the map  no ground found");
+    out.cat("off the map  no ground found");
   }
 }
 
@@ -1411,10 +1368,7 @@ void VoidMapFeature::on_settings(app::SettingsVisitor& s) noexcept {
 
 bool VoidMapFeature::on_remote(std::string_view cmd, std::string_view args,
                                StringSink& out) noexcept {
-  if (cmd != "voidmap")
-    return false;
-  (void)app::remote_toggle_flag("voidmap", args, shown, out);
-  return true;
+  return app::remote_toggle_verb("voidmap", cmd, args, shown, out);
 }
 
 }  // namespace gz::features

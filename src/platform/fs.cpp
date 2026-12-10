@@ -40,10 +40,9 @@ using ScopedIpcHandle = ScopedHandle<u32, close_ipc_handle, 0u>;
 FixedString<0x301> sdk_path(std::string_view path) noexcept {
   FixedString<0x301> out;
   if (path.starts_with("sd:")) {
-    out.append(kSdPrefix);
-    out.append(sv_slice(path, 3));
+    out.cat(kSdPrefix, sv_slice(path, 3));
   } else {
-    out.append(path);
+    out.cat(path);
   }
   // nn::fs::OpenDirectory aborts with 2002-6005 (InvalidPath) on bare mount roots like "save:".
   if (!out.empty() && out.view().back() == ':')
@@ -51,7 +50,7 @@ FixedString<0x301> sdk_path(std::string_view path) noexcept {
   return out;
 }
 
-Result<void, FsError> ok_or(bool ok, FsError err) noexcept {
+[[nodiscard]] Result<void, FsError> ok_or(bool ok, FsError err) noexcept {
   return ok ? Result<void, FsError>{} : Err(err);
 }
 

@@ -75,7 +75,7 @@ bool RagdollFeature::on_remote(std::string_view cmd, std::string_view /*args*/,
                                StringSink& out) noexcept {
   if (!iequals(cmd, "ragdoll"))
     return false;
-  out.append(trigger() ? "ragdoll=ok\n" : "err: link not loaded\n");
+  out.cat(trigger() ? "ragdoll=ok\n" : "err: link not loaded\n");
   return true;
 }
 

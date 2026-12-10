@@ -17,7 +17,7 @@ enum class SwkbdError : u8 {
 //   - ok: user confirmed text, written as sanitized ASCII into `out`.
 //   - SwkbdError::Cancelled: user dismissed the keyboard.
 //   - SwkbdError::Unavailable: nn::swkbd not exported or failed fast (caller should fall back to OSK).
-Result<void, SwkbdError> show_swkbd(std::string_view header, std::string_view initial,
+[[nodiscard]] Result<void, SwkbdError> show_swkbd(std::string_view header, std::string_view initial,
                                     usize max_chars, FixedString<64>& out) noexcept;
 
 }  // namespace gz::platform

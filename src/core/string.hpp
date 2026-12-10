@@ -12,6 +12,36 @@
 
 namespace gz {
 
+// Formatting tags for StringSink::cat.
+// Hex digits of `v`, zero-padded to `width`.
+template <std::unsigned_integral T>
+struct Hex {
+  T v;
+  usize width = 0;
+  bool upper = true;
+};
+// `v` with exactly `decimals` digits after the point (0..6).
+struct Fixed {
+  f64 v;
+  int decimals;
+};
+// Decimal `v` right-aligned in `width` columns; fill '0' zero-pads after any '-' sign.
+template <std::integral T>
+struct Pad {
+  T v;
+  usize width;
+  char fill = ' ';
+};
+
+template <typename T>
+inline constexpr bool kIsHex = false;
+template <typename T>
+inline constexpr bool kIsHex<Hex<T>> = true;
+template <typename T>
+inline constexpr bool kIsPad = false;
+template <typename T>
+inline constexpr bool kIsPad<Pad<T>> = true;
+
 // Non-owning, fixed-capacity, null-terminated string builder view over any char buffer.
 class StringSink {
  public:
@@ -121,6 +151,16 @@ class StringSink {
     return written;
   }
 
+  // Appends each argument in order; returns the total chars written. Accepts strings (anything
+  // convertible to std::string_view), char, integers (decimal; bool is rejected), Hex, Fixed and
+  // Pad. Floating-point values must be wrapped in Fixed so the decimals are chosen at the call site.
+  template <typename... Args>
+  usize cat(const Args&... args) noexcept {
+    usize n = 0;
+    ((n += put(args)), ...);
+    return n;
+  }
+
   constexpr const char* c_str() const noexcept { return cap_ > 0 ? data_ : ""; }
   constexpr usize size() const noexcept { return *len_; }
   constexpr bool empty() const noexcept { return *len_ == 0; }
@@ -129,6 +169,29 @@ class StringSink {
   constexpr operator std::string_view() const noexcept { return view(); }
 
  private:
+  template <typename T>
+  usize put(const T& v) noexcept {
+    if constexpr (std::is_same_v<T, char>) {
+      return push_back(v) ? 1u : 0u;
+    } else if constexpr (std::is_same_v<T, bool>) {
+      static_assert(!std::is_same_v<T, bool>, "spell bools out explicitly");
+      return 0;
+    } else if constexpr (std::is_floating_point_v<T>) {
+      static_assert(!std::is_floating_point_v<T>, "wrap floating-point values in Fixed");
+      return 0;
+    } else if constexpr (std::integral<T>) {
+      return append_int(v);
+    } else if constexpr (std::is_same_v<T, Fixed>) {
+      return append_fixed(v.v, v.decimals);
+    } else if constexpr (kIsHex<T>) {
+      return append_hex(v.v, v.width, v.upper);
+    } else if constexpr (kIsPad<T>) {
+      return append_int_padded(v.v, v.width, v.fill);
+    } else {
+      return append(std::string_view(v));
+    }
+  }
+
   constexpr usize append_padded(std::string_view digits, usize width, char fill) noexcept {
     usize written = 0;
     for (usize i = digits.size(); i < width && push_back(fill); ++i)
@@ -189,11 +252,9 @@ class FixedString {
 
   constexpr usize append(std::string_view sv) noexcept { return sink().append(sv); }
 
-  // Formatting appenders forward to the sink view (see StringSink).
-  template <typename... A> usize append_int(A... a) noexcept { return sink().append_int(a...); }
-  template <typename... A> usize append_int_padded(A... a) noexcept { return sink().append_int_padded(a...); }
-  template <typename... A> usize append_hex(A... a) noexcept { return sink().append_hex(a...); }
-  template <typename... A> usize append_fixed(A... a) noexcept { return sink().append_fixed(a...); }
+  // Formatting appender forwarding to the sink view (see StringSink::cat).
+  template <typename... Args>
+  usize cat(const Args&... args) noexcept { return sink().cat(args...); }
 
   constexpr StringSink sink() noexcept { return StringSink(buf_.data(), Capacity, &len_); }
 

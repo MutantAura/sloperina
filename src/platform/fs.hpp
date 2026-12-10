@@ -21,6 +21,35 @@ inline constexpr std::string_view kSdPrefix = "ootgz:";
 inline constexpr std::string_view kSdDir = "ootgz:/sloperinaGZ";
 inline constexpr std::string_view kSdOldDir = "ootgz:/ootgz";
 
+// A path relative to kSdDir, as a template argument of sd_path().
+template <usize N>
+struct SdRelPath {
+  std::array<char, N> text{};
+  consteval SdRelPath(const char (&s)[N]) noexcept {
+    for (usize i = 0; i < N; ++i)
+      text[i] = s[i];
+  }
+};
+
+template <SdRelPath Rel>
+inline constexpr auto kSdPathChars = [] {
+  std::array<char, kSdDir.size() + 1 + Rel.text.size()> out{};
+  usize k = 0;
+  for (const char c : kSdDir)
+    out[k++] = c;
+  out[k++] = '/';
+  for (usize i = 0; i + 1 < Rel.text.size(); ++i)
+    out[k++] = Rel.text[i];
+  return out;
+}();
+
+// kSdDir joined with Rel: sd_path<"dump/frametrace.txt">() is
+// "ootgz:/sloperinaGZ/dump/frametrace.txt" (NUL-terminated).
+template <SdRelPath Rel>
+constexpr std::string_view sd_path() noexcept {
+  return {kSdPathChars<Rel>.data(), kSdPathChars<Rel>.size() - 1};
+}
+
 enum class FsError : u8 {
   NotMounted,
   InvalidPath,
@@ -116,7 +145,7 @@ class IFileSystem {
   virtual bool can_delete_tree() const noexcept = 0;
 
   [[nodiscard]] Result<ScopedFile, FsError> open_scoped_file(std::string_view path, OpenModes mode) noexcept;
-  Result<ScopedDir, FsError> open_scoped_dir(std::string_view path,
+  [[nodiscard]] Result<ScopedDir, FsError> open_scoped_dir(std::string_view path,
                                              OpenDirMode mode = OpenDirMode::All) noexcept;
 };
 
@@ -160,13 +189,13 @@ class ScopedFile : public ScopedFsHandle<FsFileHandle, &IFileSystem::close_file>
  public:
   using ScopedFsHandle::ScopedFsHandle;
 
-  Result<i64, FsError> size() noexcept {
+  [[nodiscard]] Result<i64, FsError> size() noexcept {
     return fs_ ? fs_->file_size(handle_) : Err(FsError::IoError);
   }
-  Result<usize, FsError> read_at(i64 offset, std::span<u8> out) noexcept {
+  [[nodiscard]] Result<usize, FsError> read_at(i64 offset, std::span<u8> out) noexcept {
     return fs_ ? fs_->read_at(handle_, offset, out) : Err(FsError::IoError);
   }
-  Result<void, FsError> write_at(i64 offset, std::span<const u8> data, bool flush = true) noexcept {
+  [[nodiscard]] Result<void, FsError> write_at(i64 offset, std::span<const u8> data, bool flush = true) noexcept {
     return fs_ ? fs_->write_at(handle_, offset, data, flush) : Err(FsError::IoError);
   }
 };
@@ -176,7 +205,7 @@ class ScopedDir : public ScopedFsHandle<FsDirHandle, &IFileSystem::close_dir> {
  public:
   using ScopedFsHandle::ScopedFsHandle;
 
-  Result<usize, FsError> read(std::span<DirEntry> out) noexcept {
+  [[nodiscard]] Result<usize, FsError> read(std::span<DirEntry> out) noexcept {
     return fs_ ? fs_->read_dir(handle_, out) : Err(FsError::IoError);
   }
 };
@@ -191,8 +220,22 @@ inline Result<ScopedDir, FsError> IFileSystem::open_scoped_dir(std::string_view 
   return open_dir(path, mode).transform([this](FsDirHandle h) { return ScopedDir(*this, h); });
 }
 
+// Creates directory `path` and each missing directory above it, below the mount root.
+[[nodiscard]] inline Result<void, FsError> ensure_dir_path(IFileSystem& fs, std::string_view path) noexcept {
+  const usize root = path.find(":/");
+  if (root == std::string_view::npos)
+    return Err(FsError::InvalidPath);
+  for (usize i = root + 2; i < path.size(); ++i) {
+    if (path[i] != '/')
+      continue;
+    if (auto made = fs.create_dir(sv_slice(path, 0, i)); !made.has_value())
+      return made;
+  }
+  return fs.create_dir(path);
+}
+
 // Appends `data` to the end of `path`, creating the file if needed.
-inline Result<void, FsError> append_file(IFileSystem& fs, std::string_view path,
+[[nodiscard]] inline Result<void, FsError> append_file(IFileSystem& fs, std::string_view path,
                                          std::span<const u8> data) noexcept {
   constexpr auto kMode = OpenMode::Write | OpenMode::AllowAppend;
   auto file = fs.open_scoped_file(path, kMode);
@@ -210,7 +253,7 @@ inline Result<void, FsError> append_file(IFileSystem& fs, std::string_view path,
 // Reads a whole file into a fresh heap buffer followed by `pad` zero bytes (e.g. 1 for a NUL
 // terminator); files larger than `max_size` fail with BufferTooSmall. The returned size excludes
 // the padding.
-inline Result<GameBuf, FsError> read_file_alloc(IFileSystem& fs, std::string_view path,
+[[nodiscard]] inline Result<GameBuf, FsError> read_file_alloc(IFileSystem& fs, std::string_view path,
                                                 usize max_size, usize pad = 0) noexcept {
   GZ_TRY(file, fs.open_scoped_file(path, OpenMode::Read));
   GZ_TRY(size, file.size());
@@ -341,7 +384,7 @@ class SdFs final : public IFileSystem {
   u32 session() const noexcept;
   // The shared prologue of every path operation: mounts the SD card for an SD path, then picks
   // the route (filling `wire` for PrivateSd); Rejected becomes InvalidPath.
-  Result<PathRoute, FsError> route(std::string_view path, char (&wire)[0x301]) noexcept;
+  [[nodiscard]] Result<PathRoute, FsError> route(std::string_view path, char (&wire)[0x301]) noexcept;
   // kaiHEN path command `command` on `wire`, under the lock.
   u32 private_path_call(u32 command, const char (&wire)[0x301], const void* input = nullptr,
                         usize input_size = 0, u32* out_handle = nullptr) noexcept;

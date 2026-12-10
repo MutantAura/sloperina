@@ -181,10 +181,6 @@ void trail_step(uptr motion, f64 x, f64 y, f64 z) noexcept {
   s.n_steps.store(i + 1, std::memory_order_release);
 }
 
-uptr ptr_at(const game::GameEnv& env, uptr a) noexcept {
-  return a >= 0x1000u && (a & 7u) == 0 ? env.mem->read<uptr>(a).value_or(0) : 0;
-}
-
 // The cucco's own hknpBody: its first in the first world (the second world's are its sensors).
 uptr find_cucco_body(const game::GameEnv& env, uptr actor) noexcept {
   uptr found = 0;
@@ -194,19 +190,19 @@ uptr find_cucco_body(const game::GameEnv& env, uptr actor) noexcept {
     const u32 capacity = world ? env.mem->read<u32>(world + kWorldBodyCapacity).value_or(0) : 0;
     if (!capacity || capacity > kMaxBodies)
       continue;
-    const uptr blocks = ptr_at(env, world + kWorldBodyBlocks);
+    const uptr blocks = env.read_ptr(world + kWorldBodyBlocks);
     const u32 n_blocks = (capacity + kBodiesPerBlock - 1) / kBodiesPerBlock;
     if (!blocks || !env.mem->is_mapped(blocks, n_blocks * 8u, MemPerm::Read))
       continue;
     for (u32 b = 0; b < n_blocks; ++b) {
-      const uptr block = ptr_at(env, blocks + b * 8u);
+      const uptr block = env.read_ptr(blocks + b * 8u);
       if (!block || !env.mem->read_bytes(block, g_block))
         continue;
       for (u32 i = 0; i < kBodiesPerBlock && b * kBodiesPerBlock + i < capacity; ++i) {
         const u8* body = g_block.data() + i * kBodySize;
         uptr owner = 0;
         __builtin_memcpy(&owner, body + kBodyOwner, sizeof(owner));
-        if (!owner || ptr_at(env, ptr_at(env, owner + kOwnerActor) + 8) != actor)
+        if (!owner || env.read_ptr(env.read_ptr(owner + kOwnerActor) + 8) != actor)
           continue;
         f32 p[3];
         __builtin_memcpy(p, body + kBodyPos, sizeof(p));
@@ -291,7 +287,7 @@ usize find_contacts(int n, std::span<Contact> out) noexcept {
       continue;
     const Vec3 v1 = to_vec(st.v), v2 = to_vec(s.steps[i + 1].v);
     const Vec3 dv = v2 - v1;
-    const f32 len = fast_sqrtf(dv.len_sq());
+    const f32 len = dv.length();
     if (len < kContactMin)
       continue;
     Contact& c = out[count++];
@@ -523,7 +519,7 @@ void TrailFeature::on_overlay(render::Overlay3D& ov) noexcept {
     ov.line(c.at, c.at + c.n * kNormalLen, kBounce);
     const Vec3 up = c.n.y > 0.9f || c.n.y < -0.9f ? Vec3{1, 0, 0} : Vec3{0, 1, 0};
     Vec3 u = c.n.cross(up);
-    u = u * (1.0f / fast_sqrtf(u.len_sq()));
+    u = u.normalized();
     const Vec3 w = c.n.cross(u);
     for (int k = 0; k < kDiscSides; ++k) {
       const f32 a0 = static_cast<f32>(k) * (kTwoPi / kDiscSides);

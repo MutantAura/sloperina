@@ -257,8 +257,7 @@ WallSphere bounding_sphere(const airwall_t& w) noexcept {
     s.centre = s.centre + pts[i];
   s.centre = s.centre * (1.0f / static_cast<f32>(n));
   for (usize i = 0; i < n; ++i) {
-    const Vec3 d = pts[i] - s.centre;
-    s.radius = std::max(s.radius, fast_sqrtf(d.x * d.x + d.y * d.y + d.z * d.z));
+    s.radius = std::max(s.radius, dist(pts[i], s.centre));
   }
   return s;
 }
@@ -389,8 +388,7 @@ void AirwallFeature::on_overlay(render::Overlay3D& ov) noexcept {
   for (usize i = 0; i < g_cache.n; ++i) {
     if (!kind_ticked(*this, map_wall(*am, i)))
       continue;
-    const Vec3 d = g_cache.spheres[i].centre - cam;
-    const f32 dd = fast_sqrtf(d.x * d.x + d.y * d.y + d.z * d.z) - g_cache.spheres[i].radius;
+    const f32 dd = gz::dist(g_cache.spheres[i].centre, cam) - g_cache.spheres[i].radius;
     if (dd > kRange)
       continue;
     usize j = n++;
@@ -432,32 +430,28 @@ void AirwallFeature::on_menu(app::MenuBuilder& root) noexcept {
                    .indent(2)
                    .back("return")
                    .dynamic_value("", [](StringSink& out) noexcept {
-                     out.append("count  ");
+                     out.cat("count  ");
                      const airmap_t* am = current_airmap();
                      if (!am) {
-                       out.append("no air walls in this map");
+                       out.cat("no air walls in this map");
                        return;
                      }
-                     out.append_int(g_cache.n_air_walls);
-                     out.append(" walls here, ");
-                     out.append_int(g_near);
-                     out.append(" within 60");
+                     out.cat(g_cache.n_air_walls, " walls here, ", g_near, " within 60");
                    })
                    .dynamic_value("", [this](StringSink& out) noexcept {
-                     out.append("link   ");
+                     out.cat("link   ");
                      const airmap_t* am = current_airmap();
                      if (!am) {
-                       out.append("no walls here");
+                       out.cat("no walls here");
                        return;
                      }
                      const LinkWall lw = find_link_wall(*this, *am);
                      if (lw.index < 0) {
-                       out.append("outside");
+                       out.cat("outside");
                        return;
                      }
-                     out.append("inside ");
-                     out.append_fixed(lw.depth, 2);
-                     out.append(lw.up > 0 ? ", out up" : lw.up < 0 ? ", out down" : ", out sideways");
+                     out.cat("inside ", Fixed{lw.depth, 2});
+                     out.cat(lw.up > 0 ? ", out up" : lw.up < 0 ? ", out down" : ", out sideways");
                    })
                    .footer_rows(2);
              }).hint("the map's invisible walls, drawn as outlines");
@@ -481,7 +475,7 @@ bool AirwallFeature::on_remote(std::string_view cmd, std::string_view args,
     return false;
   if (args == "xray") {
     xray = !xray;
-    out.append(xray ? "xray=on" : "xray=off");
+    out.cat(xray ? "xray=on" : "xray=off");
   } else {
     (void)app::remote_toggle_flag("airwalls", args, shown, out);
   }

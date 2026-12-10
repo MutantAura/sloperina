@@ -881,7 +881,7 @@ bool LevitateFeature::on_remote(std::string_view cmd, std::string_view args,
     else
       active = true;
   }
-  out.append(active ? "levitate=on\n" : "levitate=off\n");
+  out.cat(active ? "levitate=on\n" : "levitate=off\n");
   return true;
 }
 

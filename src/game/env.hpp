@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <initializer_list>
 #include <optional>
 #include <span>
 #include <type_traits>
@@ -20,6 +21,25 @@ inline constexpr f32 kPlausibleCoord = 1e6f;
 inline constexpr f32 kMaxWorldCoord = 1e5f;
 // Largest velocity written back into the game.
 inline constexpr f32 kMaxVelocity = 1e4f;
+
+// Pointer plausibility checks for values read from game memory.
+constexpr bool aligned_ptr(uptr p) noexcept { return p >= 0x1000u && (p & 7u) == 0; }
+// An 8-aligned pointer into the range the game's heap allocations occupy.
+constexpr bool plausible_heap_ptr(uptr p) noexcept {
+  return (p & 7u) == 0 && p > 0x10000000ull && p < 0x8000000000ull;
+}
+
+// Guarded reads: a null mem, a low or misaligned address and an unmapped address all fail.
+template <typename T>
+std::optional<T> read_opt(platform::IMemory* mem, uptr addr) noexcept {
+  return mem ? to_optional(mem->read<T>(addr)) : std::nullopt;
+}
+template <typename T>
+T read_or(platform::IMemory* mem, uptr addr, T fallback = T{}) noexcept {
+  return read_opt<T>(mem, addr).value_or(fallback);
+}
+// The pointer stored at addr, or 0.
+inline uptr read_ptr(platform::IMemory* mem, uptr addr) noexcept { return read_or<uptr>(mem, addr); }
 
 // Checked, typed call into a game function at (main_base + offset).
 template <typename Sig, typename... Args>
@@ -133,6 +153,40 @@ struct GameEnv {
       return false;
     const auto vt = mem->read_ptr(obj);
     return vt.has_value() && *vt == main_base + vt_off;
+  }
+
+  template <typename T>
+  std::optional<T> read_opt(uptr addr) const noexcept {
+    return game::read_opt<T>(mem, addr);
+  }
+  template <typename T>
+  T read_or(uptr addr, T fallback = T{}) const noexcept {
+    return game::read_or<T>(mem, addr, fallback);
+  }
+  uptr read_ptr(uptr addr) const noexcept { return game::read_ptr(mem, addr); }
+
+  // Follows a pointer chain: the pointer at base + offs[0], then the pointer at that + offs[1],
+  // and so on. nullopt when a read fails or a pointer read is below 0x1000.
+  std::optional<uptr> follow(uptr base, std::initializer_list<u32> offs) const noexcept {
+    uptr p = base;
+    for (const u32 off : offs) {
+      p = read_ptr(p + off);
+      if (p < 0x1000u)
+        return std::nullopt;
+    }
+    return p;
+  }
+  // follow() starting at the global at main_base + global_off; nullopt when global_off is 0.
+  std::optional<uptr> follow_main(u32 global_off, std::initializer_list<u32> offs) const noexcept {
+    if (!valid() || global_off == 0)
+      return std::nullopt;
+    return follow(main_base + global_off, offs);
+  }
+  // The T at last bytes into the object follow(base, offs) reaches.
+  template <typename T>
+  std::optional<T> read_at(uptr base, std::initializer_list<u32> offs, u32 last) const noexcept {
+    const auto p = follow(base, offs);
+    return p ? read_opt<T>(*p + last) : std::nullopt;
   }
 
   template <usize N>

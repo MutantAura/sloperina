@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <string_view>
 
 #include "core/math.hpp"
@@ -11,6 +12,7 @@
 #include "render/game_image.hpp"
 #include "render/gpu_ui.hpp"
 #include "render/overlay3d.hpp"
+#include "render/ui_curves.hpp"
 #include "render/ui_theme.hpp"
 
 namespace gz::render::gpu {
@@ -63,7 +65,6 @@ struct Quad {
 };
 
 constexpr usize round_up(usize v, usize a) noexcept { return (v + a - 1u) & ~(a - 1u); }
-constexpr f32 smooth(f32 t) noexcept { return t * t * (3.0f - 2.0f * t); }
 
 inline GpuColor rgb_to_gpu(u32 rgb, f32 alpha = 1.0f) noexcept {
   return GpuColor{
@@ -101,21 +102,6 @@ void paint_rg8(u8* base, i32 ax, i32 ay, i32 w, i32 h, F&& f) noexcept {
   }
 }
 
-// Hermite cubic curve between keyframes at 0 and n.
-inline f32 hermite(f32 f, f32 n, f32 v0, f32 s0, f32 v1, f32 s1) noexcept {
-  const f32 t = std::clamp(f / n, 0.0f, 1.0f);
-  const f32 t2 = t * t;
-  const f32 t3 = t2 * t;
-  return (2.0f * t3 - 3.0f * t2 + 1.0f) * v0 + (t3 - 2.0f * t2 + t) * (s0 * n) +
-         (-2.0f * t3 + 3.0f * t2) * v1 + (t3 - t2) * (s1 * n);
-}
-
-inline f32 ease_out_quint(f32 t) noexcept {
-  t = std::clamp(t, 0.0f, 1.0f);
-  const f32 u = 1.0f - t;
-  return 1.0f - u * u * u * u * u;
-}
-
 inline f32 dist_seg(f32 px, f32 py, f32 ax, f32 ay, f32 bx, f32 by) noexcept {
   const f32 abx = bx - ax;
   const f32 aby = by - ay;
@@ -146,13 +132,15 @@ inline f32 ticks_to_ms(u64 dt) noexcept {
   return freq ? (static_cast<f32>(dt) * 1000.0f / static_cast<f32>(freq)) : 0.0f;
 }
 
-// --- Core submission & atlas helpers (gpu_context.cpp) -----------------------------------------
+// --- Core submission & atlas helpers (gpu_draw.cpp, gpu_atlas.cpp) -----------------------------------------
 usize quad_count() noexcept;
 void push_quad(const Quad& q) noexcept;
 bool icon_is_uploaded(i32 slot) noexcept;
 bool ctrl_tex_ready(int dev) noexcept;
 
 void push_rect_corners(f32 x, f32 y, f32 w, f32 h, const GpuColor c[4]) noexcept;
+// A rect in rgb whose corners (top left, top right, bottom left, bottom right) have these alphas.
+void push_rect_alphas(f32 x, f32 y, f32 w, f32 h, u32 rgb, const std::array<f32, 4>& alpha) noexcept;
 void push_rect(f32 x, f32 y, f32 w, f32 h, GpuColor c) noexcept;
 Quad make_quad(f32 x, f32 y, f32 w, f32 h, GpuColor c) noexcept;
 void push_rect_outline(f32 x, f32 y, f32 w, f32 h, f32 t, GpuColor c) noexcept;
@@ -180,7 +168,7 @@ void push_text(f32 x, f32 y, std::string_view text, FontFace face, i32 px_h, Gpu
 void push_line(f32 x0, f32 y0, f32 x1, f32 y1, f32 width, GpuColor col) noexcept;
 void push_tri_2d(f32 ax, f32 ay, f32 bx, f32 by, f32 cx, f32 cy, GpuColor col) noexcept;
 
-// --- Scene depth (gpu_context.cpp) ---------------------------------------------------------------
+// --- Scene depth (gpu_draw.cpp) ---------------------------------------------------------------
 // Whether this frame has the scene's depth: the quads below are hidden where it's nearer (with
 // `scene`) or where Link is nearer (without). Without it push_line_tested draws as push_line and
 // push_world_face draws nothing.

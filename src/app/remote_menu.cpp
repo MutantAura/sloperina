@@ -3,6 +3,7 @@
 #include <variant>
 
 #include "app/binds.hpp"
+#include "app/remote_args.hpp"
 #include "app/ui/menu.hpp"
 #include "app/ui/osk.hpp"
 #include "core/containers.hpp"
@@ -130,7 +131,7 @@ bool resolve(std::string_view path, Target& t, StringSink& problem) noexcept {
   t = Target{};
   if (rest.starts_with('~')) {
     if (!ms.is_open() || ms.page_stack().empty()) {
-      problem.append("no menu on screen for ~");
+      problem.cat("no menu on screen for ~");
       return false;
     }
     for (const u16 id : ms.page_stack())
@@ -145,13 +146,11 @@ bool resolve(std::string_view path, Target& t, StringSink& problem) noexcept {
     if (const MenuItem* prev = t.item()) {
       const auto* sm = std::get_if<SubmenuData>(&prev->data);
       if (!sm) {
-        problem.append("\"");
-        problem.append(prev->label);
-        problem.append("\" isn't a menu");
+        problem.cat("\"", prev->label, "\" isn't a menu");
         return false;
       }
       if (t.chain.full()) {
-        problem.append("too many menus deep");
+        problem.cat("too many menus deep");
         return false;
       }
       t.chain.push_back(sm->target_page);
@@ -162,10 +161,8 @@ bool resolve(std::string_view path, Target& t, StringSink& problem) noexcept {
     usize used = 0;
     t.index = page ? match_item(*page, rest, used) : -1;
     if (t.index < 0) {
-      problem.append("no \"");
-      problem.append(sv_slice(rest, 0, 120));
-      problem.append("\" in ");
-      problem.append(page ? page->title : std::string_view("the menu"));
+      problem.cat("no \"", sv_slice(rest, 0, 120), "\" in ");
+      problem.cat(page ? page->title : std::string_view("the menu"));
       return false;
     }
     rest.remove_prefix(used);
@@ -179,7 +176,7 @@ MenuItem* resolve_item(std::string_view path, Target& t, StringSink& problem) no
     return nullptr;
   MenuItem* it = t.item();
   if (!it)
-    problem.append("which item?");
+    problem.cat("which item?");
   return it;
 }
 
@@ -193,27 +190,26 @@ void item_value(const MenuItem& it, StringSink& out) noexcept {
   std::visit(Overloaded{
                  [&](const ToggleData& t) noexcept {
                    if (t.has_binding())
-                     out.append(t.read() ? "on" : "off");
+                     out.cat(t.read() ? "on" : "off");
                  },
                  [&](const ChoiceData& ch) noexcept {
                    if (!ch.has_binding())
                      return;
                    const i32 idx = ch.read_index();
-                   out.append_int(idx);
-                   out.append(" (");
+                   out.cat(idx, " (");
                    choice_name(ch, idx, out);
                    out.push_back(')');
                  },
                  [&](const IntRangeData& ir) noexcept {
                    if (!ir.ptr)
                      return;
-                   out.append_int(*ir.ptr);
+                   out.cat(*ir.ptr);
                    if (!ir.format)
                      return;
                    FixedString<40> shown;
                    auto s = shown.sink();
                    ir.format(*ir.ptr, s);
-                   out.append(" (");
+                   out.cat(" (");
                    plain_name(shown.view(), out);
                    out.push_back(')');
                  },
@@ -227,7 +223,7 @@ void item_value(const MenuItem& it, StringSink& out) noexcept {
                  },
                  [&](const BindData& bd) noexcept {
                    if (bd.cmd < Command::Count)
-                     out.append(format_bind(binds().bind(bd.cmd)).view());
+                     out.cat(format_bind(binds().bind(bd.cmd)).view());
                  },
                  [](const auto&) noexcept {},
              },
@@ -348,45 +344,32 @@ std::string_view assign(MenuItem& it, std::string_view value) noexcept {
 }
 
 bool fail(StringSink& out, std::string_view verb, std::string_view problem) noexcept {
-  out.append("err: ");
-  out.append(verb);
-  out.append(": ");
-  out.append(problem);
-  out.push_back('\n');
-  return false;
+  return reply_err(out, verb, ": ", problem);
 }
 
 void kind_and_value(const MenuItem& it, StringSink& out, bool always_eq) noexcept {
   FixedString<160> value;
   auto vs = value.sink();
   item_value(it, vs);
-  out.append(kind_name(it));
+  out.cat(kind_name(it));
   if (always_eq || !value.empty()) {
-    out.append(" = ");
-    out.append(value.view());
+    out.cat(" = ", value.view());
   }
   out.push_back('\n');
 }
 
 void list_page(const MenuPage& page, StringSink& out) noexcept {
-  out.append_int(page.items.size());
-  out.append(" items in ");
-  out.append(page.title.empty() ? std::string_view("the menu") : page.title);
-  out.push_back('\n');
+  out.cat(page.items.size(), " items in ");
+  out.cat(page.title.empty() ? std::string_view("the menu") : page.title, '\n');
   for (usize i = 0; i < page.items.size(); ++i) {
     const MenuItem& it = page.items[i];
-    out.push_back('@');
-    out.append_int(i);
-    out.push_back(' ');
-    out.append(kind_name(it));
-    out.push_back(' ');
+    out.cat('@', i, ' ', kind_name(it), ' ');
     plain_name(it.label, out);
     FixedString<160> value;
     auto vs = value.sink();
     item_value(it, vs);
     if (!value.empty()) {
-      out.append(" = ");
-      out.append(value.view());
+      out.cat(" = ", value.view());
     }
     out.push_back('\n');
   }
@@ -396,37 +379,31 @@ void list_page(const MenuPage& page, StringSink& out) noexcept {
 void menu_line(StringSink& out) noexcept {
   auto& ms = menu_system();
   if (!ms.is_open()) {
-    out.append("menu closed\n");
+    out.cat("menu closed\n");
     return;
   }
-  out.append("menu open path=[");
+  out.cat("menu open path=[");
   const auto stack = ms.page_stack();
   for (usize i = 1; i < stack.size(); ++i) {
     if (i > 1)
       out.push_back('/');
     if (const MenuPage* p = ms.page(stack[i]))
-      out.append(p->title);
+      out.cat(p->title);
   }
   const MenuPage* p = ms.page(ms.current_page());
   const MenuItem* it = p && p->cursor < p->items.size() ? &p->items[p->cursor] : nullptr;
-  out.append("] cursor=@");
-  out.append_int(p ? p->cursor : 0);
-  out.append(" kind=");
-  out.append(it ? kind_name(*it) : std::string_view("-"));
-  out.append(" editing=");
-  out.append_int(ms.editing() ? 1 : 0);
-  out.append(" line=[");
+  out.cat("] cursor=@", p ? p->cursor : 0, " kind=", it ? kind_name(*it) : std::string_view("-"));
+  out.cat(" editing=", ms.editing() ? 1 : 0, " line=[");
   if (it) {
     plain_name(it->label, out);
     FixedString<160> value;
     auto vs = value.sink();
     item_value(*it, vs);
     if (!value.empty()) {
-      out.push_back(' ');
-      out.append(value.view());
+      out.cat(' ', value.view());
     }
   }
-  out.append("]\n");
+  out.cat("]\n");
 }
 
 }  // namespace
@@ -544,9 +521,7 @@ std::optional<bool> run_menu_command(std::string_view verb, std::string_view arg
       page->cursor = static_cast<usize>(t.index);
       ms.refresh_page(ms.current_page());
     }
-    out.append("open ");
-    out.append(page ? page->title : std::string_view("?"));
-    out.push_back('\n');
+    out.cat("open ", page ? page->title : std::string_view("?"), '\n');
     return true;
   }
 

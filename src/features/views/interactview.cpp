@@ -16,7 +16,6 @@
 #include "game/offsets.hpp"
 #include "platform/libc_imports.hpp"
 #include "platform/log.hpp"
-#include "platform/svc.hpp"
 #include "render/cpu_ui.hpp"
 #include "render/overlay3d.hpp"
 #include "render/overlay_palette.hpp"
@@ -50,9 +49,8 @@ constexpr f32 kMaxReach = 12.0f;
 constexpr f32 kLift = 0.06f;
 constexpr u32 kActorModelBox = 0x3B8;  // min xyz, max xyz in its own axes
 constexpr int kDoorSlices = kRays / 2;
-constexpr int kMaxLines = 900;
-constexpr int kMaxFaces = 900;
-constexpr f32 kLineW = 2.4f;
+constexpr render::BudgetedOverlay::Style kDrawStyle{
+    .max_lines = 900, .max_faces = 900, .line_width = 2.4f, .face_alpha = render::palette::kRangeFaceAlpha};
 
 // Link's components +0x578: attention; +0x1A70 the A target's record, +0x1A60 ZL's (pointing back
 // at +0x1A70 with none); a record's actor at +8.
@@ -112,15 +110,13 @@ struct Choice {
 constexpr usize kMaxChoices = 16;
 
 struct State {
-  std::array<Choice, kMaxChoices> choices{};
-  usize n_choices = 0;
+  game::PerActorSet<Choice, kMaxChoices> choices{};
   uptr selected_before = 0;
   std::array<Shown, kMaxActors> shown{};
   std::array<Shown, kMaxActors> was{};
   int n_shown = 0;
   int scan_wait = 0;
-  std::array<uptr, kMaxActors> found{};
-  int n_found = 0;
+  FixedVec<uptr, kMaxActors> found{};
   std::array<game::ActorNear, kNearRead> near{};
 };
 
@@ -128,11 +124,9 @@ constinit State g{};
 
 platform::IMemory* mem() noexcept { return game::active_env().mem; }
 
+// The 8-aligned pointer stored at addr, or 0.
 uptr read_ptr(uptr addr) noexcept {
-  auto* m = mem();
-  if (!m || addr < 0x1000u || (addr & 7u))
-    return 0;
-  const uptr p = m->read<uptr>(addr).value_or(0);
+  const uptr p = game::read_ptr(mem(), addr);
   return (p & 7u) ? 0 : p;
 }
 
@@ -300,12 +294,12 @@ bool link_in_area(const Shown& s, const interact_area_t& a, Vec3 link, f64 fx, f
   const f32 radius = a.radius + (held ? a.margin : 0.0f);
   const f32 dx = s.pos.x - link.x, dy = s.pos.y - link.y, dz = s.pos.z - link.z;
   const f32 x = -(dx * s.side[0] + dz * s.side[1]), z = -(dx * s.front[0] + dz * s.front[1]);
-  const f32 across = fast_sqrtf(dx * dx + dz * dz);
+  const f32 across = dist_xz(s.pos, link);
   switch (a.shape) {
     case kBox:
       return in_area(a, x, z, held) && -dy >= a.lo[1] && -dy <= a.hi[1];
     case kSphere:
-      return dx * dx + dy * dy + dz * dz < radius * radius;
+      return dist_sq(s.pos, link) < radius * radius;
     default:
       if (across >= radius)
         return false;
@@ -339,16 +333,9 @@ const interact_actor_t* row_of_actor(uptr actor) noexcept {
   return actor && game::actor_read(actor, a) ? row_of_named(actor, a.name.view()) : nullptr;
 }
 
-int choice_of(uptr actor) noexcept {
-  for (usize i = 0; i < g.n_choices; ++i)
-    if (g.choices[i].actor == actor)
-      return static_cast<int>(i);
-  return -1;
-}
-
 bool own_of(uptr actor, int part) noexcept {
-  const int c = actor ? choice_of(actor) : -1;
-  return c >= 0 && g.choices[c].shown[part];
+  const Choice* c = g.choices.find(actor);
+  return c && c->shown[part];
 }
 
 bool shows(uptr actor, int part) noexcept {
@@ -363,29 +350,20 @@ bool shows_any(uptr actor) noexcept {
   return false;
 }
 
-void forget_gone() noexcept {
-  usize kept = 0;
-  for (usize i = 0; i < g.n_choices; ++i) {
-    game::ActorInfo a{};
-    if (game::actor_read(g.choices[i].actor, a) && a.state >= 4 && a.state <= 5)
-      g.choices[kept++] = g.choices[i];
-  }
-  g.n_choices = kept;
-}
 
 void add_found(uptr actor) noexcept {
-  for (int k = 0; k < g.n_found; ++k)
+  for (usize k = 0; k < g.found.size(); ++k)
     if (g.found[k] == actor)
       return;
-  if (g.n_found < kMaxActors)
-    g.found[g.n_found++] = actor;
+  if (!g.found.full())
+    (void)g.found.push_back(actor);
 }
 
 // The actors near Link, and near the actor browser's spot while it's on (the one it's on first),
 // and those with a choice of their own wherever they are.
 void scan() noexcept {
-  g.n_found = 0;
-  forget_gone();
+  g.found.clear();
+  g.choices.drop_gone();
   const auto& placer = placer_feature();
   const uptr selected = placer.selected();
   if (selected && row_of_actor(selected) && shows_any(selected))
@@ -395,15 +373,15 @@ void scan() noexcept {
     const usize n = pass == 0 ? game::actors_near(kRange, std::span<game::ActorNear>(g.near))
                     : spot    ? game::actors_near_point(*spot, kRange, std::span<game::ActorNear>(g.near))
                               : 0;
-    for (usize i = 0; i < n && g.n_found < kMaxActors; ++i) {
+    for (usize i = 0; i < n && !g.found.full(); ++i) {
       const auto& a = g.near[i];
       if (!a.name.empty() && row_of_named(a.ptr, a.name.view()) && shows_any(a.ptr))
         add_found(a.ptr);
     }
   }
-  for (usize i = 0; i < g.n_choices; ++i)
-    if (shows_any(g.choices[i].actor))
-      add_found(g.choices[i].actor);
+  for (const Choice& c : g.choices)
+    if (shows_any(c.actor))
+      add_found(c.actor);
 }
 
 // --- a door's close countdown (FINDINGS 9.38) -----------------------------------------------------
@@ -459,15 +437,12 @@ struct Doors {
   int rebind = 0;
   uptr scan_at = 0, scan_start = 0, heap_lo = 0, heap_hi = 0, region_end = 0;
   bool wrapped = false;
-  std::array<DoorNode, kDoorNodes> nodes{};
-  usize n_nodes = 0;
+  FixedVec<DoorNode, kDoorNodes> nodes{};
   uptr nodes_door = 0;
-  std::array<uptr, kDoorCtrls> ctrls{};
-  usize n_ctrls = 0;
+  FixedVec<uptr, kDoorCtrls> ctrls{};
   uptr close_door = 0;
   int close_look = 0, close_hold = 0;
-  std::array<HeldNode, kDoorNodes> held{};
-  usize n_held = 0;
+  FixedVec<HeldNode, kDoorNodes> held{};
   bool walk_now = false;
   uptr open_door = 0, open_sender = 0;
   int open_hold = 0;
@@ -480,9 +455,7 @@ constinit Doors dr{};
 constinit const f32 g_no_radius = 0.0f;
 constinit std::array<u64, kUnitNodesSpan / 8> g_unit_span{};
 
-bool aligned8(uptr p) noexcept { return p >= 0x1000u && (p & 7u) == 0; }
-
-uptr ptr8(uptr a) noexcept { return aligned8(a) ? read_ptr(a) : 0; }
+uptr ptr8(uptr a) noexcept { return game::aligned_ptr(a) ? read_ptr(a) : 0; }
 
 bool mapped_r(uptr p, usize n) noexcept { return mem()->is_mapped(p, n, platform::MemPerm::Read); }
 
@@ -492,7 +465,7 @@ u64 door_vt() noexcept {
 }
 
 bool door_node_of(uptr node, uptr door) noexcept {
-  if (!aligned8(node) || !mapped_r(node, 0x48) || read_ptr(node) != door_vt())
+  if (!game::aligned_ptr(node) || !mapped_r(node, 0x48) || read_ptr(node) != door_vt())
     return false;
   const uptr ctrl = ptr8(ptr8(node + 8) + 8);
   return ctrl && ptr8(ctrl + 0x1F0) == door;
@@ -508,20 +481,20 @@ uptr own_controller(uptr door) noexcept {
   return entry ? ptr8(entry + 0x18) : 0;
 }
 
-bool is_ctrl_of(uptr p, uptr actor) noexcept { return aligned8(p) && ptr8(p + 0x1F0) == actor; }
+bool is_ctrl_of(uptr p, uptr actor) noexcept { return game::aligned_ptr(p) && ptr8(p + 0x1F0) == actor; }
 
 void add_ctrl(uptr c) noexcept {
-  for (usize i = 0; i < dr.n_ctrls; ++i)
+  for (usize i = 0; i < dr.ctrls.size(); ++i)
     if (dr.ctrls[i] == c)
       return;
-  if (dr.n_ctrls < kDoorCtrls)
-    dr.ctrls[dr.n_ctrls++] = c;
+  if (!dr.ctrls.full())
+    (void)dr.ctrls.push_back(c);
 }
 
 // The door's AI controllers: its AIComponent's, and those its components hold, directly or through
 // a holder's +0x18 (the event performer's, for Link's walk-through event).
 void find_controllers(uptr door) noexcept {
-  dr.n_ctrls = 0;
+  dr.ctrls.clear();
   if (const uptr own = own_controller(door); is_ctrl_of(own, door))
     add_ctrl(own);
   const uptr comps = ptr8(door + 0x270);
@@ -531,7 +504,7 @@ void find_controllers(uptr door) noexcept {
   if (!mem()->read_bytes(comps, std::span<u8>(reinterpret_cast<u8*>(table.data()), sizeof(table))))
     return;
   for (const uptr c : table) {
-    if (!aligned8(c) || !mapped_r(c, 0x100))
+    if (!game::aligned_ptr(c) || !mapped_r(c, 0x100))
       continue;
     if (is_ctrl_of(c, door))
       add_ctrl(c);
@@ -539,7 +512,7 @@ void find_controllers(uptr door) noexcept {
     if (!mem()->read_bytes(c, std::span<u8>(reinterpret_cast<u8*>(inner.data()), sizeof(inner))))
       continue;
     for (const uptr p : inner) {
-      if (!aligned8(p) || p == door || p == comps)
+      if (!game::aligned_ptr(p) || p == door || p == comps)
         continue;
       if (is_ctrl_of(p, door))
         add_ctrl(p);
@@ -552,15 +525,10 @@ void find_controllers(uptr door) noexcept {
 f32 node_count(uptr node) noexcept { return mem()->read<f32>(node + kDoorNodeTimer).value_or(0.0f); }
 
 void add_door_node(uptr node, uptr door) noexcept {
-  for (usize i = 0; i < dr.n_nodes; ++i)
+  for (usize i = 0; i < dr.nodes.size(); ++i)
     if (dr.nodes[i].node == node)
       return;
-  if (dr.n_nodes == kDoorNodes) {
-    for (usize i = 1; i < kDoorNodes; ++i)
-      dr.nodes[i - 1] = dr.nodes[i];
-    --dr.n_nodes;
-  }
-  DoorNode& n = dr.nodes[dr.n_nodes++];
+  DoorNode& n = dr.nodes.insert_evict_front(DoorNode{});
   n.node = node;
   n.last = node_count(node);
   n.quiet = 1000;
@@ -574,7 +542,7 @@ void add_door_node(uptr node, uptr door) noexcept {
 // there), looked through for close nodes.
 void walk_controllers(uptr door) noexcept {
   const u64 want = door_vt();
-  for (usize c = 0; c < dr.n_ctrls; ++c) {
+  for (usize c = 0; c < dr.ctrls.size(); ++c) {
     const uptr ctrl = dr.ctrls[c];
     const u32 count = is_ctrl_of(ctrl, door) ? mem()->read<u32>(ctrl + 0x18).value_or(0) : 0;
     const uptr units = count && count <= 64 ? ptr8(ctrl + 0x20) : 0;
@@ -600,12 +568,12 @@ void walk_controllers(uptr door) noexcept {
 }
 
 void scan_restart() noexcept {
-  u64 start = 0, size = 0;
-  if (!platform::svc::get_info(4, 0, &start) || !platform::svc::get_info(5, 0, &size) || !size) {
+  const auto heap = platform::heap_region();
+  if (!heap) {
     dr.heap_lo = dr.heap_hi = 0;
     return;
   }
-  dr.heap_lo = static_cast<uptr>(start), dr.heap_hi = static_cast<uptr>(start + size);
+  dr.heap_lo = heap->base, dr.heap_hi = heap->end();
   const uptr from = dr.hint > dr.heap_lo + kDoorScanNear ? dr.hint - kDoorScanNear : dr.heap_lo;
   dr.scan_at = dr.scan_start = from < dr.heap_hi ? from & ~static_cast<uptr>(7) : dr.heap_lo;
   dr.region_end = dr.scan_at;
@@ -631,13 +599,13 @@ uptr scan_step(uptr door) noexcept {
       continue;
     }
     if (dr.scan_at >= dr.region_end) {
-      platform::svc::MemInfo info{};
-      if (platform::svc::query_memory(&info, dr.scan_at) != 0 || !info.size) {
+      const auto region = platform::region_at(dr.scan_at);
+      if (!region) {
         dr.scan_at = dr.heap_hi;
         continue;
       }
-      dr.region_end = static_cast<uptr>(info.addr + info.size);
-      if ((info.perm & 3u) != 3u || info.type == 0) {
+      dr.region_end = region->end();
+      if (!region->perm.has(platform::MemPerm::ReadWrite) || region->type == 0) {
         dr.scan_at = dr.region_end;
         continue;
       }
@@ -662,7 +630,7 @@ uptr scan_step(uptr door) noexcept {
 // The node to show: counting lately, else an event's, else the door's own; -1 with none.
 int live_node() noexcept {
   int best = -1;
-  for (usize i = 0; i < dr.n_nodes; ++i) {
+  for (usize i = 0; i < dr.nodes.size(); ++i) {
     const auto& n = dr.nodes[i];
     if (best < 0 || n.quiet < dr.nodes[best].quiet || (n.quiet == dr.nodes[best].quiet && !n.own && dr.nodes[best].own))
       best = static_cast<int>(i);
@@ -676,7 +644,7 @@ bool door_handle(uptr door, uptr& entry, u32& generation) noexcept {
   if (!mem()->read_bytes(door, std::span<u8>(reinterpret_cast<u8*>(words.data()), sizeof(words))))
     return false;
   for (const uptr e : words) {
-    if (!aligned8(e) || (e >= door && e < door + 0x1000) || !mapped_r(e + 0x40, 0x10))
+    if (!game::aligned_ptr(e) || (e >= door && e < door + 0x1000) || !mapped_r(e + 0x40, 0x10))
       continue;
     if (read_ptr(e + 0x40) == door) {
       entry = e;
@@ -710,18 +678,18 @@ void open_step() noexcept {
   if (!dr.open_sender || --dr.open_hold > 0)
     return;
   game::ActorInfo a{};
-  if (game::actor_read(dr.open_door, a) && a.state >= 4 && a.state <= 5)
+  if (game::actor_read(dr.open_door, a) && game::actor_alive(a))
     (void)mem()->write_bytes(dr.open_sender + kSenderSaved, dr.open_saved);
   platform::log_printf("open door: %#lx: its sender let go", static_cast<unsigned long>(dr.open_door));
   dr.open_sender = 0;
 }
 
 void close_release() noexcept {
-  for (usize i = 0; i < dr.n_held; ++i)
+  for (usize i = 0; i < dr.held.size(); ++i)
     if (door_node_of(dr.held[i].node, dr.held[i].door) &&
         read_ptr(dr.held[i].node + kDoorNodeRadius) == reinterpret_cast<uptr>(&g_no_radius))
       (void)mem()->write<uptr>(dr.held[i].node + kDoorNodeRadius, dr.held[i].radius);
-  dr.n_held = 0;
+  dr.held.clear();
 }
 
 // Once a frame: opening and shutting, and the search for the nodes of the door watched or shut.
@@ -737,7 +705,7 @@ void door_frame() noexcept {
     if (rebound && iv.is_door(rebound)) {
       dr.watched = rebound;
       dr.rebind = 0;
-      dr.n_nodes = 0, dr.nodes_door = 0, dr.n_ctrls = 0;
+      dr.nodes.clear(), dr.nodes_door = 0, dr.ctrls.clear();
       platform::log_printf("door close watch: rebound %#lx (id %#lx)", static_cast<unsigned long>(rebound),
                            static_cast<unsigned long>(dr.watched_id));
     } else if (--dr.rebind <= 0) {
@@ -747,13 +715,13 @@ void door_frame() noexcept {
   }
   const uptr door = dr.close_door ? dr.close_door : dr.watched;
   if (!door) {
-    dr.n_nodes = 0, dr.nodes_door = 0;
+    dr.nodes.clear(), dr.nodes_door = 0;
     dr.was_loading = loading;
     return;
   }
   game::ActorInfo a{};
-  if (!game::actor_read(door, a) || a.state < 4 || a.state > 5) {
-    dr.n_held = 0, dr.n_nodes = 0, dr.nodes_door = 0;
+  if (!game::actor_read(door, a) || !game::actor_alive(a)) {
+    dr.held.clear(), dr.nodes.clear(), dr.nodes_door = 0;
     if (door == dr.close_door) {
       dr.close_door = 0;
     } else if (in_load && dr.watched_id) {
@@ -767,11 +735,11 @@ void door_frame() noexcept {
   }
   dr.was_loading = loading;
   if (dr.nodes_door != door) {
-    dr.n_nodes = 0, dr.nodes_door = door, dr.n_ctrls = 0;
+    dr.nodes.clear(), dr.nodes_door = door, dr.ctrls.clear();
     scan_restart();
   }
   usize kept = 0;
-  for (usize i = 0; i < dr.n_nodes; ++i) {
+  for (usize i = 0; i < dr.nodes.size(); ++i) {
     DoorNode n = dr.nodes[i];
     if (!door_node_of(n.node, door)) {
       platform::log_printf("door close watch: %#lx's node %#lx gone", static_cast<unsigned long>(door),
@@ -783,7 +751,7 @@ void door_frame() noexcept {
     n.last = v;
     dr.nodes[kept++] = n;
   }
-  dr.n_nodes = kept;
+  dr.nodes.truncate(kept);
   const bool shutting = door == dr.close_door;
   if (--dr.ctrl_wait <= 0 || dr.walk_now) {
     find_controllers(door);
@@ -798,7 +766,7 @@ void door_frame() noexcept {
     add_door_node(found, door);
   if (!shutting)
     return;
-  if (!dr.n_nodes) {
+  if (!dr.nodes.size()) {
     if (--dr.close_look <= 0) {
       render::post_notice("close door: its count wasn't found (open it first)");
       dr.close_door = 0;
@@ -807,13 +775,13 @@ void door_frame() noexcept {
   }
   if (dr.close_hold == 0)
     render::post_notice("closing the door");
-  for (usize i = 0; i < dr.n_nodes; ++i) {
+  for (usize i = 0; i < dr.nodes.size(); ++i) {
     const uptr node = dr.nodes[i].node;
     bool is_held = false;
-    for (usize k = 0; k < dr.n_held; ++k)
+    for (usize k = 0; k < dr.held.size(); ++k)
       is_held |= dr.held[k].node == node;
-    if (!is_held && dr.n_held < kDoorNodes) {
-      dr.held[dr.n_held++] = {node, read_ptr(node + kDoorNodeRadius), door};
+    if (!is_held && !dr.held.full()) {
+      (void)dr.held.push_back({node, read_ptr(node + kDoorNodeRadius), door});
       (void)mem()->write<uptr>(node + kDoorNodeRadius, reinterpret_cast<uptr>(&g_no_radius));
     }
     (void)mem()->write<f32>(node + kDoorNodeTimer, 0.0f);
@@ -821,7 +789,7 @@ void door_frame() noexcept {
   const f32 angle = iv.door_angle(door);
   if (++dr.close_hold >= kCloseHold || (dr.close_hold > 10 && angle >= 0 && angle < 1.0f)) {
     platform::log_printf("close door: %#lx: %d nodes held at 0 for %d frames, turned %.1f deg now",
-                         static_cast<unsigned long>(door), static_cast<int>(dr.n_held), dr.close_hold,
+                         static_cast<unsigned long>(door), static_cast<int>(dr.held.size()), dr.close_hold,
                          static_cast<double>(angle));
     close_release();
     dr.close_door = 0, dr.close_hold = 0;
@@ -833,30 +801,6 @@ bool contains(std::string_view text, std::string_view word) noexcept {
 }
 
 // --- drawing -------------------------------------------------------------------------------------
-
-class Emit {
- public:
-  Emit(render::Overlay3D& ov, bool xray) noexcept : ov_(ov), xray_(xray) {}
-
-  void line(Vec3 a, Vec3 b, u32 rgb) noexcept {
-    if (lines_ >= kMaxLines)
-      return;
-    ++lines_;
-    ov_.line(a, b, rgb, !xray_, kLineW, xray_);
-  }
-  void tri(Vec3 a, Vec3 b, Vec3 c, u32 rgb) noexcept {
-    if (faces_ >= kMaxFaces)
-      return;
-    ++faces_;
-    ov_.tri(a, b, c, render::palette::with_alpha(rgb, render::palette::kRangeFaceAlpha), !xray_, xray_);
-  }
-
- private:
-  render::Overlay3D& ov_;
-  bool xray_;
-  int lines_ = 0;
-  int faces_ = 0;
-};
 
 Vec3 ray_point(const Shown& s, int k, f32 d) noexcept {
   const f32 a = 2.0f * kPi * static_cast<f32>(k) / kRays, x = sinf(a) * d, z = cosf(a) * d;
@@ -878,7 +822,7 @@ u32 colour_of(const Shown& s, int c) noexcept {
 }
 
 // Where it breaks: the held region's outer edge, dashed.
-void held_lines(Emit& e, const Shown& s, int c, u32 rgb) noexcept {
+void held_lines(render::BudgetedOverlay& e, const Shown& s, int c, u32 rgb) noexcept {
   const Region& h = s.held[c];
   const Region& r = s.regions[c];
   for (int k = 0; k < kRays; ++k) {
@@ -901,7 +845,7 @@ Part part_of(const Shown& s, int c) noexcept {
 Vec3 door_point(const Shown& s, int k) noexcept { return ray_point(s, kRays / 2 + k, s.row->door_radius); }
 
 // What its panel sweeps shutting: a half disc as wide as the door.
-void push_lines(Emit& e, const Shown& s) noexcept {
+void push_lines(render::BudgetedOverlay& e, const Shown& s) noexcept {
   const f32 w = std::abs(s.model.lo.x) > std::abs(s.model.hi.x) ? std::abs(s.model.lo.x) : std::abs(s.model.hi.x);
   if (!(w > 0.2f && w < 4.0f))
     return;
@@ -914,7 +858,7 @@ void push_lines(Emit& e, const Shown& s) noexcept {
   }
 }
 
-void door_lines(Emit& e, const Shown& s) noexcept {
+void door_lines(render::BudgetedOverlay& e, const Shown& s) noexcept {
   push_lines(e, s);
   const u32 rgb = s.holds_door ? render::palette::kDoorIn : render::palette::kDoor;
   for (int k = 0; k < kDoorSlices; ++k)
@@ -923,7 +867,7 @@ void door_lines(Emit& e, const Shown& s) noexcept {
 }
 
 // A diamond on a stem over what A acts on now (bright) or ZL would take (Z-target colour).
-void target_lines(Emit& e, const Shown& s) noexcept {
+void target_lines(render::BudgetedOverlay& e, const Shown& s) noexcept {
   constexpr f32 kH = 2.2f, kR = 0.3f;
   const u32 rgb = s.target ? render::palette::kTalkIn : render::palette::kTalkLock;
   const Vec3 top{s.pos.x, s.pos.y + kH + 2 * kR, s.pos.z}, bottom{s.pos.x, s.pos.y + kH, s.pos.z};
@@ -959,15 +903,15 @@ uptr InteractViewFeature::door_watched() const noexcept { return dr.watched; }
 
 void InteractViewFeature::door_text(StringSink& out) const noexcept {
   if (!dr.watched) {
-    out.append("-");
+    out.cat("-");
     return;
   }
   const int i = dr.nodes_door == dr.watched ? live_node() : -1;
   if (i < 0) {
-    out.append("closed");
+    out.cat("closed");
     return;
   }
-  out.append_fixed(node_count(dr.nodes[i].node), 0);
+  out.cat(Fixed{node_count(dr.nodes[i].node), 0});
 }
 
 std::optional<uptr> InteractViewFeature::door_close_address() const noexcept {
@@ -1057,9 +1001,9 @@ void InteractViewFeature::on_frame(bool) noexcept {
   for (int i = 0; i < n_was; ++i)
     g.was[i] = g.shown[i];
   g.n_shown = 0;
-  for (int i = 0; i < g.n_found; ++i) {
+  for (usize i = 0; i < g.found.size(); ++i) {
     game::ActorInfo a{};
-    if (!game::actor_read(g.found[i], a) || a.state < 4 || a.state > 5 || !shows_any(g.found[i]))
+    if (!game::actor_read(g.found[i], a) || !game::actor_alive(a) || !shows_any(g.found[i]))
       continue;
     const interact_actor_t* row = row_of_named(g.found[i], a.name.view());
     if (!row)
@@ -1118,7 +1062,7 @@ void InteractViewFeature::on_frame(bool) noexcept {
 void InteractViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
   if (g.n_shown == 0)
     return;
-  Emit e(ov, xray);
+  render::BudgetedOverlay e(ov, xray, kDrawStyle);
   const auto on = [](const Shown& s, Part p) noexcept { return shows(s.actor, p); };
 
   // Fills first (under the lines).
@@ -1207,17 +1151,7 @@ bool InteractViewFeature::own(uptr actor, Part part) const noexcept { return own
 
 void InteractViewFeature::toggle(uptr actor, Part part) noexcept {
   const bool now = !own(actor, part);
-  int c = choice_of(actor);
-  if (c < 0) {
-    if (g.n_choices >= kMaxChoices) {
-      for (usize i = 1; i < kMaxChoices; ++i)
-        g.choices[i - 1] = g.choices[i];
-      --g.n_choices;
-    }
-    c = static_cast<int>(g.n_choices++);
-    g.choices[c] = Choice{actor, {}};
-  }
-  g.choices[c].shown[part] = now;
+  g.choices.find_or_add(Choice{actor, {}}).shown[part] = now;
   g.scan_wait = 0;
   static constexpr std::array<const char*, kParts> kPartNames = {"radius", "z-target", "target break line",
                                                                  "door"};
@@ -1228,8 +1162,8 @@ void InteractViewFeature::toggle(uptr actor, Part part) noexcept {
 bool InteractViewFeature::active() const noexcept {
   if (shown)
     return true;
-  for (usize i = 0; i < g.n_choices; ++i)
-    for (const bool on : g.choices[i].shown)
+  for (const Choice& c : g.choices)
+    for (const bool on : c.shown)
       if (on)
         return true;
   return false;
@@ -1251,18 +1185,18 @@ void InteractViewFeature::actions(uptr actor, StringSink& out) const noexcept {
     if (contains(std::string_view(out.view().data() + start, out.size() - start), word.view()))
       continue;
     if (out.size() > start)
-      out.append(", ");
-    out.append(word.view());
+      out.cat(", ");
+    out.cat(word.view());
   }
 }
 
 void InteractViewFeature::part_label(uptr actor, Part part, StringSink& out) const noexcept {
   if (part == kBreak && has_part(actor, kZTarget)) {
-    out.append("target break line");
+    out.cat("target break line");
     return;
   }
   if (part == kDoor) {
-    out.append("door open/close radius");
+    out.cat("door open/close radius");
     return;
   }
   FixedString<64> all{};
@@ -1274,23 +1208,19 @@ void InteractViewFeature::part_label(uptr actor, Part part, StringSink& out) con
   if (what.empty())
     what = "interaction";
   if (part == kBreak) {
-    out.append(what == "open treasure box" ? std::string_view{"open"} : what);
-    out.append(" prompt break line");
+    out.cat(what == "open treasure box" ? std::string_view{"open"} : what, " prompt break line");
   } else if (part == kRadius && what == "open door") {
-    out.append(what);
-    out.append(" prompt radius");
+    out.cat(what, " prompt radius");
   } else if (part == kRadius) {
-    out.append(what);
-    out.append(" radius");
+    out.cat(what, " radius");
   } else {
-    out.append("z-target ");
-    out.append(what);
+    out.cat("z-target ", what);
   }
 }
 
 void InteractViewFeature::status_text(StringSink& out) const noexcept {
   if (!shown) {
-    out.append("off");
+    out.cat("off");
     return;
   }
   const char* target = nullptr;
@@ -1302,17 +1232,14 @@ void InteractViewFeature::status_text(StringSink& out) const noexcept {
       candidate = g.shown[i].row->actor;
   }
   if (g.n_shown == 0) {
-    out.append("nothing to talk to near");
+    out.cat("nothing to talk to near");
     return;
   }
-  out.append_int(g.n_shown);
-  out.append(" near");
+  out.cat(g.n_shown, " near");
   if (target) {
-    out.append("   A: ");
-    out.append(target);
+    out.cat("   A: ", target);
   } else if (candidate) {
-    out.append("   ZL: ");
-    out.append(candidate);
+    out.cat("   ZL: ", candidate);
   }
 }
 
@@ -1325,18 +1252,16 @@ void InteractViewFeature::on_menu(app::MenuBuilder& root) noexcept {
       "dashed: where each breaks as link walks away",
       "orange: a door stays open while anyone's here; leave it and it closes 135 frames later",
   };
-  root.submenu("scene").submenu("environment", [this](app::MenuBuilder& env) {
-    env.submenu("actors", [this](app::MenuBuilder& m) {
-         m.setting_toggle("interaction ranges", shown)
-             .hint("where link can talk to or act on what's near   cyan talk, lilac check / "
-                   "open...   bright: in range");
-         for (usize p = 0; p < kParts; ++p)
-           m.setting_toggle(kLabels[p], parts[p]).hint(kHints[p]).indent(2);
-         m.back("return")
-             .dynamic_value("", [this](StringSink& out) noexcept { status_text(out); }, false)
-             .footer_rows(1);
-       }).hint("where link can talk to or act on what's near");
-  });
+  app::environment_page(
+      root, "actors", "where link can talk to or act on what's near",
+      [&](app::MenuBuilder& m) {
+        m.setting_toggle("interaction ranges", shown)
+            .hint("where link can talk to or act on what's near   cyan talk, lilac check / "
+                  "open...   bright: in range");
+        for (usize p = 0; p < kParts; ++p)
+          m.setting_toggle(kLabels[p], parts[p]).hint(kHints[p]).indent(2);
+      },
+      [this](StringSink& out) noexcept { status_text(out); });
 }
 
 void InteractViewFeature::on_settings(app::SettingsVisitor& s) noexcept {
@@ -1355,28 +1280,17 @@ bool InteractViewFeature::on_remote(std::string_view cmd, std::string_view args,
     std::array<uptr, 8> found{};
     const usize n = args.empty() ? 0 : game::actors_named(args, found);
     if (!n) {
-      out.append("doortimer: none named ");
-      out.append(args);
+      out.cat("doortimer: none named ", args);
       return true;
     }
     door_watch(found[0]);
-    out.append("doortimer: ");
-    out.append(args);
-    out.append(" 0x");
-    out.append_hex(found[0], 0, false);
-    out.append(": ");
+    out.cat("doortimer: ", args, " 0x", Hex{found[0], 0, false}, ": ");
     door_text(out);
-    out.append(", open ");
-    out.append_int(door_is_open(found[0]));
-    out.append(" (turned ");
-    out.append_fixed(door_angle(found[0]), 1);
-    out.append(" deg)");
+    out.cat(", open ", door_is_open(found[0]), " (turned ", Fixed{door_angle(found[0]), 1});
+    out.cat(" deg)");
     return true;
   }
-  if (cmd != "interactview")
-    return false;
-  (void)app::remote_toggle_flag("interactview", args, shown, out);
-  return true;
+  return app::remote_toggle_verb("interactview", cmd, args, shown, out);
 }
 
 }  // namespace gz::features

@@ -84,7 +84,7 @@ bool EventSkipFeature::on_remote(std::string_view cmd, std::string_view /*args*/
                                  StringSink& out) noexcept {
   if (!iequals(cmd, "eventskip") && !iequals(cmd, "skip"))
     return false;
-  out.append(skip_now() ? "eventskip ok\n" : "eventskip: no event\n");
+  out.cat(skip_now() ? "eventskip ok\n" : "eventskip: no event\n");
   return true;
 }
 

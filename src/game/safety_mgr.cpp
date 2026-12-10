@@ -116,15 +116,14 @@ void safety_flags_text(SafetyFlags flags, StringSink& out) noexcept {
       continue;
     if (any)
       out.push_back(' ');
-    out.append(fw.word);
+    out.cat(fw.word);
     rest = static_cast<u16>(rest & ~std::to_underlying(fw.bit));
     any = true;
   }
   if (rest != 0) {
     if (any)
       out.push_back(' ');
-    out.append("+0x");
-    out.append_hex(rest);
+    out.cat("+0x", Hex{rest});
     any = true;
   }
   if (!any)

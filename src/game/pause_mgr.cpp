@@ -196,7 +196,7 @@ bool pause_freeze(bool on) noexcept {
 void pause_list(StringSink& out) noexcept {
   auto pt = locate_table();
   if (!pt.has_value()) {
-    out.append("the pause manager isn't where this build's offset says\n");
+    out.cat("the pause manager isn't where this build's offset says\n");
     return;
   }
   const auto& env = active_env();
@@ -213,18 +213,8 @@ void pause_list(StringSink& out) noexcept {
     const u32 m2 = pt->entries.read_at<u32>(base + kTypeMasksOff + 8u).value_or(0u);
     const u32 cnt = pt->entries.read_at<u32>(base + kTypeCountOff).value_or(0u) & ~kCountFlag;
 
-    out.append(name.view());
-    out.append(" 0x");
-    out.append_hex(id);
-    out.append(" masks ");
-    out.append_hex(m0, 8);
-    out.push_back(' ');
-    out.append_hex(m1, 8);
-    out.push_back(' ');
-    out.append_hex(m2, 8);
-    out.append(" count ");
-    out.append_int(cnt);
-    out.push_back('\n');
+    out.cat(name.view(), " 0x", Hex{id}, " masks ", Hex{m0, 8}, ' ', Hex{m1, 8}, ' ', Hex{m2, 8});
+    out.cat(" count ", cnt, '\n');
   }
 }
 

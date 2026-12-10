@@ -55,7 +55,7 @@ void EnemyHpFeature::on_overlay(render::Overlay3D& ov) noexcept {
 
   usize n_near = 0;
   game::for_each_actor([&](const game::ActorInfo& a) noexcept {
-    if (a.ptr == link || !a.has_life || a.max_hp <= 0 || a.hp <= 0 || a.state < 4 || a.state > 5 ||
+    if (a.ptr == link || !a.has_life || a.max_hp <= 0 || a.hp <= 0 || !game::actor_alive(a) ||
         !a.killable)
       return;
     if (!is_enemy_actor(a.name.view()))
@@ -123,9 +123,7 @@ void EnemyHpFeature::on_overlay(render::Overlay3D& ov) noexcept {
     bar.trail_frac = trail_frac;
     bar.probe_slot = xray ? -1 : static_cast<i32>(n);
     bar.xray = xray;
-    bar.label.append_int(a.hp);
-    bar.label.push_back('/');
-    bar.label.append_int(a.max_hp);
+    bar.label.cat(a.hp, '/', a.max_hp);
     ov.bar(bar);
   }
 }
@@ -154,7 +152,7 @@ bool EnemyHpFeature::on_remote(std::string_view cmd, std::string_view args,
     return false;
   if (args == "xray") {
     xray = !xray;
-    out.append(xray ? "xray=on" : "xray=off");
+    out.cat(xray ? "xray=on" : "xray=off");
   } else {
     (void)app::remote_toggle_flag("enemyhp", args, shown, out);
   }

@@ -209,7 +209,7 @@ bool TitleFeature::on_remote(std::string_view cmd, std::string_view /*args*/,
   if (!iequals(cmd, "title"))
     return false;
   start();
-  out.append("returning to title\n");
+  out.cat("returning to title\n");
   return true;
 }
 

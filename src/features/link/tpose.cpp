@@ -92,7 +92,7 @@ void TPoseFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("link", [&](app::MenuBuilder& link) {
     link.submenu("actions", [&](app::MenuBuilder& sub) {
       sub.toggle("bomb t-pose", enabled)
-          .hint("put Link in a T-pose");
+          .hint("the ocarina breath glitch: Link t-poses running with a bomb; untick also clears the real one");
     });
   });
 }

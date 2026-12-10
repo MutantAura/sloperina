@@ -329,13 +329,13 @@ void AgeFeature::on_menu(app::MenuBuilder& root) noexcept {
           .hint("change Link's age and reload the map");
     });
     link.submenu("scene interaction", [](app::MenuBuilder& sub) {
-      sub.action("reload map", act_reload).hint("reload the current map");
+      sub.action("reload map", act_reload).hint("L: reload this map at the age set in link > status");
     });
   });
   root.submenu("warps", [&](app::MenuBuilder& warps) {
     warps.choice("override age", override_idx_, kOverrideLabels,
                  [this]() noexcept { set_override(override_idx_ - 1); })
-        .hint("force Link's age when warping")
+        .hint("warp at this age, also into maps made for the other age (e.g. child in gerudo fortress)")
         .action("cancel warp", []() noexcept { warp_feature().cancel(); })
         .setting_toggle("arrival cutscenes", warp_feature().arrival_cutscenes)
         .back("return")

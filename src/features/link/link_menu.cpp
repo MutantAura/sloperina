@@ -1,13 +1,19 @@
 #include "features/link/link_menu.hpp"
 
+#include <algorithm>
 #include <array>
 #include <initializer_list>
+#include <limits>
+#include <optional>
 #include <utility>
 
+#include "app/job_queue.hpp"
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
 #include "features/link/age.hpp"
 #include "features/link/hsstore.hpp"
+#include "features/views/watches.hpp"
+#include "platform/log.hpp"
 #include "game/gamedata.hpp"
 #include "game/generated/data.h"
 #include "game/link.hpp"
@@ -232,18 +238,105 @@ void format_pos_axis(StringSink& out) noexcept {
   if (auto p = game::link_drawn_pos(); p.has_value())
     out.append_fixed((*p).*Axis, 2);
   else
-    out.append("N/A");
+    out.append("-");
 }
 
-constexpr std::string_view kAdjustFillHint = "d-left/right: adjust   {bind_select}: fill";
+// `value` moved by `delta` within [lo, hi]: single steps wrap round; bigger steps stop at the ends
+// and wrap only from an end.
+i32 stepped(i32 value, int delta, i32 lo, i32 hi) noexcept {
+  if (delta == 1 || delta == -1) {
+    const i32 v = value + delta;
+    return v > hi ? lo : (v < lo ? hi : v);
+  }
+  if (delta > 0)
+    return value >= hi ? lo : std::min(value + delta, hi);
+  return value <= lo ? hi : std::max(value + delta, lo);
+}
+
+constexpr std::string_view kAdjustFillHint ="d-left/right: adjust   {bind_select}: fill";
 
 void act_reset_js_height() noexcept {
-  if (auto p = game::link_js_height_ptr(); p.valid()) {
-    (void)p.write(0.0f);
-    render::post_notice("jump height reset");
-  } else {
-    render::post_notice("jump height: Link not found");
+  auto p = game::link_js_height_ptr();
+  const bool ok = p.valid() && p.write(std::numeric_limits<f32>::max()).has_value();
+  render::post_notice(ok ? "jump height reset to maximum" : "jump height unavailable or read-only");
+}
+
+constexpr i32 kQuartersPerHeart = 4;
+constexpr i32 kMaxContainers = 20;
+constexpr u32 kHoldFrames = 30;
+constexpr u32 kHudFrame = 2;
+constexpr u32 kMaxHeartsField = 0xFBE01DA1u;  // save field, quarter hearts
+constexpr u32 kLifeField = 0x31AB5580u;       // PlayerStatus.Life, quarter hearts
+constexpr app::JobKey kContainersJob = app::make_job_key(0x20u, 0);
+constinit i32 g_pending_containers = 0;
+
+// Writes Link's max health (and current health above it), the save fields and redraws the HUD,
+// once a frame for kHoldFrames frames. args[0]: target in quarter hearts; args[1]: frames Link
+// was found on.
+app::JobStatus job_containers(app::JobState& st) noexcept {
+  const i32 target = static_cast<i32>(st.args[0]);
+  const auto hp = game::link_health();
+  if (!hp.has_value()) {
+    if (st.step == 0)
+      platform::log_printf("hearts: Link's health not found; will keep trying for a second");
+    return st.step > kHoldFrames ? app::JobStatus::Done : app::JobStatus::Continue;
   }
+  const auto gd = game::active_gamedata();
+  // -1: field not read
+  const i32 field = gd ? gd->get_int(kMaxHeartsField).value_or(-1) : -1;
+  const i32 life = gd ? gd->get_int(kLifeField).value_or(-1) : -1;
+  if (st.args[1] == 0) {
+    platform::log_printf("hearts: containers %d -> %d (save field %d), health %d (save field %d)",
+                         hp->max.read().value_or(0) / kQuartersPerHeart, target / kQuartersPerHeart,
+                         field, hp->cur.read().value_or(-1), life);
+  }
+  ++st.args[1];
+  (void)hp->max.write(target);
+  if (hp->cur.read().value_or(0) > target)
+    (void)hp->cur.write(target);
+  if (gd && field != target)
+    (void)gd->poke_int(kMaxHeartsField, target);
+  if (gd && life > target)
+    (void)gd->poke_int(kLifeField, target);
+  if (st.args[1] == kHudFrame || st.step == kHoldFrames)
+    (void)game::hud_refresh_now();
+  return st.step >= kHoldFrames ? app::JobStatus::Done : app::JobStatus::Continue;
+}
+
+std::optional<i32> containers_now() noexcept {
+  if (app::job_queue().is_pending(kContainersJob))
+    return g_pending_containers;
+  if (auto hp = game::link_health(); hp.has_value())
+    if (auto mx = hp->max.read(); mx.has_value())
+      return *mx / kQuartersPerHeart;
+  return std::nullopt;
+}
+
+void set_containers(i32 containers) noexcept {
+  containers = std::clamp(containers, 1, kMaxContainers);
+  g_pending_containers = containers;
+  (void)app::job_queue().submit(kContainersJob, job_containers,
+                                {static_cast<u64>(containers * kQuartersPerHeart), 0, 0, 0});
+}
+
+// The map as the warps menu names it, with its age.
+void format_map(StringSink& out) noexcept {
+  const auto map = game::current_map();
+  if (map.empty()) {
+    out.append("-");
+    return;
+  }
+  for (const warp_map_t& wm : game::data::warp_maps()) {
+    if (map.view() == std::string_view(wm.name)) {
+      out.append(wm.label);
+      if (wm.category == WC_CHILD)
+        out.append(" (child)");
+      else if (wm.category == WC_ADULT)
+        out.append(" (adult)");
+      return;
+    }
+  }
+  out.append(map.view());
 }
 
 void format_worn_name(std::string_view game_name, StringSink& out) noexcept {
@@ -328,7 +421,7 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
                  out.append_int(cur / 4);
                  out.append(kQuarters[static_cast<usize>(cur % 4 + 4) % 4]);
                } else {
-                 out.append("N/A");
+                 out.append("-");
                }
              },
              true,
@@ -343,59 +436,55 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
             if (auto hp = game::link_health(); hp.has_value()) {
               const i32 cur = hp->cur.read().value_or(0);
               const i32 mx = hp->max.read().value_or(12);
-              i32 next = cur + delta;
-              if (next < 0) next = mx;
-              if (next > mx) next = 0;
+              const i32 next = stepped(cur, delta, 0, mx);
               (void)hp->cur.write(next);
             }
           })
-          .hint(kAdjustFillHint);
+          .hint("d-left/right: change by a quarter heart   L: fill");
       sub.dynamic_value(
              "heart containers",
              [](StringSink& out) noexcept {
-               if (auto hp = game::link_health(); hp.has_value()) {
-                 out.append_int(hp->max.read().value_or(12) / 4);
-               } else {
-                 out.append("N/A");
-               }
+               if (auto hc = containers_now(); hc.has_value())
+                 out.append_int(*hc);
+               else
+                 out.append("-");
              },
              true)
           .on_change([](int delta) noexcept {
-            if (auto hp = game::link_health(); hp.has_value()) {
-              i32 hc = hp->max.read().value_or(12) / 4 + delta;
-              if (hc < 1) hc = 20;
-              if (hc > 20) hc = 1;
-              (void)hp->max.write(hc * 4);
-              if (hp->cur.read().value_or(0) > hc * 4)
-                (void)hp->cur.write(hc * 4);
-            }
-          })
-          .hint("d-left/right: change max hearts");
+            if (auto hc = containers_now(); hc.has_value())
+              set_containers(stepped(*hc, delta, 1, kMaxContainers));
+          });
       sub.dynamic_value(
              "rupees",
              [](StringSink& out) noexcept {
-               if (auto gd = game::active_gamedata(); gd.has_value())
-                 out.append_int(gd->get_int(game::field::kRupees).value_or(0));
-               else
-                 out.append("N/A");
+               const auto gd = game::active_gamedata();
+               const auto v = gd ? gd->get_int(game::field::kRupees) : std::nullopt;
+               if (!v) {
+                 out.append("-");
+                 return;
+               }
+               out.append_int(*v);
+               if (auto cap = gd->get_int(game::field::kWalletCap); cap.has_value()) {
+                 out.append(" / ");
+                 out.append_int(*cap);
+               }
              },
              true,
              []() noexcept {
                if (auto gd = game::active_gamedata(); gd.has_value()) {
-                 const i32 cap = gd->get_int(game::field::kWalletCap).value_or(99);
-                 gd->set_int(game::field::kRupees, cap > 0 ? cap : 99);
+                 if (auto cap = gd->get_int(game::field::kWalletCap); cap.has_value()) {
+                   gd->set_int(game::field::kRupees, *cap);
+                   render::post_notice("wallet filled");
+                 }
                }
              },
              [](int delta) noexcept {
                if (auto gd = game::active_gamedata(); gd.has_value()) {
                  const i32 cap = gd->get_int(game::field::kWalletCap).value_or(99);
-                 i32 v = gd->get_int(game::field::kRupees).value_or(0) + delta;
-                 if (v < 0) v = cap;
-                 if (v > cap) v = 0;
+                 const i32 v = stepped(gd->get_int(game::field::kRupees).value_or(0), delta, 0, cap);
                  gd->set_int(game::field::kRupees, v);
                }
-             })
-          .hint(kAdjustFillHint);
+             });
     });
 
     link.submenu("equips", [](app::MenuBuilder& eq) {
@@ -422,7 +511,7 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
     });
 
     link.action("reset jump height", act_reset_js_height)
-        .hint("{bind_reset_jump}: reset jump-slash height storage")
+        .hint("L: set the threshold to maximum once (also {bind_reset_jump})")
         .back("return")
         .heading("position")
         .dynamic_value("x", format_pos_axis<&Vec3::x>)
@@ -430,29 +519,22 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
         .dynamic_value("z", format_pos_axis<&Vec3::z>)
         .dynamic_value("jump height",
                        [](StringSink& out) noexcept {
-                         if (auto p = game::link_js_height_ptr(); p.valid()) {
-                           out.append_fixed(p.read().value_or(0.0f), 2);
-                         } else {
-                           out.append("N/A");
-                         }
+                         auto p = game::link_js_height_ptr();
+                         WatchesFeature::format_js_height(p.valid() && p.read() ? std::optional<f32>(*p.read()) : std::nullopt, out);
                        })
         .end_group()
         .dynamic_value("current age",
                        [](StringSink& out) noexcept {
                          const int a = age_feature().current();
-                         out.append(a == kAgeChild ? "child" : (a == kAgeAdult ? "adult" : "N/A"));
+                         out.append(a == kAgeChild ? "child" : (a == kAgeAdult ? "adult" : "-"));
                        })
-        .dynamic_value("map",
-                       [](StringSink& out) noexcept {
-                         const auto map = game::current_map();
-                         out.append(map.empty() ? std::string_view{"N/A"} : map.view());
-                       })
+        .dynamic_value("map", format_map)
         .dynamic_value("hookshot storage",
                        [](StringSink& out) noexcept {
                          if (auto hs = hsstore_feature().read_state(); hs.has_value())
-                           out.append(hs->stored ? "stored" : (hs->active ? "active" : "no"));
+                           out.append(hs->stored ? "yes" : "no");
                          else
-                           out.append("N/A");
+                           out.append("-");
                        })
         .footer_rows(8);
   });
@@ -515,9 +597,7 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
               if (auto gd = game::active_gamedata(); gd.has_value()) {
                 const i32 cap = p->cap ? gd->get_int(p->cap).value_or(p->fixed) : p->fixed;
                 const i32 hi = cap > 0 ? cap : 99;
-                i32 v = gd->get_int(p->count).value_or(0) + delta;
-                if (v < 0) v = hi;
-                if (v > hi) v = 0;
+                const i32 v = stepped(gd->get_int(p->count).value_or(0), delta, 0, hi);
                 gd->set_int(p->count, v);
                 if (v > 0 && p->acquired)
                   (void)gd->set_bool(p->acquired, true);
@@ -661,9 +741,7 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
                   },
                   [kp](int delta) noexcept {
                     if (auto gd = game::active_gamedata(); gd.has_value()) {
-                      i32 v = gd->get_int(kp->hash).value_or(0) + delta;
-                      if (v < 0) v = 9;
-                      if (v > 9) v = 0;
+                      const i32 v = stepped(gd->get_int(kp->hash).value_or(0), delta, 0, 9);
                       gd->set_int(kp->hash, v);
                     }
                   });

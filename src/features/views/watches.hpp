@@ -127,6 +127,8 @@ class WatchesFeature final : public app::Feature {
   // Jumpslash height read/reset via IMemory (host-testable port of master:tests/js_height.c).
   static std::optional<f32> read_js_height(uptr link_actor, platform::IMemory& mem) noexcept;
   static bool reset_js_height(uptr link_actor, platform::IMemory& mem) noexcept;
+  // "Max" for the float maximum (the value after a load or a reset), "N/A" when unread.
+  static void format_js_height(std::optional<f32> height, StringSink& out) noexcept;
 
   // Timer & 60 Hz lag counter.
   void toggle_timer() noexcept { timer_running = !timer_running; }

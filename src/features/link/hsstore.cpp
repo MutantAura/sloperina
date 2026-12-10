@@ -145,13 +145,13 @@ void HsStoreFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("link", [&](app::MenuBuilder& link) {
     link.submenu("scene interaction", [&](app::MenuBuilder& sub) {
       sub.setting_toggle("show hookshot hook", show_overlay)
-          .hint("draw the hookshot hook position and tether in 3D");
+          .hint("gold box: the hook out; grey cross: where a hook was put away; red: the shot's aim");
     });
     // Forcing storage needs the hookshot-hit vtable, only known for 1.0.0.
     if (const auto& env = game::active_env(); env.valid() && env.build->hs_hit_vt) {
       link.submenu("actions", [&](app::MenuBuilder& sub) {
         sub.setting_toggle("force hookshot storage", force_storage)
-            .hint("force hookshot storage state");
+            .hint("a bomb's medium hit the moment a hookshot shot starts");
       });
     }
   });

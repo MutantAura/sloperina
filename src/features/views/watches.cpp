@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstring>
+#include <limits>
 
 #include "app/binds.hpp"
 #include "app/remote.hpp"
@@ -161,7 +162,16 @@ std::optional<f32> WatchesFeature::read_js_height(uptr link_actor,
 
 bool WatchesFeature::reset_js_height(uptr link_actor, platform::IMemory& mem) noexcept {
   const auto addr = js_height_addr(link_actor, mem);
-  return addr && mem.write<f32>(*addr, 0.0f).has_value();
+  return addr && mem.write<f32>(*addr, std::numeric_limits<f32>::max()).has_value();
+}
+
+void WatchesFeature::format_js_height(std::optional<f32> height, StringSink& out) noexcept {
+  if (!height)
+    out.append("N/A");
+  else if (*height == std::numeric_limits<f32>::max())
+    out.append("Max");
+  else
+    out.append_fixed(*height, 2);
 }
 
 bool WatchesFeature::add_watch(uptr addr, WatchType type, std::string_view label) noexcept {
@@ -282,7 +292,7 @@ void WatchesFeature::on_frame(bool menu_open) noexcept {
       const auto env = game::active_env();
       const uptr link = game::link_actor();
       const bool ok = env.valid() && link && reset_js_height(link, *env.mem);
-      render::post_notice(ok ? "jump height reset" : "jump height: Link not found");
+      render::post_notice(ok ? "jump height reset to maximum" : "jump height unavailable or read-only");
     }
   }
 
@@ -426,7 +436,7 @@ void WatchesFeature::format_builtin_value(BuiltinWatch id, StringSink& out) cons
       break;
     case BuiltinWatch::JsHeight:
       if (has_js_height_)
-        out.append_fixed(js_height_, 2);
+        format_js_height(js_height_, out);
       break;
     case BuiltinWatch::TimeOfDay:
       if (auto sec = timeofday_feature().get_seconds()) {

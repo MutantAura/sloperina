@@ -48,7 +48,7 @@ void LockFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("link", [&](app::MenuBuilder& link) {
     link.submenu("scene interaction", [&](app::MenuBuilder& sub) {
       sub.setting_toggle("no void outs", no_void_outs)
-          .hint("stop Link from voiding out");
+          .hint("the game never voids link out: he keeps falling instead");
     });
   });
 }

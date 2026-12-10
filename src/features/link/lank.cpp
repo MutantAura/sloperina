@@ -216,7 +216,7 @@ void LankFeature::on_menu(app::MenuBuilder& root) noexcept {
              []() noexcept { app::core_settings().dirty = true; })
           .hint("lank: a tall child; lonk: a small adult; nothing: link as the game has him")
           .action("apply and reload", on_apply_action)
-          .hint("apply the chosen mode and reload the map")
+          .hint("beta, edits the game's files in memory; reloads this map with link as the mode has him")
           .back("return")
           .dynamic_value(
               "applied",

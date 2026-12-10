@@ -339,9 +339,9 @@ void MenuSystem::adjust_item(int delta, bool big) noexcept {
                      ch.on_change();
                    }
                  },
-                 [delta](DynamicValueData& dv) noexcept {
+                 [delta, big](DynamicValueData& dv) noexcept {
                    if (dv.on_change)
-                     dv.on_change(delta);
+                     dv.on_change(big ? delta * 10 : delta);
                  },
                  [](auto&) noexcept {},
              },
@@ -459,10 +459,15 @@ void MenuSystem::handle_binds(BindManager& bm, u32 held, u32 pressed) noexcept {
     return;
   }
 
-  // On IntRangeData rows with on_fill, L + d-left/right steps by 10x, and releasing L fills.
+  // On number rows (IntRangeData, and DynamicValueData with on_change), L + d-left/right steps
+  // by 10x, and releasing L without having stepped activates the row.
   MenuPage* p = page(current_page());
-  const bool on_number = p && p->cursor < p->items.size() &&
-                         std::holds_alternative<IntRangeData>(p->items[p->cursor].data);
+  bool on_number = false;
+  if (p && p->cursor < p->items.size()) {
+    const auto& data = p->items[p->cursor].data;
+    const auto* dv = std::get_if<DynamicValueData>(&data);
+    on_number = std::holds_alternative<IntRangeData>(data) || (dv && dv->on_change);
+  }
   const bool sel_down = bm.held(Command::MenuSelect, held);
 
   if (bm.repeated(Command::MenuUp))

@@ -211,14 +211,14 @@ void PositionFeature::on_menu(app::MenuBuilder& root) noexcept {
   static constexpr std::array<std::string_view, 4> kStepLabels = {"0.01", "0.1", "1", "10"};
   static constexpr std::array<double, 4> kStepVals = {0.01, 0.1, 1.0, 10.0};
 
-  auto add_axis = [](app::MenuBuilder& sub, std::string_view lbl, int axis) {
+  auto add_axis = [](app::MenuBuilder& sub, std::string_view lbl, int axis, std::string_view hint) {
     sub.dynamic_value(
            lbl,
            [axis](StringSink& out) noexcept {
              if (auto p = game::link_drawn_pos(); p.has_value()) {
                out.append_fixed(axis == 0 ? p->x : (axis == 1 ? p->y : p->z), 2);
              } else {
-               out.append("N/A");
+               out.append("-");
              }
            },
            true,
@@ -227,27 +227,27 @@ void PositionFeature::on_menu(app::MenuBuilder& root) noexcept {
              nudge_link_axis(axis,
                              static_cast<double>(delta) * kStepVals[static_cast<usize>(step_idx)]);
            })
-        .hint("d-left/right: move Link by step");
+        .hint(hint);
   };
 
   root.submenu("link", [&](app::MenuBuilder& link) {
     link.submenu("position", [&](app::MenuBuilder& sub) {
-      add_axis(sub, "x", 0);
-      add_axis(sub, "y", 1);
-      add_axis(sub, "z", 2);
+      add_axis(sub, "x", 0, "d-left/right: move link along x by the step (L held: ten steps)");
+      add_axis(sub, "y", 1, "d-left/right: move link up or down by the step (L held: ten steps)");
+      add_axis(sub, "z", 2, "d-left/right: move link along z by the step (L held: ten steps)");
       sub.choice("step (m)", step_idx, kStepLabels)
-          .hint("distance moved per d-left/right press")
+          .hint("how far each press of x, y or z moves link")
           .setting_toggle("lock X", lock_feature().lock_x)
-          .hint("hold Link's X coordinate")
+          .hint("Hold Link's X (map North/South) where he is; off after a map change")
           .setting_toggle("lock Y", lock_feature().lock_y)
-          .hint("hold Link's Y coordinate")
+          .hint("Hold Link's Y (height) where he is; off after a map change")
           .setting_toggle("lock Z", lock_feature().lock_z)
-          .hint("hold Link's Z coordinate")
+          .hint("Hold Link's Z (map East/West) where he is; off after a map change")
           .action("save position ({bind_save_pos})", []() noexcept { g_position.save_now(); })
-          .hint("{bind_save_pos}: save Link's position")
+          .hint("L: remember where Link is and which way he faces")
           .action("load position ({bind_load_pos})",
                   []() noexcept { (void)g_position.load_now(); })
-          .hint("{bind_load_pos}: restore saved position");
+          .hint("L: put Link back there (same map only)");
     });
   });
 }

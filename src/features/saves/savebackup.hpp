@@ -93,9 +93,14 @@ class CaptionReloader {
   bool hold_input_ = false;
 };
 
+// save / memfile management > save management: after the game's saves, copies of its save folder
+// in save-backups/ (the newest 100 kept), or a hard save as the next numbered archive; archives
+// made from the menu in save-archives/ and folders made in it; restoring one in place of the save.
+// In save-archives/, a folder whose name starts with '#' is an archive, any other a folder of them.
 class SaveBackupFeature final : public app::Feature {
  public:
   static constexpr usize kSaveBackupsKept = 100;
+  static constexpr i32 kNumberMax = 999;
 
   constexpr SaveBackupFeature() noexcept = default;
 
@@ -110,14 +115,25 @@ class SaveBackupFeature final : public app::Feature {
   u32 commit_count() const noexcept { return commits_.load(std::memory_order_relaxed); }
   void note_commit() noexcept { commits_.fetch_add(1u, std::memory_order_relaxed); }
 
-  // Core filesystem operations (host-testable with FakeFileSystem).
+  // A dated copy of `src_root` in save-backups/ (" - <location_label>" after the date when
+  // backup_location), then the oldest past kSaveBackupsKept deleted.
   bool mirror_now(platform::IFileSystem& fs, std::string_view src_root = "save:/",
                   std::string_view location_label = {}) noexcept;
+  // A copy of `src_root` where new archives go: "#<next number> - <name> - <date>" (no name: the
+  // save's location); the next number then goes up by one.
   bool archive_now(platform::IFileSystem& fs, std::string_view custom_name = {},
                    std::string_view src_root = "save:/") noexcept;
+  // A dated copy of `dst_root` in save-backups/, then every file of `src_dir` but the options
+  // copied into it, committing each; then the game's Load list read again.
   bool restore_from(platform::IFileSystem& fs, std::string_view src_dir,
                     std::string_view dst_root = "save:/") noexcept;
   void prune_backups(platform::IFileSystem& fs, usize keep = kSaveBackupsKept) noexcept;
+
+  // The next archive's number in archive_folder: the highest there + 1 until it is set.
+  i32 next_number(platform::IFileSystem& fs) noexcept;
+  void set_next_number(i32 number) noexcept;
+  // The save's location as the save screen names it, e.g. "Temple of Time", or "".
+  std::string_view location_name() const noexcept;
 
   CaptionReloader& caption_reloader() noexcept { return reloader_; }
 
@@ -125,16 +141,60 @@ class SaveBackupFeature final : public app::Feature {
   bool backup_location = false;
   i32 backup_kinds = 2;  // 0 = autosaves, 1 = hard saves, 2 = both
   bool hard_numbered = true;
+  // Where archive now puts them: a folder in save-archives/ ("a/b"; "": save-archives/ itself).
   FixedString<64> archive_folder{};
 
  private:
-  // Lists the archive folders under `dir` on browser page `page_id` as restore actions.
-  void rebuild_browser(u16 page_id, std::string_view dir) noexcept;
+  enum class Kind : u8 { Auto, Hard, Options, Manual, Restore };
+
+  bool make_backup(platform::IFileSystem& fs, std::string_view src_root, std::string_view dir,
+                   std::string_view folder, Kind kind, bool trim) noexcept;
+  bool archive_into(platform::IFileSystem& fs, std::string_view rel, std::string_view name,
+                    std::string_view src_root) noexcept;
+  void back_up(bool hard) noexcept;
+  void format_status(StringSink& out) const noexcept;
+
+  // Lists of one folder at a time, for the menu.
+  usize list_named() noexcept;
+  usize list_automatic() noexcept;
+  bool browse_into(usize i) noexcept;
+  void browse_up() noexcept;
+  void archive_here() noexcept;
+  bool make_folder(std::string_view typed) noexcept;
+  bool delete_folder() noexcept;
+  bool restore(usize i) noexcept;
+  bool delete_archive(usize i) noexcept;
+
+  void fill_named() noexcept;
+  void fill_automatic() noexcept;
+  void open_archive(usize i, bool from_named) noexcept;
+  void archive_action(i32 action) noexcept;
+  void build_archive_pages() noexcept;
 
   std::atomic<u32> commits_{0};
   u32 last_seen_commits_ = 0;
   bool internal_commit_ = false;
   CaptionReloader reloader_{};
+  const char* hook_error_ = nullptr;
+
+  i32 next_number_ = 0;
+  u32 reports_ = 0;
+  bool last_failed_ = false;
+  Kind last_kind_ = Kind::Auto;
+  Kind last_auto_kind_ = Kind::Auto;
+  i32 last_auto_number_ = 0;
+  u64 last_auto_ms_ = 0;
+
+  u16 save_page_ = 0xFFFFu;
+  u16 named_page_ = 0xFFFFu;
+  u16 automatic_page_ = 0xFFFFu;
+  u16 archive_page_ = 0xFFFFu;
+  u16 delete_page_ = 0xFFFFu;
+  usize archive_open_ = 0;
+  bool archive_from_named_ = true;
+  i32 armed_ = -1;
+  usize named_count_ = 0;
+  usize named_folders_ = 0;
 };
 
 SaveBackupFeature& savebackup_feature() noexcept;

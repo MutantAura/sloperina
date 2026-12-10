@@ -19,6 +19,7 @@
 #include "platform/input.hpp"
 #include "platform/log.hpp"
 #include "platform/time.hpp"
+#include "render/cpu_ui.hpp"
 
 namespace gz::features {
 
@@ -36,9 +37,6 @@ void on_save_commit(std::string_view mount) noexcept {
     g_savebackup.note_commit();
 }
 
-// Restore-browser rows: the folder paths their actions restore from (labels view the name part).
-constexpr usize kBrowserRows = 40;
-constinit std::array<FixedString<256>, kBrowserRows> g_browser_paths{};
 
 bool copy_file_chunked(platform::IFileSystem& fs, std::string_view src,
                        std::string_view dst) noexcept {
@@ -440,8 +438,268 @@ void CaptionReloader::tick() noexcept {
 
 SaveBackupFeature& savebackup_feature() noexcept { return g_savebackup; }
 
+namespace {
+
+constexpr std::string_view kSdDir = "ootgz:/sloperinaGZ";
+constexpr usize kListed = 128;
+constexpr usize kStampLen = 96;
+constexpr usize kNameMax = 30;
+constexpr usize kFolderLen = 64;
+constexpr u64 kSameSaveMs = 3000;
+
+constexpr u32 kSaveLocationHash = 0xF74E0E8Eu;
+
+constexpr std::array<std::string_view, 5> kKindNames = {
+    {"autosave", "hard save", "options", "manual", "before restore"}};
+
+struct Location {
+  std::string_view key;
+  std::string_view name;
+};
+
+constexpr std::array<Location, 36> kLocations = {{
+    {"BottomOfTheWell", "Bottom of the Well"},
+    {"DeathMountainCrater", "Death Mountain Crater"},
+    {"DeathMountainTrail", "Death Mountain Trail"},
+    {"DesertColossus", "Evil Desert Colossus"},
+    {"DodongoCavern", "Dodongo Cavern"},
+    {"DreamWorld", "Hall of Fallen Foes"},
+    {"FireTemple", "Fire Temple"},
+    {"ForestTemple", "Forest Temple"},
+    {"GanonCastle", "Ganondorf's Castle"},
+    {"GerudoFortress", "Gerudo Fortress"},
+    {"GerudoTrainingGround", "Gerudo Proving Grounds"},
+    {"GerudoValley", "Gerudo Valley"},
+    {"GoronCity", "Goron City"},
+    {"Graveyard", "Graveyard"},
+    {"HountedWasteland", "Mirage Desert"},
+    {"HyruleCastle", "Hyrule Castle"},
+    {"HyruleField", "Hyrule Field"},
+    {"IceCavern", "Ice Cavern"},
+    {"IngoRanch", "Ingo Ranch"},
+    {"InsideGanonCastle", "Inside Ganondorf's Castle"},
+    {"InsideJabuJabuBelly", "Lord Jabu-Jabu's Belly"},
+    {"InsideTheDekuTree", "Great Deku Tree"},
+    {"KakarikoVillage", "Kakariko Village"},
+    {"KokiriForest", "Kokiri Forest"},
+    {"LakeHylia", "Lake Hylia"},
+    {"LonLonRanch", "Lon Lon Ranch"},
+    {"LostWood", "Lost Woods"},
+    {"Market", "Hyrule Castle Town"},
+    {"SacredForestMeadow", "Sacred Grove"},
+    {"ShadowTemple", "Shadow Temple"},
+    {"SpiritTemple", "Spirit Temple"},
+    {"TimeTemple", "Temple of Time"},
+    {"WaterTemple", "Water Temple"},
+    {"ZoraDomain", "Zora Domain"},
+    {"ZoraFountain", "Zora Fountain"},
+    {"ZoraRiver", "Zora River"},
+}};
+
+using Stamp = FixedString<kStampLen>;
+
+// The last list: its folder, then its entries, folders first.
+constinit FixedString<256> g_list_path{};
+constinit std::array<Stamp, kListed> g_list_names{};
+constinit usize g_list_count = 0;
+constinit usize g_list_dirs = 0;
+constinit std::array<Stamp, kListed> g_scan{};
+// The named archives' folder looked at ("": save-archives/ itself).
+constinit FixedString<kFolderLen> g_browsing{};
+constinit FixedString<64> g_location_key{};
+constinit Stamp g_last_stamp{};
+constinit FixedString<256> g_last_auto{};
+constinit FixedString<160> g_path_text{};
+constinit FixedString<160> g_delete_text{};
+
+// `text` appended with nothing a folder name can't hold.
+void append_clean(StringSink& out, std::string_view text) noexcept {
+  for (const char c : text) {
+    const bool bad = c == '/' || c == '\\' || c == ':' || c == '*' || c == '?' || c == '"' ||
+                     c == '<' || c == '>' || c == '|';
+    out.push_back(bad ? '_' : c);
+  }
+}
+
+// A typed name as a folder's: what it can't hold made '_', spaces and dots off the end, spaces off
+// the start, cut to kNameMax.
+FixedString<kNameMax + 1> clean_name(std::string_view typed) noexcept {
+  FixedString<kNameMax + 1> raw{};
+  {
+    auto s = raw.sink();
+    append_clean(s, sv_slice(typed, 0, kNameMax));
+  }
+  std::string_view v = raw.view();
+  while (!v.empty() && (v.back() == ' ' || v.back() == '.'))
+    v.remove_suffix(1);
+  while (!v.empty() && v.front() == ' ')
+    v.remove_prefix(1);
+  return FixedString<kNameMax + 1>(v);
+}
+
+// A named archive's number ("#12 - ..."), or 0.
+i32 archive_number(std::string_view name) noexcept {
+  if (name.empty() || name.front() != '#')
+    return 0;
+  i32 n = 0;
+  for (usize i = 1; i < name.size() && name[i] >= '0' && name[i] <= '9' && n < 100000; ++i)
+    n = n * 10 + (name[i] - '0');
+  return n;
+}
+
+// `dir`'s folders into `names`, greatest name first; past `names.size()`, the least go.
+usize list_dir(platform::IFileSystem& fs, std::string_view dir, std::span<Stamp> names) noexcept {
+  auto d = fs.open_scoped_dir(dir, platform::OpenDirMode::Directories);
+  if (!d.has_value())
+    return 0;
+  usize n = 0;
+  platform::DirEntry e{};
+  while (true) {
+    auto got = d->read({&e, 1});
+    if (!got.has_value() || *got == 0)
+      break;
+    const std::string_view name = e.name_view();
+    if (e.type != platform::DirEntryType::Directory || name.empty() || e.is_dot_entry() ||
+        name.size() >= kStampLen) {
+      continue;
+    }
+    usize at = n;
+    while (at > 0 && name > names[at - 1].view())
+      --at;
+    if (at >= names.size())
+      continue;
+    for (usize i = n < names.size() ? n : names.size() - 1; i > at; --i)
+      names[i] = names[i - 1];
+    names[at].assign(name);
+    if (n < names.size())
+      ++n;
+  }
+  return n;
+}
+
+// save-archives/<rel>
+FixedString<256> archive_path(std::string_view rel) noexcept {
+  FixedString<256> out{};
+  if (rel.empty())
+    out.assign(kArchivesRoot);
+  else
+    join_path(out, kArchivesRoot, rel);
+  return out;
+}
+
+// The folders of `dir` under save-archives/, made one by one.
+void make_archive_dirs(platform::IFileSystem& fs, std::string_view dir) noexcept {
+  (void)fs.create_dir(kSdDir);
+  (void)fs.create_dir(kArchivesRoot);
+  for (usize i = kArchivesRoot.size() + 1; i < dir.size(); ++i)
+    if (dir[i] == '/')
+      (void)fs.create_dir(sv_slice(dir, 0, i));
+  (void)fs.create_dir(dir);
+}
+
+// Whether `rel` is a folder path made here: '/'-separated names, none empty, ".", ".." or
+// starting '#', with nothing a name can't hold.
+bool good_folder(std::string_view rel) noexcept {
+  if (rel.size() >= kFolderLen)
+    return false;
+  while (!rel.empty()) {
+    const usize slash = rel.find('/');
+    const std::string_view part = sv_slice(rel, 0, slash);
+    if (part.empty() || part == "." || part == ".." || part.front() == '#')
+      return false;
+    for (const char c : part)
+      if (c == '\\' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' ||
+          c == '|')
+        return false;
+    if (slash == std::string_view::npos)
+      break;
+    rel = sv_slice(rel, slash + 1);
+    if (rel.empty())
+      return false;
+  }
+  return true;
+}
+
+i32 number_after_highest(platform::IFileSystem& fs, std::string_view rel) noexcept {
+  const auto dir = archive_path(rel);
+  const usize n = list_dir(fs, dir.view(), g_scan);
+  i32 highest = 0;
+  for (usize i = 0; i < n; ++i)
+    if (archive_number(g_scan[i].view()) > highest)
+      highest = archive_number(g_scan[i].view());
+  return highest + 1;
+}
+
+// "#007 - <label> - DD-MM-YYYY HH-MM" (no label: "#007 - <date>").
+Stamp archive_name(i32 number, std::string_view label) noexcept {
+  Stamp out{};
+  auto s = out.sink();
+  s.push_back('#');
+  s.append_int_padded(number, 3, '0');
+  if (!label.empty()) {
+    s.append(" - ");
+    append_clean(s, label);
+  }
+  if (const auto cal = platform::now_calendar(); cal && cal->year >= 2000) {
+    s.append(" - ");
+    s.append_int_padded(cal->day, 2, '0');
+    s.push_back('-');
+    s.append_int_padded(cal->month, 2, '0');
+    s.push_back('-');
+    s.append_int_padded(cal->year, 4, '0');
+    s.push_back(' ');
+    s.append_int_padded(cal->hour, 2, '0');
+    s.push_back('-');
+    s.append_int_padded(cal->minute, 2, '0');
+  }
+  return out;
+}
+
+// Lists `path` into the last list: its folders A to Z, then its archives, greatest name first.
+usize list_folder(platform::IFileSystem& fs, std::string_view path) noexcept {
+  g_list_path.assign(path);
+  g_list_count = 0;
+  g_list_dirs = 0;
+  const usize n = list_dir(fs, path, g_scan);
+  for (usize i = n; i-- > 0;)
+    if (g_scan[i].view().front() != '#')
+      g_list_names[g_list_count++] = g_scan[i];
+  g_list_dirs = g_list_count;
+  for (usize i = 0; i < n; ++i)
+    if (g_scan[i].view().front() == '#')
+      g_list_names[g_list_count++] = g_scan[i];
+  return g_list_count;
+}
+
+void folder_text(FixedString<160>& out, std::string_view rel) noexcept {
+  out.assign("save-archives");
+  if (!rel.empty()) {
+    out.push_back('/');
+    out.append(rel);
+  }
+}
+
+// Sets the hint of the row labelled `label` on `page`.
+void hint_row(u16 page, std::string_view label, std::string_view hint) noexcept {
+  if (auto* p = app::menu_system().page(page)) {
+    for (auto& it : p->items)
+      if (it.label == label)
+        it.hint = hint;
+  }
+}
+
+// Goes back until `page` is on screen.
+void back_to(u16 page) noexcept {
+  auto& ms = app::menu_system();
+  while (ms.current_page() != page && ms.page_stack().size() > 1)
+    ms.go_back();
+}
+
+}  // namespace
+
 const char* SaveBackupFeature::on_module_init(uptr main_base) noexcept {
-  return platform::hook_save_commits(main_base, on_save_commit);
+  hook_error_ = platform::hook_save_commits(main_base, on_save_commit);
+  return hook_error_;
 }
 
 void SaveBackupFeature::on_input(platform::InputArbitrator& arb) noexcept {
@@ -449,31 +707,54 @@ void SaveBackupFeature::on_input(platform::InputArbitrator& arb) noexcept {
     arb.hold_game = true;
 }
 
+std::string_view SaveBackupFeature::location_name() const noexcept {
+  for (const Location& l : kLocations)
+    if (g_location_key.view() == l.key)
+      return l.name;
+  return g_location_key.view();
+}
+
+// --- copying ------------------------------------------------------------------------------------
+
+bool SaveBackupFeature::make_backup(platform::IFileSystem& fs, std::string_view src_root,
+                                    std::string_view dir, std::string_view folder, Kind kind,
+                                    bool trim) noexcept {
+  FixedString<256> to{};
+  join_path(to, dir, folder);
+  if (fs.can_delete_tree())
+    (void)fs.delete_tree(to.view());
+  const bool ok = copy_tree(fs, src_root, to.view(), false, false);
+  if (trim)
+    prune_backups(fs, kSaveBackupsKept);
+  g_last_stamp.assign(folder);
+  last_kind_ = kind;
+  last_failed_ = !ok;
+  ++reports_;
+  platform::log_printf("save backup %s (%.*s): %s", g_last_stamp.c_str(),
+                       static_cast<int>(kKindNames[static_cast<usize>(kind)].size()),
+                       kKindNames[static_cast<usize>(kind)].data(), ok ? "done" : "failed");
+  return ok;
+}
+
 bool SaveBackupFeature::mirror_now(platform::IFileSystem& fs, std::string_view src_root,
                                    std::string_view location_label) noexcept {
-  (void)fs.create_dir("ootgz:/sloperinaGZ");
+  (void)fs.create_dir(kSdDir);
   (void)fs.create_dir(kBackupsRoot);
   FixedString<32> ts{};
   format_timestamp(ts);
-  FixedString<256> dst{};
-  auto s = dst.sink();
-  s.append(kBackupsRoot);
-  s.push_back('/');
+  Stamp stamp{};
+  auto s = stamp.sink();
   s.append(ts.view());
   if (backup_location && !location_label.empty()) {
     s.append(" - ");
-    s.append(location_label);
+    append_clean(s, location_label);
   }
-  const bool ok = copy_tree(fs, src_root, dst.view(), false, false);
-  if (ok)
-    prune_backups(fs, kSaveBackupsKept);
-  return ok;
+  return make_backup(fs, src_root, kBackupsRoot, stamp.view(), Kind::Auto, true);
 }
 
 void SaveBackupFeature::prune_backups(platform::IFileSystem& fs, usize keep) noexcept {
   // Deletes the oldest folder (ISO timestamps sort chronologically) one directory pass at a time:
-  // backups are pruned after each new one, so this is normally a single pass, and needs no list
-  // of every name on the game thread's stack.
+  // backups are pruned after each new one, so this is normally a single pass.
   for (;;) {
     auto dir = fs.open_scoped_dir(kBackupsRoot, platform::OpenDirMode::Directories);
     if (!dir.has_value())
@@ -501,61 +782,106 @@ void SaveBackupFeature::prune_backups(platform::IFileSystem& fs, usize keep) noe
   }
 }
 
+i32 SaveBackupFeature::next_number(platform::IFileSystem& fs) noexcept {
+  if (!next_number_)
+    next_number_ = number_after_highest(fs, archive_folder.view());
+  return next_number_ ? next_number_ : 1;
+}
+
+void SaveBackupFeature::set_next_number(i32 number) noexcept {
+  next_number_ = number < 1 ? 1 : (number > kNumberMax ? kNumberMax : number);
+}
+
+// Into folder `rel`: where new archives go (its next number, then up one), or another (numbered
+// from its own highest).
+bool SaveBackupFeature::archive_into(platform::IFileSystem& fs, std::string_view rel,
+                                     std::string_view name, std::string_view src_root) noexcept {
+  const bool usual = rel == archive_folder.view();
+  const i32 number = usual ? next_number(fs) : number_after_highest(fs, rel);
+  const auto typed = clean_name(name);
+  const Stamp folder = archive_name(number, typed.empty() ? location_name() : typed.view());
+  const auto dir = archive_path(rel);
+  make_archive_dirs(fs, dir.view());
+  const bool ok = make_backup(fs, src_root, dir.view(), folder.view(), Kind::Manual, false);
+  if (ok && usual)
+    set_next_number(number + 1);
+  render::post_notice(ok ? "save archived" : "save backup failed (see the log)");
+  return ok;
+}
+
 bool SaveBackupFeature::archive_now(platform::IFileSystem& fs, std::string_view custom_name,
                                     std::string_view src_root) noexcept {
-  (void)fs.create_dir("ootgz:/sloperinaGZ");
-  (void)fs.create_dir(kArchivesRoot);
-  FixedString<256> base{};
-  if (archive_folder.empty()) {
-    base.assign(kArchivesRoot);
-  } else {
-    join_path(base, kArchivesRoot, archive_folder.view());
-    (void)fs.create_dir(base.view());
-  }
-
-  // Count existing entries to assign #NNN prefix.
-  u32 num = 1;
-  if (auto dh = fs.open_dir(base.view(), platform::OpenDirMode::Directories); dh.has_value()) {
-    platform::ScopedDir sd(fs, *dh);
-    platform::DirEntry e{};
-    while (true) {
-      auto n = fs.read_dir(*dh, {&e, 1});
-      if (!n.has_value() || *n == 0)
-        break;
-      if (e.type == platform::DirEntryType::Directory && !e.is_dot_entry())
-        ++num;
-    }
-  }
-
-  FixedString<32> ts{};
-  format_timestamp(ts);
-  FixedString<256> dst{};
-  auto s = dst.sink();
-  s.append(base.view());
-  s.append("/#");
-  s.append_int_padded(num, 3, '0');
-  s.append(" - ");
-  s.append(!custom_name.empty() ? custom_name : std::string_view("save"));
-  s.append(" - ");
-  s.append(ts.view());
-  return copy_tree(fs, src_root, dst.view(), false, false);
+  return archive_into(fs, archive_folder.view(), custom_name, src_root);
 }
 
 bool SaveBackupFeature::restore_from(platform::IFileSystem& fs, std::string_view src_dir,
                                      std::string_view dst_root) noexcept {
-  // Pre-restore safety backup.
-  (void)mirror_now(fs, dst_root, "pre-restore");
+  // What the save holds now, first: a restore can always be undone.
+  (void)fs.create_dir(kSdDir);
+  (void)fs.create_dir(kBackupsRoot);
+  FixedString<32> ts{};
+  format_timestamp(ts);
+  if (!make_backup(fs, dst_root, kBackupsRoot, ts.view(), Kind::Restore, false)) {
+    render::post_notice("save not restored (see the log)");
+    return false;
+  }
   const u32 changed = compute_changed_caption_slots(fs, src_dir, dst_root);
   internal_commit_ = true;
   const bool ok = copy_tree(fs, src_dir, dst_root, true, true);
   internal_commit_ = false;
-  if (ok)
-    reloader_.request(true, changed);
+  platform::log_printf("save restore: %.*s: %s (the save before it archived as %s)",
+                       static_cast<int>(src_dir.size()), src_dir.data(), ok ? "done" : "failed",
+                       g_last_stamp.c_str());
+  reloader_.request(ok, changed);
+  render::post_notice(ok ? "save restored: load it from the game's Load screen"
+                         : "save restore failed (see the log)");
   return ok;
+}
+
+// A save the game committed: a dated backup, or a hard save as the next numbered archive. A save of
+// the same kind within 3 seconds of the last replaces it (a hard save commits twice).
+void SaveBackupFeature::back_up(bool hard) noexcept {
+  auto& fs = platform::sd_fs();
+  const Kind kind = hard ? Kind::Hard : Kind::Auto;
+  const u64 now = platform::monotonic_ms();
+  const bool same_save =
+      kind == last_auto_kind_ && !g_last_auto.empty() && now - last_auto_ms_ < kSameSaveMs;
+  const bool numbered = hard && hard_numbered;
+  i32 number = 0;
+  bool made = false;
+  FixedString<256> path{};
+  if (numbered) {
+    number = same_save && last_auto_number_ ? last_auto_number_ : next_number(fs);
+    const Stamp folder = archive_name(number, location_name());
+    const auto dir = archive_path(archive_folder.view());
+    make_archive_dirs(fs, dir.view());
+    made = make_backup(fs, "save:/", dir.view(), folder.view(), kind, false);
+    join_path(path, dir.view(), folder.view());
+  } else {
+    made = mirror_now(fs, "save:/", location_name());
+    last_kind_ = kind;
+    join_path(path, kBackupsRoot, g_last_stamp.view());
+  }
+  if (made) {
+    if (same_save && fs.can_delete_tree() && g_last_auto.view() != path.view())
+      (void)fs.delete_tree(g_last_auto.view());
+    if (numbered && !(same_save && last_auto_number_ == number))
+      set_next_number(number + 1);
+    g_last_auto = path;
+    last_auto_ms_ = now;
+    last_auto_kind_ = kind;
+    last_auto_number_ = numbered ? number : 0;
+  }
+  render::post_notice(!made ? "save backup failed (see the log)"
+                            : (numbered ? "save archived" : "save backed up"));
 }
 
 void SaveBackupFeature::on_frame(bool /*menu_open*/) noexcept {
   reloader_.tick();
+  auto gd = game::active_gamedata();
+  if (gd.has_value())
+    if (auto key = gd->get_str(kSaveLocationHash); key.has_value())
+      g_location_key.assign(key->view());
 
   const u32 cur = commit_count();
   if (cur == last_seen_commits_)
@@ -564,88 +890,490 @@ void SaveBackupFeature::on_frame(bool /*menu_open*/) noexcept {
   if (!auto_backup || internal_commit_)
     return;
 
-  bool is_autosave = true;
-  if (auto gd = game::active_gamedata(); gd.has_value())
-    is_autosave = gd->menu_screen_name() != "Save";
-  if (backup_kinds == 0 && !is_autosave)
+  const std::string_view screen = gd.has_value() ? gd->menu_screen_name() : std::string_view{};
+  if (screen == "Option") {
+    platform::log_printf("save backup: skipped a commit (options)");
     return;
-  if (backup_kinds == 1 && is_autosave)
+  }
+  const bool hard = !screen.empty() && screen != "None" && screen != "Loading" && screen != "?";
+  if ((backup_kinds == 0 && hard) || (backup_kinds == 1 && !hard)) {
+    platform::log_printf("save backup: skipped a commit (%s)", hard ? "hard save" : "autosave");
     return;
-
-  (void)mirror_now(platform::sd_fs(), "save:/", game::current_map().view());
+  }
+  back_up(hard);
 }
 
-void SaveBackupFeature::rebuild_browser(u16 page_id, std::string_view dir) noexcept {
-  app::menu_system().rebuild_page(page_id, [dir](app::MenuBuilder& sub) noexcept {
-    sub.heading(dir);
-    auto& fs = platform::sd_fs();
-    if (auto d = fs.open_scoped_dir(dir, platform::OpenDirMode::Directories); d.has_value()) {
-      platform::DirEntry e{};
-      for (usize shown = 0; shown < kBrowserRows;) {
-        auto n = d->read({&e, 1});
-        if (!n.has_value() || *n == 0)
-          break;
-        const std::string_view nm = e.name_view();
-        if (e.type != platform::DirEntryType::Directory || nm.empty() || e.is_dot_entry())
-          continue;
-        FixedString<256>& path = g_browser_paths[shown++];
-        join_path(path, dir, nm);
-        const char* p = path.c_str();
-        sub.action(sv_slice(path.view(), path.size() - nm.size()), [p]() noexcept {
-          (void)g_savebackup.restore_from(platform::sd_fs(), p);
-        });
+void SaveBackupFeature::format_status(StringSink& out) const noexcept {
+  if (hook_error_) {
+    out.append("unavailable: ");
+    out.append(hook_error_);
+  } else if (!reports_) {
+    out.append("no backup yet this session");
+  } else if (last_failed_) {
+    out.append("last: ");
+    out.append(g_last_stamp.view());
+    out.append(" failed (see the log)");
+  } else {
+    out.append("last: ");
+    out.append(g_last_stamp.view());
+    out.append(" (");
+    out.append(kKindNames[static_cast<usize>(last_kind_)]);
+    out.append(")");
+  }
+}
+
+// --- the archives' folders ----------------------------------------------------------------------
+
+usize SaveBackupFeature::list_named() noexcept {
+  const auto path = archive_path(g_browsing.view());
+  return list_folder(platform::sd_fs(), path.view());
+}
+
+usize SaveBackupFeature::list_automatic() noexcept {
+  // Every folder there is a backup, newest first.
+  g_list_path.assign(kBackupsRoot);
+  g_list_dirs = 0;
+  g_list_count = list_dir(platform::sd_fs(), kBackupsRoot, g_list_names);
+  return g_list_count;
+}
+
+bool SaveBackupFeature::browse_into(usize i) noexcept {
+  if (i >= g_list_dirs)
+    return false;
+  FixedString<kFolderLen * 2> next{};
+  if (!g_browsing.empty()) {
+    next.append(g_browsing.view());
+    next.push_back('/');
+  }
+  next.append(g_list_names[i].view());
+  if (next.size() >= kFolderLen || !good_folder(next.view())) {
+    render::post_notice("that folder is too deep to open here");
+    return false;
+  }
+  g_browsing.assign(next.view());
+  return true;
+}
+
+void SaveBackupFeature::browse_up() noexcept {
+  const std::string_view b = g_browsing.view();
+  const usize slash = b.rfind('/');
+  const FixedString<kFolderLen> up(slash == std::string_view::npos ? std::string_view{}
+                                                                   : sv_slice(b, 0, slash));
+  g_browsing = up;
+}
+
+void SaveBackupFeature::archive_here() noexcept {
+  archive_folder = FixedString<64>(g_browsing.view());
+  next_number_ = 0;
+  app::core_settings().dirty = true;
+  platform::log_printf("new archives go to: save-archives/%s", archive_folder.c_str());
+}
+
+bool SaveBackupFeature::make_folder(std::string_view typed) noexcept {
+  const auto name = clean_name(typed);
+  if (name.empty()) {
+    render::post_notice("no name: no folder made");
+    return false;
+  }
+  FixedString<kFolderLen * 2> rel{};
+  if (!g_browsing.empty()) {
+    rel.append(g_browsing.view());
+    rel.push_back('/');
+  }
+  rel.append(name.view());
+  if (!good_folder(rel.view())) {
+    render::post_notice("that folder name can't be used here");
+    return false;
+  }
+  auto& fs = platform::sd_fs();
+  const auto path = archive_path(rel.view());
+  make_archive_dirs(fs, path.view());
+  if (!fs.open_scoped_dir(path.view(), platform::OpenDirMode::All).has_value()) {
+    platform::log_printf("save archive: couldn't make the folder %s", path.c_str());
+    render::post_notice("folder not made (see the log)");
+    return false;
+  }
+  platform::log_printf("save archive: made the folder %s", path.c_str());
+  render::post_noticef("folder made: %s", name.c_str());
+  return true;
+}
+
+bool SaveBackupFeature::delete_folder() noexcept {
+  if (g_browsing.empty()) {
+    render::post_notice("the top folder can't be deleted");
+    return false;
+  }
+  auto& fs = platform::sd_fs();
+  const auto path = archive_path(g_browsing.view());
+  if (!fs.can_delete_tree() || !fs.delete_tree(path.view()).has_value()) {
+    platform::log_printf("save archive: couldn't delete the folder %s", path.c_str());
+    render::post_notice("folder not deleted (see the log)");
+    return false;
+  }
+  platform::log_printf("save archive: deleted the folder %s", path.c_str());
+  // New archives were going there, or into a folder in it: to the top instead.
+  const std::string_view to = archive_folder.view();
+  const std::string_view b = g_browsing.view();
+  if (to.starts_with(b) && (to.size() == b.size() || to[b.size()] == '/')) {
+    archive_folder.clear();
+    next_number_ = 0;
+    app::core_settings().dirty = true;
+  }
+  browse_up();
+  render::post_notice("folder deleted");
+  return true;
+}
+
+bool SaveBackupFeature::restore(usize i) noexcept {
+  if (i < g_list_dirs || i >= g_list_count) {
+    render::post_notice("that archive is gone");
+    return false;
+  }
+  FixedString<256> from{};
+  join_path(from, g_list_path.view(), g_list_names[i].view());
+  auto& fs = platform::sd_fs();
+  if (!fs.open_scoped_dir(from.view(), platform::OpenDirMode::All).has_value()) {
+    render::post_notice("that archive is gone");
+    return false;
+  }
+  return restore_from(fs, from.view(), "save:/");
+}
+
+bool SaveBackupFeature::delete_archive(usize i) noexcept {
+  if (i < g_list_dirs || i >= g_list_count) {
+    render::post_notice("that archive is gone");
+    return false;
+  }
+  FixedString<256> path{};
+  join_path(path, g_list_path.view(), g_list_names[i].view());
+  auto& fs = platform::sd_fs();
+  if (!fs.can_delete_tree() || !fs.delete_tree(path.view()).has_value()) {
+    platform::log_printf("save archive: couldn't delete %s", path.c_str());
+    render::post_notice("archive not deleted (see the log)");
+    return false;
+  }
+  platform::log_printf("save archive: deleted %s", path.c_str());
+  render::post_notice("archive deleted");
+  return true;
+}
+
+// --- the menu -----------------------------------------------------------------------------------
+
+// The folder looked at: where it is, what to do with it, then what is in it.
+void SaveBackupFeature::fill_named() noexcept {
+  named_count_ = list_named();
+  named_folders_ = g_list_dirs;
+  armed_ = -1;
+  folder_text(g_path_text, g_browsing.view());
+  app::menu_system().rebuild_page(named_page_, [this](app::MenuBuilder& b) noexcept {
+    const usize n = g_list_count;
+    const bool top = g_browsing.empty();
+    const bool here = archive_folder.view() == g_browsing.view();
+    usize buttons = 0;
+    b.label(g_path_text.view(), true);
+    if (!top) {
+      b.action("up a folder",
+               [this]() noexcept {
+                 browse_up();
+                 fill_named();
+               })
+          .gfx_icon(render::gfx_icon::kFolderUp)
+          .hint("up a folder: to the one this is in");
+      ++buttons;
+    }
+    b.action("new folder",
+             [this]() noexcept {
+               app::ui::open_text_input("folder name", "", kNameMax,
+                                        app::core_settings().system_keyboard, [this]() noexcept {
+                                          if (make_folder(app::ui::osk().text()))
+                                            fill_named();
+                                        });
+             })
+        .gfx_icon(render::gfx_icon::kFolderAdd)
+        .hint("new folder: L names a folder, made in this one")
+        .action("archive now",
+                [this]() noexcept {
+                  app::ui::open_text_input(
+                      "archive name", location_name(), kNameMax,
+                      app::core_settings().system_keyboard, [this]() noexcept {
+                        (void)archive_into(platform::sd_fs(), g_browsing.view(),
+                                           app::ui::osk().text(), "save:/");
+                        fill_named();
+                      });
+                })
+        .gfx_icon(render::gfx_icon::kSaveAdd)
+        .hint("archive now: L names it, then copies the save into this folder (its next number)")
+        .action("save new archives here",
+                [this]() noexcept {
+                  archive_here();
+                  fill_named();
+                })
+        .gfx_icon(here ? render::gfx_icon::kSaveHere : render::gfx_icon::kSave)
+        .hint(here ? "save new archives here: they go here now"
+                   : "save new archives here: L, and archive now and numbered hard saves put "
+                     "them in this folder");
+    buttons += 3;
+    if (!top) {
+      b.action("delete this folder",
+               [this]() noexcept {
+                 auto& ms = app::menu_system();
+                 if (auto* p = ms.page(delete_page_))
+                   p->cursor = 4;
+                 ms.goto_page(delete_page_);
+               })
+          .gfx_icon(render::gfx_icon::kFolderRemove)
+          .hint("delete this folder: asks first, then deletes it and every archive and folder in "
+                "it");
+      ++buttons;
+    }
+    b.heading("in it");
+    for (usize i = 0; i < n; ++i) {
+      if (i < g_list_dirs) {
+        b.action(g_list_names[i].view(),
+                 [this, i]() noexcept {
+                   if (browse_into(i)) {
+                     fill_named();
+                     if (auto* p = app::menu_system().page(named_page_))
+                       p->cursor = 0;
+                   }
+                 })
+            .gfx_icon(render::gfx_icon::kFolder)
+            .hint("L: open this folder");
+      } else {
+        b.action(g_list_names[i].view(), [this, i]() noexcept { open_archive(i, true); })
+            .hint("L: restore or delete this archive");
       }
     }
-    sub.back();
+    if (n == 0)
+      b.label("(empty)");
+    b.end_group().back("return");
+    b.pinned(buttons + 2, 1);
   });
+  if (auto* p = app::menu_system().page(named_page_))
+    p->scroll = 0;
+}
+
+void SaveBackupFeature::fill_automatic() noexcept {
+  (void)list_automatic();
+  armed_ = -1;
+  app::menu_system().rebuild_page(automatic_page_, [this](app::MenuBuilder& b) noexcept {
+    const usize n = g_list_count;
+    b.label("save-backups, newest first", true);
+    for (usize i = 0; i < n; ++i)
+      b.action(g_list_names[i].view(), [this, i]() noexcept { open_archive(i, false); })
+          .hint("L: restore or delete this archive");
+    if (n == 0)
+      b.label("(empty)");
+    b.back("return").pinned(1, 1);
+  });
+  if (auto* p = app::menu_system().page(automatic_page_))
+    p->scroll = 0;
+}
+
+void SaveBackupFeature::open_archive(usize i, bool from_named) noexcept {
+  archive_open_ = i;
+  archive_from_named_ = from_named;
+  armed_ = -1;
+  auto& ms = app::menu_system();
+  if (auto* p = ms.page(archive_page_))
+    p->cursor = 1;
+  ms.goto_page(archive_page_);
+}
+
+// The first L arms restore (0) or delete (1), a second does it.
+void SaveBackupFeature::archive_action(i32 action) noexcept {
+  if (armed_ != action) {
+    armed_ = action;
+    return;
+  }
+  armed_ = -1;
+  if (action == 0) {
+    if (restore(archive_open_)) {
+      back_to(save_page_);
+      return;
+    }
+  } else {
+    (void)delete_archive(archive_open_);
+  }
+  if (archive_from_named_)
+    fill_named();
+  else
+    fill_automatic();
+  app::menu_system().go_back();
+}
+
+void SaveBackupFeature::build_archive_pages() noexcept {
+  auto& ms = app::menu_system();
+  named_page_ = ms.create_page("named archives").value_or(app::MenuBuilder::kNoPage);
+  automatic_page_ = ms.create_page("automatic archives").value_or(app::MenuBuilder::kNoPage);
+  archive_page_ = ms.create_page("archive").value_or(app::MenuBuilder::kNoPage);
+  delete_page_ = ms.create_page("delete this folder?").value_or(app::MenuBuilder::kNoPage);
+
+  // An armed row's text: "L again: <what>" while the cursor stays on it.
+  const auto armed_text = [](i32 action, std::string_view what, std::string_view armed_what,
+                             StringSink& out) noexcept {
+    auto& sb = g_savebackup;
+    if (const auto* p = app::menu_system().page(sb.archive_page_);
+        sb.armed_ == action && p && p->cursor != static_cast<usize>(action) + 1)
+      sb.armed_ = -1;
+    out.append(sb.armed_ == action ? armed_what : what);
+  };
+
+  app::MenuBuilder a(ms, archive_page_);
+  a.dynamic_value("", [](StringSink& out) noexcept {
+     if (g_savebackup.archive_open_ < g_list_count)
+       out.append(g_list_names[g_savebackup.archive_open_].view());
+   })
+      .dynamic_value(
+          "", [armed_text](StringSink& out) noexcept {
+            armed_text(0, "restore", "L again: restore", out);
+          },
+          true, [this]() noexcept { archive_action(0); })
+      .hint("L, then L again: archive the save as it is, then put this one in its place (options "
+            "kept); then load it from the game's Load screen")
+      .dynamic_value(
+          "", [armed_text](StringSink& out) noexcept {
+            armed_text(1, "delete", "L again: delete", out);
+          },
+          true, [this]() noexcept { archive_action(1); })
+      .hint("L, then L again: delete this archive from the SD card (it can't be undone)")
+      .back("return");
+
+  app::MenuBuilder d(ms, delete_page_);
+  d.dynamic_value("", [](StringSink& out) noexcept {
+     folder_text(g_delete_text, g_browsing.view());
+     out.append("delete ");
+     out.append(g_delete_text.view());
+   })
+      .dynamic_value("", [this](StringSink& out) noexcept {
+        const usize archives = named_count_ - named_folders_;
+        out.append("and everything in it: ");
+        out.append_int(static_cast<i64>(archives));
+        out.append(archives == 1 ? " archive, " : " archives, ");
+        out.append_int(static_cast<i64>(named_folders_));
+        out.append(named_folders_ == 1 ? " folder" : " folders");
+        out.append(" (with what they hold)");
+      })
+      .label("this can't be undone")
+      .blank()
+      .action("no, keep it",
+              []() noexcept {
+                platform::log_raw("folder kept");
+                app::menu_system().go_back();
+              })
+      .hint("L: back to the folder, nothing deleted")
+      .action("yes, delete it",
+              [this]() noexcept {
+                (void)delete_folder();
+                fill_named();
+                if (auto* p = app::menu_system().page(named_page_))
+                  p->cursor = 0;
+                app::menu_system().go_back();
+              })
+      .hint("L: delete the folder and everything in it from the SD card")
+      .back("return");
 }
 
 void SaveBackupFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("save / memfile management", [&](app::MenuBuilder& saves) {
     saves.submenu("save management", [&](app::MenuBuilder& sub) {
+      save_page_ = sub.page_id();
+      build_archive_pages();
       sub.submenu("automatic save archive",
                   [&](app::MenuBuilder& aa) {
                     aa.heading("automatic save archive options")
                         .setting_toggle("enable", auto_backup)
-                        .hint("automatically mirror saves to SD on commit")
+                        .hint("after a save, copy the game's save folder to save-backups/ on the "
+                              "SD card (the newest 100 kept)")
                         .setting_choice("back up option", backup_kinds, kBackupKindLabels)
                         .indent(2)
-                        .hint("which saves are backed up automatically")
+                        .hint("autosaves (loading zones, events), hard saves (the save screen), "
+                              "or both")
                         .setting_toggle("hard saves numbered", hard_numbered)
                         .indent(2)
-                        .hint("keep numbered copies of hard saves")
+                        .hint("each hard save becomes the next \"#008 - <location> - <date>\" "
+                              "where new archives go (as archive now); off: dated, with the "
+                              "autosaves")
                         .setting_toggle("location in folder name", backup_location)
                         .indent(2)
-                        .hint("include the map name in backup folder names")
+                        .hint("the dated ones: the save's location after the date, e.g. "
+                              "\"<date> - Temple of Time\"")
                         .end_group();
                   })
           .heading("save archives")
           .submenu("manage archives",
                    [&](app::MenuBuilder& mg) {
-                     // Each browser page rebuilds itself from its own folder on entry.
-                     auto browser = [](std::string_view dir) noexcept {
-                       return [dir](app::MenuBuilder& br) noexcept {
-                         br.on_enter([pid = br.page_id(), dir]() noexcept {
-                           g_savebackup.rebuild_browser(pid, dir);
-                         });
-                       };
-                     };
-                     mg.submenu("named archives", browser(kArchivesRoot))
+                     mg.action("named archives",
+                               [this]() noexcept {
+                                 g_browsing.clear();
+                                 fill_named();
+                                 auto& ms = app::menu_system();
+                                 if (auto* p = ms.page(named_page_))
+                                   p->cursor = 0;
+                                 ms.goto_page(named_page_);
+                               })
                          .gfx_icon(render::gfx_icon::kFolder)
-                         .submenu("automatic archives", browser(kBackupsRoot))
-                         .gfx_icon(render::gfx_icon::kFolder);
+                         .hint("L: open save-archives (archive now's, in folders of your own)")
+                         .action("automatic archives",
+                                 [this]() noexcept {
+                                   fill_automatic();
+                                   auto& ms = app::menu_system();
+                                   if (auto* p = ms.page(automatic_page_))
+                                     p->cursor = 0;
+                                   ms.goto_page(automatic_page_);
+                                 })
+                         .gfx_icon(render::gfx_icon::kFolder)
+                         .hint("L: open save-backups (the automatic ones after each save, the "
+                               "newest 100)")
+                         .back("return")
+                         .dynamic_value("",
+                                        [this](StringSink& out) noexcept {
+                                          FixedString<160> where{};
+                                          folder_text(where, archive_folder.view());
+                                          out.append("new archives go to: ");
+                                          out.append(where.view());
+                                        })
+                         .footer_rows(1);
                    })
-          .action("archive now",
-                  []() noexcept {
-                    app::ui::open_text_input(
-                        "archive name", "", 32, app::core_settings().system_keyboard,
-                        []() noexcept {
-                          (void)g_savebackup.archive_now(platform::sd_fs(),
-                                                         app::ui::osk().text());
-                        });
-                  })
-          .hint("save a named archive of the current save file")
-          .end_group();
+          .dynamic_value(
+              "archive now",
+              [this](StringSink& out) noexcept {
+                if (!archive_folder.empty()) {
+                  out.append("to ");
+                  out.append(archive_folder.view());
+                }
+              },
+              true,
+              [this]() noexcept {
+                app::ui::open_text_input("archive name", location_name(), kNameMax,
+                                         app::core_settings().system_keyboard, [this]() noexcept {
+                                           (void)archive_now(platform::sd_fs(),
+                                                             app::ui::osk().text());
+                                         });
+              })
+          .hint("name it, then copy the save folder as the game last saved it to save-archives/ "
+                "(never deleted)")
+          .dynamic_value(
+              "next number",
+              [this](StringSink& out) noexcept {
+                out.append_int(static_cast<i64>(next_number(platform::sd_fs())));
+              },
+              true, {},
+              [this](int delta) noexcept {
+                set_next_number(next_number(platform::sd_fs()) + delta);
+              })
+          .indent(2)
+          .hint("the next archive's #: one more than the highest so far, then up by one each time")
+          .end_group()
+          .back("return")
+          .dynamic_value("", [this](StringSink& out) noexcept { format_status(out); })
+          .footer_rows(1);
+      hint_row(save_page_, "automatic save archive",
+               "the copies made after each of the game's saves: on, which saves, numbered hard "
+               "saves");
+      hint_row(save_page_, "manage archives",
+               "the archives on the SD card: restore one in place of the game's save, or delete "
+               "it");
     });
   });
 }

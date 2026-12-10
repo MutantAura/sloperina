@@ -200,7 +200,7 @@ void MenuSystem::finalize_pages() noexcept {
         has_back = std::holds_alternative<BackData>(p.items[k].data);
       if (!has_back && !p.items.full()) {
         // Insert return before the footer rows (appending when there are none).
-        p.items.push_back(p.items.back());
+        p.items.push_back(MenuItem{});
         for (usize k = p.items.size() - 1; k > list_end; --k)
           p.items[k] = p.items[k - 1];
         p.items[list_end] = MenuItem{.label = "return", .indent = 0, .data = BackData{}};

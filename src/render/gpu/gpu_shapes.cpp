@@ -162,7 +162,7 @@ constexpr std::array<ButtonWord, 31> kButtonWords = {{
 }};
 
 // Draws or measures text where Switch button tokens (e.g. "L:", "R + rs-down", "d-left/right")
-// are rendered as authentic External button glyphs, matching master nativeui.c.
+// are rendered as External font button glyphs.
 f32 draw_or_measure_rich_text(f32 x, f32 y, std::string_view text, FontFace face, i32 px_h,
                               GpuColor text_col, GpuColor btn_col, bool draw) noexcept {
   f32 cx = x;

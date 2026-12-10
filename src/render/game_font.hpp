@@ -14,7 +14,7 @@ enum class FontFace : u8 {
   Count = 3,
 };
 
-// External font button glyph codepoints (matching master gamefont.h).
+// External font button glyph codepoints.
 namespace glyph {
 inline constexpr u32 kBtnA = 0xE040u;
 inline constexpr u32 kBtnB = 0xE041u;

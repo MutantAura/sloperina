@@ -1295,7 +1295,7 @@ void VoidMapFeature::on_overlay(render::Overlay3D& ov) noexcept {
 
   if (s) {
     Emit e(ov, xray);
-    // Faces first (drawn under the lines), then lines, in master's priority order.
+    // Faces first (drawn under the lines), then lines, in priority order.
     if (show_ring && s->has_point)
       fence_faces(e, *s);
     if (show_ring && s->has_point)

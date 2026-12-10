@@ -84,7 +84,7 @@ using game::kDaySeconds;
 inline constexpr std::string_view kSzmDir = "ootgz:/sloperinaGZ/memfiles";
 inline constexpr std::string_view kSzmExt = ".szm";
 
-// SZMF v2 binary container constants (100% wire-compatible with master).
+// SZMF v2 binary container constants (must stay byte-compatible with existing .szm files).
 inline constexpr std::array<char, 4> kSzmMagic = {'S', 'Z', 'M', 'F'};
 inline constexpr u16 kSzmFormat = 2u;
 inline constexpr u16 kSzmFormatMin = 2u;
@@ -365,7 +365,7 @@ enum class SzmError : u8 {
 std::string_view szm_error_message(SzmError err) noexcept;
 u32 szm_crc32(std::span<const u8> data) noexcept;
 
-// Encodes `slot` into SZMF v2 binary format (exact master wire format).
+// Encodes `slot` into the SZMF v2 binary wire format.
 Result<usize, SzmError> encode_szm(const MemfileSlot& slot, std::string_view name,
                                    std::string_view game_version,
                                    std::string_view sloperina_version,

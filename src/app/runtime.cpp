@@ -141,7 +141,7 @@ void build_menu_tree() noexcept {
   ms.reset();
   MenuBuilder root(ms, ms.root_page());
 
-  // Pre-register the 10 canonical master root categories and their exact master submenu order.
+  // Pre-register the 10 root categories in canonical display order.
   auto noop = [](MenuBuilder&) {};
   root.submenu("link",
                [noop](MenuBuilder& link) {
@@ -286,7 +286,7 @@ bool menu_has_input(MenuSystem& ms) noexcept { return ms.is_open() || ui::osk().
 // exactly one frame through, FrameRun lets the game run again. While held, the menu, remote
 // scripts and on_pause_tick() keep running. Unless "in pause screen" is set, the game's own pause
 // screen keeps the button and FA can't start. With "buffer input", buttons pressed and stick
-// directions held while paused are forced into the frame let through (master ootgz.c). A camera
+// directions held while paused are forced into the frame let through. A camera
 // tool (Feature::wants_world_freeze) needs frames drawn, so while one is active the game runs with
 // its world stopped by the PauseMgr instead of being held.
 
@@ -467,8 +467,8 @@ void publish_ui_frame(MenuSystem& ms, const BindManager& bm) noexcept {
   ui_buf.notice.clear();
   if (!hide_hud)
     for_each_feature([&](Feature& f) { f.on_ui_frame(ui_buf); });
-  // Camera tools (free camera, placer) clear the screen unless asked otherwise (master
-  // tools_hide_panels()); the menu always shows them so they can be moved.
+  // Camera tools (free camera, placer) hide HUD panels unless asked otherwise; the menu always
+  // shows them so they can be moved.
   if (!ms.is_open() && camera_tool_active()) {
     if (!cs.watches_while_exploring)
       ui_buf.watches.visible = false;

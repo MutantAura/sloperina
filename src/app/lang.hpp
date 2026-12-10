@@ -21,9 +21,9 @@ bool format_specs_compatible(std::string_view en, std::string_view translated) n
 
 // Translation table for sd:/sloperinaGZ/lang/<code>.json (lang/template.json's layout).
 //
-// As in master's lang.c, the file is kept whole in memory with its strings decoded in place, and
-// every "key": "value" pair at any depth is indexed by the MurmurHash3 of its English key in an
-// open-addressing table (all-zero, so the global lives in .bss). "language" names the language;
+// The file is kept whole in memory with its strings decoded in place, and every "key": "value" pair
+// at any depth is indexed by the MurmurHash3 of its English key in an open-addressing table
+// (all-zero, so the global lives in .bss). "language" names the language;
 // pairs with an empty value are untranslated and fall back to English.
 class LangTable {
  public:

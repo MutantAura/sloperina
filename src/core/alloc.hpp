@@ -156,7 +156,7 @@ class ScratchArena : NonCopyable {
   usize offset_;
 };
 
-// Fixed-size .bss memory pool with first-fit coalescing free list (replaces memfile.c's bespoke pool).
+// Fixed-size .bss memory pool with first-fit coalescing free list.
 template <usize CapacityBytes>
 class FixedPool : NonCopyable {
   static_assert(CapacityBytes >= 256 && (CapacityBytes % 16) == 0);

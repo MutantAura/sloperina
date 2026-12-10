@@ -23,7 +23,7 @@ struct SdIpcRequest {
   bool copy_out = false;
 };
 
-// Optional transport hook for host unit testing (replaces master's SD_IPC_TEST macros).
+// Optional transport hook for host unit testing.
 // Passing nullptr restores the default Horizon AArch64 SVC transport.
 struct SdIpcTransport {
   void* (*tls)() noexcept = nullptr;

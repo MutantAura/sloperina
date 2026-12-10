@@ -553,7 +553,7 @@ void MenuSystem::render(render::TextPanel& out, i32 scale) const noexcept {
   out.put_text(0, 1, "--------------------------------", kColorMuted);
   out.set_row_meta(1, render::RowKind::Gap, 0, false, {});
 
-  // Pre-scan ALL items on the page for width/height stability (master nativeui.c).
+  // Pre-scan ALL items on the page so panel width/height stay stable while scrolling.
   FixedString<64> widest_lbl;
   FixedString<40> widest_val;
   FixedString<256> widest_hint;

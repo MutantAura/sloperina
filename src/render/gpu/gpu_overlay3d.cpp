@@ -88,7 +88,7 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
     push_soft_tri(tr.a, far_corner, tr.c, col);
   }
 
-  // 2. 3D lines (smooth rotated anti-aliased GPU quads, matching master overlayui.c): full alpha
+  // 2. 3D lines (smooth rotated anti-aliased GPU quads): full alpha
   // within kFadeFrom metres, fading to kFadeTo over kFadeOver; the first kMaxGlows get a glow.
   constexpr f32 kFadeFrom = 15.0f;
   constexpr f32 kFadeOver = 45.0f;
@@ -145,7 +145,7 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
     draw(w, col);
   }
 
-  // 3. Floating enemy HP bars (master overlayui.c style + scene_depth 4-probe occlusion).
+  // 3. Floating enemy HP bars with scene_depth 4-probe occlusion.
   const u64 now = platform::monotonic_ticks();
   struct ProjectedBar {
     usize idx = 0;
@@ -241,24 +241,24 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
     // Soft drop shadow behind meter.
     push_rect(x - 3.0f * px_scale, y - 2.5f * px_scale, bw + 6.0f * px_scale,
               bh + 5.0f * px_scale, GpuColor{0.0f, 0.0f, 0.0f, 0.42f * occ});
-    // Dark grainy track (master track = {0.16, 0.13, 0.11, 0.92}).
+    // Dark track backdrop.
     push_rect(x, y, bw, bh, GpuColor{0.16f, 0.13f, 0.11f, 0.92f * occ});
 
     const f32 hp = clampf(bar.hp_frac, 0.0f, 1.0f);
     const f32 trail = clampf(bar.trail_frac, 0.0f, 1.0f);
-    // Pale gold draining damage trail (master {0.96, 0.86, 0.62}).
+    // Pale gold draining damage trail.
     if (trail > hp) {
       push_rect(fx + fw * hp, fy, fw * (trail - hp), fh,
                 GpuColor{0.96f, 0.86f, 0.62f, 0.95f * occ});
     }
-    // Red health fill (master {0.82, 0.17, 0.13}, pulsing gently below 25%).
+    // Red health fill, pulsing gently below 25%.
     if (hp > 0.0f) {
       const f32 g = hp < 0.25f ? low_glow : 1.0f;
       push_rect(fx, fy, fw * hp, fh,
                 GpuColor{clampf(0.82f * g, 0.0f, 1.0f), clampf(0.17f * g, 0.0f, 1.0f),
                          clampf(0.13f * g, 0.0f, 1.0f), occ});
     }
-    // Segment dividers (master segments).
+    // Segment dividers.
     if (bar.max_hp > 1 && bar.max_hp <= 16) {
       const GpuColor div_c{0.12f, 0.09f, 0.07f, 0.55f * occ};
       for (i32 s = 1; s < bar.max_hp; ++s) {
@@ -266,11 +266,11 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
         push_rect(sx_div, fy, 1.0f * px_scale, fh, div_c);
       }
     }
-    // Warm cream/gold border frame (master rim = {0.93, 0.88, 0.76, 1}).
+    // Warm cream/gold border frame.
     const GpuColor rim{0.93f, 0.88f, 0.76f, occ};
     push_rect_outline(x, y, bw, bh, rim_t, rim);
 
-    // Number plate above bar (master plate = {0.07, 0.06, 0.05, 0.88}, plate_rim = {0.93, 0.84, 0.58, 0.9}).
+    // Number plate above bar.
     if (!bar.label.empty()) {
       const i32 lpx = static_cast<i32>(15.0f * px_scale + 0.5f);
       const i32 use_px = lpx > 10 ? lpx : 10;

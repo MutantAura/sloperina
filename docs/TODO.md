@@ -138,20 +138,9 @@ Not recommended: **ETL** (containers hold internal pointers → non-zero init �
     constant expressions; order must stay the same (it defines menu order).
   - Keep the `x_feature()` accessors: most are called from 3–9 other files. They can become `inline` in the
     headers.
-- [ ] **X6 — Port-history comments.** Rewrite to describe behaviour; keep statements that encode a
-  compatibility requirement (e.g. `.szm` wire format, settings IDs) but phrase them as the requirement
-  ("must stay byte-compatible with existing .szm files") rather than a reference to `master`'s C files.
-  - lower layers: `game/astc.cpp:1`, `app/binds.hpp:14`, `app/lang.cpp:14`, `app/lang.hpp:24`,
-    `app/remote.cpp:65`, `app/runtime.cpp:144, 289, 470`, `app/ui/builder.hpp:13`, `app/ui/menu.cpp:556`,
-    `app/ui/osk.cpp:13`, `app/ui/osk.hpp:18`, `platform/buttons.hpp:17`, `platform/sd_ipc.hpp:26`,
-    `render/game_image.cpp:33`, `render/game_image.hpp:10`, `render/gpu/gpu_input_display.cpp:707`,
-    `render/gpu/gpu_shapes.cpp:165`, `render/gpu/gpu_context.cpp:341, 474`, `render/gpu/gpu_context.hpp:103`,
-    `render/gpu/gpu_overlay3d.cpp:91, 148, 244-273`, `render/gpu/gpu_hud.cpp:150`,
-    `render/gpu/gpu_menu.cpp:44, 61, 709`, `render/cpu_ui.cpp:199-200`, `render/cpu_ui.hpp:16, 18, 240`,
-    `render/overlay3d.hpp:49`, `render/game_font.hpp:17`, `core/alloc.hpp:159`.
-  - features: `views/watches.cpp:73`, `views/watches.hpp:16, 127`, `views/voidmap.cpp:1298`,
-    `debug/debuginfo.hpp:8`, `saves/memfile.hpp:87, 368`, `link/levitate.cpp:61`,
-    `link/link_menu.cpp:376, 542, 726`, `registry.cpp:52`.
+- [x] **X6 — Port-history comments.** Rewrote all listed lower-layer and feature comments (plus
+  `core/triple_buffer.hpp`) to describe behaviour and compatibility requirements directly instead of
+  referencing `master`'s C files.
 - [ ] **X7 — `(void)param;` casts** in `app/feature.hpp:33-56` (and ~10 elsewhere): the build passes
   `-Wno-unused-parameter`; leave parameters unnamed instead.
 

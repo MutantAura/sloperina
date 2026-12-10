@@ -1,4 +1,4 @@
-// Full ASTC 4x4 LDR block decoder (MIT License, ported from K0lb3 texture2ddecoder / master:astc.c).
+// Full ASTC 4x4 LDR block decoder (MIT License, adapted from K0lb3 texture2ddecoder).
 #include "game/astc.hpp"
 
 #include <algorithm>

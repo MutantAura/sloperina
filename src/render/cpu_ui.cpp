@@ -196,8 +196,8 @@ RasterSize rasterize_panel(const TextPanel& panel, int nvn_format, u8* dst, usiz
 
 namespace {
 
-constexpr usize kMaxLogNotices = 4;  // master GFX_LOG_MAX
-constexpr u16 kNoticeTotalFrames = 120;  // 60 solid + 60 fade (master LOG_SOLID + LOG_FADE)
+constexpr usize kMaxLogNotices = 4;
+constexpr u16 kNoticeTotalFrames = 120;  // 60 solid + 60 fade
 
 constinit std::array<LogNoticeEntry, kMaxLogNotices> g_notices{};
 constinit bool g_any_notice_posted = false;

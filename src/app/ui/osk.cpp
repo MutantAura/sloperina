@@ -10,7 +10,7 @@ namespace gz::app::ui {
 
 namespace {
 
-// Exact master osk.c key rows.
+// On-screen keyboard rows.
 constexpr std::array<std::string_view, 4> kRowsLower = {{
     "1234567890",
     "qwertyuiop",

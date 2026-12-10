@@ -71,7 +71,7 @@ void WatchesFeature::ensure_builtins_init() noexcept {
     store().builtins[i] = BuiltinWatchEntry{};
     store().builtins[i].id = static_cast<BuiltinWatch>(i);
   }
-  // Default visible watches matching master (watches.c): X, Y, Z, Facing, Speed, JsHeight.
+  // Default visible watches: X, Y, Z, Facing, Speed, JsHeight.
   for (const auto id : {BuiltinWatch::X, BuiltinWatch::Y, BuiltinWatch::Z, BuiltinWatch::Facing,
                         BuiltinWatch::Speed, BuiltinWatch::JsHeight})
     store().builtins[std::to_underlying(id)].enabled = true;

@@ -46,7 +46,7 @@ struct OverlayBar {
   i32 max_hp = 0;
   f32 hp_frac = 0.0f;
   f32 trail_frac = 0.0f;
-  // The bar's colours are fixed by the renderer (master's red fill and gold damage trail).
+  // The bar's colours are fixed by the renderer (red fill and gold damage trail).
   i32 probe_slot = 0;
   bool xray = false;
   FixedString<32> label{};

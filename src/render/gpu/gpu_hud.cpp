@@ -147,7 +147,7 @@ void emit_splash_and_logs_gpu(const SplashState& splash, const LogFrame& logs,
               rgb_to_gpu(e.rgb ? e.rgb : kLogRgb, fade));
   }
 
-  // Master startup splash: bottom-right, NO background, exact master colors & button-glyph prompt.
+  // Startup splash: bottom-right, no background, button-glyph prompt.
   if (splash.visible && splash.alpha > 0.01f) {
     const struct { std::string_view s; u32 col; } lines[5] = {
         {splash.title.data(), kDimRgb},

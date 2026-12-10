@@ -338,7 +338,7 @@ void write_element(u8* dst, const Quad& q) noexcept {
 
 
 void paint_line_profile(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
-  // Smooth symmetric vertical line profile (matching master gpuui.c paint_line_profile).
+  // Smooth symmetric vertical anti-aliased line profile.
   const f32 mid = static_cast<f32>(h) * 0.5f;
   paint_rg8(base, ax, ay, w, h, [&](f32, f32 fy) {
     const f32 d = (fy - mid) / mid;
@@ -471,7 +471,7 @@ void fade_ramp(f32* pos, f32* alpha, f32 lo, f32 hi, f32 fade_lo, f32 fade_hi) n
   }
 }
 
-// Soft-edged dark band matching master nativeui.c's draw_band() (smoothstep fade on all sides).
+// Soft-edged dark band with smoothstep alpha fade on all four sides.
 void draw_band(f32 x, f32 y, f32 w, f32 h, f32 fl, f32 fr, f32 ft, f32 fb, f32 alpha) noexcept {
   constexpr int kSteps = 3;
   constexpr int kN = 2 * (kSteps + 1);

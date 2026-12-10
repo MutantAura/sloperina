@@ -30,7 +30,7 @@ constexpr u8 kCoveredAlpha = 24u;
 constexpr usize kFirstRomfsIcon = static_cast<usize>(GamePic::Rupee);
 constexpr usize kRomfsIconCount = kGamePicCount - kFirstRomfsIcon;
 
-// Exact master gameimage.c RomFS icon names (content:/UI/Tex/Icon/<name>.bntx.zs).
+// RomFS icon asset names (content:/UI/Tex/Icon/<name>.bntx.zs).
 constexpr std::array<std::string_view, kRomfsIconCount> kIconNames = {{
     "Obj_Rupee_Green",              // Rupee
     "Item_FairyBless_MP",           // Magic

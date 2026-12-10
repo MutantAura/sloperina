@@ -704,7 +704,7 @@ void draw_input_picture(const InputCtx& c, f32 readouts_top) noexcept {
 
 // --- 3b. Fallback controller view (when controller pictures aren't cached) ---------------------
 
-// Exact master glyph layout.
+// Glyph-based fallback button layout.
 void draw_fallback_buttons(const InputCtx& c, f32 ox, f32 oy) noexcept {
   const InputDisplayFrame& pad = c.pad;
   const f32 sc = c.sc;

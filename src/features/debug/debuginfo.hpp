@@ -5,7 +5,7 @@
 namespace gz::features {
 
 // debug > heap, pause research and log; also reserves "memory" and "flag logging" between them so
-// the debug page keeps master's order.
+// the debug page keeps a stable submenu order.
 class DebugInfoFeature final : public app::Feature {
  public:
   constexpr DebugInfoFeature() noexcept = default;

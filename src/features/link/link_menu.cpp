@@ -373,7 +373,7 @@ void format_worn_name(std::string_view game_name, StringSink& out) noexcept {
       return;
     }
   }
-  // Fallback (master tidy_name): strip known prefix, split CamelCase/underscores, lowercase.
+  // Fallback name tidier: strip known prefix, split CamelCase/underscores, lowercase.
   static constexpr std::string_view kPrefixes[] = {
       "Weapon_Sword_", "Weapon_Shield_", "Weapon_",
       "Armor_Adult_",  "Armor_Child_",   "Armor_",  "Item_",
@@ -539,7 +539,7 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
         .footer_rows(8);
   });
 
-  // 2. inventory (exact master 7 top-level submenus).
+  // 2. inventory (7 top-level submenus).
   root.submenu("inventory", [](app::MenuBuilder& inv) {
     inv.submenu("items", [&](app::MenuBuilder& items) {
       items.submenu("child items", [&](app::MenuBuilder& sub) {
@@ -723,7 +723,7 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
             if (d.items[k].label)
               add_flag_check(dm, &d.items[k]);
           }
-          // Attach matching dungeon small keys inside its own dungeon submenu (master layout).
+          // Attach matching dungeon small keys inside each dungeon's own submenu.
           for (int sk = 0; sk < data_n_small_keys; ++sk) {
             if (std::string_view(data_small_keys[sk].label) == std::string_view(d.label)) {
               const auto* kp = &data_small_keys[sk];

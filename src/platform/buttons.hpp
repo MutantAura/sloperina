@@ -14,7 +14,7 @@
 
 namespace gz::platform {
 
-// Bit positions within nn::hid::NpadButton (matching master input.h).
+// Bit positions within nn::hid::NpadButton.
 namespace btn_idx {
 inline constexpr u8 A = 0, B = 1, X = 2, Y = 3, L3 = 4, R3 = 5, L = 6, R = 7, ZL = 8, ZR = 9;
 inline constexpr u8 Plus = 10, Minus = 11, DLeft = 12, DUp = 13, DRight = 14, DDown = 15;

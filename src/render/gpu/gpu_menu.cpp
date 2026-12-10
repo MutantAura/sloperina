@@ -41,7 +41,7 @@ void draw_cursor_frame(f32 x0, f32 y0, f32 x1, f32 y1, f32 fp_px, f32 thin, f32 
   const f32 half = line * 0.5f;
   const f32 ox0 = x0 - half, oy0 = y0 - half, ox1 = x1 + half, oy1 = y1 + half;
 
-  // Soft blue-white halo (master OptionBtnThinCursorGlow_00: RGB {0.80, 0.87, 1.0}, 3.5*fp_px).
+  // Soft blue-white cursor halo (OptionBtnThinCursorGlow_00 style).
   const f32 gpx = 3.5f * fp_px * (1.0f - glow_thin);
   if (glow > 0.01f && gpx > 0.5f) {
     const GpuColor gcol{0.80f, 0.87f, 1.0f, 0.16f * glow * alpha};
@@ -58,7 +58,7 @@ void draw_cursor_frame(f32 x0, f32 y0, f32 x1, f32 y1, f32 fp_px, f32 thin, f32 
     push_rect_corners(ox1, oy0, gpx, oy1 - oy0, right_c);
   }
 
-  // Crisp 1.6fp white outline frame (master OptionBtnThinCursorLine_00).
+  // Crisp 1.6fp white outline frame (OptionBtnThinCursorLine_00 style).
   if (line >= 0.5f) {
     const GpuColor lcol{1.0f, 1.0f, 1.0f, 0.94f * alpha};
     push_rect(ox0, oy0, ox1 - ox0, line, lcol);
@@ -706,7 +706,7 @@ void emit_menu_panel_gpu(const TextPanel& panel, i32 tex_w, i32 tex_h) noexcept 
   draw_ornament_line(px + m.box_pad_x, content_right, cur_y + m.title_gap_h * 0.42f, fp_px, content_alpha);
   cur_y += m.title_gap_h;
 
-  // 3. Left scrollbar (master draws it in every menu with list rows).
+  // 3. Left scrollbar (drawn in every menu with list rows).
   const f32 list_top_y = cur_y;
   if (!panel.edit_alone && lo.list_rows > 0) {
     draw_scrollbar(px + m.box_pad_x + 1.0f * fp_px, list_top_y + 1.0f * fp_px, lo.list_h - 2.0f * fp_px,

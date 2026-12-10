@@ -13,9 +13,9 @@ inline constexpr usize kPanelCols = 64;
 inline constexpr usize kPanelRows = 28;
 inline constexpr i32 kGlyphPx = 8;
 inline constexpr i32 kPanelPad = 8;
-inline constexpr i32 kScaleOne = 16;  // master NUI_SC_ONE
+inline constexpr i32 kScaleOne = 16;  // 1.0x scale in 1/16th steps
 
-// Master gz/nativeui inline icon codes (matching master gfx.h).
+// Inline menu/HUD icon codes.
 namespace gfx_icon {
 inline constexpr u8 kNone = 0;
 inline constexpr u8 kRemove = 0x04;
@@ -237,7 +237,7 @@ struct CpuUiFrame {
 // Publishes text panels from the game thread to the NVN render thread without locks.
 TripleBuffer<CpuUiFrame>& cpu_ui_channel() noexcept;
 
-// Bottom-right on-screen status notices (master's gfx_notice / gfx_logf).
+// Bottom-right on-screen status notices.
 //
 // With a translator set, post_notice shows `text(msg)` and post_noticef formats with `fmt(fmt)`,
 // which must return a NUL-terminated string with the same conversions as its argument.

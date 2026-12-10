@@ -10,7 +10,7 @@
 
 namespace gz::app {
 
-// Fluent builder for declarative menu construction (dissolves monolithic menus.c).
+// Fluent builder for declarative menu construction.
 //
 // A builder whose page could not be created (all kMaxMenuPages used) has page_id() == kNoPage and
 // silently ignores every call, so feature on_menu() code never needs to check.

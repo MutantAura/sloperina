@@ -11,8 +11,7 @@
 
 namespace gz::app {
 
-// Button vocabulary & packed chord helpers live in Layer 1 (platform/buttons.hpp); re-exported
-// here so features can keep spelling them app::btn::*, app::pack_bind(), etc.
+// Re-export Layer 1 button vocabulary and packed chord helpers under gz::app.
 namespace btn = platform::btn;
 namespace btn_idx = platform::btn_idx;
 using platform::bind_append;

@@ -13,7 +13,7 @@
 
 namespace gz::features {
 
-// Stable built-in watch IDs (exact master parity for settings persistence & js_height tests).
+// Stable built-in watch IDs (must stay stable for settings.ini persistence).
 enum class BuiltinWatch : u8 {
   X = 0,
   Y = 1,
@@ -124,7 +124,7 @@ class WatchesFeature final : public app::Feature {
   void set_builtin_locked(BuiltinWatch id, bool on) noexcept;
   bool builtin_locked(BuiltinWatch id) const noexcept;
 
-  // Jumpslash height read/reset via IMemory (host-testable port of master:tests/js_height.c).
+  // Jumpslash height read/reset via IMemory.
   static std::optional<f32> read_js_height(uptr link_actor, platform::IMemory& mem) noexcept;
   static bool reset_js_height(uptr link_actor, platform::IMemory& mem) noexcept;
   // "Max" for the float maximum (the value after a load or a reset), "N/A" when unread.

@@ -11,7 +11,7 @@ namespace {
 
 constinit LangTable g_lang{};
 
-// U+00C0..U+00FF without accents (both fonts are ASCII-only), as master's lang.c.
+// U+00C0..U+00FF folded to ASCII (both fonts are ASCII-only).
 constexpr std::string_view kLatin1Fold =
     "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty";
 static_assert(kLatin1Fold.size() == 0x40);

@@ -49,7 +49,7 @@ std::span<Feature* const> feature_registry() noexcept {
   static constinit std::array<Feature*, 39> list{};
   static constinit bool init = false;
   if (!init) {
-    // Ordered to match master's exact menu item & submenu sequence.
+    // Registration order defines the menu item & submenu sequence.
     list[0] = &features::cheats_feature();
     list[1] = &features::inventory_feature();
     list[2] = &features::watches_feature();

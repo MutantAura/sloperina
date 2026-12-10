@@ -15,7 +15,7 @@ enum class OskResult : u8 {
   Cancelled = 2,
 };
 
-// In-menu on-screen keyboard matching master osk.c layout & navigation + swkbd bridge.
+// In-menu on-screen keyboard and swkbd bridge.
 class OskState {
  public:
   constexpr OskState() noexcept = default;

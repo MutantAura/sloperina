@@ -62,7 +62,7 @@ bool remote_toggle_flag(std::string_view name, std::string_view args, bool& flag
   return changed;
 }
 
-// "input <buttons|-|off> [ls <x> <y>] [rs <x> <y>] [for <frames>]" (master remote.c run_input):
+// "input <buttons|-|off> [ls <x> <y>] [rs <x> <y>] [for <frames>]":
 // buttons are bind names joined with '+', a number, or '-' for none; "for 0" lasts until changed.
 bool RemoteController::run_input(std::string_view args, StringSink& out) noexcept {
   if (!arb_) {

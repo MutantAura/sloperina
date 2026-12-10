@@ -7,8 +7,7 @@
 
 namespace gz {
 
-// Lock-free triple buffer for handing snapshots from the game thread to the render thread
-// (replaces C's publish.h macro/struct boilerplate).
+// Lock-free triple buffer for handing snapshots from the game thread to the render thread.
 template <typename T>
 class TripleBuffer : NonCopyable {
  public:

@@ -100,7 +100,7 @@ void paint_rg8(u8* base, i32 ax, i32 ay, i32 w, i32 h, F&& f) noexcept {
   }
 }
 
-// Master nativeui.c Hermite cubic curve between keys at 0 and n.
+// Hermite cubic curve between keyframes at 0 and n.
 inline f32 hermite(f32 f, f32 n, f32 v0, f32 s0, f32 v1, f32 s1) noexcept {
   const f32 t = clampf(f / n, 0.0f, 1.0f);
   const f32 t2 = t * t;

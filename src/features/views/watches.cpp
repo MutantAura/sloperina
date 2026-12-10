@@ -9,6 +9,7 @@
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "core/hash.hpp"
+#include "core/math.hpp"
 #include "core/string.hpp"
 #include "features/scene/timeofday.hpp"
 #include "features/views/airwall.hpp"
@@ -335,7 +336,7 @@ void WatchesFeature::on_frame(bool menu_open) noexcept {
   const uptr link = game::link_actor();
   if (link) {
     if (auto v = game::cct_velocity(link); v.has_value()) {
-      h_speed_ = __builtin_sqrtf(v->x * v->x + v->z * v->z);
+      h_speed_ = fast_sqrtf(v->x * v->x + v->z * v->z);
       y_speed_ = v->y;
     }
     if (env.valid()) {

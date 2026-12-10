@@ -3,6 +3,7 @@
 
 #include <array>
 
+#include "core/math.hpp"
 #include "game/env.hpp"
 #include "game/link.hpp"
 #include "platform/libc_imports.hpp"
@@ -360,7 +361,7 @@ usize actors_near_point(Vec3 center, f32 radius, std::span<ActorNear> out) noexc
     const ActorNear entry{
         .ptr = actor.addr(),
         .pos = info.pos,
-        .distance = __builtin_sqrtf(d2),
+        .distance = fast_sqrtf(d2),
         .name = info.name,
         .hp = info.hp,
         .max_hp = info.max_hp,

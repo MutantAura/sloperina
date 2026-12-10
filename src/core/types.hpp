@@ -44,7 +44,7 @@ struct NonCopyable {
   NonCopyable& operator=(NonCopyable&&) = delete;
 };
 
-constexpr u32 kGameFps = 30;
+inline constexpr u32 kGameFps = 30;
 
 }  // namespace gz
 

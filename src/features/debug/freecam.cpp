@@ -53,7 +53,7 @@ void FreecamFeature::set_enabled(bool on) noexcept {
     const f32 dy = static_cast<f32>(cur.at[1] - cur.eye[1]);
     const f32 dz = static_cast<f32>(cur.at[2] - cur.eye[2]);
     yaw_ = std::atan2(dx, dz);
-    const f32 horiz = __builtin_sqrtf(dx * dx + dz * dz);
+    const f32 horiz = fast_sqrtf(dx * dx + dz * dz);
     pitch_ = std::atan2(dy, horiz > 1e-4f ? horiz : 1e-4f);
     (void)game::camera_steer().attach(cur);
     render::post_notice("free camera on");

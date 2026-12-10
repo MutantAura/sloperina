@@ -83,13 +83,7 @@ constexpr f64 abs_d(f64 v) noexcept { return v < 0.0 ? -v : v; }
 inline f32 fast_sqrtf(f32 v) noexcept {
   if (v <= 0.0f)
     return 0.0f;
-#if defined(__aarch64__)
-  f32 r;
-  __asm__("fsqrt %s0, %s1" : "=w"(r) : "w"(v));
-  return r;
-#else
   return __builtin_sqrtf(v);
-#endif
 }
 
 }  // namespace gz

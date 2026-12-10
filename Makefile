@@ -8,7 +8,9 @@
 #
 # Needs devkitA64 (DEVKITPRO set) and a host C++23 compiler, or ./docker-make.
 
-PACKAGE_VERSION      ?= $(shell cat VERSION 2>/dev/null || echo 0) ($(shell git describe --tags --always --dirty 2>/dev/null || echo unknown))
+ifeq ($(origin PACKAGE_VERSION), undefined)
+PACKAGE_VERSION      := $(shell cat VERSION 2>/dev/null || echo 0) ($(shell git describe --tags --always --dirty 2>/dev/null || echo unknown))
+endif
 DEVKITPRO            ?= /opt/devkitpro
 TOOLS                 = $(DEVKITPRO)/devkitA64/bin/aarch64-none-elf-
 CC                    = $(TOOLS)gcc
@@ -31,16 +33,18 @@ BINDIR                = bin
 DISTDIR               = dist
 
 OPTIONS              ?=
+DEBUG_INFO           ?= -g
+LTO                  ?=
 
-ARCHFLAGS             = -march=armv8-a+crc+crypto -mtune=cortex-a78 -mtp=soft -fPIC
-COMMON_FLAGS          = -O2 -g -Wall -Wextra -Wno-unused-parameter $(ARCHFLAGS) \
-                        -fvisibility=hidden -ffunction-sections -fdata-sections \
+ARCHFLAGS             = -march=armv8-a+crc+crypto -mtune=cortex-a78 -mtp=soft -fPIC $(LTO)
+COMMON_FLAGS          = -O2 $(DEBUG_INFO) -Wall -Wextra -Wno-unused-parameter $(ARCHFLAGS) \
+                        -fno-math-errno -fvisibility=hidden -ffunction-sections -fdata-sections \
                         -fno-asynchronous-unwind-tables -fno-unwind-tables \
                         -fno-stack-protector -fno-plt -fno-common \
                         -I$(SRCDIR) -I$(OBJDIR) \
                         -DPACKAGE_VERSION='"$(PACKAGE_VERSION)"' $(addprefix -D,$(OPTIONS))
-CFLAGS                = -std=gnu11 $(COMMON_FLAGS)
-CXXFLAGS              = -std=c++23 $(COMMON_FLAGS) \
+CFLAGS                = -std=gnu11 -MMD -MP $(COMMON_FLAGS)
+CXXFLAGS              = -std=c++23 -MMD -MP $(COMMON_FLAGS) \
                         -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit
 ASFLAGS               = $(ARCHFLAGS)
 LDFLAGS               = -shared -nostdlib -nostartfiles -T $(LDSCRIPT) \
@@ -49,13 +53,12 @@ LDFLAGS               = -shared -nostdlib -nostartfiles -T $(LDSCRIPT) \
                         -Wl,-init=ootgz_module_init -Wl,--exclude-libs=ALL
 LDLIBS                = -lgcc
 
-HOST_CXXFLAGS         = -std=c++23 -O2 -Wall -Wextra -Werror -Wno-unused-parameter -I$(SRCDIR)
+HOST_CXXFLAGS         = -std=c++23 -O2 -MMD -MP -fno-math-errno -Wall -Wextra -Werror -Wno-unused-parameter -I$(SRCDIR)
 
 NSO_DIRS              = platform game render app features
 CXXSRC                = $(foreach d,$(NSO_DIRS),$(wildcard $(SRCDIR)/$(d)/*.cpp) $(wildcard $(SRCDIR)/$(d)/*/*.cpp))
 CSRC                  = $(SRCDIR)/third_party/zstd_decompress.c $(wildcard $(SRCDIR)/game/generated/*.c)
 SSRC                  = $(wildcard $(SRCDIR)/platform/*.S)
-HDRS                  = $(wildcard $(SRCDIR)/*/*.hpp) $(wildcard $(SRCDIR)/*/*/*.hpp) $(wildcard $(SRCDIR)/game/generated/*.h)
 
 OBJS                  = $(patsubst $(SRCDIR)/%.S,$(OBJDIR)/%.o,$(SSRC)) \
                         $(patsubst $(SRCDIR)/%.c,$(OBJDIR)/%.o,$(CSRC)) \
@@ -79,7 +82,7 @@ $(OBJDIR)/build_info.hpp: VERSION FORCE
 	@cmp -s $@.tmp $@ || mv $@.tmp $@; rm -f $@.tmp
 FORCE:
 
-$(OBJDIR)/%.o: $(SRCDIR)/%.cpp $(HDRS) $(OBJDIR)/build_info.hpp
+$(OBJDIR)/%.o: $(SRCDIR)/%.cpp | $(OBJDIR)/build_info.hpp
 	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
@@ -110,88 +113,81 @@ $(BINDIR)/ootgz.elf: $(OBJS) $(LDSCRIPT) | $(BINDIR)
 $(BINDIR)/$(SUBSDK): $(BINDIR)/ootgz.elf
 	$(ELF2NSO) $< $@
 
-$(OBJDIR)/host/mkips: $(HOSTDIR)/mkips.cpp $(SRCDIR)/game/builds.hpp $(SRCDIR)/game/build_info.hpp $(SRCDIR)/game/patch_abi.hpp $(SRCDIR)/core/binary.hpp $(SRCDIR)/core/types.hpp
+$(OBJDIR)/host/mkips: $(HOSTDIR)/mkips.cpp
 	@mkdir -p $(@D)
 	$(HOSTCXX) $(HOST_CXXFLAGS) -o $@ $<
 
 $(PATCHES): $(OBJDIR)/host/mkips | $(BINDIR)
 	$(OBJDIR)/host/mkips $@
 
-$(OBJDIR)/host/nativepreview: $(HOSTDIR)/nativepreview.cpp $(HOSTDIR)/native_ui.cpp $(SRCDIR)/render/cpu_ui.cpp $(HDRS)
+$(OBJDIR)/host/nativepreview: $(HOSTDIR)/nativepreview.cpp $(HOSTDIR)/native_ui.cpp $(SRCDIR)/render/cpu_ui.cpp
 	@mkdir -p $(@D)
 	$(HOSTCXX) $(HOST_CXXFLAGS) -o $@ $(HOSTDIR)/nativepreview.cpp $(HOSTDIR)/native_ui.cpp $(SRCDIR)/render/cpu_ui.cpp
 
 nativepreview: $(OBJDIR)/host/nativepreview
 	$(OBJDIR)/host/nativepreview $(OBJDIR)/host/nativepreview.ppm
 
-HOST_LIB_SRCS         = $(SRCDIR)/platform/sd_ipc.cpp $(SRCDIR)/app/binds.cpp $(SRCDIR)/app/settings.cpp $(SRCDIR)/app/job_queue.cpp \
-                        $(SRCDIR)/app/lang.cpp $(SRCDIR)/app/remote.cpp $(SRCDIR)/app/remote_game.cpp \
-                        $(SRCDIR)/app/remote_menu.cpp $(SRCDIR)/app/remote_debug.cpp $(SRCDIR)/app/ui/menu.cpp \
-                        $(SRCDIR)/app/ui/osk.cpp $(SRCDIR)/render/cpu_ui.cpp \
-                        $(SRCDIR)/render/overlay3d.cpp $(SRCDIR)/render/ui_shader.cpp \
-                        $(SRCDIR)/render/game_font.cpp $(HOSTDIR)/native_ui.cpp \
-                        $(SRCDIR)/render/game_image.cpp $(SRCDIR)/render/scene_depth.cpp \
-                        $(SRCDIR)/game/env.cpp $(SRCDIR)/game/gamedata.cpp \
-                        $(SRCDIR)/game/link.cpp $(SRCDIR)/game/actors.cpp $(SRCDIR)/game/world.cpp \
-                        $(SRCDIR)/game/camera.cpp $(SRCDIR)/game/events.cpp \
-                        $(SRCDIR)/game/phive.cpp $(SRCDIR)/game/pouch.cpp \
-                        $(SRCDIR)/game/pause_mgr.cpp \
-                        $(SRCDIR)/game/nav_state.cpp $(SRCDIR)/game/game_patch.cpp \
-                        $(SRCDIR)/game/astc.cpp \
-                        $(SRCDIR)/game/safety_mgr.cpp $(SRCDIR)/features/registry.cpp \
-                        $(SRCDIR)/features/debug/freecam.cpp $(SRCDIR)/features/debug/placer.cpp \
-                        $(SRCDIR)/features/debug/actors_menu.cpp $(SRCDIR)/features/debug/memview.cpp \
-                        $(SRCDIR)/features/debug/flaglog.cpp $(SRCDIR)/features/debug/frametrace.cpp \
-                        $(SRCDIR)/features/debug/physdump.cpp $(SRCDIR)/features/debug/divetest.cpp \
-                        $(SRCDIR)/features/debug/cuccotest.cpp $(SRCDIR)/features/debug/debuginfo.cpp \
-                        $(SRCDIR)/features/link/cheats.cpp $(SRCDIR)/features/link/link_menu.cpp \
-                        $(SRCDIR)/features/link/lock.cpp $(SRCDIR)/features/link/position.cpp \
-                        $(SRCDIR)/features/link/levitate.cpp $(SRCDIR)/features/link/age.cpp \
-                        $(SRCDIR)/features/link/remake.cpp \
-                        $(SRCDIR)/features/link/tpose.cpp $(SRCDIR)/features/link/title.cpp \
-                        $(SRCDIR)/features/link/ragdoll.cpp $(SRCDIR)/features/link/hsstore.cpp \
-                        $(SRCDIR)/features/link/lank.cpp \
-                        $(SRCDIR)/features/saves/memfile.cpp $(SRCDIR)/features/saves/memfile_szm.cpp \
-                        $(SRCDIR)/features/saves/memfile_actors.cpp $(SRCDIR)/features/saves/memfile_camera.cpp \
-                        $(SRCDIR)/features/saves/memfile_browser.cpp \
-                        $(SRCDIR)/features/saves/savebackup.cpp \
-                        $(SRCDIR)/features/scene/warp.cpp $(SRCDIR)/features/scene/quests.cpp \
-                        $(SRCDIR)/features/scene/eventskip.cpp $(SRCDIR)/features/scene/timeofday.cpp \
-                        $(SRCDIR)/features/views/watches.cpp $(SRCDIR)/features/views/markers.cpp \
-                        $(SRCDIR)/features/views/enemyhp.cpp $(SRCDIR)/features/views/airwall.cpp \
-                        $(SRCDIR)/features/views/voidmap.cpp $(SRCDIR)/features/views/hitview.cpp \
-                        $(SRCDIR)/features/views/interactview.cpp $(SRCDIR)/features/views/guardview.cpp \
-                        $(SRCDIR)/features/views/savepos.cpp $(SRCDIR)/features/views/drownview.cpp $(SRCDIR)/features/views/trail.cpp \
-                        $(TESTDIR)/fakes/host_stubs.cpp
+# Switch-only units (render/gpu/, nvn_hook, runtime, platform/ Horizon glue) are not linked into the
+# host tests; derive HOST_LIB_SRCS by excluding them so new features are host-built automatically.
+NSO_ONLY_SRCS         = $(addprefix $(SRCDIR)/, \
+                        platform/fs.cpp platform/got.cpp platform/input.cpp \
+                        platform/log.cpp platform/memory.cpp platform/runtime.cpp \
+                        platform/svc.cpp platform/swkbd.cpp platform/time.cpp \
+                        game/romfs.cpp game/zstd.cpp \
+                        render/nvn_hook.cpp render/gpu/gpu_context.cpp \
+                        render/gpu/gpu_hud.cpp render/gpu/gpu_input_display.cpp \
+                        render/gpu/gpu_menu.cpp render/gpu/gpu_overlay3d.cpp \
+                        render/gpu/gpu_shapes.cpp \
+                        app/runtime.cpp)
+HOST_LIB_SRCS         = $(filter-out $(NSO_ONLY_SRCS),$(CXXSRC)) $(HOSTDIR)/native_ui.cpp $(TESTDIR)/fakes/host_stubs.cpp
 HOST_GEN_SRCS         = $(wildcard $(SRCDIR)/game/generated/*.c)
 HOST_LIB_OBJS         = $(patsubst %.cpp,$(OBJDIR)/host_lib/%.o,$(HOST_LIB_SRCS)) \
                         $(patsubst %.c,$(OBJDIR)/host_lib/%.o,$(HOST_GEN_SRCS))
+HOST_LIB_ARCHIVE      = $(OBJDIR)/host_lib/libhost.a
 .SECONDARY: $(HOST_LIB_OBJS)
 
-$(OBJDIR)/host_lib/%.o: %.c $(HDRS)
+$(OBJDIR)/host_lib/%.o: %.c
 	@mkdir -p $(@D)
-	$(HOSTCC) -std=gnu11 -O2 -Wall -Wextra -Wno-unused-parameter -I$(SRCDIR) -c $< -o $@
+	$(HOSTCC) -std=gnu11 -O2 -MMD -MP -Wall -Wextra -Wno-unused-parameter -I$(SRCDIR) -c $< -o $@
 
-$(OBJDIR)/host_lib/%.o: %.cpp $(HDRS)
+$(OBJDIR)/host_lib/%.o: %.cpp
 	@mkdir -p $(@D)
 	$(HOSTCXX) $(HOST_CXXFLAGS) -I$(TESTDIR) -c $< -o $@
 
-$(OBJDIR)/tests/%: $(TESTDIR)/%.cpp $(HOST_LIB_OBJS) $(HDRS)
+$(HOST_LIB_ARCHIVE): $(HOST_LIB_OBJS)
 	@mkdir -p $(@D)
-	$(HOSTCXX) $(HOST_CXXFLAGS) -I$(TESTDIR) -o $@ $< $(HOST_LIB_OBJS)
+	@rm -f $@
+	ar rcs $@ $^
 
-# Switch-only units (render/gpu/, nvn_hook, runtime, platform/ Horizon glue) are not linked into the
-# host tests; syntax-check them on host so `make test` still catches broken includes/signatures.
-NSO_ONLY_SRCS         = $(filter-out $(HOST_LIB_SRCS),$(CXXSRC))
+$(OBJDIR)/tests/%: $(TESTDIR)/%.cpp $(HOST_LIB_ARCHIVE)
+	@mkdir -p $(@D)
+	$(HOSTCXX) $(HOST_CXXFLAGS) -I$(TESTDIR) -o $@ $< $(HOST_LIB_ARCHIVE)
+
+# Syntax-check Switch-only units on host so `make test` still catches broken includes/signatures.
 NSO_SYNTAX_STAMPS     = $(patsubst $(SRCDIR)/%.cpp,$(OBJDIR)/host_syntax/%.ok,$(NSO_ONLY_SRCS))
 
-$(OBJDIR)/host_syntax/%.ok: $(SRCDIR)/%.cpp $(HDRS) $(OBJDIR)/build_info.hpp
+$(OBJDIR)/host_syntax/%.ok: $(SRCDIR)/%.cpp | $(OBJDIR)/build_info.hpp
 	@mkdir -p $(@D)
-	$(HOSTCXX) $(HOST_CXXFLAGS) -I$(OBJDIR) -fsyntax-only $< && touch $@
+	$(HOSTCXX) $(HOST_CXXFLAGS) -I$(OBJDIR) -MF $(@:.ok=.d) -MT $@ -fsyntax-only $< && touch $@
 
 syntax-check: $(NSO_SYNTAX_STAMPS)
 
-test: $(NSO_SYNTAX_STAMPS) $(TEST_BINS)
+# Enforce architecture layer boundaries (docs/ARCHITECTURE.md §1.3).
+# TODO(R1): drop the 3 features -> platform/svc.hpp allowlist entries once R1 moves region queries to IMemory.
+check-layers:
+	@fail=0; \
+	hits=$$(grep -rnE '#include "platform/(svc|got|nn_sdk)\.hpp"' $(SRCDIR)/features/ \
+	  | grep -vE '^$(SRCDIR)/features/(views/interactview|debug/debuginfo|debug/memview)\.cpp:.*platform/svc\.hpp' || true); \
+	if [ -n "$$hits" ]; then echo "layer violation (features -> platform/{svc,got,nn_sdk}):"; echo "$$hits"; fail=1; fi; \
+	hits=$$(grep -rnE '#include "(app|features)/' $(SRCDIR)/core/ $(SRCDIR)/platform/ $(SRCDIR)/game/ $(SRCDIR)/render/ || true); \
+	if [ -n "$$hits" ]; then echo "layer violation (lower layer -> app/features):"; echo "$$hits"; fail=1; fi; \
+	hits=$$(grep -rnE '#include "render/' $(SRCDIR)/core/ $(SRCDIR)/platform/ $(SRCDIR)/game/ || true); \
+	if [ -n "$$hits" ]; then echo "layer violation (core/platform/game -> render):"; echo "$$hits"; fail=1; fi; \
+	hits=$$(grep -rnE '#include "(platform|game|render|app|features)/' $(SRCDIR)/core/ || true); \
+	if [ -n "$$hits" ]; then echo "layer violation (core -> non-core):"; echo "$$hits"; fail=1; fi; \
+	exit $$fail
+
+test: check-layers $(NSO_SYNTAX_STAMPS) $(TEST_BINS)
 	@for t in $(TEST_BINS); do echo "=== $$t ==="; $$t || exit 1; done
 
 $(OBJDIR) $(BINDIR):
@@ -214,4 +210,7 @@ dist: all
 clean:
 	rm -rf $(OBJDIR) $(BINDIR) $(DISTDIR)
 
-.PHONY: all patches test syntax-check nativepreview dist clean FORCE
+.PHONY: all patches test syntax-check check-layers nativepreview dist clean FORCE
+
+-include $(OBJS:.o=.d) $(HOST_LIB_OBJS:.o=.d) $(TEST_BINS:=.d) $(NSO_SYNTAX_STAMPS:.ok=.d) \
+         $(OBJDIR)/host/mkips.d $(OBJDIR)/host/nativepreview.d

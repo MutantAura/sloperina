@@ -8,6 +8,7 @@
 #include "app/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
+#include "core/math.hpp"
 #include "game/camera.hpp"
 #include "game/gamedata.hpp"
 #include "game/link.hpp"
@@ -75,7 +76,7 @@ f32 shape_penetration(const WallFrame& f, const airshape_t& sh, Vec3 lp, f32 mar
   const f32 py = (half_y - abs_f(lp.y - mid_y)) * ay + margin;
   const f32 dx = (lp.x - sh.a[0]) * ax;
   const f32 dz = (lp.z - sh.a[2]) * az;
-  const f32 pr = sh.radius * ax + margin - __builtin_sqrtf(dx * dx + dz * dz);
+  const f32 pr = sh.radius * ax + margin - fast_sqrtf(dx * dx + dz * dz);
   if (py <= 0.0f || pr <= 0.0f)
     return 0.0f;
   return std::min(pr, py);

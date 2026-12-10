@@ -13,6 +13,7 @@
 #include "app/ui/menu.hpp"
 #include "app/ui/osk.hpp"
 #include "core/hash.hpp"
+#include "core/math.hpp"
 #include "core/string.hpp"
 #include "features/link/age.hpp"
 #include "features/scene/eventskip.hpp"
@@ -471,8 +472,8 @@ void restore_link_extra(const game::GameEnv& env, const MemfileSlot& st) noexcep
           const f32 dx = qpos[0] - st.void_ring_point[0];
           const f32 dy = qpos[1] - st.void_ring_point[1];
           const f32 dz = qpos[2] - st.void_ring_point[2];
-          (void)mem.write<f32>(probe + kProbeCDist3, __builtin_sqrtf(dx * dx + dy * dy + dz * dz));
-          (void)mem.write<f32>(probe + kProbeCDist2, __builtin_sqrtf(dx * dx + dz * dz));
+          (void)mem.write<f32>(probe + kProbeCDist3, fast_sqrtf(dx * dx + dy * dy + dz * dz));
+          (void)mem.write<f32>(probe + kProbeCDist2, fast_sqrtf(dx * dx + dz * dz));
         }
       }
     }

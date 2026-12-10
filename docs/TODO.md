@@ -141,8 +141,9 @@ Not recommended: **ETL** (containers hold internal pointers → non-zero init �
 - [x] **X6 — Port-history comments.** Rewrote all listed lower-layer and feature comments (plus
   `core/triple_buffer.hpp`) to describe behaviour and compatibility requirements directly instead of
   referencing `master`'s C files.
-- [ ] **X7 — `(void)param;` casts** in `app/feature.hpp:33-56` (and ~10 elsewhere): the build passes
-  `-Wno-unused-parameter`; leave parameters unnamed instead.
+- [x] **X7 — `(void)param;` casts.** Removed unused-parameter `(void)param;` casts in `app/feature.hpp`,
+  `app/settings.hpp`, `host/native_ui.cpp`, `platform/sd_ipc.cpp`, and `render/overlay3d.cpp` (leaving
+  parameters unnamed instead).
 
 ---
 

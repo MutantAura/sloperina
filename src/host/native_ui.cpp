@@ -132,7 +132,7 @@ void render_native_watches(IUiCanvas& canvas, const WatchFrame& watches, i32 scr
   }
 }
 
-void render_native_input_display(IUiCanvas& canvas, const InputDisplayFrame& pad, i32 screen_w,
+void render_native_input_display(IUiCanvas& canvas, const InputDisplayFrame& pad, i32 /*screen_w*/,
                                  i32 screen_h, f32 opacity) noexcept {
   if (!pad.visible)
     return;
@@ -141,7 +141,6 @@ void render_native_input_display(IUiCanvas& canvas, const InputDisplayFrame& pad
   const i32 h = 28 * scale;
   const i32 x = (pad.attach == InputDisplayAttach::Free) ? pad.x : 24;
   const i32 y = (pad.attach == InputDisplayAttach::Free) ? pad.y : (screen_h - h - 24);
-  (void)screen_w;
 
   canvas.draw_band(x, y, w, h, apply_alpha(0xB8111319u, opacity), 8);
   FixedString<48> summary;

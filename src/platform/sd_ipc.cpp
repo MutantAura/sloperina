@@ -35,7 +35,6 @@ u32 ipc_send(u32 handle) noexcept {
                      "x12", "x13", "x14", "x15", "x16", "x17", "x18");
   return static_cast<u32>(x0);
 #else
-  (void)handle;
   return kSdIpcBad;
 #endif
 }

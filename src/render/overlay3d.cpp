@@ -20,9 +20,8 @@ void Overlay3D::tri(Vec3 a, Vec3 b, Vec3 c, u32 rgba, bool depth_test, bool xray
   (void)list_.tris.push_back(OverlayTri{a, b, c, rgba, depth_test, xray, false, hit_});
 }
 
-void Overlay3D::quad(Vec3 a, Vec3 b, Vec3 c, Vec3 d, u32 rgba, bool depth_test,
+void Overlay3D::quad(Vec3 a, Vec3 b, Vec3 /*c*/, Vec3 d, u32 rgba, bool depth_test,
                      bool xray) noexcept {
-  (void)c;
   (void)list_.tris.push_back(OverlayTri{a, b, d, rgba, depth_test, xray, true, hit_});
 }
 

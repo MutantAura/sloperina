@@ -30,28 +30,22 @@ class Feature {
  public:
   virtual std::string_view name() const noexcept = 0;
 
-  virtual const char* on_module_init(uptr main_base) noexcept {
-    (void)main_base;
-    return nullptr;
-  }
+  virtual const char* on_module_init(uptr /*main_base*/) noexcept { return nullptr; }
   virtual void on_init() noexcept {}
-  virtual void on_input(platform::InputArbitrator& arb) noexcept { (void)arb; }
+  virtual void on_input(platform::InputArbitrator& /*arb*/) noexcept {}
   // True while a camera tool (free camera, placer) drives the view. Frame advance then stops the
   // world through the PauseMgr instead of holding the game thread (the tool needs frames drawn),
   // and watches / input display follow the "... while exploring" settings.
   virtual bool wants_world_freeze() const noexcept { return false; }
-  virtual void on_frame(bool menu_open) noexcept { (void)menu_open; }
+  virtual void on_frame(bool /*menu_open*/) noexcept {}
   virtual void on_frame_end() noexcept {}
   virtual void on_pause_tick() noexcept {}
-  virtual void on_ui_frame(render::CpuUiFrame& frame) noexcept { (void)frame; }
-  virtual void on_overlay(render::Overlay3D& ov) noexcept { (void)ov; }
-  virtual void on_menu(MenuBuilder& root) noexcept { (void)root; }
-  virtual void on_settings(SettingsVisitor& v) noexcept { (void)v; }
-  virtual bool on_remote(std::string_view cmd, std::string_view args,
-                         StringSink& out) noexcept {
-    (void)cmd;
-    (void)args;
-    (void)out;
+  virtual void on_ui_frame(render::CpuUiFrame& /*frame*/) noexcept {}
+  virtual void on_overlay(render::Overlay3D& /*ov*/) noexcept {}
+  virtual void on_menu(MenuBuilder& /*root*/) noexcept {}
+  virtual void on_settings(SettingsVisitor& /*v*/) noexcept {}
+  virtual bool on_remote(std::string_view /*cmd*/, std::string_view /*args*/,
+                         StringSink& /*out*/) noexcept {
     return false;
   }
 };

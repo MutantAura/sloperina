@@ -29,7 +29,7 @@ constinit SaveBackupFeature g_savebackup{};
 constexpr std::string_view kBackupsRoot = "ootgz:/sloperinaGZ/save-backups";
 constexpr std::string_view kArchivesRoot = "ootgz:/sloperinaGZ/save-archives";
 constexpr std::array<std::string_view, 3> kBackupKindLabels = {
-    {"all saves", "manual only", "autosave only"}};
+    {"autosaves", "hard saves", "both"}};
 
 void on_save_commit(std::string_view mount) noexcept {
   if (mount == "save")
@@ -567,9 +567,9 @@ void SaveBackupFeature::on_frame(bool /*menu_open*/) noexcept {
   bool is_autosave = true;
   if (auto gd = game::active_gamedata(); gd.has_value())
     is_autosave = gd->menu_screen_name() != "Save";
-  if (backup_kinds == 1 && is_autosave)
+  if (backup_kinds == 0 && !is_autosave)
     return;
-  if (backup_kinds == 2 && !is_autosave)
+  if (backup_kinds == 1 && is_autosave)
     return;
 
   (void)mirror_now(platform::sd_fs(), "save:/", game::current_map().view());

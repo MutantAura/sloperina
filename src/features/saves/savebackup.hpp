@@ -121,10 +121,10 @@ class SaveBackupFeature final : public app::Feature {
 
   CaptionReloader& caption_reloader() noexcept { return reloader_; }
 
-  bool auto_backup = true;
-  bool backup_location = true;
-  i32 backup_kinds = 0;  // 0 = all, 1 = manual only, 2 = autosave only
-  bool hard_numbered = false;
+  bool auto_backup = false;
+  bool backup_location = false;
+  i32 backup_kinds = 2;  // 0 = autosaves, 1 = hard saves, 2 = both
+  bool hard_numbered = true;
   FixedString<64> archive_folder{};
 
  private:

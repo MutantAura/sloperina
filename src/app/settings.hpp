@@ -39,7 +39,7 @@ class SettingsVisitor {
 
 struct CoreSettings {
   i32 menu_scale = 0;  // 0 = auto, 32 = small (2x), 40 = medium (2.5x), 48 = large (3x)
-  i32 menu_opacity = 60;  // 0..100 (default 60 -> 84% box density)
+  i32 menu_opacity = 100;  // 0..100
   i32 lang_index = 0;
   i32 settings_version = 1;
   bool frame_advance = false;
@@ -49,10 +49,10 @@ struct CoreSettings {
   bool remote_control = false;
   bool system_keyboard = true;
   bool hide_in_game_menus = true;
-  bool hide_over_item_wheel = true;
+  bool hide_over_item_wheel = false;
   bool hide_world_over_item_wheel = true;
-  bool watches_while_exploring = true;
-  bool input_display_while_exploring = true;
+  bool watches_while_exploring = false;
+  bool input_display_while_exploring = false;
   bool watch_box_header = true;
   bool dirty = false;
 };

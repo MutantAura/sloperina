@@ -151,7 +151,9 @@ struct BuildOffsets {
   ReqOff navi_get;
   ReqOff navi_on_load;
 
+  ReqOff player_camera_holder;  // [[main + it]] + 0x38: the handle of the actor holding the camera
   ReqOff player_camera_snap;
+  ReqOff player_camera_arrive;  // rebuilds the camera's target from the actor it follows
   ReqOff player_nayru_reset;
 
   ReqOff vt_warp_mgr;

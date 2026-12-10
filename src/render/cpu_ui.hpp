@@ -18,6 +18,9 @@ inline constexpr i32 kScaleOne = 16;  // 1.0x scale in 1/16th steps
 // Inline menu/HUD icon codes.
 namespace gfx_icon {
 inline constexpr u8 kNone = 0;
+inline constexpr u8 kCheckOff = 0x01;
+inline constexpr u8 kCheckOn = 0x02;
+inline constexpr u8 kWideRest = 0x03;  // Widens the icon before it by one cell
 inline constexpr u8 kRemove = 0x04;
 inline constexpr u8 kFolder = 0x05;
 inline constexpr u8 kWrench = 0x06;

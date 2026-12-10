@@ -1,5 +1,7 @@
 #include "app/ui/menu.hpp"
 
+#include <algorithm>
+
 #include "app/binds.hpp"
 #include "app/lang.hpp"
 #include "app/settings.hpp"
@@ -279,9 +281,30 @@ void MenuSystem::set_open(bool o) noexcept {
   }
 }
 
-void MenuSystem::goto_page(u16 page_id) noexcept {
-  if (page_id >= pages_.size())
-    return;
+bool MenuSystem::links_to(u16 from, u16 to) const noexcept {
+  if (from >= pages_.size())
+    return false;
+  for (const auto& it : pages_[from].items) {
+    const auto* sm = std::get_if<SubmenuData>(&it.data);
+    if (sm && sm->target_page == to)
+      return true;
+  }
+  return false;
+}
+
+std::optional<u16> MenuSystem::parent_of(u16 page_id) const noexcept {
+  for (usize i = stack_.size(); i-- > 0;) {
+    if (links_to(stack_[i], page_id))
+      return stack_[i];
+  }
+  for (usize i = 0; i < pages_.size(); ++i) {
+    if (i != page_id && links_to(static_cast<u16>(i), page_id))
+      return static_cast<u16>(i);
+  }
+  return std::nullopt;
+}
+
+void MenuSystem::push_page(u16 page_id) noexcept {
   if (!stack_.full())
     stack_.push_back(page_id);
   nav_dir_ = 1;
@@ -290,6 +313,48 @@ void MenuSystem::goto_page(u16 page_id) noexcept {
       sub->on_enter();
     ensure_valid_cursor(*sub);
   }
+}
+
+void MenuSystem::goto_page(u16 page_id) noexcept {
+  if (page_id >= pages_.size())
+    return;
+  const auto on_stack = [this](u16 id) noexcept {
+    return std::ranges::find(stack_.span(), id) != stack_.span().end();
+  };
+  if (on_stack(page_id)) {
+    while (stack_.back() != page_id)
+      stack_.pop_back();
+    nav_dir_ = -1;
+    if (auto* p = page(page_id))
+      ensure_valid_cursor(*p);
+    return;
+  }
+  // The pages between `page_id` and the nearest of its ancestors already on the stack.
+  FixedVec<u16, kMaxMenuDepth> chain{};
+  u16 at = page_id;
+  bool joined = false;
+  while (!chain.full()) {
+    chain.push_back(at);
+    const auto parent = parent_of(at);
+    if (!parent || on_stack(*parent) || std::ranges::find(chain.span(), *parent) != chain.span().end()) {
+      if (parent && on_stack(*parent)) {
+        while (stack_.back() != *parent)
+          stack_.pop_back();
+        joined = true;
+      }
+      break;
+    }
+    at = *parent;
+  }
+  if (!joined) {
+    push_page(page_id);
+    return;
+  }
+  for (usize i = chain.size(); i-- > 1;) {
+    if (!stack_.full())
+      stack_.push_back(chain[i]);
+  }
+  push_page(page_id);
 }
 
 void MenuSystem::refresh_page(u16 page_id) noexcept {
@@ -407,7 +472,7 @@ void MenuSystem::activate_item() noexcept {
   std::visit(Overloaded{
                  [this](const SubmenuData& sm) noexcept {
                    if (!stack_.full())
-                     goto_page(sm.target_page);
+                     push_page(sm.target_page);
                  },
                  [](ToggleData& t) noexcept {
                    if (t.has_binding()) {

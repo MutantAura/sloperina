@@ -244,6 +244,9 @@ class MenuSystem {
   void toggle_open() noexcept { set_open(!open_); }
 
   void set_visible_rows(usize rows) noexcept;
+  // Opens `page_id` where it sits in the menu tree: a page already on the stack is returned to, and
+  // a page reached by submenu rows gets its ancestors as the pages back leads to. A page no submenu
+  // row leads to is opened over the current page.
   void goto_page(u16 page_id) noexcept;
   // Opens the menu on `page_id` alone: return or B closes the menu.
   void open_alone(u16 page_id) noexcept;
@@ -295,6 +298,10 @@ class MenuSystem {
   void move_cursor(int delta) noexcept;
   void adjust_item(int delta, bool big = false) noexcept;
   void activate_item() noexcept;
+  void push_page(u16 page_id) noexcept;
+  bool links_to(u16 from, u16 to) const noexcept;
+  // The page with a submenu row leading to `page_id`, preferring pages on the stack.
+  std::optional<u16> parent_of(u16 page_id) const noexcept;
 
   static constexpr usize kDefaultVisibleRows = 16;
   usize effective_visible_rows() const noexcept {

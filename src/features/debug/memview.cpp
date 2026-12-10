@@ -162,7 +162,8 @@ void MemViewFeature::format_address(StringSink& out) const noexcept {
 // The scroll arrows, then the low digit of each cell's address.
 void MemViewFeature::format_header(StringSink& out) const noexcept {
   std::array<char, 80> buf{};
-  int used = std::snprintf(buf.data(), buf.size(), "^ v%*s", kCellsCol - 3, "");
+  int used = std::snprintf(buf.data(), buf.size(), "%c %c%*s", render::gfx_icon::kUp,
+                           render::gfx_icon::kDown, kCellsCol - 3, "");
   const i32 size = kViewSize[static_cast<usize>(format)];
   for (i32 cell = 0; cell < static_cast<i32>(kRowBytes) / size && used > 0 &&
                      used < static_cast<int>(buf.size());

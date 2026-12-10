@@ -46,7 +46,13 @@ constexpr std::array<Vec2, 3> kBeamEdges = {
 
 // Row columns: the delete cross, the shown box, then name, x, y, z and map.
 constexpr i32 kColShow = 2;
-constexpr i32 kColName = 6;
+constexpr i32 kColName = 5;
+// Icon codes drawn by the grid renderer; the checkboxes span two cells.
+constexpr char kRemoveIcon[] = {static_cast<char>(render::gfx_icon::kRemove), '\0'};
+constexpr char kShownIcon[] = {static_cast<char>(render::gfx_icon::kCheckOn),
+                               static_cast<char>(render::gfx_icon::kWideRest), '\0'};
+constexpr char kHiddenIcon[] = {static_cast<char>(render::gfx_icon::kCheckOff),
+                                static_cast<char>(render::gfx_icon::kWideRest), '\0'};
 constexpr i32 kNameMax = 12;
 constexpr i32 kGapNum = 1;
 constexpr i32 kGapText = 2;
@@ -380,8 +386,8 @@ void MarkersFeature::format_line(i32 i, StringSink& out) const noexcept {
       v[k][0] = "xyz"[k];
   } else {
     const Marker& m = g_list[static_cast<usize>(i)];
-    put_col(line, 0, 1, "x");
-    put_col(line, kColShow, 3, m.hidden ? "[ ]" : "[*]");
+    put_col(line, 0, 1, kRemoveIcon);
+    put_col(line, kColShow, 2, m.hidden ? kHiddenIcon : kShownIcon);
     name = armed_ == i ? std::string_view{"delete?"} : m.name.view();
     map = map_text(m);
     for (usize k = 0; k < 3; ++k)
@@ -418,7 +424,7 @@ bool MarkersFeature::marker_cursor(i16& start, i16& len) const noexcept {
       return true;
     case kShow:
       start = kColShow;
-      len = 3;
+      len = 2;
       return true;
     case kEdit:
       start = static_cast<i16>(c.at[1]);

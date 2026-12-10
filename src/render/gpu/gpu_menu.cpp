@@ -1,6 +1,8 @@
 #include "render/gpu/gpu_context.hpp"
 
 #include <algorithm>
+#include <array>
+#include <tuple>
 #include <string_view>
 
 #include "core/string.hpp"
@@ -234,6 +236,159 @@ MenuMetrics make_menu_metrics(const TextPanel& panel, f32 fp_px) noexcept {
   return m;
 }
 
+// A grid row's text, a column a cell: where each character is drawn. Hex words, a word with the
+// cursor on part of it, and icon codes take a character a cell, centred; an icon followed by
+// kWideRest codes is centred over those cells too. Other words keep the font's spacing from their
+// first cell. Columns after squeeze_from are kGridSqueeze cells wide.
+constexpr f32 kGridCellFp = 8.0f;
+constexpr f32 kGridSqueeze = 0.7f;
+constexpr usize kGridMaxCols = std::tuple_size_v<decltype(RowMeta::label)>;
+
+struct GridLayout {
+  std::array<f32, kGridMaxCols> left{};
+  std::array<f32, kGridMaxCols> right{};
+  std::array<bool, kGridMaxCols> centred{};
+  usize n = 0;
+  f32 end = 0.0f;
+};
+
+f32 grid_col_x(usize col, u8 squeeze_from, f32 cell) noexcept {
+  if (squeeze_from > 0 && col > squeeze_from)
+    return (static_cast<f32>(squeeze_from) +
+            static_cast<f32>(col - squeeze_from) * kGridSqueeze) * cell;
+  return static_cast<f32>(col) * cell;
+}
+
+bool grid_hex_char(char k) noexcept {
+  return (k >= '0' && k <= '9') || (k >= 'a' && k <= 'f') || (k >= 'A' && k <= 'F') || k == 'x' ||
+         k == '?';
+}
+
+bool grid_icon_char(char k) noexcept {
+  switch (static_cast<u8>(k)) {
+    case gfx_icon::kCheckOff:
+    case gfx_icon::kCheckOn:
+    case gfx_icon::kWideRest:
+    case gfx_icon::kRemove:
+    case gfx_icon::kAdd:
+    case gfx_icon::kWrench:
+    case gfx_icon::kUp:
+    case gfx_icon::kDown:
+    case gfx_icon::kLeft:
+    case gfx_icon::kRight:
+    case gfx_icon::kLock:
+    case gfx_icon::kUnlock:
+      return true;
+    default:
+      return false;
+  }
+}
+
+// Draws icon code k centred on (cx, cy) for text px tall, in rgb at alpha.
+void draw_inline_icon(u8 k, f32 cx, f32 cy, i32 px, u32 rgb, f32 alpha) noexcept {
+  const f32 em = static_cast<f32>(px);
+  const GpuColor col = rgb_to_gpu(rgb, alpha);
+  switch (k) {
+    case gfx_icon::kCheckOff:
+    case gfx_icon::kCheckOn: {
+      const f32 size = em * 0.8f;
+      draw_checkbox(cx - size * 0.5f, cy - size * 0.5f, size, k == gfx_icon::kCheckOn, rgb, alpha);
+      break;
+    }
+    case gfx_icon::kRemove:
+    case gfx_icon::kAdd:
+      draw_cross(cx, cy, em * 0.5f, k == gfx_icon::kAdd, col);
+      break;
+    case gfx_icon::kWrench:
+      draw_centred_glyph(glyph::kGear, static_cast<i32>(em * 1.25f), cx, cy, col);
+      break;
+    case gfx_icon::kUp:
+    case gfx_icon::kDown:
+      draw_chevron_v(cx, cy, em * 0.62f, k == gfx_icon::kDown, col);
+      break;
+    case gfx_icon::kLeft:
+    case gfx_icon::kRight: {
+      const f32 h = em * 0.62f;
+      draw_chevron(cx - h * 0.65f * 0.5f, cy - h * 0.5f, h, k == gfx_icon::kRight, col);
+      break;
+    }
+    case gfx_icon::kLock:
+    case gfx_icon::kUnlock:
+      draw_padlock(cx, cy, em * 0.8f, k == gfx_icon::kLock, col);
+      break;
+    default:
+      break;
+  }
+}
+
+GridLayout layout_grid(const RowMeta& rm, FontFace face, i32 px, f32 fp_px) noexcept {
+  GridLayout g{};
+  const std::string_view text(rm.label.data());
+  const f32 cell = kGridCellFp * fp_px;
+  g.n = text.size() < kGridMaxCols ? text.size() : kGridMaxCols;
+  const i32 cs = rm.cursor_len > 0 ? rm.cursor_start : -1;
+  const i32 ce = cs + rm.cursor_len;
+  usize c = 0;
+  while (c < g.n) {
+    if (text[c] == ' ' || grid_icon_char(text[c])) {
+      g.left[c] = grid_col_x(c, rm.squeeze_from, cell);
+      g.right[c] = grid_col_x(c + 1, rm.squeeze_from, cell);
+      g.centred[c] = text[c] != ' ';
+      ++c;
+      continue;
+    }
+    usize we = c;
+    bool hex = true;
+    for (; we < g.n && text[we] != ' ' && !grid_icon_char(text[we]); ++we)
+      hex &= grid_hex_char(text[we]);
+    const auto ic = static_cast<i32>(c);
+    const auto iwe = static_cast<i32>(we);
+    const bool split = cs >= 0 && cs < iwe && ce > ic && (cs > ic || ce < iwe);
+    const bool squeezed = rm.squeeze_from > 0 && c >= rm.squeeze_from;
+    if ((hex || split) && !squeezed) {
+      for (usize i = c; i < we; ++i) {
+        g.left[i] = grid_col_x(i, rm.squeeze_from, cell);
+        g.right[i] = grid_col_x(i + 1, rm.squeeze_from, cell);
+        g.centred[i] = true;
+      }
+    } else {
+      f32 x = grid_col_x(c, rm.squeeze_from, cell);
+      for (usize i = c; i < we; ++i) {
+        g.left[i] = x;
+        x += measure_text(sv_slice(text, i, 1), face, px);
+        g.right[i] = x;
+      }
+    }
+    c = we;
+  }
+  for (usize i = 0; i < g.n; ++i)
+    g.end = std::max(g.end, g.right[i]);
+  return g;
+}
+
+void draw_grid_text(const RowMeta& rm, const GridLayout& g, f32 x, f32 y, FontFace face, i32 px,
+                    u32 rgb, f32 alpha) noexcept {
+  const std::string_view text(rm.label.data());
+  const GpuColor col = rgb_to_gpu(rgb, alpha);
+  for (usize i = 0; i < g.n; ++i) {
+    if (text[i] == ' ' || static_cast<u8>(text[i]) == gfx_icon::kWideRest)
+      continue;
+    if (grid_icon_char(text[i])) {
+      usize last = i;
+      while (last + 1 < g.n && static_cast<u8>(text[last + 1]) == gfx_icon::kWideRest)
+        ++last;
+      draw_inline_icon(static_cast<u8>(text[i]), x + (g.left[i] + g.right[last]) * 0.5f,
+                       y + static_cast<f32>(px) * 0.5f, px, rgb, alpha);
+      continue;
+    }
+    const std::string_view ch = sv_slice(text, i, 1);
+    f32 cx = x + g.left[i];
+    if (g.centred[i])
+      cx += (g.right[i] - g.left[i] - measure_text(ch, face, px)) * 0.5f;
+    push_text(cx, y, ch, face, px, col);
+  }
+}
+
 // Measures content width/height and the target box size.
 MenuLayout measure_menu(const TextPanel& panel, const MenuMetrics& m, i32 tex_w) noexcept {
   const f32 fp_px = m.fp_px;
@@ -250,12 +405,21 @@ MenuLayout measure_menu(const TextPanel& panel, const MenuMetrics& m, i32 tex_w)
   if (!wval.empty()) {
     val_col_w = measure_text(wval, FontFace::Bold, m.item_px) + 22.0f * fp_px;
   }
+  // Grid rows have no value column: they are measured against the whole row.
+  f32 grid_w = 0.0f;
   for (usize r = 2; r < panel.rows && r < kPanelRows; ++r) {
     const auto& rm = panel.row_meta[r];
     if (rm.label[0] == '\0')
       continue;
-    const f32 lw = measure_text(rm.label.data(), FontFace::Bold, m.item_px) + m.check_shift +
-                   m.icon_col_w + static_cast<f32>(rm.indent) * m.indent_step;
+    if (rm.grid) {
+      const bool has_icon = rm.icon != GamePic::None || rm.gfx_icon != 0;
+      const f32 gw = layout_grid(rm, FontFace::Bold, m.item_px, fp_px).end +
+                     (has_icon ? m.icon_col_w : 0.0f) + static_cast<f32>(rm.indent) * m.indent_step;
+      if (gw > grid_w) grid_w = gw;
+      continue;
+    }
+    const f32 text_w = measure_text(rm.label.data(), FontFace::Bold, m.item_px);
+    const f32 lw = text_w + m.check_shift + m.icon_col_w + static_cast<f32>(rm.indent) * m.indent_step;
     if (lw > label_col_w) label_col_w = lw;
     if (rm.value[0] != '\0') {
       const f32 vw = measure_text(rm.value.data(), FontFace::Bold, m.item_px) + 22.0f * fp_px;
@@ -264,6 +428,8 @@ MenuLayout measure_menu(const TextPanel& panel, const MenuMetrics& m, i32 tex_w)
   }
 
   f32 inner_w = m.scroll_gutter + label_col_w + (val_col_w > 0.0f ? (14.0f * fp_px + val_col_w) : 14.0f * fp_px);
+  if (grid_w > 0.0f && m.scroll_gutter + grid_w + 14.0f * fp_px > inner_w)
+    inner_w = m.scroll_gutter + grid_w + 14.0f * fp_px;
   const std::string_view crumb(panel.crumb.data());
   if (!crumb.empty()) {
     const f32 cw = measure_text(crumb, FontFace::Bold, m.title_px) + 12.0f * fp_px;
@@ -403,25 +569,19 @@ void draw_row_line(const RowCtx& c, const RowMeta& rm, f32 ry) noexcept {
 }
 
 // PaOptionBtnL_00 cursor box and Hermite animation for the selected row; returns text scale.
-f32 draw_row_cursor(RowCtx& c, const RowMeta& rm, f32 ry, f32 ind_x, f32 lbl_x) noexcept {
+f32 draw_row_cursor(RowCtx& c, const RowMeta& rm, f32 ry, f32 ind_x, f32 lbl_x,
+                    const GridLayout* grid) noexcept {
   const MenuMetrics& m = c.m;
   const f32 fp_px = m.fp_px;
   const u64 now = c.now;
   f32 text_scale = 1.0f;
   f32 cx_l = ind_x - 3.0f * fp_px;
   f32 cx_r = c.content_right + 2.0f * fp_px;
-  if (rm.grid && rm.cursor_start >= 0 && rm.cursor_len > 0) {
-    const std::string_view full(rm.label.data());
-    const usize s = static_cast<usize>(rm.cursor_start) < full.size()
-                        ? static_cast<usize>(rm.cursor_start)
-                        : full.size();
-    const usize e = (s + static_cast<usize>(rm.cursor_len) <= full.size())
-                        ? (s + static_cast<usize>(rm.cursor_len))
-                        : full.size();
-    const f32 pre_w = measure_text(sv_slice(full, 0, s), FontFace::Bold, m.item_px);
-    const f32 sel_w = measure_text(sv_slice(full, s, e - s), FontFace::Bold, m.item_px);
-    cx_l = lbl_x + pre_w - 2.5f * fp_px;
-    cx_r = lbl_x + pre_w + sel_w + 2.5f * fp_px;
+  if (grid && rm.cursor_start >= 0 && rm.cursor_len > 0 && grid->n > 0) {
+    const usize s = std::min(static_cast<usize>(rm.cursor_start), grid->n - 1);
+    const usize e = std::clamp(s + static_cast<usize>(rm.cursor_len), s + 1, grid->n);
+    cx_l = lbl_x + grid->left[s] - 1.5f * fp_px;
+    cx_r = lbl_x + grid->right[e - 1] + 1.5f * fp_px;
   }
   const f32 cy_t = ry + 0.5f * fp_px;
   const f32 cy_b = ry + m.item_row_h - 0.5f * fp_px;
@@ -576,11 +736,12 @@ void draw_row_gfx_icon(const RowCtx& c, const RowMeta& rm, f32 ry, f32 icon_x,
     }
     case gfx_icon::kLock:
     case gfx_icon::kUnlock:
-      push_rect(gx + sz * 0.18f, gy + sz * 0.44f, sz * 0.64f, sz * 0.46f, ic);
-      push_rect(gx + sz * 0.28f, gy + sz * 0.14f, sz * 0.44f, st, ic);
-      push_rect(gx + sz * 0.28f, gy + sz * 0.14f, st, sz * 0.30f, ic);
-      if (rm.gfx_icon == gfx_icon::kLock)
-        push_rect(gx + sz * 0.72f - st, gy + sz * 0.14f, st, sz * 0.30f, ic);
+    case gfx_icon::kUp:
+    case gfx_icon::kDown:
+    case gfx_icon::kLeft:
+    case gfx_icon::kRight:
+      draw_inline_icon(rm.gfx_icon, gx + sz * 0.5f, gy + sz * 0.5f, m.item_px, text_rgb,
+                       content_alpha * 0.92f);
       break;
     default:
       break;
@@ -632,16 +793,20 @@ void draw_row_item(RowCtx& c, const RowMeta& rm, f32 ry) noexcept {
   const f32 text_y = ry + (m.item_row_h - static_cast<f32>(m.item_px)) * 0.5f;
   const bool is_toggle = (rm.kind == RowKind::ToggleOn || rm.kind == RowKind::ToggleOff);
   const f32 ind_x = c.list_x + static_cast<f32>(rm.indent) * m.indent_step;
-  const f32 icon_x = ind_x + m.check_shift;
+  const f32 icon_x = ind_x + (rm.grid ? 0.0f : m.check_shift);
   const bool row_has_icon = (rm.icon != GamePic::None) || (rm.gfx_icon != 0);
   const f32 lbl_x = icon_x + (row_has_icon ? m.icon_col_w : 0.0f);
 
+  const FontFace face = rm.selected ? FontFace::Bold : FontFace::Regular;
+  GridLayout grid{};
+  if (rm.grid)
+    grid = layout_grid(rm, face, m.item_px, fp_px);
+
   f32 text_scale = 1.0f;
   if (rm.selected)
-    text_scale = draw_row_cursor(c, rm, ry, ind_x, lbl_x);
+    text_scale = draw_row_cursor(c, rm, ry, ind_x, lbl_x, rm.grid ? &grid : nullptr);
   draw_row_unselect_cursor(c, rm);
 
-  const FontFace face = rm.selected ? FontFace::Bold : FontFace::Regular;
   const u32 text_rgb = rm.selected ? kSelectedRgb : kNormalRgb;
 
   // Left-aligned SDF checkbox for toggles.
@@ -656,8 +821,11 @@ void draw_row_item(RowCtx& c, const RowMeta& rm, f32 ry) noexcept {
   else if (rm.gfx_icon != 0)
     draw_row_gfx_icon(c, rm, ry, icon_x, text_rgb);
 
-  push_text_scaled(lbl_x, text_y, rm.label.data(), face, m.item_px,
-                   rgb_to_gpu(text_rgb, c.content_alpha), text_scale);
+  if (rm.grid)
+    draw_grid_text(rm, grid, lbl_x, text_y, face, m.item_px, text_rgb, c.content_alpha);
+  else
+    push_text_scaled(lbl_x, text_y, rm.label.data(), face, m.item_px,
+                     rgb_to_gpu(text_rgb, c.content_alpha), text_scale);
 
   draw_row_value(c, rm, ry, text_y, face, text_rgb, is_toggle);
 }

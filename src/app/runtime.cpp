@@ -28,6 +28,7 @@
 #include "platform/memory.hpp"
 #include "platform/nn_sdk.hpp"
 #include "platform/svc.hpp"
+#include "platform/time.hpp"
 #include "render/cpu_ui.hpp"
 #include "render/game_font.hpp"
 #include "render/game_image.hpp"
@@ -299,11 +300,17 @@ void sync_bind_enables(BindManager& bm, bool menu_open) noexcept {
 
 bool menu_has_input(MenuSystem& ms) noexcept { return ms.is_open() || ui::osk().active(); }
 
+void publish_ui_frame(MenuSystem& ms, const BindManager& bm) noexcept;
+void publish_overlay3d() noexcept;
+
 // --- Frame advance ---------------------------------------------------------------------------
 //
-// A tap of FrameAdvance (menu closed) holds the game thread in this hook; each further tap lets
-// exactly one frame through, FrameRun lets the game run again. While held, the menu, remote
-// scripts and on_pause_tick() keep running. Unless "in pause screen" is set, the game's own pause
+// A tap of FrameAdvance (menu closed) lets that frame through with the pause icon and the game's
+// picture kept (render::nvn_freeze), then holds the game thread in this hook from the next; each
+// further tap lets exactly one frame through, and holding it lets one through every kFaRepeatMs
+// after kFaHoldMs; FrameRun lets the game run again. While held, the
+// menu, remote scripts, on_pause_tick(), the UI and the overlays keep running, presented over the
+// kept picture by render::nvn_present_held. Unless "in pause screen" is set, the game's own pause
 // screen keeps the button and FA can't start. With "buffer input", buttons pressed and stick
 // directions held while paused are forced into the frame let through. A camera
 // tool (Feature::wants_world_freeze) needs frames drawn, so while one is active the game runs with
@@ -313,6 +320,9 @@ struct FrameAdvanceState {
   bool paused = false;
   bool by_remote = false;  // held by a script's pause or step, frame advance's setting aside
   bool tool_frozen = false;
+  bool repeating = false;  // FrameAdvance held long enough to step frames on its own
+  u64 down_ms = 0;         // when FrameAdvance was last pressed
+  u64 last_step_ms = 0;    // when the last held step was let through
   u32 buffered_buttons = 0;
   platform::StickOverride buffered_sticks{};
 };
@@ -321,6 +331,25 @@ constinit FrameAdvanceState g_fa{};
 
 constexpr i32 kFaStickDeadzone = 6000;
 constexpr u32 kFaButtonBits = 0xFFFFu;  // the buttons, not the stick-direction bits above them
+constexpr u64 kFaHoldMs = 400;    // FrameAdvance held this long steps a frame every kFaRepeatMs
+constexpr u64 kFaRepeatMs = 66;
+
+void fa_note_press() noexcept {
+  g_fa.down_ms = platform::monotonic_ms();
+  g_fa.repeating = false;
+}
+
+// True when FrameAdvance has been held long enough for another frame to be let through.
+bool fa_held_step(const BindManager& bm) noexcept {
+  if (!bm.active(Command::FrameAdvance))
+    return false;
+  const u64 now = platform::monotonic_ms();
+  if (now - g_fa.down_ms < kFaHoldMs || (g_fa.repeating && now - g_fa.last_step_ms < kFaRepeatMs))
+    return false;
+  g_fa.repeating = true;
+  g_fa.last_step_ms = now;
+  return true;
+}
 
 bool camera_tool_active() noexcept {
   return any_feature([](const Feature& f) { return f.wants_world_freeze(); });
@@ -368,6 +397,7 @@ bool game_paused() noexcept {
 bool fa_update(const BindManager& bm, bool menu_open) noexcept {
   const auto& cs = core_settings();
   auto& remote = remote_controller();
+  const bool was_paused = g_fa.paused;
   // A script's run lets the world go when a camera tool has it stopped.
   if (g_fa.paused && remote.take_run())
     g_fa.paused = false;
@@ -383,8 +413,10 @@ bool fa_update(const BindManager& bm, bool menu_open) noexcept {
     if (bm.triggered(Command::FrameRun))
       g_fa.paused = false;
     else if (bm.triggered(Command::FrameAdvance) && (g_fa.paused || cs.frame_advance_in_pause ||
-                                                     !game_paused()))
+                                                     !game_paused())) {
       g_fa.paused = true;
+      fa_note_press();
+    }
   }
 
   const bool tool_wanted = g_fa.paused && camera_tool_active();
@@ -397,7 +429,9 @@ bool fa_update(const BindManager& bm, bool menu_open) noexcept {
   }
   if (g_fa.tool_frozen)
     remote.paused_by_tool();
-  return g_fa.paused && !g_fa.tool_frozen;
+  render::nvn_freeze(g_fa.paused);
+  // The frame that pauses is let through, so its picture is kept to draw on while held.
+  return g_fa.paused && was_paused && !g_fa.tool_frozen;
 }
 
 void fa_hold_game(platform::NpadInput& inp, BindManager& bm, MenuSystem& ms) noexcept {
@@ -411,22 +445,31 @@ void fa_hold_game(platform::NpadInput& inp, BindManager& bm, MenuSystem& ms) noe
     return;
 
   while (g_fa.paused && (core_settings().frame_advance || g_fa.by_remote)) {
-    platform::svc::sleep_ns(8'000'000);
+    platform::svc::sleep_ns(16'000'000);
     platform::safe_mem().begin_frame();
     inp.update();
-    sync_bind_enables(bm, ms.is_open());
+    sync_bind_enables(bm, menu_has_input(ms));
     bm.update(inp.held());
-    if (!bm.is_recording() && bm.triggered(Command::MenuOpen))
+    bool menu_toggled = false;
+    if (!bm.is_recording() && bm.triggered(Command::MenuOpen)) {
       ms.toggle_open();
+      menu_toggled = true;
+    }
     inp.set_block_game(true);
-    if (ms.is_open()) {
-      ms.handle_binds(bm, inp.held(), inp.pressed());
+    if (ui::osk().active()) {
+      (void)ui::osk().update_binds(bm);
+    } else if (ms.is_open()) {
+      if (!menu_toggled)
+        ms.handle_binds(bm, inp.held(), inp.pressed());
     } else {
       if (bm.triggered(Command::FrameRun)) {
         g_fa.paused = false;
         break;
       }
-      if (bm.triggered(Command::FrameAdvance)) {
+      const bool pressed = bm.triggered(Command::FrameAdvance);
+      if (pressed)
+        fa_note_press();
+      if (pressed || fa_held_step(bm)) {
         if (core_settings().fa_buffer_input)
           fa_release_buffered_input(arb);
         break;
@@ -449,11 +492,13 @@ void fa_hold_game(platform::NpadInput& inp, BindManager& bm, MenuSystem& ms) noe
     }
     if (remote.take_step())
       break;
-    auto& ui_buf = render::cpu_ui_channel().write_buf_carry();
-    ui_buf.pause_icon.visible = core_settings().pause_display;
-    ui_buf.pause_icon.stepping = false;
-    ms.render(ui_buf.menu, core_settings().menu_scale);
-    render::cpu_ui_channel().publish();
+    if (!ms.is_open() && core_settings().dirty)
+      (void)save_settings(platform::sd_fs());
+    settings_log_frame(platform::sd_fs());
+    publish_ui_frame(ms, bm);
+    publish_overlay3d();
+    render::scene_depth_set_keep_last(true);
+    (void)render::nvn_present_held();
   }
 }
 
@@ -625,6 +670,7 @@ void on_frame() noexcept {
     fa_hold_game(inp, bm, ms);
 
   arb.block_game = menu_has_input(ms);
+  arb.freecam_game = false;
   arb.hide_from_game = 0;
   // A one-button frame advance bind is never seen by the game while frame advance is on.
   if (core_settings().frame_advance && bind_length(bm.bind(Command::FrameAdvance)) == 1)

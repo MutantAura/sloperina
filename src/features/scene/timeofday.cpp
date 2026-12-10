@@ -21,8 +21,6 @@ std::optional<i32> clock_minutes() noexcept {
       [](f32 s) { return (static_cast<i32>(s / 60.0f) % 1440 + 1440) % 1440; });
 }
 
-constexpr u32 kFreezeEvery = 10;  // frames between settings of a frozen clock
-
 template <u32 Hour>
 void set_hour() noexcept {
   if (!g_tod.set_seconds(static_cast<f32>(Hour) * 3600.0f))
@@ -82,8 +80,6 @@ void TimeOfDayFeature::on_frame(bool /*menu_open*/) noexcept {
     }
     return;
   }
-  if (++frames_ % kFreezeEvery)
-    return;
   if (const auto now = get_seconds(); now && *now != frozen_seconds_)
     (void)game::set_world_time_seconds(static_cast<u32>(frozen_seconds_));
 }

@@ -68,6 +68,81 @@ void paint_chevron_l(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
   paint_chevron(base, ax, ay, w, h, true);
 }
 
+// Chevron pointing up (or down when `down`).
+void paint_chevron_v(u8* base, i32 ax, i32 ay, i32 w, i32 h, bool down) noexcept {
+  const f32 fw = static_cast<f32>(w), fh = static_cast<f32>(h);
+  const f32 thick = fw * 0.09f;
+  const f32 ya = fh * (down ? 0.28f : 0.72f), yb = fh * (down ? 0.72f : 0.28f);
+  paint_rg8(base, ax, ay, w, h, [&](f32 fx, f32 fy) {
+    const f32 d1 = dist_seg(fx, fy, fw * 0.20f, ya, fw * 0.50f, yb);
+    const f32 d2 = dist_seg(fx, fy, fw * 0.50f, yb, fw * 0.80f, ya);
+    return Rg8{255u, cov8(std::clamp(0.5f - ((d1 < d2 ? d1 : d2) - thick), 0.0f, 1.0f))};
+  });
+}
+void paint_chevron_u(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
+  paint_chevron_v(base, ax, ay, w, h, false);
+}
+void paint_chevron_d(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
+  paint_chevron_v(base, ax, ay, w, h, true);
+}
+
+// Padlock: a rounded body on the lower half and a U shackle above it (open: right leg omitted).
+bool inside_padlock(f32 x, f32 y, f32 w, f32 h, bool open) noexcept {
+  const f32 t = w * 0.15f > 1.2f ? w * 0.15f : 1.2f;
+  const f32 body = h * 0.5f;
+  const f32 rad = w * 0.14f;
+  if (y >= body && rounded_box_sd(x - w * 0.5f, (y - (body + h) * 0.5f) * (w / (h - body)), w * 0.5f,
+                                  rad) <= 0.0f)
+    return true;
+  const f32 cx = w * 0.5f, cy = h * (open ? 0.28f : 0.32f), ro = w * 0.32f, dx = x - cx;
+  if (y > cy) {
+    if (open && dx > 0)
+      return false;
+    return y < body + 1.0f && dx * dx <= ro * ro && dx * dx >= (ro - t) * (ro - t);
+  }
+  const f32 d = fast_sqrtf(dx * dx + (y - cy) * (y - cy));
+  return d <= ro && d >= ro - t;
+}
+void paint_padlock(u8* base, i32 ax, i32 ay, i32 w, i32 h, bool open) noexcept {
+  const f32 fw = static_cast<f32>(w), fh = static_cast<f32>(h);
+  paint_rg8(base, ax, ay, w, h, [&](f32 fx, f32 fy) {
+    i32 hits = 0;
+    for (i32 sy = 0; sy < 4; ++sy)
+      for (i32 sx = 0; sx < 4; ++sx)
+        hits += inside_padlock(fx - 0.5f + (static_cast<f32>(sx) + 0.5f) * 0.25f,
+                               fy - 0.5f + (static_cast<f32>(sy) + 0.5f) * 0.25f, fw, fh, open)
+                    ? 1
+                    : 0;
+    return Rg8{255u, cov8(static_cast<f32>(hits) / 16.0f)};
+  });
+}
+void paint_padlock_shut(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
+  paint_padlock(base, ax, ay, w, h, false);
+}
+void paint_padlock_open(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
+  paint_padlock(base, ax, ay, w, h, true);
+}
+
+// A thin cross (or plus when `plus`) filling its square.
+void paint_cross(u8* base, i32 ax, i32 ay, i32 w, i32 h, bool plus) noexcept {
+  const f32 s = static_cast<f32>(w);
+  const f32 t = s * 0.16f > 1.2f ? s * 0.16f : 1.2f;
+  const f32 p = t * 0.5f + 0.5f;
+  paint_rg8(base, ax, ay, w, h, [&](f32 fx, f32 fy) {
+    const f32 d1 = plus ? dist_seg(fx, fy, s * 0.5f, p, s * 0.5f, s - p)
+                        : dist_seg(fx, fy, p, p, s - p, s - p);
+    const f32 d2 = plus ? dist_seg(fx, fy, p, s * 0.5f, s - p, s * 0.5f)
+                        : dist_seg(fx, fy, s - p, p, p, s - p);
+    return Rg8{255u, cov8(std::clamp(t * 0.5f + 0.5f - (d1 < d2 ? d1 : d2), 0.0f, 1.0f))};
+  });
+}
+void paint_cross_x(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
+  paint_cross(base, ax, ay, w, h, false);
+}
+void paint_cross_plus(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
+  paint_cross(base, ax, ay, w, h, true);
+}
+
 void paint_disc(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
   const f32 r = static_cast<f32>(w) * 0.5f;
   paint_rg8(base, ax, ay, w, h, [&](f32 fx, f32 fy) {
@@ -95,6 +170,38 @@ void draw_chevron(f32 x, f32 y, f32 h, bool right, GpuColor col) noexcept {
   const u32 key = (right ? 0xF1030000u : 0xF1040000u) | static_cast<u32>(ih);
   const auto* ae = get_or_paint_shape(key, iw, ih, right ? paint_chevron_r : paint_chevron_l);
   push_atlas_entry(ae, x, y, static_cast<f32>(iw), h, col);
+}
+
+void draw_chevron_v(f32 cx, f32 cy, f32 w, bool down, GpuColor col) noexcept {
+  const i32 iw = static_cast<i32>(w + 0.5f);
+  const i32 ih = static_cast<i32>(w * 0.65f + 0.5f);
+  if (iw < 6 || ih < 4)
+    return;
+  const u32 key = (down ? 0xF1070000u : 0xF1060000u) | static_cast<u32>(iw);
+  const auto* ae = get_or_paint_shape(key, iw, ih, down ? paint_chevron_d : paint_chevron_u);
+  push_atlas_entry(ae, cx - static_cast<f32>(iw) * 0.5f, cy - static_cast<f32>(ih) * 0.5f,
+                   static_cast<f32>(iw), static_cast<f32>(ih), col);
+}
+
+void draw_padlock(f32 cx, f32 cy, f32 h, bool locked, GpuColor col) noexcept {
+  const i32 ih = static_cast<i32>(h + 0.5f);
+  const i32 iw = static_cast<i32>(h * 0.72f + 0.5f);
+  if (ih < 6 || iw < 4)
+    return;
+  const u32 key = (locked ? 0xF1080000u : 0xF1090000u) | static_cast<u32>(ih);
+  const auto* ae = get_or_paint_shape(key, iw, ih, locked ? paint_padlock_shut : paint_padlock_open);
+  push_atlas_entry(ae, cx - static_cast<f32>(iw) * 0.5f, cy - static_cast<f32>(ih) * 0.5f,
+                   static_cast<f32>(iw), static_cast<f32>(ih), col);
+}
+
+void draw_cross(f32 cx, f32 cy, f32 size, bool plus, GpuColor col) noexcept {
+  const i32 s = static_cast<i32>(size + 0.5f);
+  if (s < 4)
+    return;
+  const u32 key = (plus ? 0xF10B0000u : 0xF10A0000u) | static_cast<u32>(s);
+  const auto* ae = get_or_paint_shape(key, s, s, plus ? paint_cross_plus : paint_cross_x);
+  push_atlas_entry(ae, cx - static_cast<f32>(s) * 0.5f, cy - static_cast<f32>(s) * 0.5f,
+                   static_cast<f32>(s), static_cast<f32>(s), col);
 }
 
 void draw_disc(f32 cx, f32 cy, f32 radius, GpuColor col) noexcept {

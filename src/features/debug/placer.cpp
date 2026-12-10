@@ -1155,6 +1155,7 @@ usize PlacerFeature::fill_panel(render::CpuUiFrame& ui, const PanelText& t, uptr
     panel_row(p, row++, render::RowKind::Line, t.instead.view(), false);
   std::array<Opt, kMaxOpts> opts{};
   const usize n_opts = mode == PlacerMode::Look ? options_of(at, opts) : 0;
+  p.has_any_check = n_opts > 0;
   for (usize i = 0; i < n_opts; ++i) {
     FixedString<40> label;
     auto sink = label.sink();

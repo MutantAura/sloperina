@@ -2,6 +2,7 @@
 
 #include <array>
 #include <optional>
+#include <span>
 #include <string_view>
 
 #include "app/feature.hpp"
@@ -49,6 +50,8 @@ enum class BuiltinWatch : u8 {
 
 inline constexpr usize kBuiltinWatchCount = static_cast<usize>(BuiltinWatch::Count);
 inline constexpr usize kWatchLabelMax = 12;
+inline constexpr usize kMemoryWatchMax = 16;
+inline constexpr usize kWatchListMax = kBuiltinWatchCount + kMemoryWatchMax;
 
 enum class WatchType : u8 {
   U8 = 0,
@@ -75,24 +78,30 @@ struct MemoryWatch {
   FixedString<24> label{};
   bool locked = false;
   u64 locked_raw = 0;
-  bool hidden = false;
 };
 
 struct BuiltinWatchEntry {
   BuiltinWatch id = BuiltinWatch::X;
-  bool enabled = false;
   bool locked = false;
   f64 locked_val = 0.0;
   u32 locked_u32 = 0;
-  u8 format = 0;  // 0=default, 1=hex, 2=rad, 3=flags, 4=m:s
+  u8 type = 0;  // index into the watch's display types (watch_types)
   FixedString<kWatchLabelMax + 1> custom_label{};
+};
+
+// One row of the watch list: a built-in watch (each at most once) or a memory watch.
+struct WatchSlot {
+  bool memory = false;
+  bool hidden = false;  // kept in the list, not shown on screen
+  BuiltinWatch id = BuiltinWatch::X;
+  MemoryWatch mem{};
 };
 
 // WatchesFeature's watch lists, kept in a separate all-zero global so they stay in .bss (the
 // feature has a vptr, which puts its whole object in .data).
 struct WatchesStore {
   std::array<BuiltinWatchEntry, kBuiltinWatchCount> builtins{};
-  FixedVec<MemoryWatch, 16> custom{};
+  FixedVec<WatchSlot, kWatchListMax> list{};  // in the order shown
 };
 
 class WatchesFeature final : public app::Feature {
@@ -110,12 +119,13 @@ class WatchesFeature final : public app::Feature {
   bool remote_watch(std::string_view args, StringSink& out) noexcept;
   bool remote_watches(std::string_view args, StringSink& out) noexcept;
 
-  // Custom memory watches (host-testable).
+  // Memory watches, the i-th of them in list order (host-testable).
   bool add_watch(uptr addr, WatchType type, std::string_view label) noexcept;
-  void clear_watches() noexcept { store().custom.clear(); }
-  usize watch_count() const noexcept { return store().custom.size(); }
-  MemoryWatch* watch_at(usize i) noexcept { return i < store().custom.size() ? &store().custom[i] : nullptr; }
+  void clear_watches() noexcept;
+  usize watch_count() const noexcept;
+  MemoryWatch* watch_at(usize i) noexcept;
   void apply_locks(platform::IMemory& mem) noexcept;
+  // The watch's value, as its type.
   static FixedString<48> format_watch(const MemoryWatch& w, platform::IMemory& mem) noexcept;
 
   // Built-in watches (all 29).
@@ -168,10 +178,51 @@ class WatchesFeature final : public app::Feature {
   i32 input_display_y = 800;
 
  private:
+  // A watch row's buttons, d-left/right picking one, L pressing it.
+  enum class Part : u8 { Remove, Show, Wrench, Lock, Label, Type, Up, Down, Count };
+  static constexpr usize kParts = static_cast<usize>(Part::Count);
+
   void ensure_builtins_init() noexcept;
   void format_builtin_value(BuiltinWatch id, StringSink& out) const noexcept;
+  void slot_label(const WatchSlot& s, StringSink& out) const noexcept;
+  void slot_value(const WatchSlot& s, StringSink& out) const noexcept;
+  // The watch's display types and its current one; empty when it has none.
+  static std::span<const std::string_view> slot_types(const WatchSlot& s, usize& current) noexcept;
+  bool slot_address(const WatchSlot& s, uptr& addr, WatchType& type) const noexcept;
+  static bool slot_has_address(const WatchSlot& s) noexcept;
+  static bool slot_can_lock(const WatchSlot& s) noexcept;
+  bool slot_locked(const WatchSlot& s) const noexcept;
+  usize row_parts(const WatchSlot& s, std::span<Part, kParts> out) const noexcept;
+  Part row_part(usize i) const noexcept;
+
+  void fill_page(app::MenuBuilder& b) noexcept;
+  void rebuild_page() noexcept;
+  void format_row(usize i, StringSink& out) const noexcept;
+  bool row_cursor(i16& start, i16& len) const noexcept;
+  i32 selected_row() const noexcept;
+  void set_part(int dir) noexcept;
+  void refresh_hints() noexcept;
+  void press(usize i) noexcept;
+  void remove_row(usize i) noexcept;
+  void move_row(usize i, int dir) noexcept;
+  bool toggle_lock(usize i) noexcept;
+  void next_type(usize i) noexcept;
+  void start_custom_edit() noexcept;
+  bool custom_edit(u32 pressed, u32 fired) noexcept;
+  bool custom_cursor(i16& start, i16& len) const noexcept;
+  void format_custom(StringSink& out) const noexcept;
 
   bool builtins_ready_ = false;
+  u16 page_id_ = 0xFFFFu;
+  u16 known_page_id_ = 0xFFFFu;
+  usize first_row_ = 0;
+  usize add_row_ = 0;
+  usize built_rows_ = 0;
+  u8 part_ = 0;
+  bool custom_editing_ = false;
+  i32 custom_digit_ = 0;  // -1: on the cancel cross
+  uptr custom_addr_ = 0;
+  WatchType custom_type_ = WatchType::Hex32;
 
   FixedString<64> map_name_{"?"};
   Vec3 pos_{};

@@ -188,6 +188,12 @@ void push_world_face(Vec3 corner, Vec3 u, Vec3 v, bool triangle, GpuColor col,
 // --- Shapes & rich text (gpu_shapes.cpp) -------------------------------------------------------
 void draw_checkbox(f32 x, f32 y, f32 sz, bool on, u32 rgb, f32 alpha) noexcept;
 void draw_chevron(f32 x, f32 y, f32 h, bool right, GpuColor col) noexcept;
+// A chevron w wide pointing up (or down), centred on (cx, cy).
+void draw_chevron_v(f32 cx, f32 cy, f32 w, bool down, GpuColor col) noexcept;
+// A thin cross (or plus) size square, centred on (cx, cy).
+void draw_cross(f32 cx, f32 cy, f32 size, bool plus, GpuColor col) noexcept;
+// A padlock h tall, shut or open, centred on (cx, cy).
+void draw_padlock(f32 cx, f32 cy, f32 h, bool locked, GpuColor col) noexcept;
 void draw_disc(f32 cx, f32 cy, f32 radius, GpuColor col) noexcept;
 f32 draw_or_measure_glyph(u32 cp, f32 x, f32 y, i32 px_h, GpuColor c, bool draw) noexcept;
 f32 draw_or_measure_rich_text(f32 x, f32 y, std::string_view text, FontFace face, i32 px_h,

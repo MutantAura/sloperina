@@ -394,7 +394,12 @@ void cancel_held_restore() noexcept;
 
 // Camera capture, restore & guard helpers (implemented in memfile_camera.cpp).
 void capture_camera_state(const game::GameEnv& env, MemfileSlot& st) noexcept;
-void apply_camera_state(const game::GameEnv& env, const MemfileSlot& st) noexcept;
+// Writes the saved camera; `first`, on a restore's first frame, finds its action nodes afresh.
+bool apply_camera_state(const game::GameEnv& env, const MemfileSlot& st, bool first) noexcept;
+// Rebuilds the camera's target from the actor it follows, as a map's arrival does.
+bool camera_arrive(const game::GameEnv& env) noexcept;
+// The player camera is the one drawn (the handover after a map load is done).
+bool camera_drawn(const game::GameEnv& env) noexcept;
 bool camera_angle_exceeded(const MemfileSlot& st) noexcept;
 
 // MemfileFeature's large buffers, kept in a separate all-zero global so they stay in .bss (the
@@ -499,13 +504,14 @@ class MemfileFeature final : public app::Feature {
   struct RestoreCamera {
     usize slot_idx = 0;
     bool fast_reload = false;
-    u32 frames = 0;
+    u32 waited = 0;  // frames waited for the player camera to be drawn
+    u32 frames = 0;  // frames written; 0 while waiting
+    u32 reapplies = 0;
     std::array<f32, 3> last_at{};
-    FrameTimer timeout;
   };
   struct CameraGuard {
     usize slot_idx = 0;
-    u32 frames_left = 0;
+    u32 frames = 0;
     u32 reapplies = 0;
   };
 
@@ -523,7 +529,7 @@ class MemfileFeature final : public app::Feature {
   void set_status(std::string_view msg) noexcept;
   void start_gd_load(usize idx, bool fast) noexcept;
   void begin_post_load(usize idx, bool fast) noexcept;
-  void finish_camera_restore(usize idx, bool fast) noexcept;
+  void finish_camera_restore(usize idx, bool fast, u32 reapplies) noexcept;
   void begin_direct_load(usize idx, bool fast, bool refresh_warp) noexcept;
   void enter_camera_or_done(usize idx, bool fast) noexcept;
   void build_sd_path(FixedString<256>& out, std::string_view name, std::string_view ext) const noexcept;

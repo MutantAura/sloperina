@@ -103,6 +103,7 @@ constexpr u32 kResetTimeout = 180u;
 constexpr u32 kArrivalTimeout = 60u * kGameFps;
 constexpr u32 kQuietFrames = 3u;
 constexpr u32 kActorRestorePasses = 4u;
+constexpr u32 kCameraWait = 5u * kGameFps;
 constexpr u32 kCameraWriteFrames = 10u;
 constexpr u32 kCameraSettleMax = kGameFps;
 constexpr u32 kCameraGuardFrames = 4u * kGameFps;
@@ -768,7 +769,6 @@ void MemfileFeature::enter_camera_or_done(usize idx, bool fast) noexcept {
     RestoreCamera rc{};
     rc.slot_idx = idx;
     rc.fast_reload = fast;
-    rc.timeout.start(kCameraSettleMax);
     state_ = rc;
     return;
   }
@@ -777,14 +777,15 @@ void MemfileFeature::enter_camera_or_done(usize idx, bool fast) noexcept {
   state_ = Idle{};
 }
 
-void MemfileFeature::finish_camera_restore(usize idx, bool fast) noexcept {
-  set_status("loaded");
-  render::post_noticef("memfile %u loaded", static_cast<unsigned>(idx + 1));
+void MemfileFeature::finish_camera_restore(usize idx, bool fast, u32 reapplies) noexcept {
+  if (reapplies == 0) {
+    set_status("loaded");
+    render::post_noticef("memfile %u loaded", static_cast<unsigned>(idx + 1));
+  }
   if (!fast && store().slots[idx].have_camera) {
     CameraGuard cg{};
     cg.slot_idx = idx;
-    cg.frames_left = kCameraGuardFrames;
-    cg.reapplies = 0;
+    cg.reapplies = reapplies;
     state_ = cg;
   } else {
     state_ = Idle{};
@@ -901,43 +902,60 @@ void MemfileFeature::frame(RestoreActors& ra) noexcept {
   }
 }
 
-// Writes the saved camera until it has reached the saved view or stopped moving.
+// Waits for the player camera to be drawn after a map load (an in-place load needn't), then writes
+// the saved camera every frame until its look-at has settled, at least kCameraWriteFrames.
 void MemfileFeature::frame(RestoreCamera& rc, const game::GameEnv& env) noexcept {
+  if (!env.valid())
+    return;
   const auto& s = store().slots[rc.slot_idx];
-  if (env.valid())
-    apply_camera_state(env, s);
-  ++rc.frames;
-  bool settled = false;
-  if (rc.frames >= kCameraWriteFrames) {
-    if (auto pose = game::CameraSteer::read_pose(); pose.has_value()) {
-      const f32 ax = static_cast<f32>(pose->at[0]);
-      const f32 ay = static_cast<f32>(pose->at[1]);
-      const f32 az = static_cast<f32>(pose->at[2]);
-      const f32 gap =
-          std::max({std::fabs(ax - s.view[3]), std::fabs(ay - s.view[4]), std::fabs(az - s.view[5])});
-      const f32 moved = std::max({std::fabs(ax - rc.last_at[0]), std::fabs(ay - rc.last_at[1]),
-                                  std::fabs(az - rc.last_at[2])});
-      rc.last_at = {ax, ay, az};
-      settled = gap <= kCameraNear || moved <= kCameraStill;
-    } else {
-      settled = true;
-    }
+  const auto pose = game::CameraSteer::read_pose();
+  if (rc.frames == 0) {
+    ++rc.waited;
+    if (!rc.fast_reload && !camera_drawn(env) && rc.waited <= kCameraWait)
+      return;
+    if (rc.fast_reload)
+      platform::log_printf("memfile %u load: camera target %s", static_cast<unsigned>(rc.slot_idx + 1),
+                           camera_arrive(env) ? "reset as on arrival" : "not reset");
+    if (pose)
+      rc.last_at = {static_cast<f32>(pose->at[0]), static_cast<f32>(pose->at[1]),
+                    static_cast<f32>(pose->at[2])};
   }
-  if (settled || rc.timeout.tick())
-    finish_camera_restore(rc.slot_idx, rc.fast_reload);
+  ++rc.frames;
+  if (!apply_camera_state(env, s, rc.frames == 1))
+    platform::log_printf("memfile %u load: the player camera wasn't found",
+                         static_cast<unsigned>(rc.slot_idx + 1));
+  bool settled = true;
+  if (pose) {
+    const f32 ax = static_cast<f32>(pose->at[0]);
+    const f32 ay = static_cast<f32>(pose->at[1]);
+    const f32 az = static_cast<f32>(pose->at[2]);
+    const f32 gap =
+        std::max({std::fabs(ax - s.view[3]), std::fabs(ay - s.view[4]), std::fabs(az - s.view[5])});
+    const f32 moved = std::max({std::fabs(ax - rc.last_at[0]), std::fabs(ay - rc.last_at[1]),
+                                std::fabs(az - rc.last_at[2])});
+    rc.last_at = {ax, ay, az};
+    settled = gap <= kCameraNear || (rc.frames > 1 && moved <= kCameraStill);
+  }
+  if ((rc.frames >= kCameraWriteFrames && settled) || rc.frames >= kCameraSettleMax)
+    finish_camera_restore(rc.slot_idx, rc.fast_reload, rc.reapplies);
 }
 
-// After a load: puts the saved camera back when the game turns it too far, a few times at most.
-void MemfileFeature::frame(CameraGuard& cg, const game::GameEnv& env) noexcept {
-  if (cg.frames_left == 0) {
+// After a full load: the new map can turn the camera back to its default; the restore is run
+// again when it does, a few times at most.
+void MemfileFeature::frame(CameraGuard& cg, const game::GameEnv& /*env*/) noexcept {
+  if (++cg.frames > kCameraGuardFrames) {
     state_ = Idle{};
     return;
   }
-  --cg.frames_left;
   if (cg.reapplies < kCameraGuardReapplies && camera_angle_exceeded(store().slots[cg.slot_idx])) {
-    if (env.valid())
-      apply_camera_state(env, store().slots[cg.slot_idx]);
-    ++cg.reapplies;
+    platform::log_printf("memfile %u load: camera turned away %u frames after the restore, put back",
+                         static_cast<unsigned>(cg.slot_idx + 1), cg.frames);
+    RestoreCamera rc{};
+    rc.slot_idx = cg.slot_idx;
+    rc.reapplies = cg.reapplies + 1;
+    rc.frames = 0;
+    rc.waited = kCameraWait;
+    state_ = rc;
   }
 }
 

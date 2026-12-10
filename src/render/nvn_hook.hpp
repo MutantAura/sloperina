@@ -23,6 +23,12 @@ const char* nvn_hook_game(uptr main_base) noexcept;
 // Registers optional NVN command tracing hooks (nullptr disables).
 void nvn_set_trace_hooks(const NvnTraceHooks* hooks) noexcept;
 
+// Frame advance, game thread. nvn_freeze(true) from the frame it pauses on until it runs again:
+// the game's picture is kept at each present meanwhile. nvn_present_held, from the hold loop,
+// presents that picture with the overlay drawn afresh over it; false if nothing was presented.
+void nvn_freeze(bool paused) noexcept;
+bool nvn_present_held() noexcept;
+
 // Requests a one-shot swapchain texture dump on the next present.
 void nvn_request_texdump() noexcept;
 

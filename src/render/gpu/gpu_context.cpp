@@ -569,7 +569,8 @@ bool draw_quad(NvnCommandBuffer* cmd, const Quad& q, usize elem_at, DrawState& s
 struct LayerPass {
   NvnCommandBuffer* cmd;
   NvnTexture* target;
-  i32 tex_w, tex_h;
+  i32 tex_w, tex_h;  // The shown area's size
+  i32 vx, vy;        // The shown area's viewport origin on the target
   usize elems_base, view_at, world_at;
   bool clear_depth;
   bool after_composite;
@@ -695,8 +696,8 @@ void draw_layer_colour(LayerPass& pass, usize k) noexcept {
                          .raw());
 
   g.cmd_targets(cmd, 1, &pass.target, nullptr, nullptr, nullptr);
-  g.cmd_viewport(cmd, 0, 0, pass.tex_w, pass.tex_h);
-  g.cmd_scissor(cmd, 0, 0, pass.tex_w, pass.tex_h);
+  g.cmd_viewport(cmd, pass.vx, pass.vy, pass.tex_w, pass.tex_h);
+  g.cmd_scissor(cmd, pass.vx, pass.vy, pass.tex_w, pass.tex_h);
   GpuColor c = g_layer_colours[k];
   c.a = 1.0f;
   st = DrawState{-1, -1};
@@ -704,9 +705,15 @@ void draw_layer_colour(LayerPass& pass, usize k) noexcept {
   pass.after_composite = true;
 }
 
-// Writes view/element data for the slot, draws the depth layers, then every other quad.
-void record_quad_draws(NvnCommandBuffer* cmd, NvnTexture* target, i32 tex_w, i32 tex_h,
+// Writes view/element data for the slot, draws the depth layers, then every other quad, all in
+// `area` of the target_h tall target.
+void record_quad_draws(NvnCommandBuffer* cmd, NvnTexture* target, i32 target_h, ScreenArea area,
                        usize slot) noexcept {
+  const i32 tex_w = area.w;
+  const i32 tex_h = area.h;
+  const i32 vx = area.x;
+  const bool lower_left = g.device_origin && g.device_origin(g_dev) == kOriginLowerLeft;
+  const i32 vy = lower_left ? target_h - area.y - area.h : area.y;
   const f32 sw = static_cast<f32>(tex_w);
   const f32 sh = static_cast<f32>(tex_h);
   const f32 view[16] = {2.0f / sw, 0, 0, 0, 0, -2.0f / sh, 0, 0, 0, 0, 1, 0, -1, 1, 0, 1};
@@ -725,7 +732,7 @@ void record_quad_draws(NvnCommandBuffer* cmd, NvnTexture* target, i32 tex_w, i32
   // the game's isn't copied in yet: all go against the cleared depth.
   const bool layered = g_frame_depth && (g_n_layer_colours > 0 || g_frame_depth_clear);
   if (layered) {
-    LayerPass pass{cmd, target, tex_w, tex_h, elems_base, view_at, world_at,
+    LayerPass pass{cmd, target, tex_w, tex_h, vx, vy, elems_base, view_at, world_at,
                    g_frame_depth_clear, false};
     const bool scene_first = !g_frame_depth_clear;
     if (scene_first) {
@@ -750,8 +757,8 @@ void record_quad_draws(NvnCommandBuffer* cmd, NvnTexture* target, i32 tex_w, i32
 
   NvnTexture* rt = target;
   g.cmd_targets(cmd, 1, &rt, nullptr, nullptr, nullptr);
-  g.cmd_viewport(cmd, 0, 0, tex_w, tex_h);
-  g.cmd_scissor(cmd, 0, 0, tex_w, tex_h);
+  g.cmd_viewport(cmd, vx, vy, tex_w, tex_h);
+  g.cmd_scissor(cmd, vx, vy, tex_w, tex_h);
   bind_frame(cmd, view_at);
   DrawState st{};
   for (usize i = 0; i < g_n_quads; ++i) {
@@ -765,12 +772,16 @@ void record_quad_draws(NvnCommandBuffer* cmd, NvnTexture* target, i32 tex_w, i32
 
 }  // namespace
 
-bool gpu_ui_render(NvnCommandBuffer* cmd, NvnTexture* target, i32 tex_w, i32 tex_h, usize slot_idx,
-                   const CpuUiFrame& frame, const Overlay3DList& ov) noexcept {
+bool gpu_ui_render(NvnCommandBuffer* cmd, NvnTexture* target, i32 tex_w, i32 tex_h,
+                   ScreenArea area, usize slot_idx, const CpuUiFrame& frame,
+                   const Overlay3DList& ov) noexcept {
   if (!g_ready || !cmd || !target || tex_w <= 0 || tex_h <= 0)
     return false;
+  if (area.w <= 0 || area.h <= 0 || area.x < 0 || area.y < 0 || area.x + area.w > tex_w ||
+      area.y + area.h > tex_h)
+    area = ScreenArea{0, 0, tex_w, tex_h};
   ensure_ctrl_textures();
-  if (!emit_ui_quads(frame, ov, tex_w, tex_h))
+  if (!emit_ui_quads(frame, ov, area.w, area.h))
     return false;
 
   if (g_descriptors_dirty) {
@@ -779,7 +790,7 @@ bool gpu_ui_render(NvnCommandBuffer* cmd, NvnTexture* target, i32 tex_w, i32 tex
   }
   upload_dirty_glyphs(cmd);
   upload_one_icon(cmd);
-  record_quad_draws(cmd, target, tex_w, tex_h, slot_idx % kSlots);
+  record_quad_draws(cmd, target, tex_h, area, slot_idx % kSlots);
   return true;
 }
 

@@ -66,6 +66,12 @@ class MenuBuilder {
     return MenuBuilder(sys_, *sub_id);
   }
 
+  // A submenu row opening the existing page `target`.
+  MenuBuilder& submenu_link(std::string_view title, u16 target) noexcept {
+    push(item(title, SubmenuData{.target_page = target}));
+    return *this;
+  }
+
   template <typename BuildFn>
     requires std::is_invocable_v<BuildFn&, MenuBuilder&>
   MenuBuilder& submenu(std::string_view title, BuildFn&& build_sub) noexcept {

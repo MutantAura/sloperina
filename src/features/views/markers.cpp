@@ -534,7 +534,8 @@ void MarkersFeature::rebuild_list_page() noexcept {
     b.end_group()
         .action("read the markers file again", [this]() noexcept { (void)reload(); })
         .hint("L: sd:/sloperinaGZ/markers.txt, after editing it by hand (its lines: shown, x, y, "
-              "z, map, name)");
+              "z, map, name)")
+        .back("return");
   });
 }
 

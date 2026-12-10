@@ -8,6 +8,7 @@
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "app/ui/menu.hpp"
+#include "features/debug/actors_menu.hpp"
 #include "features/debug/freecam.hpp"
 #include "features/link/position.hpp"
 #include "features/views/drownview.hpp"
@@ -274,19 +275,6 @@ void step(int dir) noexcept {
   }
   let_go();
   g.n_cycle = 0;
-}
-
-// Kills the actor, or despawns it if it won't die.
-bool kill(uptr actor) noexcept {
-  using R = game::ActorKillResult;
-  const R r = game::actor_kill(actor);
-  if (r == R::Death || r == R::Deleted || r == R::Gone)
-    return true;
-  const R d = game::actor_despawn(actor);
-  if (d == R::Death || d == R::Deleted || d == R::Gone)
-    return true;
-  render::post_notice("it can't be killed or despawned");
-  return false;
 }
 
 // --- the explorer's places ---
@@ -881,7 +869,7 @@ void PlacerFeature::on_frame(bool menu_open) noexcept {
     const uptr victim = g.target ? g.target : g.hover;
     if (!victim) {
       render::post_notice("nothing under the beam");
-    } else if (kill(victim)) {
+    } else if (actors_menu_feature().kill(victim)) {
       let_go();
       g.hover = 0;
     }
@@ -1006,7 +994,7 @@ void PlacerFeature::on_frame(bool menu_open) noexcept {
     }
   }
   if (mode == PlacerMode::Place && (pressed & btn::A) && !spawn_actor.empty())
-    if (game::actor_spawn(spawn_actor.view(), g.spot, g.facing))
+    if (actors_menu_feature().spawn_at(spawn_actor.view(), g.spot, g.facing))
       ++g.made;
 
   view();
@@ -1212,12 +1200,6 @@ void PlacerFeature::on_menu(app::MenuBuilder& root) noexcept {
   });
   root.submenu("debug", [this](app::MenuBuilder& d) {
     d.submenu("actors", [this](app::MenuBuilder& m) {
-      m.setting_choice("look at", look_kind, kPlacerKindNames)
-          .hint("which actors it steps through to start with (L/R change it while browsing)");
-      m.action("browse currently loaded actors", [this]() noexcept {
-         if (look(look_kind))
-           app::menu_system().set_open(false);
-       }).hint("L: the free camera over a beam: d-left/right go from actor to actor, A goes to one, Y kills or despawns");
       g_opts.page = app::menu_system().create_page("actor options").value_or(app::MenuBuilder::kNoPage);
     });
   });

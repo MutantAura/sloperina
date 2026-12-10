@@ -104,6 +104,8 @@ bool actor_layout_string(uptr actor, std::string_view key, FixedString<64>& out)
 ActorKillResult actor_kill(uptr actor) noexcept;
 ActorKillResult actor_despawn(uptr actor) noexcept;
 bool actor_remove(uptr actor) noexcept;
+// Whether `actor` is in the actor tree and in the running state band.
+bool actor_running(uptr actor) noexcept;
 
 // Spawning (fire-and-forget or tracked async handle).
 bool actor_spawn(std::string_view name, Vec3 pos, f32 yaw_degrees, u32* result = nullptr) noexcept;

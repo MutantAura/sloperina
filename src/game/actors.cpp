@@ -542,6 +542,12 @@ bool actor_layout_string(uptr actor, std::string_view key, FixedString<64>& out)
   return false;
 }
 
+bool actor_running(uptr actor) noexcept {
+  const auto& env = active_env();
+  ActorInfo info{};
+  return env && actor_read(actor, info) && is_running(env.ptr(actor));
+}
+
 ActorKillResult actor_kill(uptr actor) noexcept {
   const auto& env = active_env();
   if (!env)

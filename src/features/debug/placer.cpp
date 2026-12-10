@@ -1213,11 +1213,11 @@ void PlacerFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("debug", [this](app::MenuBuilder& d) {
     d.submenu("actors", [this](app::MenuBuilder& m) {
       m.setting_choice("look at", look_kind, kPlacerKindNames)
-          .hint("the kind browsing steps through first (L / R change it)");
+          .hint("which actors it steps through to start with (L/R change it while browsing)");
       m.action("browse currently loaded actors", [this]() noexcept {
          if (look(look_kind))
            app::menu_system().set_open(false);
-       }).hint("point the camera beam at loaded actors");
+       }).hint("L: the free camera over a beam: d-left/right go from actor to actor, A goes to one, Y kills or despawns");
       g_opts.page = app::menu_system().create_page("actor options").value_or(app::MenuBuilder::kNoPage);
     });
   });

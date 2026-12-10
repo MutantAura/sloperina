@@ -253,14 +253,14 @@ void MemfileFeature::rebuild_delete_page() noexcept {
                 render::post_notice("folder kept");
                 app::menu_system().goto_page(browser_page_id_);
               })
-      .hint("keep this folder and go back")
+      .hint("L: back to the folder, nothing deleted")
       .action("yes, delete folder",
               [this]() noexcept {
                 (void)delete_folder(platform::sd_fs());
                 rebuild_browser_page();
                 app::menu_system().goto_page(browser_page_id_);
               })
-      .hint("permanently delete this folder and everything in it");
+      .hint("L: delete the folder and everything in it from the SD card");
   page->cursor = 3;  // default to "no"
   ms.refresh_page(delete_page_id_);
 }
@@ -358,7 +358,7 @@ void MemfileFeature::rebuild_browser_page() noexcept {
     rebuild_browser_page();
   }).gfx_icon(top ? render::gfx_icon::kFolder : render::gfx_icon::kFolderUp)
       .hint(top ? "sloperinaGZ/memfiles: the top folder"
-                : "{bind_select}: up a folder, to the one this is in");
+                : "L: up a folder, to the one this is in");
 
   for (i32 i = 0; i < folder_count_; ++i) {
     b.action(store().file_names[i].view(), [this, i]() noexcept {
@@ -366,7 +366,7 @@ void MemfileFeature::rebuild_browser_page() noexcept {
         rebuild_browser_page();
     }).indent(1)
         .gfx_icon(render::gfx_icon::kFolder)
-        .hint("{bind_select}: open this folder");
+        .hint("L: open this folder");
   }
 
   for (i32 i = folder_count_; i < file_count_; ++i) {
@@ -433,8 +433,6 @@ void MemfileFeature::rebuild_browser_page() noexcept {
 
 void MemfileFeature::on_menu(app::MenuBuilder& root) noexcept {
   static constexpr std::array<std::string_view, 5> kSlotChoiceLabels = {"1", "2", "3", "4", "5"};
-  static constexpr std::array<std::string_view, 5> kSlotRowLabels = {
-      "slot 1", "slot 2", "slot 3", "slot 4", "slot 5"};
 
   root.submenu("save / memfile management", [this](app::MenuBuilder& sm) {
     sm.submenu("memfiles", [this](app::MenuBuilder& m) {
@@ -443,39 +441,45 @@ void MemfileFeature::on_menu(app::MenuBuilder& root) noexcept {
       m.choice(
            "slot", [this]() noexcept { return static_cast<i32>(active_slot_); },
            [this](i32 i) noexcept { active_slot_ = static_cast<usize>(i); }, kSlotChoiceLabels)
-          .hint("select memfile slot 1-5")
+          .hint("the memfile save, load, export and import use")
           .action("save memfile", [this]() noexcept { (void)save_slot(active_slot_); })
-          .hint("{bind_mem_save}: save current state into the selected slot")
-          .action("load memfile", [this]() noexcept { (void)load_slot(active_slot_); })
-          .hint("{bind_mem_load}: restore state from the selected slot")
+          .hint("L: keep the game data, map, time, Link and the camera (until the game is closed)")
+          .action("load memfile",
+                  [this]() noexcept {
+                    if (load_slot(active_slot_))
+                      app::menu_system().set_open(false);
+                  })
+          .hint("L: restore the memfile's game data, map, Link and camera")
           .submenu("import/export",
                    [this](app::MenuBuilder& fm) {
                      browser_page_id_ = fm.page_id();
                      delete_page_id_ = app::menu_system()
                                            .create_page("delete folder")
                                            .value_or(app::MenuBuilder::kNoPage);
-                     fm.on_enter([this]() noexcept { rebuild_browser_page(); });
+                     fm.on_enter([this]() noexcept {
+                       if (busy()) {
+                         render::post_notice("memfile is busy");
+                         app::menu_system().go_back();
+                         return;
+                       }
+                       rebuild_browser_page();
+                     });
                    })
           .gfx_icon(render::gfx_icon::kFolder)
-          .hint("import or export .szm memfiles on the SD card")
+          .hint("L: export to and import from sloperinaGZ/memfiles on the SD card, in folders")
           .setting_toggle("fast same-map", fast_reload_)
-          .hint("skip full reload when loading a memfile on the same map")
+          .hint("same map and age: reset actors in place without a loading screen")
           .setting_toggle("session flags", session_)
-          .hint("include session flags in memfiles")
+          .hint("loads also restore what the game doesn't save: npc talks, minigames, things broken in a map")
           .setting_toggle("restore actors", actors_)
-          .hint("restore scene actors when loading a memfile")
+          .hint("loads also restore scene actors' positions, rotations, HP and dead/alive state")
           .back("return");
       for (usize i = 0; i < kMemfileSlots; ++i) {
         m.dynamic_value(
-            kSlotRowLabels[i], [this, i](StringSink& out) noexcept { format_slot_text(i, out); },
-            false);
+            "", [this, i](StringSink& out) noexcept { format_slot_text(i, out); }, false);
       }
       m.dynamic_value(
-           "status",
-           [this](StringSink& out) noexcept {
-             out.append(status_text().empty() ? "ready" : status_text());
-           },
-           false)
+           "", [this](StringSink& out) noexcept { out.append(status_text()); }, false)
           .footer_rows(kMemfileSlots + 1);
     });
   });

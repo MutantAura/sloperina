@@ -174,7 +174,7 @@ void build_menu_tree() noexcept {
     auto& cs = core_settings();
     sub.submenu("menu settings", [&cs](MenuBuilder& ms_sub) {
       ms_sub.setting_choice("language", cs.lang_index, kLangCodes, reload_language)
-          .hint("language for the menu")
+          .hint("files in sd:/sloperinaGZ/lang (see lang/template.json)")
           .choice(
               "size",
               []() noexcept -> i32 {
@@ -183,38 +183,38 @@ void build_menu_tree() noexcept {
               },
               [](i32 i) noexcept { core_settings().menu_scale = kSizeValues[static_cast<usize>(i)]; },
               kSizeOptions, []() noexcept { core_settings().dirty = true; })
-          .hint("size of the menu and watches")
+          .hint("text size of the menu, watches and log (auto: for the screen)")
           .choice(
               "background opacity",
               []() noexcept { return clamp(core_settings().menu_opacity / 10, 0, 10); },
               [](i32 i) noexcept { core_settings().menu_opacity = i * 10; }, kOpacityOptions,
               []() noexcept { core_settings().dirty = true; })
-          .hint("how dark the menu and watch backgrounds are")
+          .hint("the backdrop's opacity")
           .setting_toggle("hide in game menus", cs.hide_in_game_menus)
-          .hint("hide watches and overlays while the game's menus are open")
+          .hint("no watches, input display or log over the game's pause screen and map")
           .setting_toggle("hide over item wheel", cs.hide_over_item_wheel)
-          .hint("hide watches while the item wheel is open")
+          .hint("no watches, input display or log while the game's item wheel is up")
           .setting_toggle("hide world overlays over item wheel", cs.hide_world_over_item_wheel)
-          .hint("hide 3D overlays while the item wheel is open")
+          .hint("air walls, void out, save positions and hook fade out while the item wheel is up (off: they stay as they were when it opened)")
           .setting_toggle("watches while exploring", cs.watches_while_exploring)
-          .hint("keep watches visible in free camera / explorer")
+          .hint("keep the watches on screen in the explorer, browsing actors, placing and the free camera")
           .setting_toggle("input display while exploring", cs.input_display_while_exploring)
-          .hint("keep the input display visible in free camera / explorer")
+          .hint("keep the input display on screen in the explorer, browsing actors, placing and the free camera")
           .setting_toggle("switch keyboard", cs.system_keyboard)
-          .hint("use the Switch system keyboard when entering text")
+          .hint("name things with the Switch's own keyboard (stick, L/R cursor, B delete, + done; the game waits meanwhile); off: sloperinaGZ's")
           .setting_toggle("watch box header", cs.watch_box_header)
-          .hint("show the 'watches' title above the watches box");
+          .hint("a small \"watches\" header over the watches box, underlined");
     });
     sub.submenu("frame advance", [&cs](MenuBuilder& fa) {
       fa.heading("frame advance options")
           .setting_toggle("enabled", cs.frame_advance)
-          .hint("{bind_advance}: pause / step 1 frame   {bind_run}: run again")
+          .hint("in game, tap {bind_advance}: pause; tap: a frame; hold: frames; {bind_run}: run (settings > rebind commands)")
           .setting_toggle("in pause screen", cs.frame_advance_in_pause)
-          .hint("allow frame advance while the game's pause screen is open")
+          .hint("lets {bind_advance} start frame advance in the game's pause screen (off: the game gets it)")
           .setting_toggle("buffer input", cs.fa_buffer_input)
           .hint("buttons pressed while paused reach the game on the next frame")
           .setting_toggle("pause icon", cs.pause_display)
-          .hint("show the pause icon in the top-left while paused")
+          .hint("gz's pause display at the top left while paused")
           .end_group();
     });
     sub.submenu("rebind commands", [](MenuBuilder& rb) {
@@ -227,10 +227,10 @@ void build_menu_tree() noexcept {
       }
       rb.end_group()
           .action("restore defaults", reset_binds)
-          .hint("{bind_select}: restore all default bindings");
+          .hint("L: every command back to its default (gz's buttons)");
     });
     sub.setting_toggle("remote control", cs.remote_control)
-        .hint("allow scripts via sd:/sloperinaGZ/remote/");
+        .hint("run the scripts a tool writes to sloperinaGZ/remote/cmd.txt on the SD card (tools/remote.py)");
   });
 
   root.submenu("about", [](MenuBuilder& about) {

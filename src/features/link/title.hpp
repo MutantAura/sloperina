@@ -14,7 +14,7 @@ class TitleFeature final : public app::Feature {
   void on_menu(app::MenuBuilder& root) noexcept override;
   bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
 
-  void start() noexcept;
+  bool start() noexcept;  // false (with a notice) if it can't start
   bool active() const noexcept { return going_; }
 
  private:

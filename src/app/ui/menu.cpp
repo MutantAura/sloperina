@@ -29,9 +29,11 @@ std::string_view default_hint_for(const MenuItem& it) noexcept {
                         [](const BindData& bd) -> std::string_view {
                           if (bd.cmd < Command::Count &&
                               kCommandMeta[static_cast<usize>(bd.cmd)].required) {
-                            return "{bind_select}: rebind (required)";
+                            return "L: rebind (press the new buttons in order, let go, then L to "
+                                   "keep it; needed: can't be unbound)";
                           }
-                          return "{bind_select}: rebind   {bind_select} held: unbind";
+                          return "L: rebind (press the new buttons in order, let go, then L to keep "
+                                 "it)   L held: unbound";
                         },
                         [](const auto&) -> std::string_view { return {}; },
                     },
@@ -693,10 +695,17 @@ void MenuSystem::render(render::TextPanel& out, i32 scale) const noexcept {
                 auto sink = val.sink();
                 dv.format(sink);
               }
+              const auto kind = dv.selectable ? render::RowKind::Item : render::RowKind::Line;
+              if (lbl.empty()) {
+                // No label: the value is the row's whole text.
+                out.put_text(col_off, row, val.view(), fg);
+                out.set_row_meta(row, kind, it.indent, sel, val.view());
+                out.row_meta[row].plain = dv.plain;
+                return;
+              }
               if (!val.empty())
                 out.put_text(28, row, val.view(), fg);
-              out.set_row_meta(row, dv.selectable ? render::RowKind::Item : render::RowKind::Line,
-                               it.indent, sel, lbl.view(), val.view());
+              out.set_row_meta(row, kind, it.indent, sel, lbl.view(), val.view());
               out.row_meta[row].plain = dv.plain;
             },
             [&](const BackData&) noexcept {

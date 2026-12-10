@@ -614,9 +614,10 @@ void WatchesFeature::on_menu(app::MenuBuilder& root) noexcept {
     settings.submenu("input display", [this](app::MenuBuilder& sub) {
       sub.heading("display options")
           .setting_toggle("show", input_display_show)
-          .hint("show controller inputs on screen")
+          .hint("the sticks and the buttons held (hidden while the menu is open)")
           .setting_toggle("background", input_display_bg)
           .indent(2)
+          .hint("behind the whole input display, as the watches have")
           .setting_toggle("left stick", input_display_lstick)
           .indent(2)
           .setting_toggle("right stick", input_display_rstick)
@@ -625,12 +626,17 @@ void WatchesFeature::on_menu(app::MenuBuilder& root) noexcept {
           .indent(2)
           .setting_choice("style", input_display_style, kInputStyles)
           .indent(2)
+          .hint("row: gz's line   controller: a Pro Controller   minimal: its outlines in one short line")
           .setting_choice("size", input_display_size, kInputSizes)
           .indent(2)
+          .hint("small, medium, large: half, three quarters or all of the menu's text size")
           .setting_choice("attach to watches", input_display_attach, kAttachLabels)
           .indent(2)
+          .hint("join it to the watches box, just above or below it at the same width: the two go "
+                "where the watches go (while the watches show)")
           .setting_choice("position", input_display_corner, kCornerLabels)
           .indent(2)
+          .hint("where it goes on its own (not attached, or with the watches hidden)")
           .action("move input display position",
                   [this]() noexcept {
                     input_display_attach = WatchAttach::Off;
@@ -638,6 +644,7 @@ void WatchesFeature::on_menu(app::MenuBuilder& root) noexcept {
                     start_move_edit(input_display_x, input_display_y);
                   })
           .indent(2)
+          .hint("L: move the input display around the screen")
           .end_group();
     });
   });

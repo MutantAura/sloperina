@@ -201,6 +201,8 @@ class MenuSystem {
   void stop_edit() noexcept;
 
   void handle_input(u32 fired, bool select_pressed, bool back_pressed) noexcept;
+  // Leaves the page on screen for the one under it (closes the menu at the top).
+  void go_back() noexcept;
   void handle_binds(BindManager& bm, u32 held, u32 pressed) noexcept;
   void render(render::TextPanel& out, i32 scale) const noexcept;
 
@@ -241,7 +243,6 @@ class MenuSystem {
   void move_cursor(int delta) noexcept;
   void adjust_item(int delta, bool big = false) noexcept;
   void activate_item() noexcept;
-  void go_back() noexcept;
 
   static constexpr usize kDefaultVisibleRows = 16;
   usize effective_visible_rows() const noexcept {

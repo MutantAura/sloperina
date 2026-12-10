@@ -38,8 +38,8 @@ constexpr u32 kGiveUpFrames = 60 * kGameFps;
 constinit TitleFeature g_title{};
 
 void act_title() noexcept {
-  g_title.start();
-  app::menu_system().set_open(false);
+  if (g_title.start())
+    app::menu_system().set_open(false);
 }
 
 bool gd_flag(u32 hash) noexcept {
@@ -71,25 +71,25 @@ void TitleFeature::stop(bool ok, std::string_view reason) noexcept {
     render::post_notice(reason);
 }
 
-void TitleFeature::start() noexcept {
+bool TitleFeature::start() noexcept {
   const auto env = game::active_env();
   if (!env.valid() || !env.build->gd_set_string16 || !env.build->event_req_submit) {
     render::post_notice("return to title screen: not known for this game version");
-    return;
+    return false;
   }
   if (going_) {
     render::post_notice("already on the way to the title screen");
-    return;
+    return false;
   }
   auto gd = game::active_gamedata();
   if (!gd.has_value() || !gd->manager()) {
     render::post_notice("can't return to title screen: game data not found");
-    return;
+    return false;
   }
   if (!game::link_actor() && !gd_flag(game::field::kIsLoadingBanc.hash) && !warp_feature().pending() &&
       !memfile_feature().busy()) {
     render::post_notice("already at the title screen");
-    return;
+    return false;
   }
   going_ = true;
   frames_ = 0;
@@ -104,9 +104,10 @@ void TitleFeature::start() noexcept {
   set_game_over_ = false;
   if (freecam_feature().enabled)
     freecam_feature().set_enabled(false);
-  if (warp_feature().pending())
+  if (warp_feature().pending() && !warp_feature().requested())
     warp_feature().cancel();
   platform::log_raw("title: going");
+  return true;
 }
 
 void TitleFeature::on_input(platform::InputArbitrator& arb) noexcept {
@@ -201,8 +202,7 @@ void TitleFeature::on_frame(bool menu_open) noexcept {
 
 void TitleFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("debug", [](app::MenuBuilder& sub) {
-    sub.action("return to title screen", act_title)
-        .hint("leave play and return to the title screen");
+    sub.action("return to title screen", act_title);
   });
 }
 

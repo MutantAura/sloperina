@@ -81,9 +81,9 @@ void DiveTestFeature::on_menu(app::MenuBuilder& root) noexcept {
     d.submenu("tests", [this](app::MenuBuilder& t) {
       t.heading("dive tests")
           .action("from heights", [this]() noexcept { start_heights(); })
-          .hint("test diving from increasing heights")
+          .hint("Link swimming at the surface: drops him 1 to 192 up, twice each, and logs how deep he goes (L again: stop)")
           .action("while moving", [this]() noexcept { start_moving(); })
-          .hint("test diving while moving forward")
+          .hint("as from heights, from 16 and 96 up, moving 0 to 13.6 u/s the way he faces (face open water)")
           .end_group();
     });
   });

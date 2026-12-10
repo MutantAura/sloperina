@@ -536,17 +536,16 @@ void MemfileFeature::clear_slot(usize idx) noexcept {
 void MemfileFeature::format_slot_text(usize idx, StringSink& out) const noexcept {
   if (idx >= kMemfileSlots)
     return;
-  out.append("slot ");
   out.append_int(static_cast<i64>(idx + 1));
   out.append(": ");
   const auto& s = store().slots[idx];
   if (!s.occupied) {
-    out.append("(empty)");
+    out.append("empty");
     return;
   }
   out.append(s.map.view());
   if (s.is_child.has_value())
-    out.append(*s.is_child ? " (C)" : " (A)");
+    out.append(*s.is_child ? " (child)" : " (adult)");
 }
 
 bool MemfileFeature::save_slot(usize idx) noexcept {
@@ -804,13 +803,13 @@ void MemfileFeature::on_frame(bool menu_open) noexcept {
       std::array<char, 64> sbuf{};
       StringSink ss(sbuf);
       format_slot_text(active_slot_, ss);
-      render::post_noticef("memfile %s", ss.view().data());
+      render::post_noticef("memfile slot %s", ss.view().data());
     } else if (binds.triggered(app::Command::MemfilePrev)) {
       active_slot_ = (active_slot_ + kMemfileSlots - 1) % kMemfileSlots;
       std::array<char, 64> sbuf{};
       StringSink ss(sbuf);
       format_slot_text(active_slot_, ss);
-      render::post_noticef("memfile %s", ss.view().data());
+      render::post_noticef("memfile slot %s", ss.view().data());
     } else if (binds.triggered(app::Command::MemfileSave)) {
       (void)save_slot(active_slot_);
     } else if (binds.triggered(app::Command::MemfileLoad)) {

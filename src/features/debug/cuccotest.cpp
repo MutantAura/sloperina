@@ -330,7 +330,7 @@ void CuccoTestFeature::on_menu(app::MenuBuilder& root) noexcept {
                       app::menu_system().set_open(false);
                   })
           .hint("Link holding a cucco: (to the well's ledge first, if ticked below) sets it down and "
-                "catches it as it falls in, so it drowns in his hands (again: stop)")
+                "catches it as it falls in, so it drowns in his hands (L again: stop)")
           .check(
               "move Link to the ledge", [this]() noexcept { return move; },
               [this](bool on) noexcept { move = on; })

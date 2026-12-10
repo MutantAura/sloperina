@@ -238,6 +238,14 @@ struct CpuUiFrame {
 TripleBuffer<CpuUiFrame>& cpu_ui_channel() noexcept;
 
 // Bottom-right on-screen status notices (master's gfx_notice / gfx_logf).
+//
+// With a translator set, post_notice shows `text(msg)` and post_noticef formats with `fmt(fmt)`,
+// which must return a NUL-terminated string with the same conversions as its argument.
+struct NoticeTranslator {
+  std::string_view (*text)(std::string_view en) noexcept = nullptr;
+  std::string_view (*fmt)(std::string_view en) noexcept = nullptr;
+};
+void set_notice_translator(NoticeTranslator t) noexcept;
 void post_notice(std::string_view msg, u32 rgb = 0xCDC8BEu) noexcept;
 void post_noticef(const char* fmt, ...) noexcept;
 void tick_notices(LogFrame& out) noexcept;

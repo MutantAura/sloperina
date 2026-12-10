@@ -107,6 +107,10 @@ void reset_binds() noexcept {
 }
 
 void reload_language() noexcept {
+  render::set_notice_translator({
+      .text = [](std::string_view en) noexcept { return lang_table().translate(en); },
+      .fmt = [](std::string_view en) noexcept { return lang_table().translate_fmt(en); },
+  });
   const i32 idx = core_settings().lang_index;
   const std::string_view code =
       (idx >= 0 && static_cast<usize>(idx) < kLangCodes.size()) ? kLangCodes[idx] : "en";

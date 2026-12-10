@@ -201,12 +201,17 @@ constexpr u16 kNoticeTotalFrames = 120;  // 60 solid + 60 fade (master LOG_SOLID
 
 constinit std::array<LogNoticeEntry, kMaxLogNotices> g_notices{};
 constinit bool g_any_notice_posted = false;
+constinit NoticeTranslator g_notice_tr{};
 
 }  // namespace
+
+void set_notice_translator(NoticeTranslator t) noexcept { g_notice_tr = t; }
 
 void post_notice(std::string_view msg, u32 rgb) noexcept {
   if (msg.empty())
     return;
+  if (g_notice_tr.text)
+    msg = g_notice_tr.text(msg);
   for (usize i = kMaxLogNotices - 1; i > 0; --i)
     g_notices[i] = g_notices[i - 1];
   g_notices[0] = LogNoticeEntry{.rgb = rgb, .max_frames = kNoticeTotalFrames};
@@ -217,10 +222,11 @@ void post_notice(std::string_view msg, u32 rgb) noexcept {
 void post_noticef(const char* fmt, ...) noexcept {
   if (!fmt)
     return;
+  const char* shown = g_notice_tr.fmt ? g_notice_tr.fmt(fmt).data() : fmt;
   char buf[96]{};
   va_list va;
   va_start(va, fmt);
-  const int n = std::vsnprintf(buf, sizeof(buf), fmt, va);
+  const int n = std::vsnprintf(buf, sizeof(buf), shown, va);
   va_end(va);
   if (n > 0) {
     const usize len = static_cast<usize>(n) < sizeof(buf) - 1 ? static_cast<usize>(n) : sizeof(buf) - 1;

@@ -80,23 +80,23 @@ Suggested order: **1 → 7 (P1/P3/P6 quick wins) → 4 (core additions) → 3 �
     of `.bss` again.
 
 Not recommended: **ETL** (containers hold internal pointers → non-zero init → `.data`, conflicts with the
-`.bss`/`constinit` rules in §1.2/§6.1) and **{fmt}** (`FMT_THROW` paths call `abort` under
+`.bss`/`constinit` rules in §1.2/§4.1) and **{fmt}** (`FMT_THROW` paths call `abort` under
 `-fno-exceptions`, locale/`std::string` dependencies; fights `lib/imports.txt`). M3 covers the need.
 
 ---
 
 ## 2. ARCHITECTURE.md corrections
 
-- [ ] Feature count is 39, not 37 (`:8`, `:175`, `:176`, `:554`). After X6 the array size is deduced.
-- [ ] §4.2 lists `savepos.c` as "(removed)", but `src/features/views/savepos.{hpp,cpp}` is a registered
-  feature (AutoSaveMgr slot view + safety search). Add it to the §2 tree and §4.5.
-- [ ] Add undocumented files to §2: `app/remote_game`, `app/remote_menu`, `app/remote_debug`,
+- [x] Feature count updated to 39 (was 37).
+- [x] Added `src/features/views/savepos.{hpp,cpp}` (AutoSaveMgr slot view + safety search) to §2.
+- [x] Added previously undocumented files to §2: `app/remote_game`, `app/remote_menu`, `app/remote_debug`,
   `features/debug/debuginfo`, `render/overlay_palette.hpp`, `render/gpu/gpu_hud_internal.hpp`,
   `tests/fakes/fake_svc.hpp`.
-- [ ] Remove port history: §4 (C→C++ file mapping, ~110 lines), §5 (staged port plan, ~70 lines), and the
-  "eliminate ~15–22% C ceremony (469 menu callbacks…)" framing in §1.1 and §3.5. Git history keeps them.
-- [ ] §6.4: either fix via R1 or record the three features calling `svc::query_memory` directly.
-- [ ] After B8, replace the Makefile description in §3.6/§6.3 (`HOST_LIB_OBJS`, `.SECONDARY`).
+- [x] Removed port history (§4 C→C++ mapping, §5 staged port plan, and C-ceremony framing in §1.1/§3.5)
+  and renumbered former §6 → §4.
+- [x] Recorded the three features calling `svc::query_memory` directly in §4.4 (`interactview`, `debuginfo`,
+  `memview`, allowlisted in `make check-layers` until R1 lands).
+- [ ] After B8, replace the Makefile description in §3.6/§4.3 (`libhost.a`, `NSO_ONLY_SRCS`, `.SECONDARY`).
 
 ---
 
@@ -116,7 +116,7 @@ Not recommended: **ETL** (containers hold internal pointers → non-zero init �
     header-only, same semantics). Also remove local copies: `markers.cpp:94 clamp_i32`,
     `game_image.cpp:151 clamp01` (keep as a one-liner over `std::clamp` if it reads better).
   - `abs_f` / `abs_d` (49 uses): `std::abs` is constexpr for floating types in C++23; confirm constant-
-    evaluated call sites still compile with host GCC 13 before switching (see ARCHITECTURE.md §6.1).
+    evaluated call sites still compile with host GCC 13 before switching (see ARCHITECTURE.md §4.1).
   - `FixedString`'s six forwarding appenders (`core/string.hpp:201-206`) collapse to one `cat` forwarder
     once M3 lands.
 - [ ] **X3 — `kPi` defined 7×** with three precisions: `hitview.cpp:48`, `interactview.cpp:52`,
@@ -199,7 +199,7 @@ Not recommended: **ETL** (containers hold internal pointers → non-zero init �
     `std::optional<Region> region_at(uptr)`, `bool is_executable(uptr)`,
     `void for_each_region(uptr from, uptr to, MemPerms need, FnRef<bool(const Region&)>)`.
   - Expose `region_at` through `IMemory` (new virtual) so `FakeMemory` / `tests/fakes/fake_svc.hpp` can serve
-    it; this makes the `game_patch` scanner host-testable (ARCHITECTURE.md §6.4) and removes the three
+    it; this makes the `game_patch` scanner host-testable (ARCHITECTURE.md §4.4) and removes the three
     feature → `svc.hpp` includes (B7).
   - `got.cpp` stays on raw svc if it must run before `IMemory` exists in `DT_INIT`; give it the free function.
 - [ ] **R2 — One set of guarded-read helpers.** Re-implemented in 7 views + `app/remote_debug.cpp` with three
@@ -285,7 +285,7 @@ Not recommended: **ETL** (containers hold internal pointers → non-zero init �
 - [ ] **M8 — Consistent state machines.** `features/debug/cuccotest.hpp:41-62` (enum + `frames_`, `tries_`,
   `presses_`, `press_left_`, `lost_`) and `features/link/title.hpp:27-35` (9 loose frame counters) → the
   `std::variant` + `FrameTimer` style used by divetest/remake/warp/savebackup/memfile. Keep every variant
-  alternative trivially copyable/destructible (ARCHITECTURE.md §6.1).
+  alternative trivially copyable/destructible (ARCHITECTURE.md §4.1).
 - [ ] **M9 — Split long functions:**
   | Function | Location | Lines | Split along |
   |---|---|---|---|

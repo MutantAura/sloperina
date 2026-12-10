@@ -4,6 +4,7 @@
 
 #include "app/binds.hpp"
 #include "app/feature.hpp"
+#include "app/remote_debug.hpp"
 #include "app/remote_menu.hpp"
 #include "app/runtime.hpp"
 #include "app/settings.hpp"
@@ -299,6 +300,9 @@ bool RemoteController::dispatch_line(std::string_view raw, StringSink& out) noex
     return ok;
 
   if (auto handled = remote::run_menu_command(cmd, args, out); handled.has_value())
+    return *handled;
+
+  if (auto handled = remote::run_debug_command(cmd, args, out); handled.has_value())
     return *handled;
 
   if (iequals(cmd, "input"))

@@ -24,6 +24,8 @@ class GuardViewFeature final : public app::Feature {
   bool is_guard(uptr actor) const noexcept;
   // A guard, or an actor the layout links to a rail (a townsperson, a dog, a platform).
   bool has_path(uptr actor) const noexcept;
+  // How many rails the layout links to the actor.
+  usize rails_of(uptr actor) const noexcept;
   // Each actor's own switches (the actor browser's options), forgotten when it goes.
   bool own(uptr actor, Part what) const noexcept;
   void toggle(uptr actor, Part what) noexcept;

@@ -696,6 +696,10 @@ bool GuardViewFeature::has_path(uptr actor) const noexcept {
   return is_guard(actor) || !owners_of(instance_of(actor)).empty();
 }
 
+usize GuardViewFeature::rails_of(uptr actor) const noexcept {
+  return actor ? owners_of(instance_of(actor)).size() : 0;
+}
+
 bool GuardViewFeature::own(uptr actor, Part what) const noexcept { return own_of(actor, what); }
 
 void GuardViewFeature::toggle(uptr actor, Part what) noexcept {

@@ -1067,10 +1067,122 @@ void HitViewFeature::on_settings(app::SettingsVisitor& s) noexcept {
   s.visit("hitview_xray", xray);
 }
 
+// Every body, drawn or not, of the actors whose name has `name` in it, or with "#<hex>" those whose
+// layer object has that number. Up to kListMax lines, then the count.
+static void list_bodies(std::string_view name, StringSink& out) noexcept {
+  constexpr usize kListMax = 20;
+  const auto& env = game::active_env();
+  if (!env)
+    return;
+  const bool by_number = name.front() == '#';
+  const u32 want = by_number ? static_cast<u32>(parse_u64(sv_slice(name, 1), 16).value_or(0)) : 0;
+  usize n = 0;
+  for (u32 w = 0; w < 2; ++w) {
+    const uptr world = game::phive_world_ptr(w);
+    const u32 capacity = world ? rd<u32>(env, world + kWorldBodyCapacity).value_or(0) : 0;
+    if (!capacity || capacity > kMaxBodies)
+      continue;
+    const uptr blocks = rd_ptr(env, world, kWorldBodyBlocks);
+    if (!blocks)
+      continue;
+    const u32 n_blocks = (capacity + kBodiesPerBlock - 1) / kBodiesPerBlock;
+    for (u32 bi = 0; bi < n_blocks; ++bi) {
+      const uptr block = rd<uptr>(env, blocks + bi * 8u).value_or(0);
+      if (!heap_ptr(block) || !env.mem->read_bytes(block, g.block).has_value())
+        continue;
+      for (u32 i = 0; i < kBodiesPerBlock && bi * kBodiesPerBlock + i < capacity; ++i) {
+        const u8* b = g.block.data() + i * kBodySize;
+        const uptr owner = at<uptr>(b, kBodyOwner);
+        if (!heap_ptr(owner))
+          continue;
+        const uptr al = rd_ptr(env, owner, kOwnerActor);
+        const uptr actor = al ? rd_ptr(env, al, 8) : 0;
+        const uptr lo = rd_ptr(env, owner, kOwnerLayer);
+        std::array<char, 72> buf{};
+        const std::string_view actor_nm = actor ? actor_name(env, actor, buf) : std::string_view{};
+        if (by_number) {
+          if (!lo || rd<u32>(env, lo + kLayerNumber).value_or(0) != want)
+            continue;
+        } else if (actor_nm.find(name) == std::string_view::npos) {
+          continue;
+        }
+        if (++n > kListMax)
+          continue;
+        const uptr shape = at<uptr>(b, kBodyShape);
+        const u32 pts = heap_ptr(shape) ? rd<u32>(env, shape + kShapePoints + 4).value_or(0) : 0;
+        const f32 r = heap_ptr(shape) ? rd<f32>(env, shape + kShapeRadius).value_or(-1.0f) : -1.0f;
+        out.push_back('w');
+        out.append_int(w);
+        out.push_back(' ');
+        out.append(actor_nm.empty() ? std::string_view{"(no actor)"} : actor_nm);
+        out.append(" owner 0x");
+        out.append_hex(owner, 0, false);
+        out.append(" state 0x");
+        out.append_hex(rd<u64>(env, owner + kOwnerState).value_or(0), 0, false);
+        out.append(" layer 0x");
+        out.append_hex(lo ? rd<u64>(env, lo + 8).value_or(0) : 0, 0, false);
+        out.append(" mask 0x");
+        out.append_hex(rd<u64>(env, owner + kOwnerHitMask).value_or(0), 0, false);
+        out.append(" contacts ");
+        out.append_int(rd_ptr(env, owner, kOwnerContacts) != 0 ? 1 : 0);
+        out.append(" on ");
+        out.append_int(switched_on(env, owner) ? 1 : 0);
+        out.append(" world ");
+        out.append_int(sane(at<f32>(b, kBodyAabbMax)) ? 1 : 0);
+        out.append(", ");
+        out.append_int(pts);
+        out.append(" points r ");
+        out.append_fixed(r, 2);
+        out.append(" at ");
+        out.append_fixed(at<f32>(b, kBodyPos), 2);
+        out.push_back(' ');
+        out.append_fixed(at<f32>(b, kBodyPos + 4), 2);
+        out.push_back(' ');
+        out.append_fixed(at<f32>(b, kBodyPos + 8), 2);
+        out.push_back('\n');
+      }
+    }
+  }
+  out.append("hitlist: ");
+  out.append_int(n);
+  out.push_back('\n');
+}
+
 bool HitViewFeature::on_remote(std::string_view cmd, std::string_view args,
                                StringSink& out) noexcept {
   if (cmd == "hitview") {
     (void)app::remote_toggle_flag("hitview", args, shown, out);
+    return true;
+  }
+  if (cmd == "hitparts") {
+    static constexpr std::array<std::string_view, kHitParts> kPartNames{"attack", "bump", "invincible",
+                                                                       "hurt", "pickup"};
+    std::array<uptr, 8> found{};
+    const usize n = game::actors_named(args, found);
+    for (usize i = 0; i < n; ++i) {
+      const u8 parts = parts_of(found[i]);
+      out.append("hitparts: ");
+      out.append(args);
+      out.append(" 0x");
+      out.append_hex(found[i], 0, false);
+      out.push_back(':');
+      for (usize p = 0; p < kHitParts; ++p) {
+        if ((parts >> p) & 1u) {
+          out.push_back(' ');
+          out.append(kPartNames[p]);
+        }
+      }
+      out.append(parts ? "\n" : " none\n");
+    }
+    out.append(n ? "hitparts: " : "err: hitparts: ");
+    out.append_int(n);
+    out.append(" named ");
+    out.append(args);
+    out.push_back('\n');
+    return true;
+  }
+  if (cmd == "hitlist" && !args.empty()) {
+    list_bodies(args, out);
     return true;
   }
   if (cmd == "hitlist") {

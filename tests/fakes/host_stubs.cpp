@@ -10,6 +10,14 @@
 #include "platform/svc.hpp"
 #include "platform/swkbd.hpp"
 #include "platform/time.hpp"
+#include "fakes/fake_svc.hpp"
+
+namespace gz::test {
+namespace {
+constinit FakeSvc g_fake_svc{};
+}  // namespace
+FakeSvc& fake_svc() noexcept { return g_fake_svc; }
+}  // namespace gz::test
 
 namespace gz::platform {
 
@@ -105,9 +113,39 @@ Result<void, SwkbdError> show_swkbd(std::string_view, std::string_view, usize,
 }
 
 namespace svc {
-u32 query_memory(MemInfo*, u64) noexcept { return 1u; }
+// Mapped regions come from fake_svc(); the gaps between them are reported as unmapped (perm 0),
+// as Horizon does, up to the end of a 48-bit address space.
+u32 query_memory(MemInfo* info, u64 addr) noexcept {
+  const test::FakeSvc& f = test::fake_svc();
+  if (!info || f.region_count == 0)
+    return 1u;
+  constexpr u64 kSpaceEnd = 1ull << 48;
+  if (addr >= kSpaceEnd)
+    return 1u;
+  u64 gap_start = 0;
+  for (usize i = 0; i < f.region_count; ++i) {
+    const test::FakeSvcRegion& r = f.regions[i];
+    if (addr < r.addr) {
+      *info = MemInfo{.addr = gap_start, .size = r.addr - gap_start};
+      return 0u;
+    }
+    if (addr < r.addr + r.size) {
+      *info = MemInfo{.addr = r.addr, .size = r.size, .perm = r.perm};
+      return 0u;
+    }
+    gap_start = r.addr + r.size;
+  }
+  *info = MemInfo{.addr = gap_start, .size = kSpaceEnd - gap_start};
+  return 0u;
+}
 void sleep_ns(i64) noexcept {}
-bool get_info(u32, u64, u64*) noexcept { return false; }
+bool get_info(u32 type, u64, u64* out) noexcept {
+  const test::FakeSvc& f = test::fake_svc();
+  if (!out || type >= test::kFakeSvcInfoMax || !f.info_set[type])
+    return false;
+  *out = f.info[type];
+  return true;
+}
 void output_debug_string(const char*, usize) noexcept {}
 u64 tick() noexcept { return 0; }
 u64 tick_freq() noexcept { return 19200000ull; }

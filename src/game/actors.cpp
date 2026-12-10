@@ -275,7 +275,7 @@ bool spawn_request(std::string_view name, Vec3 pos, f32 yaw_degrees, uptr* handl
   if (!mgr.has_value() || !env.mem->is_mapped(mgr->addr(), 0x110, platform::MemPerm::Read))
     return false;
 
-  const f32 a = yaw_degrees * (3.14159265f / 180.0f);
+  const f32 a = yaw_degrees * kDegToRad;
   const f32 s = sinf(a);
   const f32 c = cosf(a);
 

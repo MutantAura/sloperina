@@ -23,8 +23,6 @@ namespace gz::features {
 
 namespace {
 
-constinit ActorsMenuFeature g_actors_menu{};
-
 constexpr i32 kDeathWatch = 30;
 constexpr f32 kSpawnAhead = 2.0f;
 constexpr i32 kSpawnWait = 600;
@@ -32,7 +30,6 @@ constexpr usize kSpawnSlots = 8;
 constexpr i32 kOwnWait = 120;
 constexpr usize kSpawnedMax = 64;
 constexpr i32 kCalmFrames = 60;
-constexpr f32 kPi = 3.14159265f;
 
 constexpr usize kFilterMax = 31;
 constexpr usize kAllRows = 5;
@@ -166,22 +163,6 @@ struct Full {
 
 constinit std::array<Full, kFullLists.size()> g_full{};
 
-char lower(char c) noexcept { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 'a' - 'A') : c; }
-
-// `piece` anywhere in `name`, any case; "" is in every name.
-bool has_piece(std::string_view name, std::string_view piece) noexcept {
-  if (piece.empty())
-    return true;
-  for (usize i = 0; i + piece.size() <= name.size(); ++i) {
-    usize k = 0;
-    while (k < piece.size() && lower(name[i + k]) == lower(piece[k]))
-      ++k;
-    if (k == piece.size())
-      return true;
-  }
-  return false;
-}
-
 bool in_list(std::string_view name, const FullList& l) noexcept {
   return name.starts_with(l.prefix) && (l.skip.empty() || !name.starts_with(l.skip));
 }
@@ -191,7 +172,7 @@ void full_match(usize g) noexcept {
   f.n = 0;
   for (int i = 0; i < actor_names_count && f.n < kMatchMax; ++i) {
     const std::string_view name(actor_names[i]);
-    if (in_list(name, kFullLists[g]) && has_piece(name, f.filter.view()))
+    if (in_list(name, kFullLists[g]) && icontains(name, f.filter.view()))
       f.match[f.n++] = static_cast<u16>(i);
   }
   f.top = 0;
@@ -236,7 +217,7 @@ void format_count(usize g, StringSink& out) noexcept {
 
 }  // namespace
 
-ActorsMenuFeature& actors_menu_feature() noexcept { return g_actors_menu; }
+constinit ActorsMenuFeature g_actors_menu{};
 
 // --- killing ------------------------------------------------------------------------------------
 

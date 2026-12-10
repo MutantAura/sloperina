@@ -1,6 +1,7 @@
 #include "features/views/interactview.hpp"
 
 #include <array>
+#include <cmath>
 #include <cstring>
 #include <string_view>
 
@@ -38,8 +39,6 @@ namespace {
 
 using Part = InteractViewFeature::Part;
 
-constinit InteractViewFeature g_interactview{};
-
 constexpr f32 kRange = 20.0f;   // actors further from Link aren't drawn
 constexpr int kMaxActors = 24;  // the nearest this many with interactions
 constexpr int kNearRead = 96;
@@ -49,8 +48,6 @@ constexpr int kRays = 40;
 constexpr f32 kStep = 0.05f;
 constexpr f32 kMaxReach = 12.0f;
 constexpr f32 kLift = 0.06f;
-constexpr f32 kPi = 3.14159265f;
-constexpr f32 kDeg = kPi / 180.0f;
 constexpr u32 kActorModelBox = 0x3B8;  // min xyz, max xyz in its own axes
 constexpr int kDoorSlices = kRays / 2;
 constexpr int kMaxLines = 900;
@@ -210,15 +207,15 @@ Model read_model(uptr actor) noexcept {
   m.hi = {box[3], box[4], box[5]};
   f32 half = 0.0f;
   for (const f32 v : {m.lo.x, m.hi.x, m.lo.z, m.hi.z})
-    half = half > abs_f(v) ? half : abs_f(v);
+    half = half > std::abs(v) ? half : std::abs(v);
   m.half = half > 0.0f ? half : 0.01f;
   return m;
 }
 
 bool same_model(const Model& a, const Model& b) noexcept {
-  return abs_f(a.lo.x - b.lo.x) <= 0.02f && abs_f(a.lo.y - b.lo.y) <= 0.02f &&
-         abs_f(a.lo.z - b.lo.z) <= 0.02f && abs_f(a.hi.x - b.hi.x) <= 0.02f &&
-         abs_f(a.hi.y - b.hi.y) <= 0.02f && abs_f(a.hi.z - b.hi.z) <= 0.02f;
+  return std::abs(a.lo.x - b.lo.x) <= 0.02f && std::abs(a.lo.y - b.lo.y) <= 0.02f &&
+         std::abs(a.lo.z - b.lo.z) <= 0.02f && std::abs(a.hi.x - b.hi.x) <= 0.02f &&
+         std::abs(a.hi.y - b.hi.y) <= 0.02f && std::abs(a.hi.z - b.hi.z) <= 0.02f;
 }
 
 interact_area_t sized_area(const interact_area_t& a, const Model& m) noexcept {
@@ -249,7 +246,7 @@ bool in_area(const interact_area_t& a, f32 x, f32 z, bool held) noexcept {
         return false;
       if (a.from_link || a.angle >= 360.0f)
         return true;
-      return abs_f(atan2f(x, z) / kDeg) <= a.angle;
+      return std::abs(atan2f(x, z) * kRadToDeg) <= a.angle;
   }
 }
 
@@ -315,8 +312,8 @@ bool link_in_area(const Shown& s, const interact_area_t& a, Vec3 link, f64 fx, f
       if (a.from_link) {
         if (across > 1e-3f && !(held && lock_on)) {
           const f32 c = static_cast<f32>((dx * fx + dz * fz) / across);
-          const f32 off = atan2f(static_cast<f32>(dx * fz - dz * fx) / across, c) / kDeg;
-          if (abs_f(off) > a.angle)
+          const f32 off = atan2f(static_cast<f32>(dx * fz - dz * fx) / across, c) * kRadToDeg;
+          if (std::abs(off) > a.angle)
             return false;
         }
         return a.shape == kCylinderFan || (dy <= a.top && dy >= -a.bottom);
@@ -408,7 +405,6 @@ void scan() noexcept {
     if (shows_any(g.choices[i].actor))
       add_found(g.choices[i].actor);
 }
-
 
 // --- a door's close countdown (FINDINGS 9.38) -----------------------------------------------------
 // A SelectorDoorCanClose node keeps a float at node+0x20: CloseWaitFrame (135) while anyone holds
@@ -906,7 +902,7 @@ Vec3 door_point(const Shown& s, int k) noexcept { return ray_point(s, kRays / 2 
 
 // What its panel sweeps shutting: a half disc as wide as the door.
 void push_lines(Emit& e, const Shown& s) noexcept {
-  const f32 w = abs_f(s.model.lo.x) > abs_f(s.model.hi.x) ? abs_f(s.model.lo.x) : abs_f(s.model.hi.x);
+  const f32 w = std::abs(s.model.lo.x) > std::abs(s.model.hi.x) ? std::abs(s.model.lo.x) : std::abs(s.model.hi.x);
   if (!(w > 0.2f && w < 4.0f))
     return;
   Vec3 a{};
@@ -944,7 +940,7 @@ void target_lines(Emit& e, const Shown& s) noexcept {
 
 }  // namespace
 
-InteractViewFeature& interactview_feature() noexcept { return g_interactview; }
+constinit InteractViewFeature g_interactview{};
 
 void InteractViewFeature::door_watch(uptr door) noexcept {
   if (door == dr.watched && (!door || dr.rebind == 0))
@@ -1019,7 +1015,7 @@ f32 InteractViewFeature::door_angle(uptr door) const noexcept {
   if (bl < 1e-3f || al < 1e-3f)
     return -1.0f;
   const f32 c = (bx * ax + bz * az) / (bl * al), sn = (bx * az - bz * ax) / (bl * al);
-  return abs_f(atan2f(sn, c) / kDeg);
+  return std::abs(atan2f(sn, c) * kRadToDeg);
 }
 
 int InteractViewFeature::door_is_open(uptr door) const noexcept {

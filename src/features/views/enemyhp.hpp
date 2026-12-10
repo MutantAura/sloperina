@@ -31,6 +31,7 @@ class EnemyHpFeature final : public app::Feature {
   std::array<TrackedEnemy, 32> tracked_{};
 };
 
-EnemyHpFeature& enemyhp_feature() noexcept;
+extern constinit EnemyHpFeature g_enemyhp;
+inline EnemyHpFeature& enemyhp_feature() noexcept { return g_enemyhp; }
 
 }  // namespace gz::features

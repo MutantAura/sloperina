@@ -93,8 +93,6 @@ bool plausible_motion(uptr motion_addr) noexcept {
   return true;
 }
 
-constinit LevitateFeature g_levitate{};
-
 // The live game's operations (LevitateTestOps' default).
 std::optional<Vec2> live_camera_forward() noexcept {
   const auto pose = game::CameraSteer::read_pose();
@@ -144,7 +142,7 @@ constinit const LevitateTestOps kLiveLevitateOps = {
     .tick_freq = platform::tick_frequency,
 };
 
-LevitateFeature& levitate_feature() noexcept { return g_levitate; }
+constinit LevitateFeature g_levitate{};
 
 void LevitateFeature::reset_for_test() noexcept {
   const auto* ops = ops_;
@@ -194,9 +192,9 @@ bool LevitateFeature::record_at_follows_link(uptr addr) const noexcept {
   if (!drawn.has_value())
     return false;
   const auto* pos = reinterpret_cast<const volatile f64*>(addr);
-  return abs_d(pos[0] - drawn->x) < kFollowTolerance &&
-         abs_d(pos[2] - drawn->z) < kFollowTolerance &&
-         abs_d(pos[1] - drawn->y - kPhysY) < kFollowTolerance;
+  return std::abs(pos[0] - drawn->x) < kFollowTolerance &&
+         std::abs(pos[2] - drawn->z) < kFollowTolerance &&
+         std::abs(pos[1] - drawn->y - kPhysY) < kFollowTolerance;
 }
 
 bool LevitateFeature::record_follows_link() const noexcept {

@@ -34,6 +34,7 @@ class AirwallFeature final : public app::Feature {
   bool xray = false;
 };
 
-AirwallFeature& airwall_feature() noexcept;
+extern constinit AirwallFeature g_airwall;
+inline AirwallFeature& airwall_feature() noexcept { return g_airwall; }
 
 }  // namespace gz::features

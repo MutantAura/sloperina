@@ -28,6 +28,7 @@ class TimeOfDayFeature final : public app::Feature {
   u32 frames_ = 0;
 };
 
-TimeOfDayFeature& timeofday_feature() noexcept;
+extern constinit TimeOfDayFeature g_tod;
+inline TimeOfDayFeature& timeofday_feature() noexcept { return g_tod; }
 
 }  // namespace gz::features

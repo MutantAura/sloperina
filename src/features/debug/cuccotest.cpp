@@ -19,8 +19,6 @@ namespace gz::features {
 
 namespace {
 
-constinit CuccoTestFeature g_cuccotest{};
-
 constexpr Vec3 kLedge{-25.320f, 100.107f, 46.580f};  // on the well's ledge, the water in front
 constexpr f32 kLedgeFacing = 185.5f;
 constexpr f32 kStep = 0.3f;  // metres Link is moved at a time with the cucco
@@ -35,7 +33,7 @@ f32 link_facing_deg() noexcept {
   const auto f = game::link_facing();
   if (!f)
     return -1.0f;
-  const f32 d = atan2f(static_cast<f32>(f->fx), static_cast<f32>(f->fz)) * (180.0f / 3.14159265f);
+  const f32 d = atan2f(static_cast<f32>(f->fx), static_cast<f32>(f->fz)) * kRadToDeg;
   return d < 0.0f ? d + 360.0f : d;
 }
 
@@ -56,7 +54,7 @@ void CuccoTestFeature::move_link(Vec3 p) noexcept {
   (void)pos.load_now();
 }
 
-CuccoTestFeature& cuccotest_feature() noexcept { return g_cuccotest; }
+constinit CuccoTestFeature g_cuccotest{};
 
 bool CuccoTestFeature::cucco_at(Vec3& out) const noexcept {
   game::ActorInfo a{};

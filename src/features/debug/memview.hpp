@@ -71,6 +71,7 @@ class MemViewFeature final : public app::Feature {
   u32 held_frames_ = 0;
 };
 
-MemViewFeature& memview_feature() noexcept;
+extern constinit MemViewFeature g_memview;
+inline MemViewFeature& memview_feature() noexcept { return g_memview; }
 
 }  // namespace gz::features

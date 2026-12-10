@@ -24,6 +24,7 @@ class TrailFeature final : public app::Feature {
   void toggle(uptr actor) noexcept;
 };
 
-TrailFeature& trail_feature() noexcept;
+extern constinit TrailFeature g_trail;
+inline TrailFeature& trail_feature() noexcept { return g_trail; }
 
 }  // namespace gz::features

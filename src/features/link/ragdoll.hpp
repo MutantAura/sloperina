@@ -22,6 +22,7 @@ class RagdollFeature final : public app::Feature {
   f32 saved_vy_ = 0.0f;
 };
 
-RagdollFeature& ragdoll_feature() noexcept;
+extern constinit RagdollFeature g_ragdoll;
+inline RagdollFeature& ragdoll_feature() noexcept { return g_ragdoll; }
 
 }  // namespace gz::features

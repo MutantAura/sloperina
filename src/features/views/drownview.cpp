@@ -81,7 +81,6 @@ constexpr u32 kRingSegments = 16;
 constexpr f32 kBeamHeight = 2.0f;
 constexpr f32 kBeamWidth = 0.04f;
 constexpr u32 kRespawnRgba = 0xFFFF6BD1u;  // pink
-constexpr f32 kPi = 3.14159265f;
 
 struct Counter {
   uptr node = 0;
@@ -137,7 +136,6 @@ struct State {
   u32 last_frame = 0;
 };
 
-constinit DrownViewFeature g_drownview{};
 constinit State g{};
 constinit std::array<u64, kNodeSpan / 8> g_scan{};
 
@@ -152,24 +150,6 @@ uptr ptr_at(const game::GameEnv& env, uptr a) noexcept { return env.mem->read<up
 u32 u32_at(const game::GameEnv& env, uptr a) noexcept { return env.mem->read<u32>(a).value_or(0); }
 
 f32 f32_at(const game::GameEnv& env, uptr a) noexcept { return env.mem->read<f32>(a).value_or(0.0f); }
-
-char lower(char c) noexcept { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; }
-
-bool starts_nocase(std::string_view s, std::string_view w) noexcept {
-  if (s.size() < w.size())
-    return false;
-  for (usize i = 0; i < w.size(); ++i)
-    if (lower(s[i]) != lower(w[i]))
-      return false;
-  return true;
-}
-
-bool finite3(Vec3 p) noexcept {
-  for (const f32 v : {p.x, p.y, p.z})
-    if (!(v == v) || v > 1e6f || v < -1e6f)
-      return false;
-  return true;
-}
 
 bool is_ctrl(const game::GameEnv& env, uptr p, uptr actor) noexcept {
   return aligned(p) && mapped(env, p, kCtrlDefs + 8) && ptr_at(env, p + kCtrlActor) == actor;
@@ -203,13 +183,13 @@ DrownKind drown_def(const game::GameEnv& env, uptr ctrl, uptr& def, uptr& back) 
     if (!name)
       continue;
     const std::string_view s = name->view();
-    if (starts_nocase(s, "Kokko.action.interruptdrown.module"))
+    if (istarts_with(s, "Kokko.action.interruptdrown.module"))
       kind = kDrownCucco, def = d;
-    else if (starts_nocase(s, "Animal_Dog.action.InterruptDrown.module"))
+    else if (istarts_with(s, "Animal_Dog.action.InterruptDrown.module"))
       kind = kDrownDog, def = d;
-    else if (starts_nocase(s, "Animal_Horse.action.interruptdrown.module"))
+    else if (istarts_with(s, "Animal_Horse.action.interruptdrown.module"))
       kind = kDrownHorse, def = d;
-    else if (starts_nocase(s, "HorseReturnToSafePositionWithEvent.module"))
+    else if (istarts_with(s, "HorseReturnToSafePositionWithEvent.module"))
       back = d;
   }
   if (kind == kDrownHorse && !back)
@@ -539,7 +519,7 @@ bool home_of(const game::GameEnv& env, uptr actor, Vec3& out) noexcept {
   if (!p)
     return false;
   out = *p;
-  return finite3(out);
+  return out.bounded(game::kPlausibleCoord);
 }
 
 // Where a Vec3f of the actor's blackboard is kept, by name ("WarpPos"), or 0.
@@ -571,7 +551,7 @@ bool blackboard_vec3(const game::GameEnv& env, uptr actor, std::string_view name
   if (!p)
     return false;
   out = *p;
-  return finite3(out);
+  return out.bounded(game::kPlausibleCoord);
 }
 
 // A horse's last landing (QueryRidableGetLastLandingMtx): its ridable [comps+0x3A0], whose [+0x78]
@@ -592,7 +572,7 @@ bool last_landing(const game::GameEnv& env, uptr actor, Vec3& out) noexcept {
   if (!(m[0] == m[0]))
     return false;
   out = {m[3], m[7], m[11]};
-  return finite3(out);
+  return out.bounded(game::kPlausibleCoord);
 }
 
 void log_actor(const char* what, uptr actor, u64 id) noexcept {
@@ -617,7 +597,7 @@ void put_frames(StringSink& out, f32 v) noexcept { out.append_fixed(v, 0); }
 
 }  // namespace
 
-DrownViewFeature& drownview_feature() noexcept { return g_drownview; }
+constinit DrownViewFeature g_drownview{};
 
 DrownKind DrownViewFeature::kind(uptr actor) noexcept {
   const Info* in = info_of(game::active_env(), actor);

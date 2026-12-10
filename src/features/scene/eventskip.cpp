@@ -13,13 +13,11 @@ namespace {
 constexpr u32 kRepeatFrames = 180;
 constexpr u32 kGiveUpFrames = kRepeatFrames * 10;
 
-constinit EventSkipFeature g_eventskip{};
-
 void act_skip() noexcept { (void)g_eventskip.skip_now(); }
 
 }  // namespace
 
-EventSkipFeature& eventskip_feature() noexcept { return g_eventskip; }
+constinit EventSkipFeature g_eventskip{};
 
 FixedString<64> EventSkipFeature::flow_name() const noexcept {
   return game::current_event_flow_name();

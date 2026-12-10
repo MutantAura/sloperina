@@ -1,5 +1,6 @@
 #include "features/debug/freecam.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 #include "app/binds.hpp"
@@ -17,14 +18,12 @@ namespace gz::features {
 
 namespace {
 
-constinit FreecamFeature g_freecam{};
-
 constexpr f32 kPitchLimit = 1.48f;
 constexpr f32 kTurnRate = 0.045f;
 
 }  // namespace
 
-FreecamFeature& freecam_feature() noexcept { return g_freecam; }
+constinit FreecamFeature g_freecam{};
 
 void FreecamFeature::snap_behind_link() noexcept {
   auto pos = game::link_drawn_pos();
@@ -114,7 +113,7 @@ void FreecamFeature::on_frame(bool menu_open) noexcept {
       if (std::fabs(rx) > 0.15f)
         yaw_ -= rx * kTurnRate;
       if (std::fabs(ry) > 0.15f) {
-        pitch_ = clampf(pitch_ + ry * kTurnRate, -kPitchLimit, kPitchLimit);
+        pitch_ = std::clamp(pitch_ + ry * kTurnRate, -kPitchLimit, kPitchLimit);
       }
 
       auto pose = game::camera_steer().pose();

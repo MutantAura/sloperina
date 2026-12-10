@@ -19,6 +19,7 @@ class DebugInfoFeature final : public app::Feature {
   bool pause_log = false;
 };
 
-DebugInfoFeature& debuginfo_feature() noexcept;
+extern constinit DebugInfoFeature g_debuginfo;
+inline DebugInfoFeature& debuginfo_feature() noexcept { return g_debuginfo; }
 
 }  // namespace gz::features

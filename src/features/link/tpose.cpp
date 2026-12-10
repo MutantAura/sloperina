@@ -26,8 +26,6 @@ constexpr u16 kFaceRoot = 0x6B;
 constexpr u16 kSpine2Child = 0x0B;
 constexpr u16 kSpine2Adult = 0x06;
 
-constinit TPoseFeature g_tpose{};
-
 // Follows the pointer chain base->[o0]->[o1]...; the final pointer, or 0 if any link is bad.
 uptr chase(const game::GameEnv& env, uptr base, std::initializer_list<u32> offsets) noexcept {
   for (const u32 off : offsets) {
@@ -41,7 +39,7 @@ uptr chase(const game::GameEnv& env, uptr base, std::initializer_list<u32> offse
 
 }  // namespace
 
-TPoseFeature& tpose_feature() noexcept { return g_tpose; }
+constinit TPoseFeature g_tpose{};
 
 void TPoseFeature::on_frame(bool /*menu_open*/) noexcept {
   if (enabled)

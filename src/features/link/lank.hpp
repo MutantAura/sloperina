@@ -21,7 +21,7 @@ i32 lank_swap_names(std::span<u8> data, int age, bool on) noexcept;
 class LankFeature final : public app::Feature {
  public:
   constexpr std::string_view name() const noexcept override { return "lank"; }
-  void on_init() noexcept override;
+  const char* on_module_init(uptr main_base) noexcept override;
   void on_frame(bool menu_open) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& v) noexcept override;
@@ -42,9 +42,9 @@ class LankFeature final : public app::Feature {
  private:
   int applied_ = kLankModeOff;
   bool set_override_ = false;
-  bool registered_ = false;
 };
 
-LankFeature& lank_feature() noexcept;
+extern constinit LankFeature g_lank;
+inline LankFeature& lank_feature() noexcept { return g_lank; }
 
 }  // namespace gz::features

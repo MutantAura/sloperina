@@ -29,8 +29,6 @@ namespace gz::features {
 
 namespace {
 
-constinit SavePosFeature g_savepos{};
-
 enum Slot : usize { kSlotA, kSlotB, kSlots };
 
 constexpr u32 kSceneAutoSave = 12;
@@ -46,7 +44,6 @@ constexpr f32 kArrowLen = 0.75f;
 constexpr f32 kArrowHead = 0.22f;
 constexpr f32 kCrossR = 0.15f;
 constexpr std::array<f32, kSlots> kPoleHeight = {1.8f, 1.4f};
-constexpr f32 kTwoPi = 6.2831853f;
 constexpr f32 kLoadPole = 2.2f;
 constexpr f32 kMovedMin = 0.01f;   // closer than this the load puts him where he saved
 constexpr u32 kSearchGap = 4;      // frames between searches while SavePos moves
@@ -321,7 +318,7 @@ void slot_text(usize slot, StringSink& out) noexcept {
     out.append_fixed(v, 2);
   }
   out.append("  yaw ");
-  out.append_fixed(s.yaw * (360.0f / kTwoPi), 0);
+  out.append_fixed(s.yaw * kRadToDeg, 0);
   if (slot == kSlotA || !slots[kSlotA].valid)
     out.append("  *");
 }
@@ -358,7 +355,7 @@ void here_text(StringSink& out) noexcept {
 
 }  // namespace
 
-SavePosFeature& savepos_feature() noexcept { return g_savepos; }
+constinit SavePosFeature g_savepos{};
 
 bool savepos_link_state(FixedString<32>& out) noexcept {
   constexpr u32 kLinkState = 0x1DC;

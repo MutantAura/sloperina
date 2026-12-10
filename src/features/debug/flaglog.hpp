@@ -46,6 +46,7 @@ class FlagLogFeature final : public app::Feature {
   void frame(bool end_of_frame) noexcept;
 };
 
-FlagLogFeature& flaglog_feature() noexcept;
+extern constinit FlagLogFeature g_flaglog;
+inline FlagLogFeature& flaglog_feature() noexcept { return g_flaglog; }
 
 }  // namespace gz::features

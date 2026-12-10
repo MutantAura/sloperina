@@ -71,7 +71,6 @@ constexpr u32 kSceneWarpMgr = 22;
 constexpr u32 kAutoSaveSlotB = 0x178u;
 constexpr u32 kAutoSaveSlotA = 0x198u;
 
-
 constexpr u32 kPlayerRestart = 0x18A4u;
 constexpr u32 kPlayerFallOrig = 0x18D4u;
 constexpr u32 kPlayerFallPeak = 0x18E0u;
@@ -98,7 +97,6 @@ constexpr usize kProbeMapSize = 0x1168u;
 constexpr u32 kPlayerGndFlags = 0x13D0u;
 constexpr u32 kPlayerGndFar = 0x2000000u;
 
-
 // Timeouts & frame thresholds.
 constexpr u32 kSaveWaitTimeout = 180u;
 constexpr u32 kEventCancelTimeout = 5u * kGameFps;
@@ -114,7 +112,6 @@ constexpr u32 kCameraGuardReapplies = 3u;
 constexpr f32 kCameraNear = 0.1f;
 constexpr f32 kCameraStill = 0.01f;
 
-constinit MemfileFeature g_memfile{};
 constinit MemfileStore g_memfile_store{};
 
 // 4 MiB pool kept outside MemfileFeature so its zero-initialized backing stays in .bss.
@@ -512,7 +509,7 @@ std::string_view active_game_version() noexcept {
 
 }  // namespace
 
-MemfileFeature& memfile_feature() noexcept { return g_memfile; }
+constinit MemfileFeature g_memfile{};
 MemfileStore& MemfileFeature::store() noexcept { return g_memfile_store; }
 
 MemfilePool& MemfileFeature::pool() noexcept { return g_memfile_pool; }

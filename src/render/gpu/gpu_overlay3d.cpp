@@ -1,3 +1,5 @@
+#include <algorithm>
+
 #include "render/gpu/gpu_context.hpp"
 
 #include "render/scene_depth.hpp"
@@ -105,7 +107,7 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
   auto line_depth = [&](f32 ahead, bool scene) noexcept {
     const f32 margin = scene ? 0.30f + 0.01f * ahead : 0.03f + 0.003f * ahead;
     const f32 nearer = ahead - margin;
-    return nearer < 0.01f ? 0.0f : clampf(depth_a + depth_b / nearer, 0.0f, 1.0f);
+    return nearer < 0.01f ? 0.0f : std::clamp(depth_a + depth_b / nearer, 0.0f, 1.0f);
   };
   for (const auto& ln : ov.lines) {
     if (quad_count() + 2u >= kOverlayQuadBudget)
@@ -193,7 +195,7 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
         const Vec3 shifted{up.x - cam_fwd.x * margin, up.y - cam_fwd.y * margin,
                            up.z - cam_fwd.z * margin};
         const Vec4 sc = ov.view_proj.mul({shifted.x, shifted.y, shifted.z, 1.0f});
-        const f32 ref_d = sc.w > 0.01f ? clampf(sc.z / sc.w, 0.0f, 1.0f) : 0.0f;
+        const f32 ref_d = sc.w > 0.01f ? std::clamp(sc.z / sc.w, 0.0f, 1.0f) : 0.0f;
         depth_probes[n_probes++] = DepthBarProbe{bar.id, psx, psy, ref_d, pc.w};
       }
     }
@@ -244,8 +246,8 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
     // Dark track backdrop.
     push_rect(x, y, bw, bh, GpuColor{0.16f, 0.13f, 0.11f, 0.92f * occ});
 
-    const f32 hp = clampf(bar.hp_frac, 0.0f, 1.0f);
-    const f32 trail = clampf(bar.trail_frac, 0.0f, 1.0f);
+    const f32 hp = std::clamp(bar.hp_frac, 0.0f, 1.0f);
+    const f32 trail = std::clamp(bar.trail_frac, 0.0f, 1.0f);
     // Pale gold draining damage trail.
     if (trail > hp) {
       push_rect(fx + fw * hp, fy, fw * (trail - hp), fh,
@@ -255,8 +257,8 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h) noexcept 
     if (hp > 0.0f) {
       const f32 g = hp < 0.25f ? low_glow : 1.0f;
       push_rect(fx, fy, fw * hp, fh,
-                GpuColor{clampf(0.82f * g, 0.0f, 1.0f), clampf(0.17f * g, 0.0f, 1.0f),
-                         clampf(0.13f * g, 0.0f, 1.0f), occ});
+                GpuColor{std::clamp(0.82f * g, 0.0f, 1.0f), std::clamp(0.17f * g, 0.0f, 1.0f),
+                         std::clamp(0.13f * g, 0.0f, 1.0f), occ});
     }
     // Segment dividers.
     if (bar.max_hp > 1 && bar.max_hp <= 16) {

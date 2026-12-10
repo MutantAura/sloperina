@@ -45,6 +45,7 @@ class LockFeature final : public app::Feature {
   FixedString<64> last_map_{};
 };
 
-LockFeature& lock_feature() noexcept;
+extern constinit LockFeature g_lock;
+inline LockFeature& lock_feature() noexcept { return g_lock; }
 
 }  // namespace gz::features

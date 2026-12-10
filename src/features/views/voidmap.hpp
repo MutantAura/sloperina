@@ -35,6 +35,7 @@ class VoidMapFeature final : public app::Feature {
   bool xray = false;         // also where the scenery is in front
 };
 
-VoidMapFeature& voidmap_feature() noexcept;
+extern constinit VoidMapFeature g_voidmap;
+inline VoidMapFeature& voidmap_feature() noexcept { return g_voidmap; }
 
 }  // namespace gz::features

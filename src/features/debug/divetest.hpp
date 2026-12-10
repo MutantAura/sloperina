@@ -42,6 +42,7 @@ class DiveTestFeature final : public app::Feature {
   std::variant<Idle, WaitSurface, Dropping> state_{Idle{}};
 };
 
-DiveTestFeature& divetest_feature() noexcept;
+extern constinit DiveTestFeature g_divetest;
+inline DiveTestFeature& divetest_feature() noexcept { return g_divetest; }
 
 }  // namespace gz::features

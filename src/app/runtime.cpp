@@ -1,3 +1,5 @@
+#include <algorithm>
+
 #include "app/runtime.hpp"
 
 #include "app/binds.hpp"
@@ -190,7 +192,7 @@ void build_menu_tree() noexcept {
           .hint("text size of the menu, watches and log (auto: for the screen)")
           .choice(
               "background opacity",
-              []() noexcept { return clamp(core_settings().menu_opacity / 10, 0, 10); },
+              []() noexcept { return std::clamp(core_settings().menu_opacity / 10, 0, 10); },
               [](i32 i) noexcept { core_settings().menu_opacity = i * 10; }, kOpacityOptions,
               []() noexcept { core_settings().dirty = true; })
           .hint("the backdrop's opacity")
@@ -675,6 +677,8 @@ __attribute__((used)) void ootgz_module_init() {
     if (const char* ferr = f.on_module_init(main_base))
       gz::platform::log_raw(ferr);
   });
+  // Game file patches are registered by features above, before main's nn::fs imports are wrapped.
+  gz::app::log_hook(gz::game::game_patch_hook_game(main_base), "game file hook");
 }
 
 }  // extern "C"

@@ -31,8 +31,6 @@ namespace gz::features {
 
 namespace {
 
-constinit FlagLogFeature g_flaglog{};
-
 constexpr std::string_view kFlagLogDir = "ootgz:/sloperinaGZ/flaglog";
 constexpr std::string_view kStatusFile = "ootgz:/sloperinaGZ/flaglog/PlayerStatusChanges.csv";
 constexpr std::string_view kStoryFile = "ootgz:/sloperinaGZ/flaglog/StoryEvents.csv";
@@ -364,7 +362,7 @@ bool add_row(Sink& out, bool by_module, std::string_view type, u32 hash, std::st
   const u64 centis = freq ? (platform::monotonic_ticks() - g.start_tick) * 100u / freq : 0;
   s.append_int(centis / 100u);
   s.append(".");
-  s.append_uint_padded(centis % 100u, 2);
+  s.append_int_padded(centis % 100u, 2, '0');
   s.append(",");
   s.append_int(frame_now());
   s.append(by_module ? ",sloperinaGZ," : ",game,");
@@ -853,7 +851,7 @@ void sink_text(const Sink& out, bool on, std::string_view what, StringSink& s) n
 
 }  // namespace
 
-FlagLogFeature& flaglog_feature() noexcept { return g_flaglog; }
+constinit FlagLogFeature g_flaglog{};
 
 std::string_view FlagLogFeature::line(usize i) const noexcept {
   if (i >= g.line_count)

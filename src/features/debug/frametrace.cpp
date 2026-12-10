@@ -11,8 +11,6 @@ namespace gz::features {
 
 namespace {
 
-constinit FrameTraceFeature g_frametrace{};
-
 constinit u32 g_rt_events = 0;
 constinit u32 g_draw_events = 0;
 constinit u32 g_submit_events = 0;
@@ -34,7 +32,7 @@ constexpr render::NvnTraceHooks kTraceHooks{
 
 }  // namespace
 
-FrameTraceFeature& frametrace_feature() noexcept { return g_frametrace; }
+constinit FrameTraceFeature g_frametrace{};
 
 void FrameTraceFeature::set_enabled(bool on) noexcept {
   enabled = on;

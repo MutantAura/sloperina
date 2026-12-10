@@ -62,6 +62,7 @@ class InteractViewFeature final : public app::Feature {
   bool xray = false;
 };
 
-InteractViewFeature& interactview_feature() noexcept;
+extern constinit InteractViewFeature g_interactview;
+inline InteractViewFeature& interactview_feature() noexcept { return g_interactview; }
 
 }  // namespace gz::features

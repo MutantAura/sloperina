@@ -26,8 +26,6 @@ constexpr u32 kOverrideMaxFrames = 2400;
 
 constexpr std::array<std::string_view, 3> kOverrideLabels = {{"disabled", "child", "adult"}};
 
-constinit AgeFeature g_age{};
-
 const warp_map_t* find_warp_map(std::string_view name) noexcept {
   for (int i = 0; i < data_n_warp_maps; ++i) {
     if (name == data_warp_maps[i].name)
@@ -102,7 +100,7 @@ void act_reload() noexcept {
 
 }  // namespace
 
-AgeFeature& age_feature() noexcept { return g_age; }
+constinit AgeFeature g_age{};
 
 int AgeFeature::current() const noexcept {
   auto gd = game::active_gamedata();

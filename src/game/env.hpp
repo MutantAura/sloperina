@@ -13,6 +13,14 @@
 
 namespace gz::game {
 
+// Magnitude limits (exclusive) for f32 values read from or written to game memory; see is_bounded().
+// A position read from a game object outside this range is garbage or a stale pointer.
+inline constexpr f32 kPlausibleCoord = 1e6f;
+// Largest world position written back into the game (warps, restored actors).
+inline constexpr f32 kMaxWorldCoord = 1e5f;
+// Largest velocity written back into the game.
+inline constexpr f32 kMaxVelocity = 1e4f;
+
 // Checked, typed call into a game function at (main_base + offset).
 template <typename Sig, typename... Args>
   requires std::is_function_v<Sig>

@@ -183,6 +183,7 @@ class LevitateFeature final : public app::Feature {
   u32 map_change_frame_ = 0;
 };
 
-LevitateFeature& levitate_feature() noexcept;
+extern constinit LevitateFeature g_levitate;
+inline LevitateFeature& levitate_feature() noexcept { return g_levitate; }
 
 }  // namespace gz::features

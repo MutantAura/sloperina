@@ -3,6 +3,7 @@
 #include <array>
 #include <cmath>
 
+#include "core/binary.hpp"
 #include "features/views/guardview.hpp"
 #include "game/actors.hpp"
 #include "game/env.hpp"
@@ -51,13 +52,6 @@ T rd(platform::IMemory& mem, uptr addr) noexcept {
 uptr rd_ptr(platform::IMemory& mem, uptr addr) noexcept {
   const uptr p = rd<uptr>(mem, addr);
   return (p & 7) ? 0 : p;
-}
-
-template <typename T>
-T at(const u8* buf, usize off) noexcept {
-  T v;
-  __builtin_memcpy(&v, buf + off, sizeof(T));
-  return v;
 }
 
 void hex(StringSink& out, u64 v) noexcept {
@@ -161,19 +155,19 @@ bool run_findref(std::string_view args, StringSink& out) noexcept {
       for (usize w = 0; w < values.size(); ++w) {
         if (!values[w])
           continue;
-        const bool hit = w == 3 ? at<u32>(g_comp.data(), o) == static_cast<u32>(values[w])
-                                : !(o & 7) && o + 8 <= kCompBytes && at<u64>(g_comp.data(), o) == values[w];
+        const bool hit = w == 3 ? load_le<u32>(g_comp.data() + o) == static_cast<u32>(values[w])
+                                : !(o & 7) && o + 8 <= kCompBytes && load_le<u64>(g_comp.data() + o) == values[w];
         if (hit)
           report(w, k, o, std::nullopt);
       }
       if ((o & 7) || o + 8 > kCompBytes)
         continue;
-      const u64 v = at<u64>(g_comp.data(), o);
+      const u64 v = load_le<u64>(g_comp.data() + o);
       if (!v || (v & 7) || v < 0x1000u || !mem->read_bytes(v, g_inner).has_value())
         continue;
       for (u32 p = 0; p < kInnerBytes && found < kMaxFound; p += 8)
         for (usize w = 0; w < 3; ++w)
-          if (values[w] && at<u64>(g_inner.data(), p) == values[w])
+          if (values[w] && load_le<u64>(g_inner.data() + p) == values[w])
             report(w, k, o, p);
     }
   }
@@ -210,12 +204,12 @@ bool run_peek(std::string_view args, StringSink& out) noexcept {
   out.push_back('\n');
   for (i64 o = 0; o + 8 <= size; o += 16) {
     out.append("+");
-    out.append_hex_padded(static_cast<u64>(o), 3, false);
+    out.append_hex(static_cast<u64>(o), 3, false);
     out.push_back(' ');
-    out.append_hex_padded(at<u64>(buf.data(), static_cast<usize>(o)), 16, false);
+    out.append_hex(load_le<u64>(buf.data() + static_cast<usize>(o)), 16, false);
     if (o + 16 <= size) {
       out.push_back(' ');
-      out.append_hex_padded(at<u64>(buf.data(), static_cast<usize>(o + 8)), 16, false);
+      out.append_hex(load_le<u64>(buf.data() + static_cast<usize>(o + 8)), 16, false);
     }
     out.push_back('\n');
   }

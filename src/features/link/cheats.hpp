@@ -74,6 +74,7 @@ class CheatsFeature final : public app::Feature {
   i8 bgm_applied_ = -1;
 };
 
-CheatsFeature& cheats_feature() noexcept;
+extern constinit CheatsFeature g_cheats;
+inline CheatsFeature& cheats_feature() noexcept { return g_cheats; }
 
 }  // namespace gz::features

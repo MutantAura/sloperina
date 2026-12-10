@@ -104,8 +104,6 @@ constinit std::array<game::GamePatch, 2> g_patches = {{
     },
 }};
 
-constinit LankFeature g_lank{};
-
 int current_map_age() noexcept {
   const auto map = game::current_map();
   if (map.view().contains("_Child"))
@@ -157,14 +155,12 @@ i32 lank_swap_names(std::span<u8> data, int age, bool on) noexcept {
   return changed;
 }
 
-LankFeature& lank_feature() noexcept { return g_lank; }
+constinit LankFeature g_lank{};
 
-void LankFeature::on_init() noexcept {
-  if (registered_)
-    return;
-  registered_ = true;
+const char* LankFeature::on_module_init(uptr /*main_base*/) noexcept {
   (void)game::game_patch_add(&g_patches[0]);
   (void)game::game_patch_add(&g_patches[1]);
+  return nullptr;
 }
 
 void LankFeature::mode_choose(int mode) noexcept {

@@ -1,5 +1,6 @@
 #include "render/gpu/gpu_context.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstring>
 #include <optional>
@@ -349,7 +350,7 @@ void paint_line_profile(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
       a = 0.0f;
     else if (ad > 0.5f)
       a = smooth((1.0f - ad) / 0.5f);
-    return Rg8{255u, cov8(clampf(a, 0.0f, 1.0f))};
+    return Rg8{255u, cov8(std::clamp(a, 0.0f, 1.0f))};
   });
 }
 
@@ -360,7 +361,7 @@ void paint_tri_mask(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
   const f32 aa = 1.25f * inv_w;
   paint_rg8(base, ax, ay, w, h, [&](f32 fx, f32 fy) {
     const f32 d = 1.0f - (fx * inv_w + fy * inv_h);
-    return Rg8{255u, cov8(clampf(d / aa + 0.5f, 0.0f, 1.0f))};
+    return Rg8{255u, cov8(std::clamp(d / aa + 0.5f, 0.0f, 1.0f))};
   });
 }
 
@@ -1166,7 +1167,7 @@ bool emit_ui_quads(const CpuUiFrame& frame, const Overlay3DList& ov, i32 tex_w,
   g_n_quads = 0;
   begin_frame_depth(ov, tex_w, tex_h);
   const f32 fp_px = gpu::compute_fp_px(frame.scale_units, frame.menu.scale, tex_h);
-  const f32 band_op = clampf(frame.opacity, 0.0f, 1.0f);
+  const f32 band_op = std::clamp(frame.opacity, 0.0f, 1.0f);
 
   gpu::emit_overlay3d_gpu(ov, tex_w, tex_h);
   const f32 br_offset = gpu::emit_hud_widgets_gpu(frame, tex_w, tex_h, fp_px, band_op);

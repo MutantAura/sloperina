@@ -114,12 +114,9 @@ struct Local {
   bool caught = false;
 };
 
-constinit TrailFeature g_trail{};
 constinit Shared s{};
 constinit Local l{};
 constinit std::array<u8, kBodiesPerBlock * kBodySize> g_block{};
-
-bool sane(f32 f) noexcept { return f == f && f < 1e7f && f > -1e7f; }
 
 u32 raw_frame() noexcept { return *reinterpret_cast<const volatile u32*>(s.frame_addr); }
 
@@ -350,7 +347,7 @@ void node_cross(render::Overlay3D& ov, Vec3 p, f32 size) noexcept {
 
 }  // namespace
 
-TrailFeature& trail_feature() noexcept { return g_trail; }
+constinit TrailFeature g_trail{};
 
 bool TrailFeature::available() const noexcept { return l.hooked; }
 
@@ -501,7 +498,7 @@ void TrailFeature::on_overlay(render::Overlay3D& ov) noexcept {
   int last = -1;
   for (u32 f = 0; f <= kTrailFrames; ++f) {
     const auto& c = s.cucco_at[f];
-    if (!(ok & (1u << f)) || !sane(c[0]) || !sane(c[1]) || !sane(c[2]))
+    if (!(ok & (1u << f)) || !Vec3{c[0], c[1], c[2]}.bounded(game::kPlausibleCoord))
       continue;
     std::array<Vec3, 6> p{};
     for (int k = 0; k < 6; ++k) {
@@ -529,8 +526,8 @@ void TrailFeature::on_overlay(render::Overlay3D& ov) noexcept {
     u = u * (1.0f / fast_sqrtf(u.len_sq()));
     const Vec3 w = c.n.cross(u);
     for (int k = 0; k < kDiscSides; ++k) {
-      const f32 a0 = static_cast<f32>(k) * (6.2831853f / kDiscSides);
-      const f32 a1 = static_cast<f32>(k + 1) * (6.2831853f / kDiscSides);
+      const f32 a0 = static_cast<f32>(k) * (kTwoPi / kDiscSides);
+      const f32 a1 = static_cast<f32>(k + 1) * (kTwoPi / kDiscSides);
       const Vec3 e0 = c.at + (u * std::cos(a0) + w * std::sin(a0)) * kDiscR;
       const Vec3 e1 = c.at + (u * std::cos(a1) + w * std::sin(a1)) * kDiscR;
       ov.tri(c.at, e0, e1, fill);

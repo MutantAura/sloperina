@@ -35,8 +35,6 @@ constexpr u32 kLinkGoneFrames = 10;
 constexpr u32 kReservedWaitFrames = 10 * kGameFps;
 constexpr u32 kGiveUpFrames = 60 * kGameFps;
 
-constinit TitleFeature g_title{};
-
 void act_title() noexcept {
   if (g_title.start())
     app::menu_system().set_open(false);
@@ -54,7 +52,7 @@ void set_event_result(const char* val) noexcept {
 
 }  // namespace
 
-TitleFeature& title_feature() noexcept { return g_title; }
+constinit TitleFeature g_title{};
 
 void TitleFeature::stop(bool ok, std::string_view reason) noexcept {
   going_ = false;

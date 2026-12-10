@@ -24,8 +24,6 @@ namespace gz::features {
 
 namespace {
 
-constinit InventoryFeature g_inventory{};
-
 // A bool- or int-typed GameData flag read / written as on-off.
 bool read_field(const game::GameData& gd, const field_t& f) noexcept {
   if (f.type == FT_BOOL)
@@ -404,7 +402,7 @@ void format_worn_name(std::string_view game_name, StringSink& out) noexcept {
 
 }  // namespace
 
-InventoryFeature& inventory_feature() noexcept { return g_inventory; }
+constinit InventoryFeature g_inventory{};
 
 void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
   // 1. link > status, link > equips, and link root items/footer.

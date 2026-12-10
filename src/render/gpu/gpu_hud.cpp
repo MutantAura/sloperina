@@ -1,5 +1,6 @@
 #include "render/gpu/gpu_hud_internal.hpp"
 
+#include <algorithm>
 #include <string_view>
 
 #include "core/string.hpp"
@@ -138,7 +139,7 @@ void emit_splash_and_logs_gpu(const SplashState& splash, const LogFrame& logs,
     f32 fade = 1.0f;
     const u16 solid = e.max_frames / 2u;
     if (e.max_frames > solid && e.age_frames > solid)
-      fade = clampf(static_cast<f32>(e.max_frames - e.age_frames) /
+      fade = std::clamp(static_cast<f32>(e.max_frames - e.age_frames) /
                         static_cast<f32>(e.max_frames - solid),
                     0.0f, 1.0f);
     cur_bottom -= row_h;

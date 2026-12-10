@@ -1,7 +1,9 @@
 #include "features/views/voidmap.hpp"
 #include "features/views/airwall_geom.hpp"
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstring>
 #include <optional>
 #include <utility>
@@ -33,8 +35,6 @@
 namespace gz::features {
 
 namespace {
-
-constinit VoidMapFeature g_voidmap{};
 
 // Ground map manager: [[[[main + phive_mgr_ptr]] + 0xC0] + 0x170].
 constexpr u32 kMgrOwner = 0xC0;
@@ -131,7 +131,6 @@ constexpr f32 kDeadlyPad = 0.6f;  // probe A's outer 3x3 rays at +/-0.6
 constexpr f32 kBoundsShowRange = 28.0f;
 constexpr f32 kBoundsPatchHalf = 12.0f;
 constexpr f32 kBoundsWallHalf = 4.0f;
-constexpr f32 kTwoPi = 6.2831853f;
 
 constexpr int kShiftRadius = 11;
 constexpr int kShiftGrid = 2 * kShiftRadius + 1;
@@ -690,8 +689,8 @@ std::optional<LinkState> link_state() noexcept {
   s.aabb_min = read<Vec3>(probe + kProbeAabbMin).value_or(Vec3{});
   const Vec3& mn = s.aabb_min;
   const Vec3& mx = s.aabb_max;
-  s.has_bounds = mn.x < mx.x && mn.z < mx.z && mn.x > -1e6f && mx.x < 1e6f && mn.y > -1e6f &&
-                 mn.y < 1e6f && mn.z > -1e6f && mx.z < 1e6f;
+  s.has_bounds = mn.x < mx.x && mn.z < mx.z && mn.bounded(game::kPlausibleCoord) &&
+                 mx.bounded(game::kPlausibleCoord);
   const uptr owner = read_ptr(probe + kProbeOwner);
   const uptr cfg = owner ? read_ptr(owner + kProbeOwnerCfg) : 0;
   if (cfg && (read<u8>(cfg + kProbeCfgReady).value_or(0) & 1u)) {
@@ -737,7 +736,7 @@ bool voxel_raycast(Vec3 origin, Vec3 dir, f32 max_dist, f32* hit_t, std::array<i
   const std::array<f32, 3> d = {dir.x, dir.y, dir.z};
   f32 t_min = 0.0f, t_max = max_dist;
   for (int a = 0; a < 3; ++a) {
-    if (abs_f(d[a]) < 1e-7f) {
+    if (std::abs(d[a]) < 1e-7f) {
       if (o[a] < 0.0f || o[a] >= static_cast<f32>(kBoxSize[a]))
         return false;
     } else {
@@ -766,10 +765,10 @@ bool voxel_raycast(Vec3 origin, Vec3 dir, f32 max_dist, f32* hit_t, std::array<i
       i[a] = kBoxSize[a] - 1;
     step[a] = d[a] > 0.0f ? 1 : -1;
     face[a] = 2 * a + (d[a] > 0.0f ? 1 : 0);
-    if (abs_f(d[a]) < 1e-7f) {
+    if (std::abs(d[a]) < 1e-7f) {
       t[a] = dt[a] = 1e30f;
     } else {
-      dt[a] = abs_f(1.0f / d[a]);
+      dt[a] = std::abs(1.0f / d[a]);
       t[a] = ((d[a] > 0.0f ? static_cast<f32>(i[a] + 1) : static_cast<f32>(i[a])) - o[a]) / d[a];
       if (t[a] < t_min)
         t[a] = t_min;
@@ -895,7 +894,7 @@ void sample_ground_cell(const LinkState& s, bool use_phive, f32 ref_y, f32 wx, f
     auto hit = cast({wx, ref_y + 2.8f, wz}, to1);
     bool ok = hit && hit->normal.y > kShiftWalkNy && hit->pos.y < ref_y + 2.75f;
     // Skip Link's own capsule right at his feet.
-    if (ok && abs_f(wx - s.pos.x) < 0.65f && abs_f(wz - s.pos.z) < 0.65f && hit->pos.y > s.pos.y + 0.25f) {
+    if (ok && std::abs(wx - s.pos.x) < 0.65f && std::abs(wz - s.pos.z) < 0.65f && hit->pos.y > s.pos.y + 0.25f) {
       hit = cast({wx, s.pos.y + 0.15f, wz}, to1);
       ok = hit && hit->normal.y > kShiftWalkNy;
       if (!ok) {
@@ -967,7 +966,7 @@ void build_shift_quads() noexcept {
             const ShiftCell& n = g.shift_grid[gz][run_end];
             const int ndx = run_end - kShiftRadius;
             if (n.state != c.state || n.ny <= kShiftFlatNy ||
-                static_cast<f32>(ndx * ndx + dz * dz) > kShiftRadiusSq || abs_f(n.y - c.y) > kShiftMergeDy)
+                static_cast<f32>(ndx * ndx + dz * dz) > kShiftRadiusSq || std::abs(n.y - c.y) > kShiftMergeDy)
               break;
             sum_y += n.y;
             ++run_end;
@@ -985,10 +984,8 @@ void build_shift_quads() noexcept {
         } else {
           if (ring_of(fast_sqrtf(static_cast<f32>(dx * dx + dz * dz))) == ring_no &&
               g.n_shift_quads < kShiftGrid * kShiftGrid) {
-            const auto clamp = [](f32 v) noexcept {
-              return v < -kShiftMaxSlope ? -kShiftMaxSlope : (v > kShiftMaxSlope ? kShiftMaxSlope : v);
-            };
-            const f32 sx = clamp(-c.nx / c.ny), sz = clamp(-c.nz / c.ny);
+            const f32 sx = std::clamp(-c.nx / c.ny, -kShiftMaxSlope, kShiftMaxSlope);
+            const f32 sz = std::clamp(-c.nz / c.ny, -kShiftMaxSlope, kShiftMaxSlope);
             const f32 base_y = c.y - 0.5f * (sx + sz) + kShiftGroundLift;
             g.shift_quads[g.n_shift_quads++] = Face{{static_cast<f32>(g.shift_ox + dx), base_y, wz0},
                                                     {1.0f, sx, 0.0f}, {0.0f, sz, 1.0f}, colour(c.state)};
@@ -1013,7 +1010,7 @@ void update_shift_grid(const LinkState& s, const std::array<int, 3>& here) noexc
     dy_probe = kProbeDefaultDy;
 
   bool need_full = !g.shift_grid_valid || (g.frames - g.shift_height_frame >= kRebuildFrames) ||
-                   abs_f(s.pos.y - g.shift_ref_y) > 2.5f;
+                   std::abs(s.pos.y - g.shift_ref_y) > 2.5f;
   const int dgx = here[0] - g.shift_ox, dgz = here[2] - g.shift_oz;
   if (!need_full && (dgx != 0 || dgz != 0)) {
     if (dgx < -4 || dgx > 4 || dgz < -4 || dgz > 4) {
@@ -1049,7 +1046,7 @@ void update_shift_grid(const LinkState& s, const std::array<int, 3>& here) noexc
     g.shift_quads_dirty = true;
   }
 
-  bool anchor_changed = s.has_point != g.shift_anchor_had || abs_f(dy_probe - g.shift_eval_dy) > 0.15f;
+  bool anchor_changed = s.has_point != g.shift_anchor_had || std::abs(dy_probe - g.shift_eval_dy) > 0.15f;
   if (!anchor_changed && s.has_point) {
     const Vec3 d = s.point - g.shift_anchor;
     anchor_changed = d.x * d.x + d.y * d.y + d.z * d.z > 0.05f * 0.05f;
@@ -1198,7 +1195,7 @@ void draw_outer_bounds(Emit& e, const LinkState& s) noexcept {
     z_hi = z1;
   if (z_hi > z_lo) {
     for (const f32 x : {x0, x1}) {
-      if (abs_f(s.pos.x - x) <= kBoundsShowRange)
+      if (std::abs(s.pos.x - x) <= kBoundsShowRange)
         bounds_patch(e, {x, y_lo, z_lo}, {0.0f, 0.0f, z_hi - z_lo}, up, rgb);
     }
   }
@@ -1209,11 +1206,11 @@ void draw_outer_bounds(Emit& e, const LinkState& s) noexcept {
     x_hi = x1;
   if (x_hi > x_lo) {
     for (const f32 z : {z0, z1}) {
-      if (abs_f(s.pos.z - z) <= kBoundsShowRange)
+      if (std::abs(s.pos.z - z) <= kBoundsShowRange)
         bounds_patch(e, {x_lo, y_lo, z}, {x_hi - x_lo, 0.0f, 0.0f}, up, rgb);
     }
   }
-  if (x_hi > x_lo && z_hi > z_lo && abs_f(s.pos.y - y0) <= kBoundsShowRange)
+  if (x_hi > x_lo && z_hi > z_lo && std::abs(s.pos.y - y0) <= kBoundsShowRange)
     bounds_patch(e, {x_lo, y0, z_lo}, {x_hi - x_lo, 0.0f, 0.0f}, {0.0f, 0.0f, z_hi - z_lo}, rgb);
 }
 
@@ -1281,7 +1278,7 @@ void draw_areas(render::Overlay3D& ov, std::optional<Vec3> link_pos, bool xray) 
 
 }  // namespace
 
-VoidMapFeature& voidmap_feature() noexcept { return g_voidmap; }
+constinit VoidMapFeature g_voidmap{};
 
 void VoidMapFeature::on_overlay(render::Overlay3D& ov) noexcept {
   ++g.frames;

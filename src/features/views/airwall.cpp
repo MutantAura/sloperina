@@ -17,12 +17,6 @@
 
 namespace gz::features {
 
-namespace {
-
-constinit AirwallFeature g_airwall{};
-
-}  // namespace
-
 WallFrame WallFrame::of(const airwall_t& w) noexcept {
   const f32 sx = std::sin(w.r[0]), cx = std::cos(w.r[0]);
   const f32 sy = std::sin(w.r[1]), cy = std::cos(w.r[1]);
@@ -61,19 +55,19 @@ const airmap_t* find_airmap(std::span<const airmap_t> maps, std::string_view map
 }
 
 f32 shape_penetration(const WallFrame& f, const airshape_t& sh, Vec3 lp, f32 margin) noexcept {
-  const f32 ax = abs_f(f.s.x), ay = abs_f(f.s.y), az = abs_f(f.s.z);
+  const f32 ax = std::abs(f.s.x), ay = std::abs(f.s.y), az = std::abs(f.s.z);
   if (sh.type == SHAPE_BOX) {
-    const f32 px = (sh.b[0] - abs_f(lp.x - sh.a[0])) * ax + margin;
-    const f32 py = (sh.b[1] - abs_f(lp.y - sh.a[1])) * ay + margin;
-    const f32 pz = (sh.b[2] - abs_f(lp.z - sh.a[2])) * az + margin;
+    const f32 px = (sh.b[0] - std::abs(lp.x - sh.a[0])) * ax + margin;
+    const f32 py = (sh.b[1] - std::abs(lp.y - sh.a[1])) * ay + margin;
+    const f32 pz = (sh.b[2] - std::abs(lp.z - sh.a[2])) * az + margin;
     if (px <= 0.0f || py <= 0.0f || pz <= 0.0f)
       return 0.0f;
     return std::min({px, py, pz});
   }
   // Cylinder: a and b are the centres of its end faces (local space).
   const f32 mid_y = (sh.a[1] + sh.b[1]) * 0.5f;
-  const f32 half_y = abs_f(sh.b[1] - sh.a[1]) * 0.5f;
-  const f32 py = (half_y - abs_f(lp.y - mid_y)) * ay + margin;
+  const f32 half_y = std::abs(sh.b[1] - sh.a[1]) * 0.5f;
+  const f32 py = (half_y - std::abs(lp.y - mid_y)) * ay + margin;
   const f32 dx = (lp.x - sh.a[0]) * ax;
   const f32 dz = (lp.z - sh.a[2]) * az;
   const f32 pr = sh.radius * ax + margin - fast_sqrtf(dx * dx + dz * dz);
@@ -131,7 +125,7 @@ void draw_wall(render::Overlay3D& ov, const airwall_t& w, const airshape_t* shap
       for (int ring = 0; ring < 2; ++ring) {
         const f32* c = ring ? sh.b : sh.a;
         for (int j = 0; j < kCylSegments; ++j) {
-          const f32 ang = 6.2831853f * static_cast<f32>(j) / kCylSegments;
+          const f32 ang = kTwoPi * static_cast<f32>(j) / kCylSegments;
           p[ring * kCylSegments + j] =
               f.to_world({c[0] + sh.radius * std::cos(ang), c[1], c[2] + sh.radius * std::sin(ang)});
         }
@@ -148,7 +142,7 @@ void draw_wall(render::Overlay3D& ov, const airwall_t& w, const airshape_t* shap
   }
 }
 
-AirwallFeature& airwall_feature() noexcept { return g_airwall; }
+constinit AirwallFeature g_airwall{};
 
 std::optional<AirwallQuery> AirwallFeature::query_at(std::string_view map_name,
                                                      Vec3 pos) const noexcept {
@@ -303,7 +297,7 @@ f32 box_depth_inside(const airwall_t& w, Vec3 p, int& up) noexcept {
     f32 normal_y = 0.0f;
     bool in = true;
     for (usize axis = 0; axis < 3 && in; ++axis) {
-      const f32 sc = std::max(abs_f(scale[axis]), 1e-9f);
+      const f32 sc = std::max(std::abs(scale[axis]), 1e-9f);
       const f32 local = rotated[axis] / sc - box.a[axis];
       if (local <= -box.b[axis] || local >= box.b[axis]) {
         in = false;

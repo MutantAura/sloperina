@@ -197,6 +197,7 @@ class SaveBackupFeature final : public app::Feature {
   usize named_folders_ = 0;
 };
 
-SaveBackupFeature& savebackup_feature() noexcept;
+extern constinit SaveBackupFeature g_savebackup;
+inline SaveBackupFeature& savebackup_feature() noexcept { return g_savebackup; }
 
 }  // namespace gz::features

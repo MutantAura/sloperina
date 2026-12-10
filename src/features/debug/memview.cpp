@@ -20,8 +20,6 @@ namespace gz::features {
 
 namespace {
 
-constinit MemViewFeature g_memview{};
-
 constexpr usize kRows = 12;
 constexpr uptr kRowBytes = 8;
 constexpr i32 kAddrDigits = 10;
@@ -139,7 +137,7 @@ void append_buf(StringSink& out, const char* buf, int n) noexcept {
 
 }  // namespace
 
-MemViewFeature& memview_feature() noexcept { return g_memview; }
+constinit MemViewFeature g_memview{};
 
 i32 MemViewFeature::cell_width() const noexcept {
   return format == MemViewFormat::Float ? kFloatCellW

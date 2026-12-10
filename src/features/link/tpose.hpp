@@ -22,6 +22,7 @@ class TPoseFeature final : public app::Feature {
   void apply() noexcept;
 };
 
-TPoseFeature& tpose_feature() noexcept;
+extern constinit TPoseFeature g_tpose;
+inline TPoseFeature& tpose_feature() noexcept { return g_tpose; }
 
 }  // namespace gz::features

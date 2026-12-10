@@ -1,3 +1,5 @@
+#include <algorithm>
+
 #include "render/overlay3d.hpp"
 
 #include "platform/libc_imports.hpp"
@@ -6,7 +8,6 @@ namespace gz::render {
 
 namespace {
 constinit TripleBuffer<Overlay3DList> g_overlay3d_channel{};
-constexpr f32 kPi = 3.14159265358979323846f;
 constexpr f32 kNearClipW = 0.05f;
 }  // namespace
 
@@ -178,10 +179,10 @@ std::optional<OverlayLinkBox> link_box_on_picture(const Mat44& vp, Vec3 feet, f3
     box.y0 = (*p)[1] < box.y0 ? (*p)[1] : box.y0;
     box.y1 = (*p)[1] > box.y1 ? (*p)[1] : box.y1;
   }
-  box.x0 = clampf(box.x0, 0.0f, 1.0f);
-  box.y0 = clampf(box.y0, 0.0f, 1.0f);
-  box.x1 = clampf(box.x1, 0.0f, 1.0f);
-  box.y1 = clampf(box.y1, 0.0f, 1.0f);
+  box.x0 = std::clamp(box.x0, 0.0f, 1.0f);
+  box.y0 = std::clamp(box.y0, 0.0f, 1.0f);
+  box.x1 = std::clamp(box.x1, 0.0f, 1.0f);
+  box.y1 = std::clamp(box.y1, 0.0f, 1.0f);
   if (box.x1 <= box.x0 || box.y1 <= box.y0)
     return std::nullopt;
   const Vec3 front = feet - *ahead * radius;

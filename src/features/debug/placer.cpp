@@ -1,5 +1,6 @@
 #include "features/debug/placer.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <optional>
@@ -53,9 +54,6 @@ namespace gz::features {
 
 namespace {
 
-constinit PlacerFeature g_placer{};
-
-constexpr f32 kPi = 3.14159265f;
 constexpr i32 kDeadzone = 4000;
 constexpr f32 kMoveRate = 0.012f;
 constexpr f32 kFast = 4.0f;
@@ -159,7 +157,7 @@ f32 axis(i32 v) noexcept {
 }
 
 bool near_xyz(Vec3 a, Vec3 b, f32 d) noexcept {
-  return abs_f(a.x - b.x) < d && abs_f(a.y - b.y) < d && abs_f(a.z - b.z) < d;
+  return std::abs(a.x - b.x) < d && std::abs(a.y - b.y) < d && std::abs(a.z - b.z) < d;
 }
 
 bool running(const game::ActorInfo& a) noexcept { return a.state == 4 || a.state == 5; }
@@ -384,7 +382,7 @@ void wake_frame() noexcept {
   }
   ++g.wake_tries;
   if (g.wake_tries % 2 == 0 && g.home_known && link &&
-      !(abs_f(link->x - g.home.x) < kWakeNear && abs_f(link->z - g.home.z) < kWakeNear)) {
+      !(std::abs(link->x - g.home.x) < kWakeNear && std::abs(link->z - g.home.z) < kWakeNear)) {
     (void)pos.goto_pos_quiet(g.home.x, g.home.y, g.home.z);
     return;
   }
@@ -695,7 +693,7 @@ void open_options(uptr actor) noexcept {
 
 }  // namespace
 
-PlacerFeature& placer_feature() noexcept { return g_placer; }
+constinit PlacerFeature g_placer{};
 
 uptr PlacerFeature::selected() const noexcept {
   return mode == PlacerMode::Look ? (g.target ? g.target : g.hover) : 0;
@@ -753,8 +751,8 @@ bool PlacerFeature::start(PlacerMode m, std::string_view actor_name) noexcept {
   const f32 ex = eye.x - g.spot.x, ey = eye.y - g.spot.y - kLookAbove, ez = eye.z - g.spot.z;
   const f32 across = fast_sqrtf(ex * ex + ez * ez);
   g.yaw = across > 0.01f ? std::atan2(-ex, -ez) : std::atan2(d.x, d.z);
-  g.tilt = clampf(std::atan2(ey, across), kTiltMin, kTiltMax);
-  g.dist = clampf(fast_sqrtf(ex * ex + ey * ey + ez * ez), kDistMin, kDistMax);
+  g.tilt = std::clamp(std::atan2(ey, across), kTiltMin, kTiltMax);
+  g.dist = std::clamp(fast_sqrtf(ex * ex + ey * ey + ez * ez), kDistMin, kDistMax);
   if (!flying) {
     g.tilt = g.tilt < kTiltStart ? kTiltStart : g.tilt;
     g.dist = kDistStart;
@@ -906,11 +904,11 @@ void PlacerFeature::on_frame(bool menu_open) noexcept {
   }
 
   g.yaw -= axis(st.rx) * kSwingSpeed;
-  g.tilt = clampf(g.tilt - axis(st.ry) * kSwingSpeed, kTiltMin, kTiltMax);
+  g.tilt = std::clamp(g.tilt - axis(st.ry) * kSwingSpeed, kTiltMin, kTiltMax);
   if (held & btn::ZR)
-    g.dist = clampf(g.dist / kZoomRate, kDistMin, kDistMax);
+    g.dist = std::clamp(g.dist / kZoomRate, kDistMin, kDistMax);
   if (held & btn::ZL)
-    g.dist = clampf(g.dist * kZoomRate, kDistMin, kDistMax);
+    g.dist = std::clamp(g.dist * kZoomRate, kDistMin, kDistMax);
 
   const f32 boost = (held & btn::X) ? kFast : 1.0f;
   const f32 rise = ((held & btn::DUp) ? 1.0f : 0.0f) - ((held & btn::DDown) ? 1.0f : 0.0f);

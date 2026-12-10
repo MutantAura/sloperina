@@ -45,7 +45,6 @@ constexpr u32 kActorRot = game::off::kActorRot;
 constexpr u32 kActorState = 0x3A0u;
 constexpr u32 kActorPreActor = 0x3D8u;
 constexpr u32 kActorHomeFlags = 0x519u;
-constexpr u32 kPreActorInstanceId = 0x88u;
 
 constexpr u32 kCompVis = 0x10u;
 constexpr u32 kCompAi = 0x48u;
@@ -53,7 +52,6 @@ constexpr u32 kCompPhysics = 0x50u;
 constexpr u32 kCompBsa = 0x188u;
 constexpr u32 kCompModel = 0x260u;
 constexpr u32 kCompLife = game::off::kCompBase;
-constexpr u32 kCompLiftable = 0x2C0u;
 constexpr u32 kCompLifter = 0x2C8u;
 
 constexpr u32 kLifeCur = 0x1C10u;
@@ -110,12 +108,8 @@ constinit std::array<u8, kMemfileBbPoolMax> g_actor_bb_scratch{};
 constinit std::array<MemfileActor, kMemfileActorsMax> g_actor_scratch{};
 constinit std::array<MemfileCucco, kMemfileCuccosMax> g_cucco_scratch{};
 
-bool finite_f32(f32 v) noexcept {
-  return v == v && v > -100000.0f && v < 100000.0f;
-}
-
-bool finite_vec3(const std::array<f32, 3>& v) noexcept {
-  return finite_f32(v[0]) && finite_f32(v[1]) && finite_f32(v[2]);
+bool world_pos(const std::array<f32, 3>& v) noexcept {
+  return Vec3{v[0], v[1], v[2]}.bounded(game::kMaxWorldCoord);
 }
 
 bool finite_mat33(const std::array<f32, 9>& m) noexcept {
@@ -249,7 +243,7 @@ bool capture_cucco_state(platform::IMemory& mem, uptr actor, u64 instance_id, u3
 
   if (uptr home = actor_home_pos_addr(mem, actor, false)) {
     std::array<f32, 3> hp{};
-    if (read_pod(mem, home, hp) && finite_vec3(hp)) {
+    if (read_pod(mem, home, hp) && world_pos(hp)) {
       out.home_pos = hp;
       out.flags |= kCuccoFHome;
     }
@@ -287,7 +281,7 @@ bool capture_cucco_state(platform::IMemory& mem, uptr actor, u64 instance_id, u3
 
 void restore_cucco_state(const game::GameEnv& env, uptr actor, const MemfileCucco& c) noexcept {
   auto& mem = *env.mem;
-  if ((c.flags & kCuccoFHome) != 0 && finite_vec3(c.home_pos)) {
+  if ((c.flags & kCuccoFHome) != 0 && world_pos(c.home_pos)) {
     if (uptr home = actor_home_pos_addr(mem, actor, true))
       (void)write_pod(mem, home, c.home_pos);
   }
@@ -634,7 +628,7 @@ void restore_actors_pass(const MemfileSlot& slot, bool first, bool last) noexcep
     }
 
     // Restore transform (via actor_force_set_pos when PhysicsComponent exists, else direct write).
-    if (finite_vec3(match->pos) && finite_mat33(match->rot)) {
+    if (world_pos(match->pos) && finite_mat33(match->rot)) {
       if (uptr phys = actor_component(mem, actor, kCompPhysics, 0x20u, platform::MemPerm::ReadWrite);
           phys && env.build->actor_force_set_pos) {
         (void)game::call_game<bool(uptr, const f32*, const f32*, bool)>(

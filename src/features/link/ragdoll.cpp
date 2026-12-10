@@ -19,8 +19,6 @@ namespace {
 
 constexpr u8 kHugeHit = 4;
 
-constinit RagdollFeature g_ragdoll{};
-
 void on_trigger_action() noexcept {
   if (!g_ragdoll.trigger())
     render::post_notice("ragdoll: link not found");
@@ -28,7 +26,7 @@ void on_trigger_action() noexcept {
 
 }  // namespace
 
-RagdollFeature& ragdoll_feature() noexcept { return g_ragdoll; }
+constinit RagdollFeature g_ragdoll{};
 
 bool RagdollFeature::trigger() noexcept {
   const uptr actor = game::link_actor();

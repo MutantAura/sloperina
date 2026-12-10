@@ -29,6 +29,7 @@ class EventSkipFeature final : public app::Feature {
   u32 waited_ = 0;
 };
 
-EventSkipFeature& eventskip_feature() noexcept;
+extern constinit EventSkipFeature g_eventskip;
+inline EventSkipFeature& eventskip_feature() noexcept { return g_eventskip; }
 
 }  // namespace gz::features

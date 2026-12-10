@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <numbers>
 
 #include "app/binds.hpp"
 #include "app/ui/builder.hpp"
@@ -22,9 +23,6 @@ constexpr i32 kSettleFrames = 20;
 constexpr i32 kMaxWrites = 4;
 constexpr i32 kRetryEvery = 3;
 constexpr f64 kNear = 1.0;
-constexpr f64 kPi = 3.14159265358979;
-
-constinit PositionFeature g_position{};
 
 void nudge_link_axis(int axis, f64 delta) noexcept {
   auto p = game::link_drawn_pos();
@@ -37,7 +35,7 @@ void nudge_link_axis(int axis, f64 delta) noexcept {
 
 }  // namespace
 
-PositionFeature& position_feature() noexcept { return g_position; }
+constinit PositionFeature g_position{};
 
 bool PositionFeature::in_saved_map() const noexcept {
   if (active_.map.empty())
@@ -70,7 +68,7 @@ void PositionFeature::save_now() noexcept {
 }
 
 void PositionFeature::set_saved(f64 x, f64 y, f64 z, f64 facing_degrees) noexcept {
-  const f64 rad = facing_degrees * (kPi / 180.0);
+  const f64 rad = facing_degrees * (std::numbers::pi / 180.0);
   slot_.x = x;
   slot_.y = y;
   slot_.z = z;
@@ -132,8 +130,8 @@ bool PositionFeature::write_saved() noexcept {
 
 bool PositionFeature::link_there() const noexcept {
   auto d = game::link_drawn_pos();
-  return d.has_value() && abs_d(d->x - active_.x) < kNear && abs_d(d->y - active_.y) < kNear &&
-         abs_d(d->z - active_.z) < kNear;
+  return d.has_value() && std::abs(d->x - active_.x) < kNear && std::abs(d->y - active_.y) < kNear &&
+         std::abs(d->z - active_.z) < kNear;
 }
 
 void PositionFeature::face_saved() noexcept {
@@ -144,10 +142,10 @@ void PositionFeature::face_saved() noexcept {
     return;
   f64 turn = atan2f(static_cast<f32>(active_.fx), static_cast<f32>(active_.fz)) -
              atan2f(static_cast<f32>(cur->fx), static_cast<f32>(cur->fz));
-  if (turn > kPi)
-    turn -= 2.0 * kPi;
-  else if (turn < -kPi)
-    turn += 2.0 * kPi;
+  if (turn > std::numbers::pi)
+    turn -= 2.0 * std::numbers::pi;
+  else if (turn < -std::numbers::pi)
+    turn += 2.0 * std::numbers::pi;
   (void)levitate_feature().record_turn(turn);
 }
 

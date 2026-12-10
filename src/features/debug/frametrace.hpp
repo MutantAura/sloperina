@@ -28,6 +28,7 @@ class FrameTraceFeature final : public app::Feature {
   u32 rt_count_ = 0;
 };
 
-FrameTraceFeature& frametrace_feature() noexcept;
+extern constinit FrameTraceFeature g_frametrace;
+inline FrameTraceFeature& frametrace_feature() noexcept { return g_frametrace; }
 
 }  // namespace gz::features

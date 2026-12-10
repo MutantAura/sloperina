@@ -6,7 +6,6 @@ namespace gz::render::theme {
 
 // Warm Zelda UI palette shared between GPU UI and host native_ui preview.
 inline constexpr u32 kBandDarkRgb = 0x0A0908u;
-inline constexpr u32 kBandLightRgb = 0xFFF4DCu;
 inline constexpr u32 kTitleRgb = 0xF5D685u;
 inline constexpr u32 kCrumbRgb = 0xC4B284u;
 inline constexpr u32 kNormalRgb = 0xECE8DEu;

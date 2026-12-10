@@ -21,11 +21,9 @@ constexpr u32 kPutBackMaxFrames = 120;
 constexpr u32 kPutBackRetry = 20;
 constexpr f32 kPutBackNearSq = 0.3f * 0.3f;
 
-constinit RemakeFeature g_remake{};
-
 }  // namespace
 
-RemakeFeature& remake_feature() noexcept { return g_remake; }
+constinit RemakeFeature g_remake{};
 
 bool RemakeFeature::start(int target_age) noexcept {
   if (pending()) {

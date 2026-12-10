@@ -89,14 +89,6 @@ class StringSink {
     return append_padded({tmp.data(), digits}, min_width, '0');
   }
 
-  usize append_uint_padded(u64 val, usize min_width) noexcept {
-    return append_int_padded(val, min_width, '0');
-  }
-
-  usize append_hex_padded(u64 val, usize width, bool uppercase = true) noexcept {
-    return append_hex(val, width, uppercase);
-  }
-
   usize append_fixed(f64 val, int decimals) noexcept {
     if (decimals < 0)
       decimals = 0;
@@ -124,7 +116,7 @@ class StringSink {
     if (decimals > 0) {
       if (push_back('.'))
         ++written;
-      written += append_uint_padded(scaled % scale, static_cast<usize>(decimals));
+      written += append_int_padded(scaled % scale, static_cast<usize>(decimals), '0');
     }
     return written;
   }
@@ -201,8 +193,6 @@ class FixedString {
   template <typename... A> usize append_int(A... a) noexcept { return sink().append_int(a...); }
   template <typename... A> usize append_int_padded(A... a) noexcept { return sink().append_int_padded(a...); }
   template <typename... A> usize append_hex(A... a) noexcept { return sink().append_hex(a...); }
-  template <typename... A> usize append_uint_padded(A... a) noexcept { return sink().append_uint_padded(a...); }
-  template <typename... A> usize append_hex_padded(A... a) noexcept { return sink().append_hex_padded(a...); }
   template <typename... A> usize append_fixed(A... a) noexcept { return sink().append_fixed(a...); }
 
   constexpr StringSink sink() noexcept { return StringSink(buf_.data(), Capacity, &len_); }
@@ -275,6 +265,19 @@ constexpr bool iequals(std::string_view a, std::string_view b) noexcept {
       return false;
   }
   return true;
+}
+
+constexpr bool istarts_with(std::string_view s, std::string_view prefix) noexcept {
+  return s.size() >= prefix.size() && iequals(sv_slice(s, 0, prefix.size()), prefix);
+}
+
+// True when `needle` occurs anywhere in `hay`, ignoring ASCII case; "" occurs in every string.
+constexpr bool icontains(std::string_view hay, std::string_view needle) noexcept {
+  for (usize i = 0; i + needle.size() <= hay.size(); ++i) {
+    if (iequals(sv_slice(hay, i, needle.size()), needle))
+      return true;
+  }
+  return needle.empty();
 }
 
 constexpr std::optional<u64> parse_u64_core(std::string_view s, u32 base = 10) noexcept {

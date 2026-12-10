@@ -62,12 +62,6 @@ constinit FixedVec<SavedBody, kMaxSavedBodies> g_saved{};
 constinit bool g_restore_wait_logged = false;
 constinit const CctTestHooks* g_hooks = nullptr;
 
-bool is_finite_bound(f32 v, f32 limit) noexcept { return v > -limit && v < limit; }
-
-bool is_valid_vec(Vec3 v, f32 limit) noexcept {
-  return is_finite_bound(v.x, limit) && is_finite_bound(v.y, limit) && is_finite_bound(v.z, limit);
-}
-
 bool writable(const GameEnv& env, uptr p, usize size) noexcept {
   return p != 0 && (p & 7u) == 0 && env.mem->is_mapped(p, size, platform::MemPerm::ReadWrite);
 }
@@ -232,7 +226,7 @@ std::optional<CctHandles> link_cct() noexcept {
 
 bool cct_set_position(const CctHandles& cct, Vec3 pos) noexcept {
   const auto& env = active_env();
-  if (!cct.property || !env || !is_valid_vec(pos, 100000.0f))
+  if (!cct.property || !env || !pos.bounded(kMaxWorldCoord))
     return false;
   do_set_position(env, cct.property, &pos);
   return true;
@@ -240,7 +234,7 @@ bool cct_set_position(const CctHandles& cct, Vec3 pos) noexcept {
 
 bool cct_set_velocity(const CctHandles& cct, Vec3 vel) noexcept {
   const auto& env = active_env();
-  if (!cct.body || !env || !is_valid_vec(vel, 10000.0f))
+  if (!cct.body || !env || !vel.bounded(kMaxVelocity))
     return false;
   do_set_velocity(env, cct.body, &vel);
   return true;
@@ -342,7 +336,7 @@ std::optional<Vec3> cct_velocity(uptr expected_actor) noexcept {
   if (!env || !resolve_cct_for(expected_actor, cur))
     return std::nullopt;
   auto v = env.ptr(cur.body).read_at<Vec3>(0xE0u);
-  if (!v.has_value() || !is_valid_vec(*v, 10000.0f))
+  if (!v.has_value() || !v->bounded(kMaxVelocity))
     return std::nullopt;
   return *v;
 }
@@ -350,7 +344,7 @@ std::optional<Vec3> cct_velocity(uptr expected_actor) noexcept {
 bool cct_set_velocity(uptr expected_actor, Vec3 vel) noexcept {
   const auto& env = active_env();
   CctHandles cur{};
-  if (!env || !is_valid_vec(vel, 10000.0f) || !resolve_cct_for(expected_actor, cur))
+  if (!env || !vel.bounded(kMaxVelocity) || !resolve_cct_for(expected_actor, cur))
     return false;
   do_set_velocity(env, cur.body, &vel);
   return true;
@@ -359,10 +353,10 @@ bool cct_set_velocity(uptr expected_actor, Vec3 vel) noexcept {
 bool cct_set_vertical_velocity(uptr expected_actor, f32 y) noexcept {
   const auto& env = active_env();
   CctHandles cur{};
-  if (!env || !is_finite_bound(y, 10000.0f) || !resolve_cct_for(expected_actor, cur))
+  if (!env || !is_bounded(y, kMaxVelocity) || !resolve_cct_for(expected_actor, cur))
     return false;
   auto v = env.ptr(cur.body).read_at<Vec3>(0xE0u);
-  if (!v.has_value() || !is_finite_bound(v->x, 10000.0f) || !is_finite_bound(v->z, 10000.0f))
+  if (!v.has_value() || !is_bounded(v->x, kMaxVelocity) || !is_bounded(v->z, kMaxVelocity))
     return false;
   v->y = y;
   do_set_velocity(env, cur.body, &*v);
@@ -391,20 +385,20 @@ std::optional<Vec3> cct_body_velocity(uptr body) noexcept {
     auto pflags = pending->read_at<u64>(0x100u);
     if (pflags.has_value() && (*pflags & (1ull << 7)) != 0) {
       auto qv = pending->read_at<Vec3>(0x3Cu);
-      if (!qv.has_value() || !is_valid_vec(*qv, 10000.0f))
+      if (!qv.has_value() || !qv->bounded(kMaxVelocity))
         return std::nullopt;
       return *qv;
     }
   }
   auto av = env.ptr(body).read_at<Vec3>(0xE0u);
-  if (!av.has_value() || !is_valid_vec(*av, 10000.0f))
+  if (!av.has_value() || !av->bounded(kMaxVelocity))
     return std::nullopt;
   return *av;
 }
 
 bool cct_body_add_vertical_velocity(uptr body, f32 dy, Vec3* before) noexcept {
   const auto& env = active_env();
-  if (!env || !is_finite_bound(dy, 10000.0f))
+  if (!env || !is_bounded(dy, kMaxVelocity))
     return false;
   auto v = cct_body_velocity(body);
   if (!v.has_value())
@@ -453,7 +447,7 @@ bool cct_clear_fall_distance(uptr expected_actor) noexcept {
     return false;
   }
   auto y = env.ptr(actor).read_at<f32>(0x320u);
-  if (!y.has_value() || !is_finite_bound(*y, 100000.0f))
+  if (!y.has_value() || !is_bounded(*y, kMaxWorldCoord))
     return false;
   (void)player->at_offset<f32>(0x18D4u).write(*y);
   (void)player->at_offset<f32>(0x18E0u).write(*y);
@@ -497,7 +491,7 @@ bool cct_noclip_move(Vec3 position) noexcept {
     return false;
   if (body_switched(cur))
     follow_body(env, cur);
-  if (!same_cct(g_owner, cur) || !is_valid_vec(position, 100000.0f))
+  if (!same_cct(g_owner, cur) || !position.bounded(kMaxWorldCoord))
     return false;
   if (!body_no_hit(env, g_owner.body))
     do_force_no_hit(env, g_owner.body, true);

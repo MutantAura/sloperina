@@ -1,5 +1,6 @@
 #include "render/game_image.hpp"
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cstring>
@@ -148,7 +149,7 @@ constinit std::atomic<u32> g_atlas_version{0};
 constinit std::array<u32, kIconSizePx * kIconSizePx * 4> g_sums{};
 constinit std::array<u16, kIconSizePx * kIconSizePx> g_counts{};
 
-constexpr f32 clamp01(f32 v) noexcept { return clampf(v, 0.0f, 1.0f); }
+constexpr f32 clamp01(f32 v) noexcept { return std::clamp(v, 0.0f, 1.0f); }
 
 void compute_alpha_box(const u8* rgba, std::array<f32, 4>& out_box) noexcept {
   i32 x0 = kIconSizePx, y0 = kIconSizePx, x1 = 0, y1 = 0;

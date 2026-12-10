@@ -62,6 +62,7 @@ class ActorsMenuFeature final : public app::Feature {
   u32 scroll_frames_ = 0;
 };
 
-ActorsMenuFeature& actors_menu_feature() noexcept;
+extern constinit ActorsMenuFeature g_actors_menu;
+inline ActorsMenuFeature& actors_menu_feature() noexcept { return g_actors_menu; }
 
 }  // namespace gz::features

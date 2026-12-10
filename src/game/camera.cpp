@@ -11,7 +11,6 @@ namespace gz::game {
 namespace {
 
 constexpr u32 kCameraManagerCamera = 0x68;
-constexpr u32 kCameraMatrixOff = 0x08;
 constexpr u32 kCameraEyeFOff = 0x38;
 constexpr u32 kCameraAtFOff = 0x44;
 constexpr u32 kCameraUpFOff = 0x50;

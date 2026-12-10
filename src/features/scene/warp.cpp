@@ -20,8 +20,6 @@ constexpr std::string_view kNoStarterArrival = "OcarinaWarp_Arrive";
 constexpr u32 kRequestTimeoutFrames = 3 * kGameFps;
 constexpr u32 kArmedTimeoutFrames = 300 * kGameFps;
 
-constinit WarpFeature g_warp{};
-
 bool is_dungeon_map(std::string_view map_name) noexcept {
   for (int i = 0; i < data_n_warp_maps; ++i) {
     if (data_warp_maps[i].dungeon && map_name == data_warp_maps[i].name)
@@ -44,7 +42,7 @@ void trigger_spawn_warp(int map_idx, int spawn_idx) noexcept {
 
 }  // namespace
 
-WarpFeature& warp_feature() noexcept { return g_warp; }
+constinit WarpFeature g_warp{};
 
 bool WarpFeature::event_running() const noexcept { return game::event_running(); }
 

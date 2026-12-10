@@ -14,6 +14,7 @@ class InventoryFeature final : public app::Feature {
   bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
 };
 
-InventoryFeature& inventory_feature() noexcept;
+extern constinit InventoryFeature g_inventory;
+inline InventoryFeature& inventory_feature() noexcept { return g_inventory; }
 
 }  // namespace gz::features

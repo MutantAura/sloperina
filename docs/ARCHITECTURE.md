@@ -80,7 +80,7 @@ flowchart TD
 src/
 ├── core/                         # Layer 0: Pure freestanding C++23 utilities (host + Switch)
 │   ├── types.hpp                 # u8..u64, i8..i64, f32, f64, usize, Result<T, E>, Err, to_optional, GZ_TRY, NonCopyable
-│   ├── math.hpp                  # Vec2, Vec3, Vec4, Mat34, Mat44, clamp, abs_f, fast_sqrtf (AArch64 fsqrt), lerp
+│   ├── math.hpp                  # Vec2, Vec3, Vec4, Mat34, Mat44, kPi/kTwoPi/kDegToRad/kRadToDeg, is_bounded, fast_sqrtf
 │   ├── string.hpp                # StringSink, FixedString<N>, sv_slice, copy_to_array, cstr_view, trim/iequals, parse_u64/i64
 │   ├── containers.hpp            # FixedVec<T, N>, RingBuf<T, N>, BitFlags<E>
 │   ├── alloc.hpp                 # ScopeExit, ScopedHandle, GameBuf, ScratchArena, FixedPool<N>, PoolBuf<N>
@@ -267,7 +267,7 @@ tests/                            # Real C++23 host unit tests (14 suites linkin
   - `GameBuf` wraps `aligned_alloc` / `free` from `main` as a move-only RAII buffer, eliminating manual leak paths.
 - **Bounds-checked serialization (`core/binary.hpp`):** `BinaryReader` / `BinaryWriter` operate on `std::span<const u8>` / `std::span<u8>` with typed `read_le<T>()`/`read_be<T>()`/`write_le<T>()`/`write_be<T>()` (using `std::byteswap`) and automatic cursor/EOF checking.
 - **Lock-free, all-zero `.bss` render handoff (`core/triple_buffer.hpp`):** Generic `TripleBuffer<T>` template whose slot indices are XOR-encoded (`shared_` encodes `slot ^ 1`, `read_idx_` encodes `slot ^ 2`) so the entire object zero-initializes into `.bss` instead of bloating `.data`.
-- **3D Math (`core/math.hpp`):** Value types `Vec2`, `Vec3`, `Vec4`, `Mat34`, `Mat44` with `constexpr` operators (`+`, `-`, `*`, `dot`, `cross`, `len_sq`), `clamp`, `abs_f`, `lerp`, and `fast_sqrtf` (inline AArch64 `fsqrt`, avoiding a `sqrtf` import).
+- **3D Math (`core/math.hpp`):** Value types `Vec2`, `Vec3`, `Vec4`, `Mat34`, `Mat44` with `constexpr` operators (`+`, `-`, `*`, `dot`, `cross`, `len_sq`, `bounded`), the `kPi` family of angle constants, `is_bounded`, and `fast_sqrtf` (`__builtin_sqrtf` under `-fno-math-errno`, avoiding a `sqrtf` import). Clamping and absolute values use `std::clamp` / `std::abs`.
 
 ### 3.2 Layer 1 (`platform/`) — Horizon OS & Native `nn::` Interop
 - **Native `nn::` declarations (`platform/nn_sdk.hpp`):** Core imports (`nn::fs` file ops, `nn::hid::GetNpadStates`, `nn::time`) use real C++ namespace declarations so `aarch64-none-elf-g++` emits exact Itanium ABI symbols verified against `lib/imports.txt`. Optional or probe-at-runtime SDK APIs (`nn::swkbd`, `nn::fs` directory/delete-tree helpers, `nn::sm::GetServiceHandle`) resolve dynamically via `got_export(sdk_module(), ...)` so missing symbols degrade gracefully (e.g., `swkbd` falls back to the built-in OSK).
@@ -303,9 +303,9 @@ tests/                            # Real C++23 host unit tests (14 suites linkin
 This is the core of making features cleanly "bolt on":
 
 1. **The `Feature` Extension Contract (`app/feature.hpp`):**
-   Every feature implements the lightweight `Feature` interface (`protected: ~Feature() = default;`, registered as `constinit` statics in `features/registry.cpp`):
+   Every feature implements the lightweight `Feature` interface (`protected: ~Feature() = default;`, each a named `constinit` global `features::g_x` declared `extern` in its header with an `inline x_feature()` accessor; `features/registry.cpp` lists their addresses in a `constinit` array whose order is the menu order):
    - `name()` — feature identifier
-   - `on_module_init(uptr main_base)` — early hook/patch setup during `DT_INIT`
+   - `on_module_init(uptr main_base)` — early hook/patch setup during `DT_INIT` (game file patches are registered here, before `game_patch_hook_game` wraps main's `nn::fs` imports)
    - `on_init()` — one-time setup on the first game frame after build detection
    - `on_input(InputArbitrator&)` — per-frame input masking/injection
    - `on_frame()` / `on_frame_end()` / `on_pause_tick()` — per-frame game-thread ticks (plus pause-loop hook)

@@ -16,6 +16,7 @@ class PhysDumpFeature final : public app::Feature {
   bool dump(std::string_view name) noexcept;
 };
 
-PhysDumpFeature& physdump_feature() noexcept;
+extern constinit PhysDumpFeature g_physdump;
+inline PhysDumpFeature& physdump_feature() noexcept { return g_physdump; }
 
 }  // namespace gz::features

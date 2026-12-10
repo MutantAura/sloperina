@@ -39,6 +39,7 @@ class GuardViewFeature final : public app::Feature {
   bool show_rails = true;
 };
 
-GuardViewFeature& guardview_feature() noexcept;
+extern constinit GuardViewFeature g_guardview;
+inline GuardViewFeature& guardview_feature() noexcept { return g_guardview; }
 
 }  // namespace gz::features

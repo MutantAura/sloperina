@@ -159,7 +159,7 @@ bool link_set_hit_level(u8 level, bool reset_flag) noexcept {
 LinkState read_link_state() noexcept {
   LinkState s{};
   if (auto f = link_facing(); f.has_value()) {
-    s.facing = std::atan2(static_cast<f32>(f->fx), static_cast<f32>(f->fz)) * (180.0f / 3.14159265f);
+    s.facing = std::atan2(static_cast<f32>(f->fx), static_cast<f32>(f->fz)) * kRadToDeg;
     if (s.facing < 0.0f)
       s.facing += 360.0f;
   }

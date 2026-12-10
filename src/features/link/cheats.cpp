@@ -50,7 +50,6 @@ constexpr std::array<u32, 3> kBgmGroupCrcs = {{
     0xB78F0FDFu,  // DemoBgmDefault
 }};
 
-constinit CheatsFeature g_cheats{};
 uptr find_bgm_group(platform::IMemory& mem, uptr group_mgr, u32 crc) noexcept {
   auto count = mem.read<u32>(group_mgr + kGroupMgrTableCount);
   if (!count || *count == 0 || *count > 512)
@@ -79,7 +78,7 @@ uptr find_bgm_group(platform::IMemory& mem, uptr group_mgr, u32 crc) noexcept {
 
 }  // namespace
 
-CheatsFeature& cheats_feature() noexcept { return g_cheats; }
+constinit CheatsFeature g_cheats{};
 
 void CheatsFeature::apply_bgm_mute() noexcept {
   const i8 want = enabled(Cheat::MuteBgm) ? 1 : 0;

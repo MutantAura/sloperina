@@ -17,6 +17,7 @@ class QuestsFeature final : public app::Feature {
   bool sync_on_load() noexcept;
 };
 
-QuestsFeature& quests_feature() noexcept;
+extern constinit QuestsFeature g_quests;
+inline QuestsFeature& quests_feature() noexcept { return g_quests; }
 
 }  // namespace gz::features

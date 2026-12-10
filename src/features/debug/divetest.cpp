@@ -12,12 +12,11 @@ namespace gz::features {
 
 namespace {
 
-constinit DiveTestFeature g_divetest{};
 constexpr std::array<f32, 4> kDropHeights = {2.0f, 4.0f, 8.0f, 12.0f};
 
 }  // namespace
 
-DiveTestFeature& divetest_feature() noexcept { return g_divetest; }
+constinit DiveTestFeature g_divetest{};
 
 void DiveTestFeature::start_heights() noexcept {
   if (auto p = game::link_drawn_pos(); p.has_value()) {

@@ -42,8 +42,6 @@ namespace gz::features {
 
 namespace {
 
-constinit GuardViewFeature g_guardview{};
-
 constexpr f32 kRange = 60.0f;         // guards further from Link aren't looked at
 constexpr usize kMaxGuards = 16;
 constexpr usize kMaxChoices = 16;
@@ -59,8 +57,6 @@ constexpr f32 kPathNear = 4.0f;
 constexpr f32 kPathLift = 0.1f;
 constexpr f32 kStopRing = 0.4f;
 constexpr f32 kStopTick = 1.2f;
-constexpr f32 kDeg = 3.14159265f / 180.0f;
-constexpr f32 kTwoPi = 6.2831853f;
 constexpr f32 kLineW = 2.4f;
 
 constexpr f32 kSightRange = 7.5f;
@@ -226,7 +222,7 @@ bool read_guard(const game::GameEnv& env, uptr actor, std::string_view name, Gua
     gd.find = Sight{kSightRange, kSightAngle, kSightBelow, kSightAbove};
   }
   const f32 widest = std::max(gd.find.angle, gd.alert.angle);
-  gd.ray_half = std::min(widest, 180.0f) * kDeg;
+  gd.ray_half = std::min(widest, 180.0f) * kDegToRad;
   return true;
 }
 
@@ -286,7 +282,7 @@ bool in_sight(const Guard& gd, const Sight& s, Vec3 link) noexcept {
     const f32 c = (dx * gd.front_x + dz * gd.front_z) / across;
     const f32 x = dx * gd.front_z - dz * gd.front_x;
     off = std::atan2(x, c);
-    if (abs_f(off) >= s.angle * kDeg)
+    if (std::abs(off) >= s.angle * kDegToRad)
       return false;
   }
   if (across >= reach_at(gd, -off))
@@ -417,14 +413,14 @@ Vec3 at(const Guard& gd, f32 r, f32 a) noexcept {
 
 // How far sight `s` goes at slice k across its angle (short of the rays' hits), and its angle.
 f32 sight_edge(const Guard& gd, const Sight& s, int k, f32& a) noexcept {
-  const f32 half = std::min(s.angle, 180.0f) * kDeg;
+  const f32 half = std::min(s.angle, 180.0f) * kDegToRad;
   a = -half + 2.0f * half * static_cast<f32>(k) / kSlices;
   return std::min(s.range, reach_at(gd, a));
 }
 
 // The find sight's reach at angle `a`, or 0 outside its angle.
 f32 find_reach(const Guard& gd, f32 a) noexcept {
-  return a >= -gd.find.angle * kDeg && a <= gd.find.angle * kDeg
+  return a >= -gd.find.angle * kDegToRad && a <= gd.find.angle * kDegToRad
              ? std::min(gd.find.range, reach_at(gd, a))
              : 0.0f;
 }
@@ -534,7 +530,7 @@ bool rail_has_guard(const rail_t& rail) noexcept {
       const f32* b = data_rail_points[rail.first + (s + 1) % rail.n].t;
       const f32 ux = b[0] - a[0], uz = b[2] - a[2], len2 = ux * ux + uz * uz;
       f32 t = len2 > 1e-6f ? ((f.x - a[0]) * ux + (f.z - a[2]) * uz) / len2 : 0.0f;
-      t = clampf(t, 0.0f, 1.0f);
+      t = std::clamp(t, 0.0f, 1.0f);
       const f32 dx = a[0] + ux * t - f.x, dz = a[2] + uz * t - f.z;
       const f32 dy = a[1] + (b[1] - a[1]) * t - f.y;
       if (dx * dx + dz * dz < kPathNear * kPathNear && dy > -3.0f && dy < 3.0f)
@@ -594,7 +590,7 @@ void path_lines(render::Overlay3D& ov) noexcept {
 
 }  // namespace
 
-GuardViewFeature& guardview_feature() noexcept { return g_guardview; }
+constinit GuardViewFeature g_guardview{};
 
 void GuardViewFeature::on_frame(bool /*menu_open*/) noexcept {
   const auto& env = game::active_env();

@@ -1,5 +1,6 @@
 #include "features/saves/memfile.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 #include "core/math.hpp"
@@ -97,8 +98,8 @@ bool camera_angle_exceeded(const MemfileSlot& st) noexcept {
   const f32 cl = fast_sqrtf(cx * cx + cz * cz);
   if (sl < 0.01f || cl < 0.01f)
     return false;
-  const f32 dot = clampf((sx * cx + sz * cz) / (sl * cl), -1.0f, 1.0f);
-  const f32 cos_thresh = std::cos(kCameraTurnedDeg * 3.14159265f / 180.0f);
+  const f32 dot = std::clamp((sx * cx + sz * cz) / (sl * cl), -1.0f, 1.0f);
+  const f32 cos_thresh = std::cos(kCameraTurnedDeg * kDegToRad);
   return dot < cos_thresh;
 }
 

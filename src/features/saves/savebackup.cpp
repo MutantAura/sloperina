@@ -25,8 +25,6 @@ namespace gz::features {
 
 namespace {
 
-constinit SaveBackupFeature g_savebackup{};
-
 constexpr std::string_view kBackupsRoot = "ootgz:/sloperinaGZ/save-backups";
 constexpr std::string_view kArchivesRoot = "ootgz:/sloperinaGZ/save-archives";
 constexpr std::array<std::string_view, 3> kBackupKindLabels = {
@@ -36,7 +34,6 @@ void on_save_commit(std::string_view mount) noexcept {
   if (mount == "save")
     g_savebackup.note_commit();
 }
-
 
 bool copy_file_chunked(platform::IFileSystem& fs, std::string_view src,
                        std::string_view dst) noexcept {
@@ -436,7 +433,7 @@ void CaptionReloader::tick() noexcept {
       state_);
 }
 
-SaveBackupFeature& savebackup_feature() noexcept { return g_savebackup; }
+constinit SaveBackupFeature g_savebackup{};
 
 namespace {
 

@@ -44,54 +44,53 @@
 
 namespace gz::app {
 
-// Single central bolt-on feature registry (zero .init_array, zero heap allocation).
-std::span<Feature* const> feature_registry() noexcept {
-  static constinit std::array<Feature*, 39> list{};
-  static constinit bool init = false;
-  if (!init) {
-    // Registration order defines the menu item & submenu sequence.
-    list[0] = &features::cheats_feature();
-    list[1] = &features::inventory_feature();
-    list[2] = &features::watches_feature();
-    list[3] = &features::warp_feature();
-    list[4] = &features::eventskip_feature();
-    list[5] = &features::timeofday_feature();
-    list[6] = &features::placer_feature();
-    list[7] = &features::lock_feature();
-    list[8] = &features::position_feature();
-    list[9] = &features::levitate_feature();
-    list[10] = &features::ragdoll_feature();
-    list[11] = &features::tpose_feature();
-    list[12] = &features::hsstore_feature();
-    list[13] = &features::age_feature();
-    list[14] = &features::remake_feature();
-    list[15] = &features::lank_feature();
-    list[16] = &features::memfile_feature();
-    list[17] = &features::savebackup_feature();
-    list[18] = &features::airwall_feature();
-    list[19] = &features::guardview_feature();
-    list[20] = &features::interactview_feature();
-    list[21] = &features::hitview_feature();
-    list[22] = &features::voidmap_feature();
-    list[23] = &features::savepos_feature();
-    list[24] = &features::enemyhp_feature();
-    list[25] = &features::drownview_feature();
-    list[26] = &features::trail_feature();
-    list[27] = &features::freecam_feature();
-    list[28] = &features::actors_menu_feature();
-    list[29] = &features::markers_feature();
-    list[30] = &features::divetest_feature();
-    list[31] = &features::cuccotest_feature();
-    list[32] = &features::debuginfo_feature();
-    list[33] = &features::memview_feature();
-    list[34] = &features::flaglog_feature();
-    list[35] = &features::quests_feature();
-    list[36] = &features::title_feature();
-    list[37] = &features::frametrace_feature();
-    list[38] = &features::physdump_feature();
-    init = true;
-  }
-  return list;
-}
+namespace {
+
+// Registration order defines the menu item & submenu sequence.
+constinit const std::array<Feature*, 39> kRegistry{
+    &features::g_cheats,
+    &features::g_inventory,
+    &features::g_watches,
+    &features::g_warp,
+    &features::g_eventskip,
+    &features::g_tod,
+    &features::g_placer,
+    &features::g_lock,
+    &features::g_position,
+    &features::g_levitate,
+    &features::g_ragdoll,
+    &features::g_tpose,
+    &features::g_hsstore,
+    &features::g_age,
+    &features::g_remake,
+    &features::g_lank,
+    &features::g_memfile,
+    &features::g_savebackup,
+    &features::g_airwall,
+    &features::g_guardview,
+    &features::g_interactview,
+    &features::g_hitview,
+    &features::g_voidmap,
+    &features::g_savepos,
+    &features::g_enemyhp,
+    &features::g_drownview,
+    &features::g_trail,
+    &features::g_freecam,
+    &features::g_actors_menu,
+    &features::g_markers,
+    &features::g_divetest,
+    &features::g_cuccotest,
+    &features::g_debuginfo,
+    &features::g_memview,
+    &features::g_flaglog,
+    &features::g_quests,
+    &features::g_title,
+    &features::g_frametrace,
+    &features::g_physdump,
+};
+
+}  // namespace
+
+std::span<Feature* const> feature_registry() noexcept { return kRegistry; }
 
 }  // namespace gz::app

@@ -98,6 +98,7 @@ class MarkersFeature final : public app::Feature {
   u32 frames_since_change_ = 0;
 };
 
-MarkersFeature& markers_feature() noexcept;
+extern constinit MarkersFeature g_markers;
+inline MarkersFeature& markers_feature() noexcept { return g_markers; }
 
 }  // namespace gz::features

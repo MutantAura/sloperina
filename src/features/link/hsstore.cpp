@@ -28,11 +28,9 @@ constexpr u32 kRecActive = 0xD8;
 constexpr u32 kRecHookState = 0xDE;
 constexpr u32 kRecReady = 0xE0;
 
-constinit HsStoreFeature g_hsstore{};
-
 }  // namespace
 
-HsStoreFeature& hsstore_feature() noexcept { return g_hsstore; }
+constinit HsStoreFeature g_hsstore{};
 
 std::optional<HookshotState> HsStoreFeature::read_state() const noexcept {
   const auto env = game::active_env();

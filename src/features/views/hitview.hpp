@@ -49,6 +49,7 @@ class HitViewFeature final : public app::Feature {
   bool xray = false;
 };
 
-HitViewFeature& hitview_feature() noexcept;
+extern constinit HitViewFeature g_hitview;
+inline HitViewFeature& hitview_feature() noexcept { return g_hitview; }
 
 }  // namespace gz::features

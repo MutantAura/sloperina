@@ -33,6 +33,7 @@ class TitleFeature final : public app::Feature {
   u32 reserved_frames_ = 0;
 };
 
-TitleFeature& title_feature() noexcept;
+extern constinit TitleFeature g_title;
+inline TitleFeature& title_feature() noexcept { return g_title; }
 
 }  // namespace gz::features

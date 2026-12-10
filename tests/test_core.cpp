@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <cassert>
 #include <cstdio>
@@ -51,10 +52,10 @@ static void test_fixed_string_and_parse() {
   fmt.append_fixed(-0.0001, 2);
   assert(fmt == "0.00");
   fmt.clear();
-  fmt.append_uint_padded(7, 3);
+  fmt.append_int_padded(7, 3, '0');
   assert(fmt == "007");
   fmt.clear();
-  fmt.append_hex_padded(0xABu, 4, false);
+  fmt.append_hex(0xABu, 4, false);
   assert(fmt == "00ab");
 
   std::array<char, 6> arr{};
@@ -176,7 +177,7 @@ static void test_state_machine_and_math() {
   Vec3 a{1.0f, 2.0f, 3.0f};
   Vec3 b{4.0f, 5.0f, 6.0f};
   assert(a.dot(b) == 32.0f);
-  assert(clamp(15, 0, 10) == 10);
+  assert(std::clamp(15, 0, 10) == 10);
 }
 
 static void test_cpp23_refactors() {

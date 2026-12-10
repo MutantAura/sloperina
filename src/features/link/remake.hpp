@@ -50,6 +50,7 @@ class RemakeFeature final : public app::Feature {
   Vec3 spot_{};
 };
 
-RemakeFeature& remake_feature() noexcept;
+extern constinit RemakeFeature g_remake;
+inline RemakeFeature& remake_feature() noexcept { return g_remake; }
 
 }  // namespace gz::features

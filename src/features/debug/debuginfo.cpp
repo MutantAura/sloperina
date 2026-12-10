@@ -1,5 +1,6 @@
 #include "features/debug/debuginfo.hpp"
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <optional>
@@ -18,8 +19,6 @@
 namespace gz::features {
 
 namespace {
-
-constinit DebugInfoFeature g_debuginfo{};
 
 // --- heap -----------------------------------------------------------------------------------------
 
@@ -320,7 +319,7 @@ int max_top(int count) noexcept { return count > kLogRows ? count - kLogRows : 0
 // Keeps the window on the matching messages in range; how many match.
 int log_window() noexcept {
   const int count = log_count();
-  g_log_top = clamp(g_log_top, 0, max_top(count));
+  g_log_top = std::clamp(g_log_top, 0, max_top(count));
   return count;
 }
 
@@ -349,7 +348,7 @@ void format_log_arrow(int dir, StringSink& out) noexcept {
 }
 
 void scroll_log(int dir) noexcept {
-  g_log_top = clamp(g_log_top + dir, 0, max_top(log_count()));
+  g_log_top = std::clamp(g_log_top + dir, 0, max_top(log_count()));
 }
 
 // A log message, cut at a word with "..." when it's longer than a row holds.
@@ -372,7 +371,7 @@ void format_log_row(int row, StringSink& out) noexcept {
 
 }  // namespace
 
-DebugInfoFeature& debuginfo_feature() noexcept { return g_debuginfo; }
+constinit DebugInfoFeature g_debuginfo{};
 
 void DebugInfoFeature::on_frame(bool /*menu_open*/) noexcept {
   if (pause_log)

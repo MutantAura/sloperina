@@ -14,9 +14,6 @@ namespace gz::features {
 
 namespace {
 
-
-constinit TimeOfDayFeature g_tod{};
-
 // Minutes since midnight of the current clock, or nullopt without one.
 std::optional<i32> clock_minutes() noexcept {
   return g_tod.get_seconds().transform(
@@ -52,7 +49,7 @@ void shift_part(int delta) noexcept {
 
 }  // namespace
 
-TimeOfDayFeature& timeofday_feature() noexcept { return g_tod; }
+constinit TimeOfDayFeature g_tod{};
 
 uptr TimeOfDayFeature::time_address() const noexcept { return game::world_clock(); }
 
@@ -103,9 +100,9 @@ void TimeOfDayFeature::on_menu(app::MenuBuilder& root) noexcept {
                }
                const i32 hh = *mins / 60;
                out.append("now ");
-               out.append_uint_padded(static_cast<u64>(hh), 2);
+               out.append_int_padded(static_cast<u64>(hh), 2, '0');
                out.push_back(':');
-               out.append_uint_padded(static_cast<u64>(*mins % 60), 2);
+               out.append_int_padded(static_cast<u64>(*mins % 60), 2, '0');
                out.append((hh >= 6 && hh < 18) ? "  (day)" : "  (night)");
                if (g_tod.frozen)
                  out.append("  frozen");

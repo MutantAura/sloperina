@@ -60,6 +60,7 @@ class WarpFeature final : public app::Feature {
   bool last_timed_out_ = false;
 };
 
-WarpFeature& warp_feature() noexcept;
+extern constinit WarpFeature g_warp;
+inline WarpFeature& warp_feature() noexcept { return g_warp; }
 
 }  // namespace gz::features

@@ -1,5 +1,6 @@
 #include "render/gpu/gpu_hud_internal.hpp"
 
+#include <algorithm>
 #include <array>
 #include <string_view>
 #include <utility>
@@ -74,7 +75,7 @@ constexpr std::array<CtrlPictureGeom, 3> kCtrlPics = {{
      {152, 160, 10}, {1005, 157, 10}, false, {100, 1050}},
 }};
 
-constexpr Rg8 white_cov(f32 v) noexcept { return {255u, cov8(clampf(v, 0.0f, 1.0f))}; }
+constexpr Rg8 white_cov(f32 v) noexcept { return {255u, cov8(std::clamp(v, 0.0f, 1.0f))}; }
 
 void paint_sampled_rg8(u8* base, i32 ax, i32 ay, i32 w, i32 h,
                        bool (*inside)(f32 x, f32 y, i32 w, i32 h, const void* arg) noexcept,
@@ -209,7 +210,7 @@ f32 stick_pressed_ease(int s, bool clicked) noexcept {
   }
   g_stick_press_last[s] = now;
   const f32 step = ms / (clicked ? 70.0f : 140.0f);
-  g_stick_press_amt[s] = clampf(g_stick_press_amt[s] + (clicked ? step : -step), 0.0f, 1.0f);
+  g_stick_press_amt[s] = std::clamp(g_stick_press_amt[s] + (clicked ? step : -step), 0.0f, 1.0f);
   return smooth(g_stick_press_amt[s]);
 }
 

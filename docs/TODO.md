@@ -102,42 +102,47 @@ Not recommended: **ETL** (containers hold internal pointers → non-zero init �
 
 ## 3. Dead / redundant code & comments
 
-- [ ] **X1 — Unreferenced constants** (each grep-verified to occur only at its definition):
-  `render/ui_theme.hpp:9 kBandLightRgb`, `render/nvn_types.hpp:108 kNvnPoolCpuCached`,
-  `render/cpu_ui.hpp:23 kWrench`, `render/game_font.hpp:27 kBtnPower`, `:29 kHome`, `:44 kGear`,
-  `:47 kArrowUp`, `:50 kTriforce`, `game/camera.cpp:14 kCameraMatrixOff`,
-  `features/saves/memfile_actors.cpp:48 kPreActorInstanceId`, `:56 kCompLiftable`.
-  The font/icon codes may be worth keeping as a documented glyph table; decide per item. Run B5 for
-  unreferenced functions (the grep sweep did not cover them exhaustively).
-- [ ] **X2 — Redundant `core/` API.**
-  - `StringSink::append_uint_padded` (`core/string.hpp:92`, 12 uses / 5 files) ≡ `append_int_padded(v, w, '0')`.
-  - `StringSink::append_hex_padded` (`:96`, 9 uses / 4 files) ≡ `append_hex(v, w, upper)`.
-  - `gz::clamp` / `clampf` (`core/math.hpp:73-78`, 50 uses) ≡ `std::clamp` (`<algorithm>`, constexpr,
-    header-only, same semantics). Also remove local copies: `markers.cpp:94 clamp_i32`,
-    `game_image.cpp:151 clamp01` (keep as a one-liner over `std::clamp` if it reads better).
-  - `abs_f` / `abs_d` (49 uses): `std::abs` is constexpr for floating types in C++23; confirm constant-
-    evaluated call sites still compile with host GCC 13 before switching (see ARCHITECTURE.md §4.1).
-  - `FixedString`'s six forwarding appenders (`core/string.hpp:201-206`) collapse to one `cat` forwarder
-    once M3 lands.
-- [ ] **X3 — `kPi` defined 7×** with three precisions: `hitview.cpp:48`, `interactview.cpp:52`,
-  `drownview.cpp:84`, `actors_menu.cpp:35`, `placer.cpp:58` (f32), `position.cpp:25` (f64),
-  `render/overlay3d.cpp:9`. Replace with `std::numbers::pi_v<f32>` / `std::numbers::pi` (`<numbers>`).
-- [ ] **X4 — Local duplicates of `core/` helpers.**
-  - `hitview.cpp:229-233` `dot`/`cross` → `Vec3::dot`/`Vec3::cross`.
-  - `hitview.cpp:220`, `guardview.cpp`, `app/remote_debug.cpp` `at<T>(buf, off)` → `load_le<T>(buf + off)`
-    (`core/binary.hpp:21`).
-  - `sane(f32)` (`hitview.cpp:227`, `trail.cpp:122`) and `finite3` (`drownview.cpp:167`) → `core/math.hpp`
-    (`is_finite(f32)`, `Vec3::finite()`).
-  - `lower()`/`starts_nocase` (`drownview.cpp:156-163`, `actors_menu.cpp:169`) → `core/string.hpp`
-    (`istarts_with` next to `iequals`).
-- [ ] **X5 — Feature registry** (`features/registry.cpp`): replace the lazy-init flag and 39 indexed
-  assignments with a constant-initialised array.
-  - Move each `constinit XFeature g_x{}` out of its anonymous namespace and declare
-    `extern constinit XFeature g_x;` in the feature header.
-  - `constinit std::array<Feature*, N> kRegistry{&g_cheats, &g_inventory, …};` — addresses of externs are
-    constant expressions; order must stay the same (it defines menu order).
-  - Keep the `x_feature()` accessors: most are called from 3–9 other files. They can become `inline` in the
-    headers.
+- [x] **X1 — Unreferenced constants.** Removed `ui_theme.hpp kBandLightRgb`, `camera.cpp kCameraMatrixOff`,
+  `memfile_actors.cpp kPreActorInstanceId`, `kCompLiftable`. Kept the unused entries of the complete code
+  tables (`game_font.hpp` `glyph::*`, `cpu_ui.hpp` `gfx_icon::kWrench`, `nvn_types.hpp kNvnPoolCpuCached`).
+  B5 function candidates:
+  - `game_patch_hook_game` + `wrap_*` were dead because the hook was **never installed** (lost in the port:
+    master's `ootgz_module_init` called `gamepatch_hook_game` after `lank_init`), so
+    `game_patch_available()` was always false and Lank/Lonk never applied. Fixed: `ootgz_module_init`
+    (`app/runtime.cpp`) now installs it after the features' `on_module_init`, and `LankFeature` registers
+    its patches in `on_module_init` instead of `on_init` (so files read at boot are marked `read`).
+    Needs an on-console check of Lank/Lonk.
+  - `JobQueue::cancel` and `scene_depth_reset` are test-only (`test_settings`, `test_render_format`); kept.
+  - `gpu_context.cpp mark_dirty` has 3 callers in the same file; no change.
+- [x] **X2 — Redundant `core/` API.** Removed `append_uint_padded` / `append_hex_padded` (and their
+  `FixedString` forwarders), `gz::clamp` / `clampf` (→ `std::clamp`; `markers.cpp clamp_i32` and the
+  `voidmap.cpp` slope lambda removed, `game_image.cpp clamp01` kept as a one-liner) and `abs_f` / `abs_d`
+  (→ `std::abs`; no constant-evaluated call sites). NSO import allowlist still passes.
+  - Remaining: `FixedString`'s four forwarding appenders collapse to one `cat` forwarder once M3 lands.
+- [x] **X3 — `kPi`.** One definition in `core/math.hpp` (`kPi = std::numbers::pi_v<f32>`, plus `kTwoPi`,
+  `kDegToRad`, `kRadToDeg`) replacing the 7 local `kPi`s, 3 local `kTwoPi`s, 2 local `kDeg`s and 7 inline
+  `3.14159265f` / `6.2831853f` literals (`watches`, `cuccotest`, `memfile_camera`, `trail`, `airwall`,
+  `game/actors`, `game/link`). `position.cpp` (f64) uses `std::numbers::pi` directly.
+- [x] **X4 — Local duplicates of `core/` helpers.**
+  - `hitview.cpp` `dot`/`cross` → `Vec3::dot`/`cross`/`len_sq`; `at<T>` in `hitview.cpp` and
+    `app/remote_debug.cpp` → `load_le<T>` (`load_le<Vec3>` for packed float triples). `guardview.cpp`'s
+    `at()` is a geometry helper (point on a guard's ring), not a byte reader; left as is.
+  - `sane(f32)` / `finite3` are magnitude checks, not finiteness checks: added `is_bounded(v, limit)` and
+    `Vec3::bounded(limit)` to `core/math.hpp` (NaN fails both) and kept each site's limit (`1e7f` / `1e6f`).
+  - `drownview.cpp starts_nocase` → `istarts_with`; `actors_menu.cpp has_piece` → `icontains` (both new in
+    `core/string.hpp`, next to `iequals`).
+- [x] **X5 — Feature registry.** `features/registry.cpp` is now a `constinit const std::array<Feature*, 39>`
+  of `&features::g_x`; each `constinit XFeature g_x{}` moved out of its anonymous namespace with
+  `extern constinit XFeature g_x;` and an `inline x_feature()` accessor in the header.
+- [x] **X8 — Feature objects in `.data`.** `nm -S` shows all 39 `features::g_*` in `.data` (4.1 KiB total,
+  largest `g_enemyhp` 784 B). Every one holds a relocated vtable pointer, so zeroing member defaults cannot
+  move any of them to `.bss`; no change.
+- [x] **X9 — Float magnitude limits.** Added `game::kPlausibleCoord` (`1e6f`, positions read from game
+  objects), `kMaxWorldCoord` (`1e5f`, positions written back) and `kMaxVelocity` (`1e4f`) to `game/env.hpp`.
+  Used by `hitview`, `trail` (were `1e7f`), `drownview`, `voidmap` (`has_bounds` now also checks `mx.y`),
+  `memfile_actors` (`finite_f32`/`finite_vec3` → `world_pos`), and `game/phive.cpp` (local
+  `is_finite_bound`/`is_valid_vec` → `is_bounded`/`Vec3::bounded`). The pointer-plausibility guards stay
+  with R2.
 - [x] **X6 — Port-history comments.** Rewrote all listed lower-layer and feature comments (plus
   `core/triple_buffer.hpp`) to describe behaviour and compatibility requirements directly instead of
   referencing `master`'s C files.

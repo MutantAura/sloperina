@@ -9,6 +9,7 @@
 #include "app/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
+#include "core/binary.hpp"
 #include "features/link/age.hpp"
 #include "game/actors.hpp"
 #include "game/camera.hpp"
@@ -42,10 +43,7 @@ namespace gz::features {
 
 namespace {
 
-constinit HitViewFeature g_hitview{};
-
 constexpr f32 kRange = 25.0f;
-constexpr f32 kPi = 3.14159265f;
 
 constexpr u32 kWorldBodyBlocks = 0x48;
 constexpr u32 kWorldBodyCapacity = 0x130;
@@ -217,23 +215,8 @@ uptr rd_ptr(const game::GameEnv& env, uptr p, u32 off) noexcept {
   return heap_ptr(p) ? rd<uptr>(env, p + off).value_or(0) : 0;
 }
 
-template <typename T>
-T at(const u8* buf, usize off) noexcept {
-  T v;
-  std::memcpy(&v, buf + off, sizeof(T));
-  return v;
-}
-
-bool sane(f32 f) noexcept { return f == f && f < 1e7f && f > -1e7f; }
-
-f32 dot(Vec3 a, Vec3 b) noexcept { return a.x * b.x + a.y * b.y + a.z * b.z; }
-
-Vec3 cross(Vec3 a, Vec3 b) noexcept {
-  return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
-}
-
 bool unit(Vec3& v) noexcept {
-  const f32 l = fast_sqrtf(dot(v, v));
+  const f32 l = fast_sqrtf(v.len_sq());
   if (!(l > 1e-6f))
     return false;
   v *= 1.0f / l;
@@ -444,18 +427,17 @@ u8 part_of_body(const game::GameEnv& env, int world, uptr owner, uptr actor, boo
 
 void consider(const game::GameEnv& env, const HitViewFeature& f, int world, uptr body,
               const u8* b, Vec3 link_pos, uptr link) noexcept {
-  if (!sane(at<f32>(b, kBodyAabbMax)) || !sane(at<f32>(b, kBodyAabbMax + 4)) ||
-      !sane(at<f32>(b, kBodyAabbMax + 8)))
+  if (!load_le<Vec3>(b + kBodyAabbMax).bounded(game::kPlausibleCoord))
     return;
-  const uptr owner = at<uptr>(b, kBodyOwner);
-  const uptr shape = at<uptr>(b, kBodyShape);
+  const uptr owner = load_le<uptr>(b + kBodyOwner);
+  const uptr shape = load_le<uptr>(b + kBodyShape);
   if (!heap_ptr(owner) || !heap_ptr(shape))
     return;
-  const Vec3 p{at<f32>(b, kBodyPos), at<f32>(b, kBodyPos + 4), at<f32>(b, kBodyPos + 8)};
-  if (!sane(p.x) || !sane(p.y) || !sane(p.z))
+  const Vec3 p = load_le<Vec3>(b + kBodyPos);
+  if (!p.bounded(game::kPlausibleCoord))
     return;
   const Vec3 dl = p - link_pos, dc = p - g.cam.pos;
-  const f32 to_link = fast_sqrtf(dot(dl, dl)), to_cam = fast_sqrtf(dot(dc, dc));
+  const f32 to_link = fast_sqrtf(dl.len_sq()), to_cam = fast_sqrtf(dc.len_sq());
   const f32 distance = to_link < to_cam ? to_link : to_cam;
   if (distance > kRange)
     return;
@@ -552,21 +534,21 @@ void square_to(Vec3 d, Vec3& p, Vec3& q) noexcept {
   Vec3 any{0.0f, 1.0f, 0.0f};
   if (d.y > 0.9f || d.y < -0.9f)
     any = {1.0f, 0.0f, 0.0f};
-  p = cross(d, any);
+  p = d.cross(any);
   unit(p);
-  q = cross(d, p);
+  q = d.cross(p);
 }
 
 // A triangle of a filled shape, drawn when its outer side faces the camera (its inner side when the
 // camera is inside the shape); `inside` is a point inside the shape.
 void face_out(Vec3 a, Vec3 b, Vec3 c, Vec3 inside, u32 colour) noexcept {
-  Vec3 n = cross(b - a, c - a);
-  if (!(dot(n, n) > 1e-12f))
+  Vec3 n = (b - a).cross(c - a);
+  if (!(n.len_sq() > 1e-12f))
     return;
   const Vec3 mid = (a + b + c) * (1.0f / 3.0f);
-  if (dot(n, mid - inside) < 0)
+  if (n.dot(mid - inside) < 0)
     n = -n;
-  if ((dot(n, mid - g.cam.pos) < 0) != g.camera_inside)
+  if ((n.dot(mid - g.cam.pos) < 0) != g.camera_inside)
     triangle(a, b, c, colour);
 }
 
@@ -595,11 +577,11 @@ void capsule_mesh(Vec3 a, Vec3 b, f32 r, u32 colour) noexcept {
   const Vec3 inside = (a + b) * 0.5f;
   {
     const Vec3 ab = b - a, ac = g.cam.pos - a;
-    const f32 len2 = dot(ab, ab);
-    f32 t = len2 > 0 ? dot(ac, ab) / len2 : 0;
+    const f32 len2 = ab.len_sq();
+    f32 t = len2 > 0 ? ac.dot(ab) / len2 : 0;
     t = t < 0 ? 0 : t > 1 ? 1 : t;
     const Vec3 off = ac - ab * t;
-    g.camera_inside = dot(off, off) < r * r;
+    g.camera_inside = off.len_sq() < r * r;
   }
   for (int i = 0; i + 1 < n_rings; ++i)
     for (int k = 0; k < kMeshSegs; ++k) {
@@ -629,7 +611,7 @@ void capsule(Vec3 a, Vec3 b, f32 r, u32 colour) noexcept {
   arc(a, p, q, r, 0, 2 * kPi, kSegments, colour, false);
   arc(b, p, q, r, 0, 2 * kPi, kSegments, colour, false);
   const Vec3 mid = (a + b) * 0.5f;
-  Vec3 s = cross(d, mid - g.cam.pos);
+  Vec3 s = d.cross(mid - g.cam.pos);
   if (!unit(s))
     s = p;
   for (int side = -1; side <= 1; side += 2)
@@ -647,7 +629,7 @@ Vec3 to_world(const std::array<f32, 16>& m, Vec3 l) noexcept {
 // A shape's (offset, count) pair at `field`: where its array starts in the shape and how many, if
 // it lies inside the shape.
 bool rel_array(const u8* shape, u32 size, u32 field, u32 item, u32& start, u32& count) noexcept {
-  const u32 offset = at<u32>(shape, field), n = at<u32>(shape, field + 4);
+  const u32 offset = load_le<u32>(shape + field), n = load_le<u32>(shape + field + 4);
   if (!n || static_cast<u64>(field) + offset + static_cast<u64>(n) * item > size)
     return false;
   start = field + offset;
@@ -675,7 +657,7 @@ void polytope(const Found& f, const u8* shape, u32 size, std::span<const Vec3> l
   bool ok = rel_array(shape, size, kShapeFaces, 4, face_at, n_faces) &&
             rel_array(shape, size, kShapeIndices, 1, index_at, n_indices) && n_faces <= kMaxFaces;
   for (u32 fi = 0; ok && fi < n_faces; ++fi) {
-    const u32 first = at<u16>(shape, face_at + fi * 4), count = shape[face_at + fi * 4 + 2];
+    const u32 first = load_le<u16>(shape + face_at + fi * 4), count = shape[face_at + fi * 4 + 2];
     if (count < 3 || first + count > n_indices)
       ok = false;
     for (u32 j = 0; ok && j < count; ++j)
@@ -714,7 +696,7 @@ void polytope(const Found& f, const u8* shape, u32 size, std::span<const Vec3> l
   }
 
   for (u32 fi = 0; fi < n_faces; ++fi) {
-    const u32 first = at<u16>(shape, face_at + fi * 4), count = shape[face_at + fi * 4 + 2];
+    const u32 first = load_le<u16>(shape + face_at + fi * 4), count = shape[face_at + fi * 4 + 2];
     const u8* idx = shape + index_at + first;
     for (u32 j = 0; j < count; ++j) {
       const u8 i0 = idx[j], i1 = idx[(j + 1) % count];
@@ -735,15 +717,14 @@ void draw(const game::GameEnv& env, const HitViewFeature& hv, const Found& f) no
   u32 points = 0, n = 0;
   if (!rel_array(shape, size, kShapePoints, 12, points, n) || n > kMaxPoints)
     return;
-  const f32 r = at<f32>(shape, kShapeRadius);
-  if (!sane(r) || r < 0 || r > 20)
+  const f32 r = load_le<f32>(shape + kShapeRadius);
+  if (!(r >= 0 && r <= 20))
     return;
   std::array<Vec3, kMaxPoints> local{};
   for (u32 i = 0; i < n; ++i) {
-    const Vec3 l{at<f32>(shape, points + i * 12), at<f32>(shape, points + i * 12 + 4),
-                 at<f32>(shape, points + i * 12 + 8)};
+    const Vec3 l = load_le<Vec3>(shape + points + i * 12);
     for (const f32 v : {l.x, l.y, l.z})
-      if (!sane(v) || v > 50 || v < -50)
+      if (!(v >= -50 && v <= 50))
         return;
     local[i] = l;
   }
@@ -797,7 +778,7 @@ void guard_shape(Vec3 c, f32 fx, f32 fz, f32 deg) noexcept {
   const Vec3 f{fx, 0.0f, fz}, u{fz, 0.0f, -fx}, v{0.0f, 1.0f, 0.0f};
   const Vec3 inside = c + f * (kGuardRadius * 0.4f);
   const Vec3 dc = g.cam.pos - inside;
-  g.camera_inside = dot(dc, dc) < kGuardRadius * kGuardRadius * 0.5f;
+  g.camera_inside = dc.len_sq() < kGuardRadius * kGuardRadius * 0.5f;
   std::array<std::array<Vec3, kGuardAround>, kGuardRings + 1> pts{};
   for (int r = 0; r <= kGuardRings; ++r) {
     const f32 t = deg * kPi / 180.0f * static_cast<f32>(r) / kGuardRings;
@@ -858,10 +839,10 @@ bool read_cam(Cam& cam) noexcept {
            static_cast<f32>(pose->at[2] - pose->eye[2])};
   if (!unit(fwd))
     return false;
-  cam.right = cross(fwd, pose->up);
+  cam.right = fwd.cross(pose->up);
   if (!unit(cam.right))
     return false;
-  cam.up = cross(cam.right, fwd);
+  cam.up = cam.right.cross(fwd);
   return true;
 }
 
@@ -871,7 +852,7 @@ constexpr std::array<std::string_view, kKinds> kKindNames = {"attack", "invincib
 
 }  // namespace
 
-HitViewFeature& hitview_feature() noexcept { return g_hitview; }
+constinit HitViewFeature g_hitview{};
 
 bool HitViewFeature::active() const noexcept {
   if (g.n_own > 0)
@@ -943,7 +924,7 @@ u8 HitViewFeature::parts_of(uptr actor) noexcept {
           continue;
         for (u32 i = 0; i < kBodiesPerBlock && bi * kBodiesPerBlock + i < capacity; ++i) {
           const u8* b = g.block.data() + i * kBodySize;
-          const uptr owner = at<uptr>(b, kBodyOwner);
+          const uptr owner = load_le<uptr>(b + kBodyOwner);
           if (!heap_ptr(owner))
             continue;
           const uptr al = rd_ptr(env, owner, kOwnerActor), lo = rd_ptr(env, owner, kOwnerLayer);
@@ -958,7 +939,7 @@ u8 HitViewFeature::parts_of(uptr actor) noexcept {
                              (rd<u8>(env, lo + 8).value_or(0) & kLayerMask) == kSensorPlayerAttack;
           if (whose != actor && !(number && n == number) && !sword)
             continue;
-          g.parts |= part_of_body(env, w, owner, actor, is_link, at<uptr>(b, kBodyShape));
+          g.parts |= part_of_body(env, w, owner, actor, is_link, load_le<uptr>(b + kBodyShape));
         }
       }
     }
@@ -1092,7 +1073,7 @@ static void list_bodies(std::string_view name, StringSink& out) noexcept {
         continue;
       for (u32 i = 0; i < kBodiesPerBlock && bi * kBodiesPerBlock + i < capacity; ++i) {
         const u8* b = g.block.data() + i * kBodySize;
-        const uptr owner = at<uptr>(b, kBodyOwner);
+        const uptr owner = load_le<uptr>(b + kBodyOwner);
         if (!heap_ptr(owner))
           continue;
         const uptr al = rd_ptr(env, owner, kOwnerActor);
@@ -1108,7 +1089,7 @@ static void list_bodies(std::string_view name, StringSink& out) noexcept {
         }
         if (++n > kListMax)
           continue;
-        const uptr shape = at<uptr>(b, kBodyShape);
+        const uptr shape = load_le<uptr>(b + kBodyShape);
         const u32 pts = heap_ptr(shape) ? rd<u32>(env, shape + kShapePoints + 4).value_or(0) : 0;
         const f32 r = heap_ptr(shape) ? rd<f32>(env, shape + kShapeRadius).value_or(-1.0f) : -1.0f;
         out.push_back('w');
@@ -1128,17 +1109,17 @@ static void list_bodies(std::string_view name, StringSink& out) noexcept {
         out.append(" on ");
         out.append_int(switched_on(env, owner) ? 1 : 0);
         out.append(" world ");
-        out.append_int(sane(at<f32>(b, kBodyAabbMax)) ? 1 : 0);
+        out.append_int(is_bounded(load_le<f32>(b + kBodyAabbMax), game::kPlausibleCoord) ? 1 : 0);
         out.append(", ");
         out.append_int(pts);
         out.append(" points r ");
         out.append_fixed(r, 2);
         out.append(" at ");
-        out.append_fixed(at<f32>(b, kBodyPos), 2);
+        out.append_fixed(load_le<f32>(b + kBodyPos), 2);
         out.push_back(' ');
-        out.append_fixed(at<f32>(b, kBodyPos + 4), 2);
+        out.append_fixed(load_le<f32>(b + kBodyPos + 4), 2);
         out.push_back(' ');
-        out.append_fixed(at<f32>(b, kBodyPos + 8), 2);
+        out.append_fixed(load_le<f32>(b + kBodyPos + 8), 2);
         out.push_back('\n');
       }
     }

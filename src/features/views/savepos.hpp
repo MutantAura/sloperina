@@ -21,7 +21,8 @@ class SavePosFeature final : public app::Feature {
   bool load = true;
 };
 
-SavePosFeature& savepos_feature() noexcept;
+extern constinit SavePosFeature g_savepos;
+inline SavePosFeature& savepos_feature() noexcept { return g_savepos; }
 
 // What AutoSaveMgr says Link is doing ("Move", "EvtTalk", ...); false (and empty) if unreadable.
 bool savepos_link_state(FixedString<32>& out) noexcept;

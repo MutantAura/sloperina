@@ -1,5 +1,6 @@
 #include "render/gpu/gpu_context.hpp"
 
+#include <algorithm>
 #include <string_view>
 
 #include "core/string.hpp"
@@ -104,7 +105,7 @@ void draw_scrollbar(f32 x, f32 y, f32 track_h, i32 top, i32 visible, i32 total, 
   if (thumb_h < min_thumb) thumb_h = min_thumb;
   if (thumb_h > inner_h) thumb_h = inner_h;
   const f32 denom = (1.0f - frac_h) > 0.0001f ? (1.0f - frac_h) : 1.0f;
-  const f32 thumb_y = y + pad + (inner_h - thumb_h) * clampf(frac_y / denom, 0.0f, 1.0f);
+  const f32 thumb_y = y + pad + (inner_h - thumb_h) * std::clamp(frac_y / denom, 0.0f, 1.0f);
   // Master gold gradient: {0.62, 0.48, 0.22} -> {1.0, 0.93, 0.70}.
   const GpuColor g_top{1.0f, 0.93f, 0.70f, 0.92f * alpha};
   const GpuColor g_bot{0.62f, 0.48f, 0.22f, 0.92f * alpha};
@@ -693,7 +694,7 @@ void emit_menu_panel_gpu(const TextPanel& panel, i32 tex_w, i32 tex_h) noexcept 
   if (px < 12.0f) px = 12.0f;
 
   // 1. Solid hard-edged near-black info box with nonlinear opacity curve 1 - (1 - o)^2.
-  const f32 op = clampf(static_cast<f32>(panel.menu_opacity) / 100.0f, 0.0f, 1.0f);
+  const f32 op = std::clamp(static_cast<f32>(panel.menu_opacity) / 100.0f, 0.0f, 1.0f);
   const f32 box_alpha = 1.0f - (1.0f - op) * (1.0f - op);
   push_rect(px, py, draw_w, draw_h, rgb_to_gpu(kBandDarkRgb, box_alpha));
 

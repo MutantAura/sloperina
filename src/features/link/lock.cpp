@@ -9,10 +9,9 @@
 namespace gz::features {
 
 namespace {
-constinit LockFeature g_lock{};
 }  // namespace
 
-LockFeature& lock_feature() noexcept { return g_lock; }
+constinit LockFeature g_lock{};
 
 bool LockFeature::available() const noexcept {
   const auto env = game::active_env();

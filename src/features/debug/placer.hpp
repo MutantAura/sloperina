@@ -62,6 +62,7 @@ class PlacerFeature final : public app::Feature {
   FixedString<64> spawn_actor{};
 };
 
-PlacerFeature& placer_feature() noexcept;
+extern constinit PlacerFeature g_placer;
+inline PlacerFeature& placer_feature() noexcept { return g_placer; }
 
 }  // namespace gz::features

@@ -39,6 +39,7 @@ class HsStoreFeature final : public app::Feature {
   bool has_furthest_ = false;
 };
 
-HsStoreFeature& hsstore_feature() noexcept;
+extern constinit HsStoreFeature g_hsstore;
+inline HsStoreFeature& hsstore_feature() noexcept { return g_hsstore; }
 
 }  // namespace gz::features

@@ -54,6 +54,7 @@ class DrownViewFeature final : public app::Feature {
   void dump(uptr actor) noexcept;
 };
 
-DrownViewFeature& drownview_feature() noexcept;
+extern constinit DrownViewFeature g_drownview;
+inline DrownViewFeature& drownview_feature() noexcept { return g_drownview; }
 
 }  // namespace gz::features

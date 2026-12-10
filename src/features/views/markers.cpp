@@ -1,5 +1,6 @@
 #include "features/views/markers.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstdio>
 #include <optional>
@@ -23,8 +24,6 @@
 namespace gz::features {
 
 namespace {
-
-constinit MarkersFeature g_markers{};
 
 // Kept outside MarkersFeature (which has a vptr, so lives in .data) so they stay in .bss.
 constinit FixedVec<Marker, kMarkersMax> g_list{};
@@ -91,8 +90,6 @@ f32& axis_of(Vec3& v, usize axis) noexcept {
   return axis == 0 ? v.x : (axis == 1 ? v.y : v.z);
 }
 
-i32 clamp_i32(i32 v, i32 lo, i32 hi) noexcept { return v < lo ? lo : (v > hi ? hi : v); }
-
 // Writes `text` into `line` from column `at`, cut to `width`.
 void put_col(std::span<char> line, i32 at, i32 width, std::string_view text) noexcept {
   for (i32 i = 0; i < width && static_cast<usize>(i) < text.size(); ++i) {
@@ -108,7 +105,7 @@ std::string_view map_text(const Marker& m) noexcept {
 
 }  // namespace
 
-MarkersFeature& markers_feature() noexcept { return g_markers; }
+constinit MarkersFeature g_markers{};
 
 // --- the list -----------------------------------------------------------------------------------
 
@@ -351,7 +348,7 @@ MarkersFeature::Columns MarkersFeature::columns() const noexcept {
   c.coord = {1, 1, 1};
   for (usize i = 0; i < g_list.size(); ++i) {
     const i32 n = armed_ == static_cast<i32>(i) ? 7 : static_cast<i32>(g_list[i].name.size());
-    c.name = clamp_i32(n, c.name, kNameMax);
+    c.name = std::clamp(n, c.name, kNameMax);
     for (usize k = 0; k < 3; ++k) {
       std::array<char, 24> v{};
       const int w = std::snprintf(v.data(), v.size(), "%.2f",
@@ -365,7 +362,7 @@ MarkersFeature::Columns MarkersFeature::columns() const noexcept {
   c.at[2] = c.at[1] + c.coord[0] + kGapNum;
   c.at[3] = c.at[2] + c.coord[1] + kGapNum;
   c.at[4] = c.at[3] + c.coord[2] + kGapText;
-  c.map = clamp_i32(kLineMax - c.at[4], 1, static_cast<i32>(kMarkerMapMax));
+  c.map = std::clamp(kLineMax - c.at[4], 1, static_cast<i32>(kMarkerMapMax));
   return c;
 }
 
@@ -377,7 +374,7 @@ void MarkersFeature::format_line(i32 i, StringSink& out) const noexcept {
   }
   const Columns c = columns();
   std::array<char, 80> buf{};
-  const i32 n = clamp_i32(c.at[4] + c.map, 0, static_cast<i32>(buf.size()));
+  const i32 n = std::clamp(c.at[4] + c.map, 0, static_cast<i32>(buf.size()));
   std::span<char> line(buf.data(), static_cast<usize>(n));
   for (char& ch : line)
     ch = ' ';
@@ -438,7 +435,7 @@ bool MarkersFeature::marker_cursor(i16& start, i16& len) const noexcept {
     default: {
       const i32 n = armed_ == i ? 7 : static_cast<i32>(g_list[static_cast<usize>(i)].name.size());
       start = kColName;
-      len = static_cast<i16>(clamp_i32(n, 1, c.name));
+      len = static_cast<i16>(std::clamp(n, 1, c.name));
       return true;
     }
   }
@@ -446,7 +443,7 @@ bool MarkersFeature::marker_cursor(i16& start, i16& len) const noexcept {
 
 void MarkersFeature::set_part(int dir) noexcept {
   const i32 next = part_ + (dir < 0 ? -1 : 1);
-  part_ = clamp_i32(next, 0, kParts - 1);
+  part_ = std::clamp(next, 0, kParts - 1);
   armed_ = -1;
   auto* p = app::menu_system().page(list_page_id_);
   if (!p)

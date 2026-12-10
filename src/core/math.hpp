@@ -1,8 +1,15 @@
 #pragma once
 
+#include <numbers>
+
 #include "core/types.hpp"
 
 namespace gz {
+
+inline constexpr f32 kPi = std::numbers::pi_v<f32>;
+inline constexpr f32 kTwoPi = 2.0f * kPi;
+inline constexpr f32 kDegToRad = kPi / 180.0f;
+inline constexpr f32 kRadToDeg = 180.0f / kPi;
 
 struct Vec2 {
   f32 x = 0.0f;
@@ -30,6 +37,10 @@ struct Vec3 {
   constexpr f32 len_sq() const noexcept { return dot(*this); }
   constexpr Vec3 cross(Vec3 o) const noexcept {
     return {y * o.z - z * o.y, z * o.x - x * o.z, x * o.y - y * o.x};
+  }
+  // True when no component is NaN and each lies strictly within (-limit, limit).
+  constexpr bool bounded(f32 limit) const noexcept {
+    return x > -limit && x < limit && y > -limit && y < limit && z > -limit && z < limit;
   }
 };
 
@@ -70,15 +81,8 @@ struct Mat44 {
   }
 };
 
-template <typename T>
-constexpr T clamp(T value, T lo, T hi) noexcept {
-  return value < lo ? lo : (value > hi ? hi : value);
-}
-
-constexpr f32 clampf(f32 value, f32 lo, f32 hi) noexcept { return clamp(value, lo, hi); }
-
-constexpr f32 abs_f(f32 v) noexcept { return v < 0.0f ? -v : v; }
-constexpr f64 abs_d(f64 v) noexcept { return v < 0.0 ? -v : v; }
+// True when `v` is not NaN and lies strictly within (-limit, limit).
+constexpr bool is_bounded(f32 v, f32 limit) noexcept { return v > -limit && v < limit; }
 
 inline f32 fast_sqrtf(f32 v) noexcept {
   if (v <= 0.0f)

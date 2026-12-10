@@ -1,5 +1,6 @@
 #include "render/gpu/gpu_context.hpp"
 
+#include <algorithm>
 #include <array>
 #include <string_view>
 
@@ -28,7 +29,7 @@ void paint_check_off(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
   paint_rg8(base, ax, ay, w, h, [&](f32 fx, f32 fy) {
     const f32 sd = rounded_box_sd(fx - half, fy - half, half - 1.5f, rad);
     const f32 ring = (sd < 0 ? -sd : sd) - stroke * 0.5f;
-    return Rg8{255u, cov8(clampf(0.5f - ring, 0.0f, 1.0f))};
+    return Rg8{255u, cov8(std::clamp(0.5f - ring, 0.0f, 1.0f))};
   });
 }
 
@@ -43,9 +44,9 @@ void paint_check_on(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
     const f32 d1 = dist_seg(fx, fy, s * 0.24f, s * 0.52f, s * 0.43f, s * 0.72f);
     const f32 d2 = dist_seg(fx, fy, s * 0.43f, s * 0.72f, s * 0.76f, s * 0.30f);
     const f32 dt = d1 < d2 ? d1 : d2;
-    const f32 tick = clampf(0.5f - (dt - tick_r), 0.0f, 1.0f);
+    const f32 tick = std::clamp(0.5f - (dt - tick_r), 0.0f, 1.0f);
     return Rg8{static_cast<u8>((1.0f - tick * 0.92f) * 255.0f + 0.5f),
-               cov8(clampf(0.5f - sd, 0.0f, 1.0f))};
+               cov8(std::clamp(0.5f - sd, 0.0f, 1.0f))};
   });
 }
 
@@ -57,7 +58,7 @@ void paint_chevron(u8* base, i32 ax, i32 ay, i32 w, i32 h, bool mirror) noexcept
   paint_rg8(base, ax, ay, w, h, [&](f32 fx, f32 fy) {
     const f32 d1 = dist_seg(fx, fy, xa, fh * 0.20f, xb, fh * 0.50f);
     const f32 d2 = dist_seg(fx, fy, xb, fh * 0.50f, xa, fh * 0.80f);
-    return Rg8{255u, cov8(clampf(0.5f - ((d1 < d2 ? d1 : d2) - thick), 0.0f, 1.0f))};
+    return Rg8{255u, cov8(std::clamp(0.5f - ((d1 < d2 ? d1 : d2) - thick), 0.0f, 1.0f))};
   });
 }
 void paint_chevron_r(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
@@ -72,7 +73,7 @@ void paint_disc(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
   paint_rg8(base, ax, ay, w, h, [&](f32 fx, f32 fy) {
     const f32 dx = fx - r;
     const f32 dy = fy - r;
-    return Rg8{255u, cov8(clampf(0.5f - (fast_sqrtf(dx * dx + dy * dy) - (r - 1.0f)), 0.0f, 1.0f))};
+    return Rg8{255u, cov8(std::clamp(0.5f - (fast_sqrtf(dx * dx + dy * dy) - (r - 1.0f)), 0.0f, 1.0f))};
   });
 }
 

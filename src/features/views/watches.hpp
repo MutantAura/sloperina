@@ -192,6 +192,7 @@ class WatchesFeature final : public app::Feature {
   static WatchesStore& store() noexcept;
 };
 
-WatchesFeature& watches_feature() noexcept;
+extern constinit WatchesFeature g_watches;
+inline WatchesFeature& watches_feature() noexcept { return g_watches; }
 
 }  // namespace gz::features

@@ -18,8 +18,6 @@ constexpr u32 kMgrResync = 0x72;
 constexpr u32 kMgrSaveLoading = 0x73;
 constexpr u32 kMgrNoResync = 0x75;
 
-constinit QuestsFeature g_quests{};
-
 uptr challenge_mgr() noexcept {
   const auto env = game::active_env();
   if (!env.valid() || !env.build->challenge_mgr_ptr || !env.build->challenge_set_step) {
@@ -39,7 +37,7 @@ void act_mark_tutorials_seen() noexcept {
 
 }  // namespace
 
-QuestsFeature& quests_feature() noexcept { return g_quests; }
+constinit QuestsFeature g_quests{};
 
 bool QuestsFeature::set_stage(const quest_t& quest, u32 stage_hash) noexcept {
   const auto env = game::active_env();

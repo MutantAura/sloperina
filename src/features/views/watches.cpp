@@ -29,9 +29,7 @@ namespace gz::features {
 
 namespace {
 
-constinit WatchesFeature g_watches{};
 constinit WatchesStore g_watches_store{};
-
 
 constexpr std::array<std::string_view, kBuiltinWatchCount> kBuiltinNames = {{
     "X",          "Y",          "Z",          "speed",      "y speed",
@@ -56,7 +54,7 @@ BuiltinWatchEntry* builtin_entry(BuiltinWatch id) noexcept {
 
 }  // namespace
 
-WatchesFeature& watches_feature() noexcept { return g_watches; }
+constinit WatchesFeature g_watches{};
 WatchesStore& WatchesFeature::store() noexcept { return g_watches_store; }
 
 std::string_view WatchesFeature::builtin_default_name(BuiltinWatch id) noexcept {
@@ -253,13 +251,13 @@ FixedString<48> WatchesFeature::format_watch(const MemoryWatch& w,
     case WatchType::Hex32:
       if (auto v = mem.read<u32>(w.addr)) {
         sink.append("0x");
-        sink.append_hex_padded(*v, 8);
+        sink.append_hex(*v, 8);
       }
       break;
     case WatchType::Hex64:
       if (auto v = mem.read<u64>(w.addr)) {
         sink.append("0x");
-        sink.append_hex_padded(*v, 16);
+        sink.append_hex(*v, 16);
       }
       break;
   }
@@ -347,7 +345,7 @@ void WatchesFeature::on_frame(bool menu_open) noexcept {
   }
   if (auto f = game::link_facing(); f.has_value()) {
     facing_deg_ =
-        std::atan2(static_cast<f32>(f->fx), static_cast<f32>(f->fz)) * (180.0f / 3.14159265f);
+        std::atan2(static_cast<f32>(f->fx), static_cast<f32>(f->fz)) * kRadToDeg;
   }
   const auto hp = game::link_health();
   has_hp_ = hp.has_value();
@@ -420,9 +418,9 @@ void WatchesFeature::format_builtin_value(BuiltinWatch id, StringSink& out) cons
       const u32 total_cs = (timer_frames_ * 100u) / 60u;
       out.append_int(total_cs / 6000u);
       out.push_back(':');
-      out.append_uint_padded((total_cs / 100u) % 60u, 2);
+      out.append_int_padded((total_cs / 100u) % 60u, 2, '0');
       out.push_back('.');
-      out.append_uint_padded(total_cs % 100u, 2);
+      out.append_int_padded(total_cs % 100u, 2, '0');
       break;
     }
     case BuiltinWatch::Lag:
@@ -442,9 +440,9 @@ void WatchesFeature::format_builtin_value(BuiltinWatch id, StringSink& out) cons
     case BuiltinWatch::TimeOfDay:
       if (auto sec = timeofday_feature().get_seconds()) {
         const u32 s_int = static_cast<u32>(*sec);
-        out.append_uint_padded((s_int / 3600u) % 24u, 2);
+        out.append_int_padded((s_int / 3600u) % 24u, 2, '0');
         out.push_back(':');
-        out.append_uint_padded((s_int / 60u) % 60u, 2);
+        out.append_int_padded((s_int / 60u) % 60u, 2, '0');
       }
       break;
     case BuiltinWatch::DoorClose:

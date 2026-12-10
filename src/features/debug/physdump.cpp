@@ -8,13 +8,7 @@
 
 namespace gz::features {
 
-namespace {
-
 constinit PhysDumpFeature g_physdump{};
-
-}  // namespace
-
-PhysDumpFeature& physdump_feature() noexcept { return g_physdump; }
 
 bool PhysDumpFeature::dump(std::string_view name) noexcept {
   auto& fs = platform::sd_fs();

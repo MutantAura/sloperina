@@ -60,6 +60,7 @@ class CuccoTestFeature final : public app::Feature {
   bool slot_kept_ = false;
 };
 
-CuccoTestFeature& cuccotest_feature() noexcept;
+extern constinit CuccoTestFeature g_cuccotest;
+inline CuccoTestFeature& cuccotest_feature() noexcept { return g_cuccotest; }
 
 }  // namespace gz::features

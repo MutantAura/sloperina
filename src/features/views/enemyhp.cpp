@@ -16,8 +16,6 @@ namespace gz::features {
 
 namespace {
 
-constinit EnemyHpFeature g_enemyhp{};
-
 bool is_enemy_actor(std::string_view name) noexcept { return name.starts_with("Enemy_"); }
 
 constexpr usize kMaxEnemies = 32;
@@ -31,7 +29,7 @@ constinit std::array<NearEnemy, kMaxEnemies> g_near{};
 
 }  // namespace
 
-EnemyHpFeature& enemyhp_feature() noexcept { return g_enemyhp; }
+constinit EnemyHpFeature g_enemyhp{};
 
 void EnemyHpFeature::on_frame(bool /*menu_open*/) noexcept {
   for (auto& t : tracked_) {

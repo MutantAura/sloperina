@@ -34,6 +34,7 @@ class FreecamFeature final : public app::Feature {
   u32 prev_buttons_ = 0;
 };
 
-FreecamFeature& freecam_feature() noexcept;
+extern constinit FreecamFeature g_freecam;
+inline FreecamFeature& freecam_feature() noexcept { return g_freecam; }
 
 }  // namespace gz::features

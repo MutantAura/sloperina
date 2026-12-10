@@ -544,6 +544,7 @@ class MemfileFeature final : public app::Feature {
   i32 file_part_ = 0;  // 0 = import, 1 = delete
 };
 
-MemfileFeature& memfile_feature() noexcept;
+extern constinit MemfileFeature g_memfile;
+inline MemfileFeature& memfile_feature() noexcept { return g_memfile; }
 
 }  // namespace gz::features

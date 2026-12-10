@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <string_view>
 
 #include "core/math.hpp"
@@ -102,7 +103,7 @@ void paint_rg8(u8* base, i32 ax, i32 ay, i32 w, i32 h, F&& f) noexcept {
 
 // Hermite cubic curve between keyframes at 0 and n.
 inline f32 hermite(f32 f, f32 n, f32 v0, f32 s0, f32 v1, f32 s1) noexcept {
-  const f32 t = clampf(f / n, 0.0f, 1.0f);
+  const f32 t = std::clamp(f / n, 0.0f, 1.0f);
   const f32 t2 = t * t;
   const f32 t3 = t2 * t;
   return (2.0f * t3 - 3.0f * t2 + 1.0f) * v0 + (t3 - 2.0f * t2 + t) * (s0 * n) +
@@ -110,7 +111,7 @@ inline f32 hermite(f32 f, f32 n, f32 v0, f32 s0, f32 v1, f32 s1) noexcept {
 }
 
 inline f32 ease_out_quint(f32 t) noexcept {
-  t = clampf(t, 0.0f, 1.0f);
+  t = std::clamp(t, 0.0f, 1.0f);
   const f32 u = 1.0f - t;
   return 1.0f - u * u * u * u * u;
 }
@@ -121,7 +122,7 @@ inline f32 dist_seg(f32 px, f32 py, f32 ax, f32 ay, f32 bx, f32 by) noexcept {
   const f32 apx = px - ax;
   const f32 apy = py - ay;
   const f32 len2 = abx * abx + aby * aby;
-  const f32 t = len2 > 1e-6f ? clampf((apx * abx + apy * aby) / len2, 0.0f, 1.0f) : 0.0f;
+  const f32 t = len2 > 1e-6f ? std::clamp((apx * abx + apy * aby) / len2, 0.0f, 1.0f) : 0.0f;
   const f32 dx = apx - abx * t;
   const f32 dy = apy - aby * t;
   return fast_sqrtf(dx * dx + dy * dy);

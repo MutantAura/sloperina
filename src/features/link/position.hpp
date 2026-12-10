@@ -66,6 +66,7 @@ class PositionFeature final : public app::Feature {
   i32 writes_ = 0;
 };
 
-PositionFeature& position_feature() noexcept;
+extern constinit PositionFeature g_position;
+inline PositionFeature& position_feature() noexcept { return g_position; }
 
 }  // namespace gz::features

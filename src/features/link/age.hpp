@@ -54,6 +54,7 @@ class AgeFeature final : public app::Feature {
   FixedString<64> undo_boots_{};
 };
 
-AgeFeature& age_feature() noexcept;
+extern constinit AgeFeature g_age;
+inline AgeFeature& age_feature() noexcept { return g_age; }
 
 }  // namespace gz::features

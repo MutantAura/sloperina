@@ -131,4 +131,7 @@ namespace gz::render {
 struct NvnTraceHooks;
 void nvn_request_texdump() noexcept {}
 void nvn_set_trace_hooks(const NvnTraceHooks*) noexcept {}
+void nvn_set_hud_test(uptr, uptr, int) noexcept {}
+usize nvn_hud_binds(std::span<uptr>, std::span<int>) noexcept { return 0; }
+void nvn_hud_bind_log(StringSink&) noexcept {}
 }  // namespace gz::render

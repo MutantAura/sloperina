@@ -52,6 +52,8 @@ struct NvnFns {
   int (*tex_width)(const NvnTexture*) = nullptr;
   int (*tex_height)(const NvnTexture*) = nullptr;
   int (*tex_format)(const NvnTexture*) = nullptr;
+  void (*cmd_clear_color)(NvnCommandBuffer*, int, const f32*, int) = nullptr;
+  void (*cmd_scissor)(NvnCommandBuffer*, int, int, int, int) = nullptr;
 };
 
 struct RenderSlot {
@@ -91,11 +93,96 @@ constinit SetRtFn g_real_set_rt = nullptr;
 constinit EndRecFn g_real_end_rec = nullptr;
 constinit QueueSubmitFn g_real_submit = nullptr;
 
+// The HUD's picture: the game draws its scene and HUD into a texture of its own, and its last pass
+// binds that texture, then the swapchain texture. Per command buffer: the target it bound last,
+// how many binds of the picture it has made in a row, and (for the HUD test) how many binds of the
+// test's target it has made in the current presented frame.
+struct BindRun {
+  uptr cmd = 0;
+  const NvnTexture* last = nullptr;
+  int run = 0;
+  int k = 0;
+};
+constexpr usize kRunCmds = 32;
+constexpr usize kRunHist = 16;
+constinit std::array<BindRun, kRunCmds> g_runs{};
+constinit usize g_n_runs = 0;
+constinit u32 g_runs_frame = 0;
+constinit std::array<u32, kRunHist> g_run_hist{};
+constinit std::atomic<const NvnTexture*> g_hud_picture{nullptr};
+constinit std::atomic<bool> g_runs_lock{false};
+
+constinit std::atomic<uptr> g_hud_test_target{0};
+constinit std::atomic<uptr> g_hud_test_cmd{0};
+constinit std::atomic<int> g_hud_test_bind{0};
+
+void runs_lock() noexcept {
+  while (g_runs_lock.exchange(true, std::memory_order_acquire)) {
+  }
+}
+void runs_unlock() noexcept { g_runs_lock.store(false, std::memory_order_release); }
+
+bool is_swapchain(const NvnTexture* t) noexcept {
+  for (int i = 0; i < g_swapchain_count; ++i)
+    if (g_swapchain[static_cast<usize>(i)] == t)
+      return true;
+  return false;
+}
+
+// After the game's own SetRenderTargets, on whichever thread records `cmd`: the HUD's picture and
+// its bind runs, and the HUD test's magenta clear of the target's top left quarter at its nth bind.
+void after_set_rt(NvnCommandBuffer* cmd, const NvnTexture* target) noexcept {
+  const uptr target_addr = reinterpret_cast<uptr>(target);
+  const uptr cmd_addr = reinterpret_cast<uptr>(cmd);
+  const u32 presents = g_presents.load(std::memory_order_relaxed);
+  runs_lock();
+  if (g_runs_frame != presents) {
+    for (usize i = 0; i < g_n_runs; ++i)
+      g_runs[i].k = 0;
+    g_runs_frame = presents;
+  }
+  usize i = 0;
+  while (i < g_n_runs && g_runs[i].cmd != cmd_addr)
+    ++i;
+  if (i == g_n_runs) {
+    if (g_n_runs == kRunCmds) {
+      runs_unlock();
+      return;
+    }
+    g_runs[g_n_runs++] = BindRun{cmd_addr, nullptr, 0, 0};
+  }
+  BindRun& r = g_runs[i];
+  const NvnTexture* before = r.last;
+  r.last = target;
+  if (is_swapchain(target) && before && !is_swapchain(before))
+    g_hud_picture.store(before, std::memory_order_relaxed);
+  const bool hud = target && target == g_hud_picture.load(std::memory_order_relaxed);
+  if (r.run && !(hud && before == target))
+    ++g_run_hist[static_cast<usize>(r.run) < kRunHist - 1 ? static_cast<usize>(r.run) : kRunHist - 1];
+  r.run = hud ? (before == target ? r.run + 1 : 1) : 0;
+  const uptr test_target = g_hud_test_target.load(std::memory_order_relaxed);
+  const int k = test_target && target_addr == test_target ? ++r.k : 0;
+  runs_unlock();
+
+  const int bind = g_hud_test_bind.load(std::memory_order_relaxed);
+  const uptr test_cmd = g_hud_test_cmd.load(std::memory_order_relaxed);
+  if (k && k == bind && (!test_cmd || test_cmd == cmd_addr) && g_fn.cmd_clear_color &&
+      g_fn.cmd_scissor && g_fn.tex_width && g_fn.tex_height) {
+    static constexpr f32 kMagenta[4] = {1.0f, 0.0f, 1.0f, 1.0f};
+    const int w = g_fn.tex_width(target), h = g_fn.tex_height(target);
+    g_fn.cmd_scissor(cmd, 0, 0, w / 2, h / 2);
+    g_fn.cmd_clear_color(cmd, 0, kMagenta, 0xF);
+    g_fn.cmd_scissor(cmd, 0, 0, w, h);
+  }
+}
+
 void hook_set_rt(NvnCommandBuffer* cmd, int num_colors, NvnTexture* const* colors,
                  const void* const* color_views, const NvnTexture* depth, const void* depth_view) {
   if (const auto* th = g_trace_hooks.load(std::memory_order_acquire); th && th->on_set_render_targets)
     th->on_set_render_targets(cmd, num_colors, colors, depth);
   g_real_set_rt(cmd, num_colors, colors, color_views, depth, depth_view);
+  if (num_colors > 0 && colors && colors[0])
+    after_set_rt(cmd, colors[0]);
 }
 
 NvnHandle hook_end_rec(NvnCommandBuffer* cmd) {
@@ -130,7 +217,9 @@ bool load_nvn_procs() noexcept {
          load(g_fn.sync_wait, "nvnSyncWait") &&
          load(g_fn.tex_width, "nvnTextureGetWidth") &&
          load(g_fn.tex_height, "nvnTextureGetHeight") &&
-         load(g_fn.tex_format, "nvnTextureGetFormat");
+         load(g_fn.tex_format, "nvnTextureGetFormat") &&
+         (load(g_fn.cmd_clear_color, "nvnCommandBufferClearColor"),
+          load(g_fn.cmd_scissor, "nvnCommandBufferSetScissor"), true);
 }
 
 bool init_render_slots() noexcept {
@@ -339,5 +428,39 @@ void nvn_set_trace_hooks(const NvnTraceHooks* hooks) noexcept {
 }
 
 void nvn_request_texdump() noexcept { g_texdump_req.store(true, std::memory_order_release); }
+
+void nvn_set_hud_test(uptr target, uptr cmd, int bind) noexcept {
+  g_hud_test_bind.store(target ? bind : 0, std::memory_order_relaxed);
+  g_hud_test_cmd.store(cmd, std::memory_order_relaxed);
+  g_hud_test_target.store(bind > 0 ? target : 0, std::memory_order_relaxed);
+}
+
+usize nvn_hud_binds(std::span<uptr> cmds, std::span<int> runs) noexcept {
+  runs_lock();
+  usize n = 0;
+  for (; n < g_n_runs && n < cmds.size() && n < runs.size(); ++n) {
+    cmds[n] = g_runs[n].cmd;
+    runs[n] = g_runs[n].run;
+  }
+  runs_unlock();
+  return n;
+}
+
+void nvn_hud_bind_log(StringSink& out) noexcept {
+  out.append("the HUD's picture 0x");
+  out.append_hex(reinterpret_cast<uptr>(g_hud_picture.load(std::memory_order_relaxed)), 0, false);
+  out.append(", present ");
+  out.append_int(g_presents.load(std::memory_order_relaxed));
+  out.append("\nruns");
+  runs_lock();
+  for (usize i = 1; i < kRunHist; ++i) {
+    out.push_back(' ');
+    out.append_int(i);
+    out.push_back(':');
+    out.append_int(g_run_hist[i]);
+  }
+  runs_unlock();
+  out.push_back('\n');
+}
 
 }  // namespace gz::render

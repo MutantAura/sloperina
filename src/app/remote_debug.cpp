@@ -10,6 +10,7 @@
 #include "game/offsets.hpp"
 #include "game/phive.hpp"
 #include "platform/memory.hpp"
+#include "render/nvn_hook.hpp"
 
 namespace gz::app::remote {
 
@@ -297,6 +298,54 @@ bool run_guardbits(std::string_view args, StringSink& out) noexcept {
   return true;
 }
 
+// hudtest <hex target> <hex cmd, 0 for any> <nth bind> | off
+bool run_hudtest(std::string_view args, StringSink& out) noexcept {
+  const std::string_view what = next_token(args);
+  uptr target = 0, cmd = 0;
+  i64 bind = 0;
+  if (!iequals(what, "off")) {
+    const auto t = parse_hex(what);
+    const std::string_view cmd_word = next_token(args);
+    const auto c = cmd_word.empty() ? std::optional<u64>(0) : parse_hex(cmd_word);
+    const std::string_view bind_word = next_token(args);
+    const auto k = bind_word.empty() ? std::optional<i64>(0) : parse_i64(bind_word);
+    if (!t || !c || !k || *k < 0) {
+      out.append("err: hudtest: a hex target, a hex command buffer (0 for any) and the nth bind; or off\n");
+      return false;
+    }
+    target = *t;
+    cmd = *c;
+    bind = *k;
+  }
+  render::nvn_set_hud_test(target, cmd, static_cast<int>(bind));
+  out.append("hudtest ");
+  hex(out, target);
+  out.push_back(' ');
+  hex(out, cmd);
+  out.push_back(' ');
+  out.append_int(bind);
+  out.push_back('\n');
+  return true;
+}
+
+bool run_rtbinds(StringSink& out) noexcept {
+  std::array<uptr, 16> cmds{};
+  std::array<int, 16> runs{};
+  const usize n = render::nvn_hud_binds(cmds, runs);
+  for (usize i = 0; i < n; ++i) {
+    out.append("rtbinds: cmd ");
+    hex(out, cmds[i]);
+    out.append(": ");
+    out.append_int(runs[i]);
+    out.append(" binds\n");
+  }
+  out.append("rtbinds: ");
+  out.append_int(n);
+  out.append(" command buffers\n");
+  render::nvn_hud_bind_log(out);
+  return true;
+}
+
 }  // namespace
 
 std::optional<bool> run_debug_command(std::string_view verb, std::string_view args,
@@ -313,6 +362,10 @@ std::optional<bool> run_debug_command(std::string_view verb, std::string_view ar
     return run_nohit(args, out);
   if (iequals(verb, "guardbits"))
     return run_guardbits(args, out);
+  if (iequals(verb, "hudtest"))
+    return run_hudtest(args, out);
+  if (iequals(verb, "rtbinds"))
+    return run_rtbinds(out);
   return std::nullopt;
 }
 

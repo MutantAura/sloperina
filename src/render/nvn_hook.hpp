@@ -1,5 +1,8 @@
 #pragma once
 
+#include <span>
+
+#include "core/string.hpp"
 #include "core/types.hpp"
 #include "render/nvn_types.hpp"
 
@@ -22,5 +25,17 @@ void nvn_set_trace_hooks(const NvnTraceHooks* hooks) noexcept;
 
 // Requests a one-shot swapchain texture dump on the next present.
 void nvn_request_texdump() noexcept;
+
+// The HUD test: in each presented frame, the top left quarter of `target` is cleared to magenta
+// at its `bind`th bind on a command buffer (`cmd`, or any with 0). A `target` or `bind` of 0 stops it.
+void nvn_set_hud_test(uptr target, uptr cmd, int bind) noexcept;
+
+// Each command buffer seen binding render targets, and its current run of binds of the HUD's
+// picture. Returns how many were written.
+usize nvn_hud_binds(std::span<uptr> cmds, std::span<int> runs) noexcept;
+
+// The HUD's picture, the present count, and how many runs of binds of the picture ended at each
+// length (15 for 15 or more), one item a line.
+void nvn_hud_bind_log(StringSink& out) noexcept;
 
 }  // namespace gz::render

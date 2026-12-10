@@ -389,10 +389,10 @@ void DebugInfoFeature::on_menu(app::MenuBuilder& root) noexcept {
                    memview_feature().open_at(g_heap.start, MemViewFormat::Pointer);
                })
           .hint("L: debug > memory at the start of the heap")
-          .back("return")
-          .label("");
+          .back("return");
       for (int line = 0; line < kHeapLines; ++line)
         m.dynamic_value("", [line](StringSink& out) noexcept { format_heap_line(line, out); });
+      m.footer_rows(kHeapLines);
     });
     d.submenu("memory", [](app::MenuBuilder&) {});
     d.submenu("pause research", [this](app::MenuBuilder& m) {

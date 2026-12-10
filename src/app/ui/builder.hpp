@@ -228,6 +228,19 @@ class MenuBuilder {
     return *this;
   }
 
+  // L activates the last value row when pressed (not on release, as on number rows).
+  MenuBuilder& activate_on_press() noexcept {
+    if (auto* dv = last_as<DynamicValueData>())
+      dv->activate_on_press = true;
+    return *this;
+  }
+
+  MenuBuilder& cursor(bool (*fn)(i16& start, i16& len) noexcept) noexcept {
+    if (auto* dv = last_as<DynamicValueData>())
+      dv->cursor = fn;
+    return *this;
+  }
+
   MenuBuilder& on_change(SmallFn<void(int)> fn) noexcept {
     if (auto* dv = last_as<DynamicValueData>())
       dv->on_change = fn;

@@ -921,7 +921,6 @@ void FlagLogFeature::on_menu(app::MenuBuilder& root) noexcept {
           .setting_toggle("record story events", log_story)
           .hint("quest stages the game changes, and why, to flaglog/StoryEvents.csv")
           .back("return")
-          .label("")
           .dynamic_value("", [this](StringSink& out) noexcept {
             sink_text(g.flags, enabled, "flags", out);
           })
@@ -931,7 +930,7 @@ void FlagLogFeature::on_menu(app::MenuBuilder& root) noexcept {
           .dynamic_value("", [this](StringSink& out) noexcept {
             sink_text(g.story, log_story, "story events", out);
           })
-          .footer_rows(4);
+          .footer_rows(3);
     });
   });
 }

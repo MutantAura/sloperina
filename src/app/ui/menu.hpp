@@ -135,6 +135,11 @@ struct DynamicValueData {
   SmallFn<void(StringSink&)> format{};
   bool selectable = false;
   bool plain = false;
+  // L activates the row when pressed, even with on_change set.
+  bool activate_on_press = false;
+  // While selected on a grid row: sets the cursor to `len` characters from `start` of the row's
+  // text and returns true, or returns false for the usual cursor.
+  bool (*cursor)(i16& start, i16& len) noexcept = nullptr;
   SmallAction<> on_activate{};
   SmallFn<void(int)> on_change{};
 };

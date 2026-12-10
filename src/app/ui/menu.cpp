@@ -468,7 +468,8 @@ void MenuSystem::handle_binds(BindManager& bm, u32 held, u32 pressed) noexcept {
   if (p && p->cursor < p->items.size()) {
     const auto& data = p->items[p->cursor].data;
     const auto* dv = std::get_if<DynamicValueData>(&data);
-    on_number = std::holds_alternative<IntRangeData>(data) || (dv && dv->on_change);
+    on_number = std::holds_alternative<IntRangeData>(data) ||
+                (dv && dv->on_change && !dv->activate_on_press);
   }
   const bool sel_down = bm.held(Command::MenuSelect, held);
 
@@ -690,7 +691,7 @@ void MenuSystem::render(render::TextPanel& out, i32 scale) const noexcept {
               out.row_meta[row].is_choice = true;
             },
             [&](const DynamicValueData& dv) noexcept {
-              FixedString<40> val;
+              FixedString<64> val;
               if (dv.format) {
                 auto sink = val.sink();
                 dv.format(sink);
@@ -716,6 +717,14 @@ void MenuSystem::render(render::TextPanel& out, i32 scale) const noexcept {
             },
         },
         it.data);
+    if (const auto* dv = std::get_if<DynamicValueData>(&it.data); sel && dv && dv->cursor) {
+      i16 start = 0;
+      i16 len = 0;
+      if (dv->cursor(start, len)) {
+        rm.cursor_start = start;
+        rm.cursor_len = len;
+      }
+    }
     ++row;
   };
 

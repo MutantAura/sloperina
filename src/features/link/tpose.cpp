@@ -44,6 +44,16 @@ uptr chase(const game::GameEnv& env, uptr base, std::initializer_list<u32> offse
 TPoseFeature& tpose_feature() noexcept { return g_tpose; }
 
 void TPoseFeature::on_frame(bool /*menu_open*/) noexcept {
+  if (enabled)
+    apply();
+}
+
+void TPoseFeature::set(bool on) noexcept {
+  enabled = on;
+  apply();
+}
+
+void TPoseFeature::apply() noexcept {
   const auto env = game::active_env();
   if (!env.mem)
     return;
@@ -81,7 +91,8 @@ void TPoseFeature::on_frame(bool /*menu_open*/) noexcept {
     auto b1 = mem.read<u16>(*bones + 4 + 2);
     if (f0 && f1 && b1 && *f0 == 0x83 && *f1 == 0x80 &&
         (*b1 == kFaceRoot || *b1 == kSpine2Child || *b1 == kSpine2Adult)) {
-      if (*b1 != want)
+      // Off: only the spine bone of this age is put back to the face root.
+      if (*b1 != want && (enabled || *b1 == spine2))
         (void)mem.write<u16>(*bones + 4 + 2, want);
       return;
     }
@@ -91,7 +102,8 @@ void TPoseFeature::on_frame(bool /*menu_open*/) noexcept {
 void TPoseFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("link", [&](app::MenuBuilder& link) {
     link.submenu("actions", [&](app::MenuBuilder& sub) {
-      sub.toggle("bomb t-pose", enabled)
+      sub.check("bomb t-pose", [this]() noexcept { return enabled; },
+                [this](bool on) noexcept { set(on); })
           .hint("the ocarina breath glitch: Link t-poses running with a bomb; untick also clears the real one");
     });
   });
@@ -101,7 +113,10 @@ bool TPoseFeature::on_remote(std::string_view cmd, std::string_view args,
                              StringSink& out) noexcept {
   if (!iequals(cmd, "tpose"))
     return false;
-  (void)app::remote_toggle_flag("tpose", args, enabled, out);
+  bool on = enabled;
+  (void)app::remote_toggle_flag("tpose", args, on, out);
+  if (on != enabled)
+    set(on);
   return true;
 }
 

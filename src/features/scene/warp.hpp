@@ -31,7 +31,8 @@ class WarpFeature final : public app::Feature {
 
   std::string_view last_target_map() const noexcept { return last_map_.view(); }
   std::string_view last_target_spawn() const noexcept { return last_spawn_.view(); }
-  std::string_view state_text() const noexcept;
+  // "none", or "<starting|armed|done|cancelled|timed out>: <map label>".
+  void format_state(StringSink& out) const noexcept;
 
   bool request_event(std::string_view event_name) noexcept;
   bool request_event_from(std::string_view event_name, const Mat34& starter_mtx,
@@ -56,6 +57,7 @@ class WarpFeature final : public app::Feature {
   FixedString<64> last_spawn_{};
   bool last_requested_ = false;
   bool last_abandoned_ = false;
+  bool last_timed_out_ = false;
 };
 
 WarpFeature& warp_feature() noexcept;

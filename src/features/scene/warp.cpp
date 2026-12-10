@@ -8,6 +8,7 @@
 #include "game/events.hpp"
 #include "game/gamedata.hpp"
 #include "game/generated/data.h"
+#include "platform/log.hpp"
 #include "render/cpu_ui.hpp"
 
 namespace gz::features {
@@ -34,6 +35,7 @@ void trigger_spawn_warp(int map_idx, int spawn_idx) noexcept {
     return;
   const auto& m = data_warp_maps[map_idx];
   const auto& s = data_spawns[spawn_idx];
+  platform::log_printf("warp to %s", m.label);
   age_feature().prepare_warp();
   g_warp.start_warp(m.name, s.pos, s.starter != 0,
                     s.event ? std::string_view(s.event) : std::string_view{}, false);
@@ -55,14 +57,29 @@ bool WarpFeature::request_event_from(std::string_view event_name, const Mat34& s
   return game::request_event_from(event_name, starter_mtx, actor);
 }
 
-std::string_view WarpFeature::state_text() const noexcept {
+void WarpFeature::format_state(StringSink& out) const noexcept {
+  std::string_view state;
   if (std::holds_alternative<Requested>(state_))
-    return "warping...";
-  if (std::holds_alternative<ArmedFallback>(state_))
-    return "armed (take an exit)";
-  if (last_abandoned_)
-    return "cancelled";
-  return "idle";
+    state = "starting";
+  else if (std::holds_alternative<ArmedFallback>(state_))
+    state = "armed";
+  else if (last_abandoned_)
+    state = last_timed_out_ ? "timed out" : "cancelled";
+  else if (last_requested_)
+    state = "done";
+  if (state.empty() || last_map_.empty()) {
+    out.append("none");
+    return;
+  }
+  out.append(state);
+  out.append(": ");
+  for (int i = 0; i < data_n_warp_maps; ++i) {
+    if (last_map_.view() == data_warp_maps[i].name) {
+      out.append(data_warp_maps[i].label);
+      return;
+    }
+  }
+  out.append(last_map_.view());
 }
 
 void WarpFeature::start_warp(std::string_view map, std::string_view spawn, bool has_starter,
@@ -71,6 +88,7 @@ void WarpFeature::start_warp(std::string_view map, std::string_view spawn, bool 
   last_spawn_.assign(spawn);
   last_requested_ = false;
   last_abandoned_ = false;
+  last_timed_out_ = false;
 
   std::string_view arrival = kStandardArrival;
   if (!has_starter)
@@ -158,6 +176,7 @@ void WarpFeature::on_frame(bool /*menu_open*/) noexcept {
             }
             if (armed.timeout.tick()) {
               last_abandoned_ = true;
+              last_timed_out_ = true;
               state_ = Idle{};
               if (!armed.silent)
                 render::post_notice("warp timed out");
@@ -171,6 +190,11 @@ void WarpFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("warps", [&](app::MenuBuilder& sub) {
     sub.submenu("places", [&](app::MenuBuilder& places) {
       for (int cat = 0; cat < WC_COUNT; ++cat) {
+        bool has_maps = false;
+        for (int m = 0; m < data_n_warp_maps && !has_maps; ++m)
+          has_maps = data_warp_maps[m].category == cat;
+        if (!has_maps)
+          continue;
         places.submenu(data_warp_categories[cat], [&](app::MenuBuilder& cat_menu) {
           for (int m = 0; m < data_n_warp_maps; ++m) {
             if (data_warp_maps[m].category != cat)
@@ -204,7 +228,7 @@ bool WarpFeature::on_remote(std::string_view cmd, std::string_view args,
     return true;
   }
   if (iequals(args, "status")) {
-    out.append(state_text());
+    format_state(out);
     out.append("\n");
     return true;
   }

@@ -13,7 +13,13 @@ class TPoseFeature final : public app::Feature {
   void on_menu(app::MenuBuilder& root) noexcept override;
   bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
 
+  // Sets the bone at once; turning it off also clears a t-pose the game made.
+  void set(bool on) noexcept;
+
   bool enabled = false;
+
+ private:
+  void apply() noexcept;
 };
 
 TPoseFeature& tpose_feature() noexcept;

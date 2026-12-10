@@ -12,6 +12,7 @@
 #include "game/gamedata.hpp"
 #include "game/generated/data.h"
 #include "platform/log.hpp"
+#include "render/cpu_ui.hpp"
 
 namespace gz::features {
 
@@ -94,7 +95,10 @@ bool pick_reload_target(std::string_view map_name, std::string_view last_start,
   return true;
 }
 
-void act_reload() noexcept { g_age.reload_scene(); }
+void act_reload() noexcept {
+  platform::log_printf("reload map (%s)", g_age.wanted() == kAgeAdult ? "adult" : "child");
+  g_age.reload_scene();
+}
 
 }  // namespace
 
@@ -205,26 +209,33 @@ void AgeFeature::prepare_warp() noexcept {
 
 void AgeFeature::reload_scene() noexcept {
   auto gd = game::active_gamedata();
-  if (!gd.has_value())
-    return;
-  auto cur_map = gd->get_str(game::field::kCurrentMap);
-  if (!cur_map.has_value() || cur_map->empty())
-    return;
+  const auto cur_map = gd ? gd->get_str(game::field::kCurrentMap) : std::nullopt;
   const int cur_age = current();
+  if (!cur_map.has_value() || cur_map->empty() || cur_age < 0) {
+    render::post_notice("can't reload: game data not found");
+    return;
+  }
   const int target_age = wanted();
   FixedString<64> target_map{};
-  if (target_age < 0 || !resolve_age_version(cur_map->view(), target_age, target_map))
-    target_map.assign(cur_map->view());
+  if (!resolve_age_version(cur_map->view(), target_age, target_map)) {
+    render::post_notice(target_age == kAgeChild ? "this map has no child version"
+                                                : "this map has no adult version");
+    return;
+  }
 
   const auto last_start = gd->get_str(game::field::kReservedSpawn).value_or(FixedString<64>{});
+  platform::log_printf("reload: %.*s -> %.*s, last start point \"%.*s\", age %d -> %d",
+                       static_cast<int>(cur_map->size()), cur_map->view().data(),
+                       static_cast<int>(target_map.size()), target_map.data(),
+                       static_cast<int>(last_start.size()), last_start.view().data(), cur_age, target_age);
   const warp_map_t* wm = nullptr;
   const spawn_t* sp = nullptr;
-  std::string_view spawn_name = "StartPos_Default";
-  bool has_starter = false;
-  if (pick_reload_target(target_map.view(), last_start.view(), wm, sp)) {
-    spawn_name = sp->pos;
-    has_starter = sp->starter != 0;
+  if (!pick_reload_target(target_map.view(), last_start.view(), wm, sp)) {
+    render::post_notice("can't reload: no start point known for this map");
+    return;
   }
+  const std::string_view spawn_name = sp->pos;
+  const bool has_starter = sp->starter != 0;
 
   if (cur_age >= 0 && target_age >= 0 && target_age != cur_age) {
     if (undo_age_ < 0)
@@ -318,15 +329,11 @@ void AgeFeature::on_menu(app::MenuBuilder& root) noexcept {
   static constexpr std::array<std::string_view, 2> kAgeChoices = {{"child", "adult"}};
   root.submenu("link", [&](app::MenuBuilder& link) {
     link.submenu("status", [&](app::MenuBuilder& st) {
-      // Shows Link's actual age; choosing the other one changes it and reloads the map.
+      // The age the next reload map puts Link at.
       st.choice(
-            "age", [this]() noexcept -> i32 { return current() == kAgeAdult ? 1 : 0; },
-            [this](i32 i) noexcept {
-              want(i == 0 ? kAgeChild : kAgeAdult);
-              reload_scene();
-            },
-            kAgeChoices)
-          .hint("change Link's age and reload the map");
+            "age", [this]() noexcept -> i32 { return wanted() == kAgeAdult ? 1 : 0; },
+            [this](i32 i) noexcept { want(i == 0 ? kAgeChild : kAgeAdult); }, kAgeChoices)
+          .hint("takes effect when the map reloads (link > scene interaction > reload map)");
     });
     link.submenu("scene interaction", [](app::MenuBuilder& sub) {
       sub.action("reload map", act_reload).hint("L: reload this map at the age set in link > status");
@@ -347,7 +354,7 @@ void AgeFeature::on_menu(app::MenuBuilder& root) noexcept {
             })
         .dynamic_value(
             "warp",
-            [](StringSink& out) noexcept { out.append(warp_feature().state_text()); })
+            [](StringSink& out) noexcept { warp_feature().format_state(out); })
         .footer_rows(2);
   });
 }

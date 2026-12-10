@@ -11,6 +11,7 @@
 #include "game/link.hpp"
 #include "game/phive.hpp"
 #include "platform/log.hpp"
+#include "render/cpu_ui.hpp"
 
 namespace gz::features {
 
@@ -20,7 +21,10 @@ constexpr u8 kHugeHit = 4;
 
 constinit RagdollFeature g_ragdoll{};
 
-void on_trigger_action() noexcept { (void)g_ragdoll.trigger(); }
+void on_trigger_action() noexcept {
+  if (!g_ragdoll.trigger())
+    render::post_notice("ragdoll: link not found");
+}
 
 }  // namespace
 
@@ -60,7 +64,7 @@ void RagdollFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("link", [&](app::MenuBuilder& link) {
     link.submenu("actions", [&](app::MenuBuilder& sub) {
       sub.action("ragdoll ({bind_ragdoll})", on_trigger_action)
-          .hint("{bind_ragdoll}: trigger ragdoll while in play");
+          .hint("knock Link over, as a bomb does; he gets up by himself");
     });
   });
 }

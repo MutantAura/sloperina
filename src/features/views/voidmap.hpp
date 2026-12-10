@@ -1,7 +1,6 @@
 #pragma once
 
 #include "app/feature.hpp"
-#include "core/types.hpp"
 
 namespace gz {
 class StringSink;

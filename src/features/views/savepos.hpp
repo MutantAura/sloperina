@@ -2,7 +2,6 @@
 
 #include "app/feature.hpp"
 #include "core/string.hpp"
-#include "core/types.hpp"
 
 namespace gz::features {
 

@@ -3,7 +3,6 @@
 #include <string_view>
 
 #include "app/feature.hpp"
-#include "core/types.hpp"
 
 namespace gz::features {
 

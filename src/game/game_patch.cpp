@@ -247,7 +247,7 @@ i32 fix_known(GamePatch& p) noexcept {
     }
     uptr lo = 0, hi = 0;
     compute_window(p, hit, region->base, region->end(), lo, hi);
-    const i32 n = p.fix(p, {reinterpret_cast<u8*>(lo), hi - lo}, p.on);
+    const i32 n = p.fix(p, platform::span_at(lo, hi - lo), p.on);
     if (n < 0)
       hit = 0;
     else
@@ -285,7 +285,7 @@ void on_anchor_hit(u32 w, uptr hit) noexcept {
       continue;
     uptr lo = 0, hi = 0;
     compute_window(*p, hit, g_region_start, g_region_end, lo, hi);
-    const i32 n = p->fix(*p, {reinterpret_cast<u8*>(lo), hi - lo}, p->on);
+    const i32 n = p->fix(*p, platform::span_at(lo, hi - lo), p->on);
     if (n >= 0) {
       remember_hit(*p, hit);
       g_search_changes += n;

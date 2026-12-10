@@ -15,7 +15,9 @@ class PositionFeature final : public app::Feature {
   std::string_view name() const noexcept override { return "position"; }
   void on_frame(bool menu_open) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
-  bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
+  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
+  bool remote_place(std::string_view args, StringSink& out) noexcept;
+  bool remote_pos(std::string_view args, StringSink& out) noexcept;
 
   void save_now() noexcept;
   bool load_now() noexcept;

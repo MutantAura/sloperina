@@ -1,3 +1,4 @@
+#include "core/binary.hpp"
 #include "features/views/voidmap.hpp"
 #include "features/views/airwall_geom.hpp"
 
@@ -278,7 +279,7 @@ Field level_field(uptr chunk, int level, int field, u32 width) noexcept {
   const u32 fi = *format < kFormatCount ? *format : 0u;
   if (!g.format_ok[fi] || g.formats[fi][kFormatPresent + field] != 1)
     return f;
-  std::memcpy(&f.first, &g.formats[fi][kFormatBit + static_cast<u32>(field) * 4u], sizeof(f.first));
+  f.first = load_le<decltype(f.first)>(&g.formats[fi][kFormatBit + static_cast<u32>(field) * 4u]);
   f.data = game::read_ptr(g.mem, records + kRecordsData);
   f.present = f.data && f.first >= 0 && static_cast<u32>(f.first) + width <= f.bits;
   return f;
@@ -286,9 +287,9 @@ Field level_field(uptr chunk, int level, int field, u32 width) noexcept {
 
 bool open_chunk(uptr addr, Chunk& c) noexcept {
   std::array<i32, 3> origin{};
-  if (!g.mem->read_bytes(addr, std::span<u8>(reinterpret_cast<u8*>(origin.data()), sizeof(origin))) ||
+  if (!g.mem->read_bytes(addr, bytes_of(origin)) ||
       !g.mem->read_bytes(addr + kChunkNodes,
-                         std::span<u8>(reinterpret_cast<u8*>(c.nodes.data()), sizeof(c.nodes))))
+                         bytes_of(c.nodes)))
     return false;
   for (int i = 0; i < 3; ++i)
     c.origin[i] = origin[i];
@@ -1366,9 +1367,14 @@ void VoidMapFeature::on_settings(app::SettingsVisitor& s) noexcept {
   s.visit("voidmap_xray", xray);
 }
 
-bool VoidMapFeature::on_remote(std::string_view cmd, std::string_view args,
-                               StringSink& out) noexcept {
-  return app::remote_toggle_verb("voidmap", cmd, args, shown, out);
+bool VoidMapFeature::remote_voidmap(std::string_view args, StringSink& out) noexcept {
+  (void)app::remote_toggle_flag("voidmap", args, shown, out);
+  return true;
+}
+
+std::span<const app::FeatureVerb> VoidMapFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{app::feature_verb("voidmap", &VoidMapFeature::remote_voidmap)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

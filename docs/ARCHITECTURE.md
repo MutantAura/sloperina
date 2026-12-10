@@ -84,7 +84,7 @@ src/
 │   ├── string.hpp                # StringSink (cat with Hex/Fixed/Pad), FixedString<N>, sv_slice, copy_to_array, cstr_view, trim/iequals/istarts_with/icontains, parse_u64/i64
 │   ├── containers.hpp            # FixedVec<T, N> (remove_at/erase_if/find/insert_evict_front), RingBuf<T, N>, BitFlags<E>
 │   ├── alloc.hpp                 # ScopeExit, ScopedHandle, GameBuf, ScratchArena, FixedPool<N>, PoolBuf<N>
-│   ├── binary.hpp                # BinaryReader / BinaryWriter (bounds-checked LE/BE ser/de via std::byteswap), load_le<T>
+│   ├── binary.hpp                # BinaryReader / BinaryWriter (bounds-checked LE/BE ser/de via std::byteswap), load_le<T> / store_le, bytes_of
 │   ├── text_formats.hpp          # LineTokenizer, IniEntry, parse_ini_line
 │   ├── hash.hpp                  # constexpr MurmurHash3_32 (compile-time & runtime GameData field hashes)
 │   ├── triple_buffer.hpp         # Lock-free, all-zero .bss TripleBuffer<T> (game-thread -> render-thread)
@@ -98,7 +98,7 @@ src/
 │   ├── svc.hpp / svc.cpp         # Inline AArch64 SVCs (QueryMemory, Sleep, GetInfo, OutputDebugString)
 │   ├── time.hpp / time.cpp       # nn::time wall clock + cntpct_el0/cntfrq_el0 monotonic ticks & ms
 │   ├── log.hpp / log.cpp         # Prefixed svcOutputDebugString + in-memory ring buffer for UI log
-│   ├── memory.hpp / memory.cpp   # IMemory, SafeMem (4-slot cached svcQueryMemory), GamePtr<T>
+│   ├── memory.hpp / memory.cpp   # IMemory, SafeMem (4-slot cached svcQueryMemory), GamePtr<T>, span_at
 │   ├── regions.cpp               # Region queries: region_at/is_executable/for_each_region, heap/ASLR ranges, memory totals
 │   ├── got.hpp / got.cpp         # ELF MOD0 / .dynamic (shared parse_dynamic) / GOT hooker & export lookup
 │   ├── nn_sdk.hpp                # Real C++ declarations for nn::fs, nn::hid, nn::time
@@ -180,7 +180,7 @@ src/
 │   ├── settings.hpp / .cpp       # INI load/save visitor (including enum overload; features register their own keys)
 │   ├── lang.hpp / .cpp           # Translation lookup table (sd:/sloperinaGZ/lang/)
 │   ├── remote.hpp / .cpp         # Dual-protocol file-driven script runner + per-feature command router
-│   ├── remote_args.hpp           # ArgReader (word/dec/hex/real) & reply_err for remote commands
+│   ├── remote_args.hpp           # ArgReader (word/dec/hex/real), reply_err, RemoteVerb tables & find_verb/run_verb
 │   ├── remote_game.hpp / .cpp    # Game-state remote commands (wait, until, trace, pause/step)
 │   ├── remote_menu.hpp / .cpp    # Menu navigation & inspection remote commands
 │   └── remote_debug.hpp / .cpp   # Memory/actor/debug inspection remote commands
@@ -326,7 +326,7 @@ This is the core of making features cleanly "bolt on":
    - `on_ui_frame(CpuUiFrame&)` — optional HUD widget snapshot submission (watches, input display, etc.)
    - `on_menu(MenuBuilder&)` — registers menu items into the 10 pre-registered root tabs
    - `on_settings(SettingsVisitor&)` — single bidirectional visitor (including C++23 `std::is_enum_v` overload) handling **both** INI load and INI save
-   - `on_remote(std::string_view cmd, std::string_view args, StringSink& out)` — per-feature remote-control verb handler
+   - `remote_verbs()` — the feature's remote-control verbs: a `std::span<const FeatureVerb>` of `{name, member function}` (built with `feature_verb()`), each called with the verb's arguments
 
 2. **Declarative Menu Builder (`app/ui/builder.hpp`, `app/ui/menu.hpp`):**
    Uses `SmallFn<Sig, 24>` zero-heap closures, a trivially-copyable `std::variant` `MenuItemPayload`, and fluent builders:

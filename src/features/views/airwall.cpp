@@ -469,10 +469,7 @@ void AirwallFeature::on_settings(app::SettingsVisitor& s) noexcept {
   s.visit("airwalls_xray", xray);
 }
 
-bool AirwallFeature::on_remote(std::string_view cmd, std::string_view args,
-                               StringSink& out) noexcept {
-  if (cmd != "airwalls")
-    return false;
+bool AirwallFeature::remote_airwalls(std::string_view args, StringSink& out) noexcept {
   if (args == "xray") {
     xray = !xray;
     out.cat(xray ? "xray=on" : "xray=off");
@@ -480,6 +477,11 @@ bool AirwallFeature::on_remote(std::string_view cmd, std::string_view args,
     (void)app::remote_toggle_flag("airwalls", args, shown, out);
   }
   return true;
+}
+
+std::span<const app::FeatureVerb> AirwallFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{app::feature_verb("airwalls", &AirwallFeature::remote_airwalls)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

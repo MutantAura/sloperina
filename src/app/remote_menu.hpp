@@ -1,8 +1,9 @@
 #pragma once
 
-#include <optional>
+#include <span>
 #include <string_view>
 
+#include "app/remote_args.hpp"
 #include "core/string.hpp"
 
 // Menu items by path for remote scripts. A path is item names separated by '/', in any case, from
@@ -11,10 +12,8 @@
 namespace gz::app::remote {
 
 // do <path>, set <path> = <value>, get <path>, list [<path>], open [<path>], and menu (where the
-// menu on screen is) / menu open|close|toggle. nullopt for any other verb; otherwise whether it
-// worked.
-std::optional<bool> run_menu_command(std::string_view verb, std::string_view args,
-                                     StringSink& out) noexcept;
+// menu on screen is) / menu open|close|toggle.
+std::span<const RemoteVerb> menu_verbs() noexcept;
 
 // The value of the item at `path` as get gives it; false if the path names no item.
 bool menu_path_value(std::string_view path, StringSink& out) noexcept;

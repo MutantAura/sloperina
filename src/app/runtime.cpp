@@ -1,4 +1,6 @@
 #include <algorithm>
+#include <array>
+#include <span>
 
 #include "app/runtime.hpp"
 
@@ -133,6 +135,125 @@ constexpr std::array<std::string_view, 11> kOpacityOptions = {
     "0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%",
 };
 
+// A top menu category and the submenus registered under it before the features add theirs.
+struct RootCategory {
+  std::string_view name;
+  std::span<const std::string_view> pages;
+};
+
+constexpr std::array<std::string_view, 6> kLinkPages = {
+    "status", "scene interaction", "position", "actions", "equips", "lank / lonk mode (beta)",
+};
+constexpr std::array<std::string_view, 2> kSavePages = {"save management", "memfiles"};
+constexpr std::array<std::string_view, 5> kSettingsPages = {
+    "menu settings", "input display", "levitate", "frame advance", "rebind commands",
+};
+
+// The root categories in display order.
+constexpr std::array<RootCategory, 10> kRootCategories = {{
+    {"link", kLinkPages},
+    {"warps", {}},
+    {"scene", {}},
+    {"cheats", {}},
+    {"inventory", {}},
+    {"watches", {}},
+    {"save / memfile management", kSavePages},
+    {"debug", {}},
+    {"settings", kSettingsPages},
+    {"about", {}},
+}};
+
+void register_root_categories(MenuBuilder& root) noexcept {
+  constexpr auto noop = [](MenuBuilder&) noexcept {};
+  for (const RootCategory& c : kRootCategories) {
+    root.submenu(c.name, [&c, noop](MenuBuilder& cat) noexcept {
+      for (const std::string_view page : c.pages)
+        cat.submenu(page, noop);
+    });
+  }
+}
+
+void build_menu_settings(MenuBuilder& ms_sub) noexcept {
+  auto& cs = core_settings();
+  ms_sub.setting_choice("language", cs.lang_index, kLangCodes, reload_language)
+      .hint("files in sd:/sloperinaGZ/lang (see lang/template.json)")
+      .choice(
+          "size",
+          []() noexcept -> i32 {
+            const i32 sc = core_settings().menu_scale;
+            return (sc == 32 || sc == 2) ? 1 : sc == 40 ? 2 : (sc == 48 || sc == 3) ? 3 : 0;
+          },
+          [](i32 i) noexcept { core_settings().menu_scale = kSizeValues[static_cast<usize>(i)]; },
+          kSizeOptions, []() noexcept { core_settings().dirty = true; })
+      .hint("text size of the menu, watches and log (auto: for the screen)")
+      .choice(
+          "background opacity",
+          []() noexcept { return std::clamp(core_settings().menu_opacity / 10, 0, 10); },
+          [](i32 i) noexcept { core_settings().menu_opacity = i * 10; }, kOpacityOptions,
+          []() noexcept { core_settings().dirty = true; })
+      .hint("the backdrop's opacity")
+      .setting_toggle("hide in game menus", cs.hide_in_game_menus)
+      .hint("no watches, input display or log over the game's pause screen and map")
+      .setting_toggle("hide over item wheel", cs.hide_over_item_wheel)
+      .hint("no watches, input display or log while the game's item wheel is up")
+      .setting_toggle("hide world overlays over item wheel", cs.hide_world_over_item_wheel)
+      .hint("air walls, void out, save positions and hook fade out while the item wheel is up (off: they stay as they were when it opened)")
+      .setting_toggle("watches while exploring", cs.watches_while_exploring)
+      .hint("keep the watches on screen in the explorer, browsing actors, placing and the free camera")
+      .setting_toggle("input display while exploring", cs.input_display_while_exploring)
+      .hint("keep the input display on screen in the explorer, browsing actors, placing and the free camera")
+      .setting_toggle("switch keyboard", cs.system_keyboard)
+      .hint("name things with the Switch's own keyboard (stick, L/R cursor, B delete, + done; the game waits meanwhile); off: sloperinaGZ's")
+      .setting_toggle("watch box header", cs.watch_box_header)
+      .hint("a small \"watches\" header over the watches box, underlined");
+}
+
+void build_frame_advance_settings(MenuBuilder& fa) noexcept {
+  auto& cs = core_settings();
+  fa.heading("frame advance options")
+      .setting_toggle("enabled", cs.frame_advance)
+      .hint("in game, tap {bind_advance}: pause; tap: a frame; hold: frames; {bind_run}: run (settings > rebind commands)")
+      .setting_toggle("in pause screen", cs.frame_advance_in_pause)
+      .hint("lets {bind_advance} start frame advance in the game's pause screen (off: the game gets it)")
+      .setting_toggle("buffer input", cs.fa_buffer_input)
+      .hint("buttons pressed while paused reach the game on the next frame")
+      .setting_toggle("pause icon", cs.pause_display)
+      .hint("gz's pause display at the top left while paused")
+      .end_group();
+}
+
+void build_rebind_commands(MenuBuilder& rb) noexcept {
+  for (usize g = 0; g < kCommandGroupCount; ++g) {
+    rb.heading(kCommandGroupNames[g]);
+    for (const CommandMeta& meta : kCommandMeta) {
+      if (std::to_underlying(meta.group) == g)
+        rb.bind_item(meta.id);
+    }
+  }
+  rb.end_group()
+      .action("restore defaults", reset_binds)
+      .hint("L: every command back to its default (gz's buttons)");
+}
+
+void build_settings(MenuBuilder& sub) noexcept {
+  auto& cs = core_settings();
+  sub.submenu("menu settings", build_menu_settings)
+      .submenu("frame advance", build_frame_advance_settings)
+      .submenu("rebind commands", build_rebind_commands);
+  sub.setting_toggle("remote control", cs.remote_control)
+      .hint("run the scripts a tool writes to sloperinaGZ/remote/cmd.txt on the SD card (tools/remote.py)");
+}
+
+void build_about(MenuBuilder& about) noexcept {
+  about.heading(g_about_heading.view())
+      .label(g_about_date.view())
+      .indent(0)
+      .end_group()
+      .blank()
+      .label("practicerom.com/oothd")
+      .blank();
+}
+
 void build_menu_tree() noexcept {
   g_about_heading.assign("sloperinaGZ - ");
   g_about_heading.cat(kBuildVersion);
@@ -142,113 +263,9 @@ void build_menu_tree() noexcept {
   auto& ms = menu_system();
   ms.reset();
   MenuBuilder root(ms, ms.root_page());
-
-  // Pre-register the 10 root categories in canonical display order.
-  auto noop = [](MenuBuilder&) {};
-  root.submenu("link",
-               [noop](MenuBuilder& link) {
-                 link.submenu("status", noop)
-                     .submenu("scene interaction", noop)
-                     .submenu("position", noop)
-                     .submenu("actions", noop)
-                     .submenu("equips", noop)
-                     .submenu("lank / lonk mode (beta)", noop);
-               })
-      .submenu("warps", noop)
-      .submenu("scene", noop)
-      .submenu("cheats", noop)
-      .submenu("inventory", noop)
-      .submenu("watches", noop)
-      .submenu("save / memfile management",
-               [noop](MenuBuilder& saves) {
-                 saves.submenu("save management", noop).submenu("memfiles", noop);
-               })
-      .submenu("debug", noop)
-      .submenu("settings",
-               [noop](MenuBuilder& settings) {
-                 settings.submenu("menu settings", noop)
-                     .submenu("input display", noop)
-                     .submenu("levitate", noop)
-                     .submenu("frame advance", noop)
-                     .submenu("rebind commands", noop);
-               })
-      .submenu("about", noop);
-
+  register_root_categories(root);
   for_each_feature([&](Feature& f) { f.on_menu(root); });
-
-  root.submenu("settings", [](MenuBuilder& sub) {
-    auto& cs = core_settings();
-    sub.submenu("menu settings", [&cs](MenuBuilder& ms_sub) {
-      ms_sub.setting_choice("language", cs.lang_index, kLangCodes, reload_language)
-          .hint("files in sd:/sloperinaGZ/lang (see lang/template.json)")
-          .choice(
-              "size",
-              []() noexcept -> i32 {
-                const i32 sc = core_settings().menu_scale;
-                return (sc == 32 || sc == 2) ? 1 : sc == 40 ? 2 : (sc == 48 || sc == 3) ? 3 : 0;
-              },
-              [](i32 i) noexcept { core_settings().menu_scale = kSizeValues[static_cast<usize>(i)]; },
-              kSizeOptions, []() noexcept { core_settings().dirty = true; })
-          .hint("text size of the menu, watches and log (auto: for the screen)")
-          .choice(
-              "background opacity",
-              []() noexcept { return std::clamp(core_settings().menu_opacity / 10, 0, 10); },
-              [](i32 i) noexcept { core_settings().menu_opacity = i * 10; }, kOpacityOptions,
-              []() noexcept { core_settings().dirty = true; })
-          .hint("the backdrop's opacity")
-          .setting_toggle("hide in game menus", cs.hide_in_game_menus)
-          .hint("no watches, input display or log over the game's pause screen and map")
-          .setting_toggle("hide over item wheel", cs.hide_over_item_wheel)
-          .hint("no watches, input display or log while the game's item wheel is up")
-          .setting_toggle("hide world overlays over item wheel", cs.hide_world_over_item_wheel)
-          .hint("air walls, void out, save positions and hook fade out while the item wheel is up (off: they stay as they were when it opened)")
-          .setting_toggle("watches while exploring", cs.watches_while_exploring)
-          .hint("keep the watches on screen in the explorer, browsing actors, placing and the free camera")
-          .setting_toggle("input display while exploring", cs.input_display_while_exploring)
-          .hint("keep the input display on screen in the explorer, browsing actors, placing and the free camera")
-          .setting_toggle("switch keyboard", cs.system_keyboard)
-          .hint("name things with the Switch's own keyboard (stick, L/R cursor, B delete, + done; the game waits meanwhile); off: sloperinaGZ's")
-          .setting_toggle("watch box header", cs.watch_box_header)
-          .hint("a small \"watches\" header over the watches box, underlined");
-    });
-    sub.submenu("frame advance", [&cs](MenuBuilder& fa) {
-      fa.heading("frame advance options")
-          .setting_toggle("enabled", cs.frame_advance)
-          .hint("in game, tap {bind_advance}: pause; tap: a frame; hold: frames; {bind_run}: run (settings > rebind commands)")
-          .setting_toggle("in pause screen", cs.frame_advance_in_pause)
-          .hint("lets {bind_advance} start frame advance in the game's pause screen (off: the game gets it)")
-          .setting_toggle("buffer input", cs.fa_buffer_input)
-          .hint("buttons pressed while paused reach the game on the next frame")
-          .setting_toggle("pause icon", cs.pause_display)
-          .hint("gz's pause display at the top left while paused")
-          .end_group();
-    });
-    sub.submenu("rebind commands", [](MenuBuilder& rb) {
-      for (usize g = 0; g < kCommandGroupCount; ++g) {
-        rb.heading(kCommandGroupNames[g]);
-        for (const CommandMeta& meta : kCommandMeta) {
-          if (std::to_underlying(meta.group) == g)
-            rb.bind_item(meta.id);
-        }
-      }
-      rb.end_group()
-          .action("restore defaults", reset_binds)
-          .hint("L: every command back to its default (gz's buttons)");
-    });
-    sub.setting_toggle("remote control", cs.remote_control)
-        .hint("run the scripts a tool writes to sloperinaGZ/remote/cmd.txt on the SD card (tools/remote.py)");
-  });
-
-  root.submenu("about", [](MenuBuilder& about) {
-    about.heading(g_about_heading.view())
-        .label(g_about_date.view())
-        .indent(0)
-        .end_group()
-        .blank()
-        .label("practicerom.com/oothd")
-        .blank();
-  });
-
+  root.submenu("settings", build_settings).submenu("about", build_about);
   root.back("close");
   ms.finalize_pages();
 }

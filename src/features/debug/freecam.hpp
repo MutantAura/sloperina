@@ -15,7 +15,8 @@ class FreecamFeature final : public app::Feature {
   void on_input(platform::InputArbitrator& arb) noexcept override;
   bool wants_world_freeze() const noexcept override { return enabled && !control_link; }
   void on_menu(app::MenuBuilder& root) noexcept override;
-  bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
+  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
+  bool remote_freecam(std::string_view args, StringSink& out) noexcept;
 
   void set_enabled(bool on) noexcept;
 

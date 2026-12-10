@@ -1,3 +1,4 @@
+#include "core/binary.hpp"
 #include "features/saves/savebackup.hpp"
 
 #include <array>
@@ -323,10 +324,8 @@ bool CaptionReloader::start_empty_and_ask(uptr mgr) noexcept {
   if (changed_known_ && changed_slots_ != 0) {
     bool lists_ok = true;
     for (int l = 0; l < 2 && lists_ok; ++l) {
-      i32 n = 0;
-      uptr list_ptr = 0;
-      std::memcpy(&n, m + (l ? caption_abi::kCapListN1 : caption_abi::kCapListN0), 4);
-      std::memcpy(&list_ptr, m + (l ? caption_abi::kCapList1 : caption_abi::kCapList0), 8);
+      const i32 n = load_le<i32>(m + (l ? caption_abi::kCapListN1 : caption_abi::kCapListN0));
+      const uptr list_ptr = load_le<uptr>(m + (l ? caption_abi::kCapList1 : caption_abi::kCapList0));
       if (n < 6 || !is_mapped(list_ptr, 6u * 8u)) {
         lists_ok = false;
         break;
@@ -334,8 +333,8 @@ bool CaptionReloader::start_empty_and_ask(uptr mgr) noexcept {
       for (int i = 0; i < 6; ++i) {
         if ((changed_slots_ & (1u << (l * 6 + i))) == 0)
           continue;
-        uptr entry = 0;
-        std::memcpy(&entry, reinterpret_cast<const u8*>(list_ptr) + static_cast<usize>(i) * 8u, 8);
+        const uptr entry =
+            load_le<uptr>(reinterpret_cast<const u8*>(list_ptr) + static_cast<usize>(i) * 8u);
         if (!is_mapped(entry, caption_abi::kCapEntrySize)) {
           lists_ok = false;
           break;
@@ -354,8 +353,7 @@ bool CaptionReloader::start_empty_and_ask(uptr mgr) noexcept {
 
   // Restore MQ mode (1.0.0 caption_empty clears it) and reset latest slot to -1.
   m[caption_abi::kCapMqMode] = saved_mq;
-  const i32 latest = -1;
-  std::memcpy(m + caption_abi::kCapLatest, &latest, 4);
+  store_le<i32>(m + caption_abi::kCapLatest, -1);
 
   ops_->caption_request(mgr);
   if ((m[caption_abi::kCapRequest] & 1u) != 0)
@@ -387,9 +385,8 @@ void CaptionReloader::tick() noexcept {
                 return;  // Wait for confirmation dialog to close.
               const uptr list_scr = ops_->find_load_list();
               if (list_scr != 0 && ops_->is_mapped(list_scr + caption_abi::kLoadListList, 8)) {
-                uptr list_obj = 0;
-                std::memcpy(&list_obj,
-                            reinterpret_cast<const u8*>(list_scr + caption_abi::kLoadListList), 8);
+                const uptr list_obj = load_le<uptr>(
+                    reinterpret_cast<const u8*>(list_scr + caption_abi::kLoadListList));
                 if (list_obj != 0) {
                   ops_->hide_load_rows(list_obj);
                   in_place_ = true;
@@ -1355,10 +1352,7 @@ void SaveBackupFeature::on_settings(app::SettingsVisitor& v) noexcept {
   v.visit_string("archive_folder", archive_folder);
 }
 
-bool SaveBackupFeature::on_remote(std::string_view cmd, std::string_view args,
-                                  StringSink& out) noexcept {
-  if (!iequals(cmd, "savebackup"))
-    return false;
+bool SaveBackupFeature::remote_savebackup(std::string_view args, StringSink& out) noexcept {
   const bool mirror = iequals(args, "mirror");
   if (!mirror && !iequals(args, "archive")) {
     out.cat("err: savebackup <mirror|archive>\n");
@@ -1369,6 +1363,11 @@ bool SaveBackupFeature::on_remote(std::string_view cmd, std::string_view args,
       mirror ? mirror_now(fs, "save:/", "remote") : archive_now(fs, "remote", "save:/");
   out.cat(mirror ? "savebackup mirror " : "savebackup archive ", ok ? "ok\n" : "failed\n");
   return true;
+}
+
+std::span<const app::FeatureVerb> SaveBackupFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{app::feature_verb("savebackup", &SaveBackupFeature::remote_savebackup)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

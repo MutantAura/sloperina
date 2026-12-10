@@ -1,5 +1,6 @@
 #include "features/link/hsstore.hpp"
 
+#include <array>
 #include <cstdio>
 
 #include "app/settings.hpp"
@@ -159,10 +160,7 @@ void HsStoreFeature::on_settings(app::SettingsVisitor& v) noexcept {
   v.visit("hs_force", force_storage);
 }
 
-bool HsStoreFeature::on_remote(std::string_view cmd, std::string_view /*args*/,
-                               StringSink& out) noexcept {
-  if (!iequals(cmd, "hsstore"))
-    return false;
+bool HsStoreFeature::remote_hsstore(std::string_view /*args*/, StringSink& out) noexcept {
   auto st = read_state();
   if (!st.has_value()) {
     out.cat("hsstore=N/A\n");
@@ -174,6 +172,11 @@ bool HsStoreFeature::on_remote(std::string_view cmd, std::string_view /*args*/,
                 st->aim_pos.y, st->aim_pos.z);
   out.cat(buf);
   return true;
+}
+
+std::span<const app::FeatureVerb> HsStoreFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{app::feature_verb("hsstore", &HsStoreFeature::remote_hsstore)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

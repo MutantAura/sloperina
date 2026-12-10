@@ -13,7 +13,9 @@ class FrameTraceFeature final : public app::Feature {
 
   std::string_view name() const noexcept override { return "frametrace"; }
   void on_frame(bool menu_open) noexcept override;
-  bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
+  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
+  bool remote_frametrace(std::string_view args, StringSink& out) noexcept;
+  bool remote_rtlist(std::string_view args, StringSink& out) noexcept;
 
   void set_enabled(bool on) noexcept;
   void capture_one_frame() noexcept;

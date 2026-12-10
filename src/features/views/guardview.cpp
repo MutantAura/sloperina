@@ -729,9 +729,14 @@ void GuardViewFeature::on_settings(app::SettingsVisitor& s) noexcept {
   s.visit("guardview_rails", show_rails);
 }
 
-bool GuardViewFeature::on_remote(std::string_view cmd, std::string_view args,
-                                 StringSink& out) noexcept {
-  return app::remote_toggle_verb("guardview", cmd, args, shown, out);
+bool GuardViewFeature::remote_guardview(std::string_view args, StringSink& out) noexcept {
+  (void)app::remote_toggle_flag("guardview", args, shown, out);
+  return true;
+}
+
+std::span<const app::FeatureVerb> GuardViewFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{app::feature_verb("guardview", &GuardViewFeature::remote_guardview)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

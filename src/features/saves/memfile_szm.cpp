@@ -388,6 +388,171 @@ void decode_extra(SzmReader& in, MemfileSlot& st) noexcept {
   }
 }
 
+// The GDAT section.
+void write_game_data(SzmWriter& o, const MemfileSlot& st) noexcept {
+  const usize at = o.begin_section(szm::kGameData);
+  if (st.save_buf && !st.save_buf.empty())
+    o.write_raw(st.save_buf.data(), st.save_buf.size());
+  o.end_section(at);
+}
+
+// The SSCL section.
+void write_scalars(SzmWriter& o, const MemfileSlot& st) noexcept {
+  const usize at = o.begin_section(szm::kScalars);
+  const u32 record = szm::kScalarRecordSize;
+  o.write(record);
+  if (st.s_scalars && st.s_scalar_count > 0) {
+    const auto* arr = st.s_scalars.as<SessionScalar>();
+    for (u32 i = 0; i < st.s_scalar_count; ++i) {
+      o.write(arr[i].hash, arr[i].kind, arr[i].width);
+      o.write_raw(arr[i].val.data(), arr[i].val.size());
+    }
+  }
+  o.end_section(at);
+}
+
+// The SSTR section.
+void write_strings(SzmWriter& o, const MemfileSlot& st) noexcept {
+  const usize at = o.begin_section(szm::kStrings);
+  const u32 record = szm::kStringRecordSize;
+  o.write(record);
+  if (st.s_strs && st.s_str_count > 0) {
+    const auto* arr = st.s_strs.as<SessionStr>();
+    for (u32 i = 0; i < st.s_str_count; ++i) {
+      o.write(arr[i].hash);
+      o.write_raw(arr[i].val.data(), kGdStrLen);
+    }
+  }
+  o.end_section(at);
+}
+
+// The STAT section.
+void write_state(SzmWriter& o, const MemfileSlot& st) noexcept {
+  const usize at = o.begin_section(szm::kState);
+  const u8 flags = (st.have_pos ? szm::kStatePos : 0u) | (st.have_life ? szm::kStateLife : 0u) |
+                   (st.have_magic ? szm::kStateMagic : 0u) |
+                   (st.have_time ? szm::kStateTime : 0u) |
+                   (st.have_nayru ? szm::kStateNayru : 0u);
+  std::array<char, kGdStrLen> start_buf{};
+  copy_padded_str(start_buf.data(), kGdStrLen, st.start.view());
+  o.write_raw(start_buf.data(), kGdStrLen);
+  o.write(st.x, st.y, st.z, st.fx, st.fz, flags, st.life, st.magic, st.nayru_left,
+          st.nayru_total, st.time_sec, szm_child(st));
+  o.end_section(at);
+}
+
+// The CAMR section.
+void write_camera(SzmWriter& o, const MemfileSlot& st) noexcept {
+  const usize at = o.begin_section(szm::kCamera);
+  const u8 cam =
+      (st.have_camera ? szm::kCamState : 0u) | (st.have_component ? szm::kCamComponent : 0u);
+  const u8 actions = static_cast<u8>(
+      st.camera_actions > 0
+          ? (st.camera_actions > static_cast<i32>(kCameraActionsMax) ? kCameraActionsMax
+                                                                     : st.camera_actions)
+          : 0);
+  o.write(cam);
+  o.write_blob(st.camera.data(), static_cast<u32>(kCameraBytes));
+  o.write_blob(st.comp_head.data(), static_cast<u32>(kCameraCompHead));
+  o.write_blob(st.comp_turn.data(), static_cast<u32>(kCameraTurnBytes));
+  o.write(st.view, actions);
+  for (u8 i = 0; i < actions; ++i) {
+    const usize entry = o.begin_sized();
+    o.write(st.action_vtable[i], st.action_node_idx[i]);
+    o.write_blob(st.action[i].data(), static_cast<u32>(kActionBytes));
+    o.end_sized(entry);
+  }
+  o.end_section(at);
+}
+
+// The ACTR section.
+void write_actors(SzmWriter& o, const MemfileSlot& st) noexcept {
+  if (!st.have_actors)
+    return;
+  const usize at = o.begin_section(szm::kActors);
+  const u8 aflags = st.actors_truncated ? szm::kActorsTruncated : 0u;
+  const u32 record = szm::kActorRecordSize;
+  o.write(aflags, record);
+  if (st.actors && st.actor_count > 0) {
+    const auto* arr = st.actors.as<MemfileActor>();
+    for (u32 i = 0; i < st.actor_count; ++i) {
+      const auto& e = arr[i];
+      o.write(e.instance_id, e.pos, e.rot, e.life, e.max_life, e.state, e.flags, e.name_hash,
+              e.bb_off, e.bb_len);
+    }
+  }
+  o.end_section(at);
+}
+
+// The ABBD section.
+void write_actor_bb(SzmWriter& o, const MemfileSlot& st) noexcept {
+  if (!(st.actor_bb && !st.actor_bb.empty()))
+    return;
+  const usize at = o.begin_section(szm::kActorBb);
+  o.write_raw(st.actor_bb.data(), st.actor_bb.size());
+  o.end_section(at);
+}
+
+// The CUCO section.
+void write_cuccos(SzmWriter& o, const MemfileSlot& st) noexcept {
+  if (!(st.cuccos && st.cucco_count > 0))
+    return;
+  const usize at = o.begin_section(szm::kCucco);
+  const u32 record = szm::kCuccoRecordSize;
+  o.write(record);
+  const auto* arr = st.cuccos.as<MemfileCucco>();
+  for (u32 i = 0; i < st.cucco_count; ++i) {
+    const auto& c = arr[i];
+    o.write(c.instance_id, c.name_hash, c.flags, c.model_fade_active, c.model_vis_flags, u8{0},
+            c.active_node, u16{0}, c.home_pos, c.counter_val, c.air_val, c.landing_water_count,
+            c.model_alpha, c.model_fade_step, c.model_fade_flags, c.water_1d0, c.water_190, u8{0},
+            c.water_depth);
+  }
+  o.end_section(at);
+}
+
+// The HELD section.
+void write_held(SzmWriter& o, const MemfileSlot& st) noexcept {
+  if (!st.held.valid)
+    return;
+  const auto& h = st.held;
+  const usize at = o.begin_section(szm::kHeld);
+  o.write(h.flags, h.instance_id, h.name_hash);
+  o.write_raw(h.pack_name.data(), kHeldNameLen);
+  o.write(h.pos, h.rot, h.life, h.max_life);
+  o.write_blob(h.actor_bb.data(), static_cast<u32>(h.actor_bb.size()));
+  o.write_blob(h.ai_bb.data(), static_cast<u32>(h.ai_bb.size()));
+  if ((h.flags & kHeldFCucco) != 0) {
+    const auto& c = h.cucco;
+    o.write(c.flags, c.model_fade_active, c.model_vis_flags, c.active_node, c.home_pos,
+            c.counter_val, c.air_val, c.landing_water_count, c.model_alpha, c.model_fade_step,
+            c.model_fade_flags);
+    if ((c.flags & kCuccoFWater) != 0)
+      o.write(c.water_1d0, c.water_190, c.water_depth);
+  }
+  o.end_section(at);
+}
+
+// The XTRA section.
+void write_extra(SzmWriter& o, const MemfileSlot& st) noexcept {
+  if (!(st.have_vel || st.have_fall || st.have_savepos || st.have_restart || st.have_rng ||
+      st.have_void_ring))
+    return;
+  const usize at = o.begin_section(szm::kExtra);
+  const u8 xflags =
+      (st.have_vel ? szm::kExtraVel : 0u) | (st.have_fall ? szm::kExtraFall : 0u) |
+      (st.have_savepos ? szm::kExtraSavePos : 0u) |
+      (st.have_restart ? szm::kExtraRestart : 0u) | (st.have_rng ? szm::kExtraRng : 0u) |
+      (st.have_void_ring ? szm::kExtraVoidRing : 0u);
+  o.write(xflags, st.vel, st.fall);
+  o.write_raw(st.savepos_a.data(), kSavePosSlotBytes);
+  o.write_raw(st.savepos_b.data(), kSavePosSlotBytes);
+  o.write_raw(st.player_restart.data(), kPlayerRestartBytes);
+  o.write(st.rng, st.void_ring_hit, st.void_ring_point, st.void_ring_origin, st.void_ring_cell,
+          st.void_ring_face, st.void_ring_phase);
+  o.end_section(at);
+}
+
 }  // namespace
 
 std::string_view szm_error_message(SzmError err) noexcept {
@@ -433,161 +598,16 @@ Result<usize, SzmError> encode_szm(const MemfileSlot& st, std::string_view name,
   // Reserve header space; filled in once body size & CRC-32 are known.
   SzmHeader zero_hdr{};
   o.write(zero_hdr);
-
-  // GDAT
-  {
-    const usize at = o.begin_section(szm::kGameData);
-    if (st.save_buf && !st.save_buf.empty())
-      o.write_raw(st.save_buf.data(), st.save_buf.size());
-    o.end_section(at);
-  }
-
-  // SSCL
-  {
-    const usize at = o.begin_section(szm::kScalars);
-    const u32 record = szm::kScalarRecordSize;
-    o.write(record);
-    if (st.s_scalars && st.s_scalar_count > 0) {
-      const auto* arr = st.s_scalars.as<SessionScalar>();
-      for (u32 i = 0; i < st.s_scalar_count; ++i) {
-        o.write(arr[i].hash, arr[i].kind, arr[i].width);
-        o.write_raw(arr[i].val.data(), arr[i].val.size());
-      }
-    }
-    o.end_section(at);
-  }
-
-  // SSTR
-  {
-    const usize at = o.begin_section(szm::kStrings);
-    const u32 record = szm::kStringRecordSize;
-    o.write(record);
-    if (st.s_strs && st.s_str_count > 0) {
-      const auto* arr = st.s_strs.as<SessionStr>();
-      for (u32 i = 0; i < st.s_str_count; ++i) {
-        o.write(arr[i].hash);
-        o.write_raw(arr[i].val.data(), kGdStrLen);
-      }
-    }
-    o.end_section(at);
-  }
-
-  // STAT
-  {
-    const usize at = o.begin_section(szm::kState);
-    const u8 flags = (st.have_pos ? szm::kStatePos : 0u) | (st.have_life ? szm::kStateLife : 0u) |
-                     (st.have_magic ? szm::kStateMagic : 0u) |
-                     (st.have_time ? szm::kStateTime : 0u) |
-                     (st.have_nayru ? szm::kStateNayru : 0u);
-    std::array<char, kGdStrLen> start_buf{};
-    copy_padded_str(start_buf.data(), kGdStrLen, st.start.view());
-    o.write_raw(start_buf.data(), kGdStrLen);
-    o.write(st.x, st.y, st.z, st.fx, st.fz, flags, st.life, st.magic, st.nayru_left,
-            st.nayru_total, st.time_sec, szm_child(st));
-    o.end_section(at);
-  }
-
-  // CAMR
-  {
-    const usize at = o.begin_section(szm::kCamera);
-    const u8 cam =
-        (st.have_camera ? szm::kCamState : 0u) | (st.have_component ? szm::kCamComponent : 0u);
-    const u8 actions = static_cast<u8>(
-        st.camera_actions > 0
-            ? (st.camera_actions > static_cast<i32>(kCameraActionsMax) ? kCameraActionsMax
-                                                                       : st.camera_actions)
-            : 0);
-    o.write(cam);
-    o.write_blob(st.camera.data(), static_cast<u32>(kCameraBytes));
-    o.write_blob(st.comp_head.data(), static_cast<u32>(kCameraCompHead));
-    o.write_blob(st.comp_turn.data(), static_cast<u32>(kCameraTurnBytes));
-    o.write(st.view, actions);
-    for (u8 i = 0; i < actions; ++i) {
-      const usize entry = o.begin_sized();
-      o.write(st.action_vtable[i], st.action_node_idx[i]);
-      o.write_blob(st.action[i].data(), static_cast<u32>(kActionBytes));
-      o.end_sized(entry);
-    }
-    o.end_section(at);
-  }
-
-  // ACTR
-  if (st.have_actors) {
-    const usize at = o.begin_section(szm::kActors);
-    const u8 aflags = st.actors_truncated ? szm::kActorsTruncated : 0u;
-    const u32 record = szm::kActorRecordSize;
-    o.write(aflags, record);
-    if (st.actors && st.actor_count > 0) {
-      const auto* arr = st.actors.as<MemfileActor>();
-      for (u32 i = 0; i < st.actor_count; ++i) {
-        const auto& e = arr[i];
-        o.write(e.instance_id, e.pos, e.rot, e.life, e.max_life, e.state, e.flags, e.name_hash,
-                e.bb_off, e.bb_len);
-      }
-    }
-    o.end_section(at);
-  }
-
-  // ABBD
-  if (st.actor_bb && !st.actor_bb.empty()) {
-    const usize at = o.begin_section(szm::kActorBb);
-    o.write_raw(st.actor_bb.data(), st.actor_bb.size());
-    o.end_section(at);
-  }
-
-  // CUCO
-  if (st.cuccos && st.cucco_count > 0) {
-    const usize at = o.begin_section(szm::kCucco);
-    const u32 record = szm::kCuccoRecordSize;
-    o.write(record);
-    const auto* arr = st.cuccos.as<MemfileCucco>();
-    for (u32 i = 0; i < st.cucco_count; ++i) {
-      const auto& c = arr[i];
-      o.write(c.instance_id, c.name_hash, c.flags, c.model_fade_active, c.model_vis_flags, u8{0},
-              c.active_node, u16{0}, c.home_pos, c.counter_val, c.air_val, c.landing_water_count,
-              c.model_alpha, c.model_fade_step, c.model_fade_flags, c.water_1d0, c.water_190, u8{0},
-              c.water_depth);
-    }
-    o.end_section(at);
-  }
-
-  // HELD
-  if (st.held.valid) {
-    const auto& h = st.held;
-    const usize at = o.begin_section(szm::kHeld);
-    o.write(h.flags, h.instance_id, h.name_hash);
-    o.write_raw(h.pack_name.data(), kHeldNameLen);
-    o.write(h.pos, h.rot, h.life, h.max_life);
-    o.write_blob(h.actor_bb.data(), static_cast<u32>(h.actor_bb.size()));
-    o.write_blob(h.ai_bb.data(), static_cast<u32>(h.ai_bb.size()));
-    if ((h.flags & kHeldFCucco) != 0) {
-      const auto& c = h.cucco;
-      o.write(c.flags, c.model_fade_active, c.model_vis_flags, c.active_node, c.home_pos,
-              c.counter_val, c.air_val, c.landing_water_count, c.model_alpha, c.model_fade_step,
-              c.model_fade_flags);
-      if ((c.flags & kCuccoFWater) != 0)
-        o.write(c.water_1d0, c.water_190, c.water_depth);
-    }
-    o.end_section(at);
-  }
-
-  // XTRA
-  if (st.have_vel || st.have_fall || st.have_savepos || st.have_restart || st.have_rng ||
-      st.have_void_ring) {
-    const usize at = o.begin_section(szm::kExtra);
-    const u8 xflags =
-        (st.have_vel ? szm::kExtraVel : 0u) | (st.have_fall ? szm::kExtraFall : 0u) |
-        (st.have_savepos ? szm::kExtraSavePos : 0u) |
-        (st.have_restart ? szm::kExtraRestart : 0u) | (st.have_rng ? szm::kExtraRng : 0u) |
-        (st.have_void_ring ? szm::kExtraVoidRing : 0u);
-    o.write(xflags, st.vel, st.fall);
-    o.write_raw(st.savepos_a.data(), kSavePosSlotBytes);
-    o.write_raw(st.savepos_b.data(), kSavePosSlotBytes);
-    o.write_raw(st.player_restart.data(), kPlayerRestartBytes);
-    o.write(st.rng, st.void_ring_hit, st.void_ring_point, st.void_ring_origin, st.void_ring_cell,
-            st.void_ring_face, st.void_ring_phase);
-    o.end_section(at);
-  }
+  write_game_data(o, st);
+  write_scalars(o, st);
+  write_strings(o, st);
+  write_state(o, st);
+  write_camera(o, st);
+  write_actors(o, st);
+  write_actor_bb(o, st);
+  write_cuccos(o, st);
+  write_held(o, st);
+  write_extra(o, st);
 
   if (!o.ok)
     return Err(SzmError::BufferTooSmall);

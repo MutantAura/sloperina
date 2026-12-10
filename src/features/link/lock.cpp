@@ -1,5 +1,7 @@
 #include "features/link/lock.hpp"
 
+#include <array>
+
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
@@ -56,10 +58,7 @@ void LockFeature::on_settings(app::SettingsVisitor& v) noexcept {
   v.visit("no_void_outs", no_void_outs);
 }
 
-bool LockFeature::on_remote(std::string_view cmd, std::string_view args,
-                            StringSink& out) noexcept {
-  if (!iequals(cmd, "lock"))
-    return false;
+bool LockFeature::remote_lock(std::string_view args, StringSink& out) noexcept {
   if (iequals(args, "x")) lock_x = !lock_x;
   else if (iequals(args, "y")) lock_y = !lock_y;
   else if (iequals(args, "z")) lock_z = !lock_z;
@@ -72,6 +71,11 @@ bool LockFeature::on_remote(std::string_view cmd, std::string_view args,
   sync_slot();
   out.cat("lock ok\n");
   return true;
+}
+
+std::span<const app::FeatureVerb> LockFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{app::feature_verb("lock", &LockFeature::remote_lock)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

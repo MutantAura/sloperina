@@ -14,7 +14,8 @@ class TimeOfDayFeature final : public app::Feature {
   std::string_view name() const noexcept override { return "time"; }
   void on_frame(bool menu_open) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
-  bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
+  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
+  bool remote_time(std::string_view args, StringSink& out) noexcept;
 
   uptr time_address() const noexcept;
   std::optional<f32> get_seconds() const noexcept;

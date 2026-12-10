@@ -41,12 +41,12 @@ inline uptr mapped_ptr(platform::IMemory& mem, uptr addr, usize len,
 // Raw byte copy of a trivially-copyable value (e.g. a std::array) from/to guest memory.
 template <typename T>
 bool read_pod(platform::IMemory& mem, uptr addr, T& out) noexcept {
-  return mem.read_bytes(addr, {reinterpret_cast<u8*>(&out), sizeof(T)}).has_value();
+  return mem.read_bytes(addr, bytes_of(out)).has_value();
 }
 
 template <typename T>
 bool write_pod(platform::IMemory& mem, uptr addr, const T& v) noexcept {
-  return mem.write_bytes(addr, {reinterpret_cast<const u8*>(&v), sizeof(T)}).has_value();
+  return mem.write_bytes(addr, bytes_of(v)).has_value();
 }
 
 // Plausible world-space coordinates (rejects NaN and absurd magnitudes).
@@ -413,7 +413,8 @@ class MemfileFeature final : public app::Feature {
   void on_frame(bool menu_open) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& s) noexcept override;
-  bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
+  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
+  bool remote_memfile(std::string_view args, StringSink& out) noexcept;
 
   usize active_slot() const noexcept { return active_slot_; }
   void set_active_slot(usize idx) noexcept { active_slot_ = idx % kMemfileSlots; }
@@ -511,6 +512,14 @@ class MemfileFeature final : public app::Feature {
   using State = std::variant<Idle, SavingGd, CancelEvent, LoadingGd, WaitLoading, FastWaitReset,
                              RestoreActors, RestoreHeld, RestoreCamera, CameraGuard>;
 
+  void handle_binds() noexcept;
+  void frame(SavingGd& sg, const game::GameEnv& env) noexcept;
+  void frame(LoadingGd& lg, const game::GameEnv& env) noexcept;
+  void frame(FastWaitReset& fw) noexcept;
+  void frame(WaitLoading& wl) noexcept;
+  void frame(RestoreActors& ra) noexcept;
+  void frame(RestoreCamera& rc, const game::GameEnv& env) noexcept;
+  void frame(CameraGuard& cg, const game::GameEnv& env) noexcept;
   void set_status(std::string_view msg) noexcept;
   void start_gd_load(usize idx, bool fast) noexcept;
   void begin_post_load(usize idx, bool fast) noexcept;
@@ -519,6 +528,9 @@ class MemfileFeature final : public app::Feature {
   void enter_camera_or_done(usize idx, bool fast) noexcept;
   void build_sd_path(FixedString<256>& out, std::string_view name, std::string_view ext) const noexcept;
   void rebuild_browser_page() noexcept;
+  void add_browser_actions(app::MenuBuilder& b, bool top) noexcept;
+  void add_browser_entries(app::MenuBuilder& b, bool top, std::string_view folder) noexcept;
+  void add_file_row(app::MenuBuilder& b, i32 i) noexcept;
   void rebuild_delete_page() noexcept;
   static MemfileStore& store() noexcept;
 

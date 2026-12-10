@@ -110,7 +110,8 @@ class SaveBackupFeature final : public app::Feature {
   void on_frame(bool menu_open) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& v) noexcept override;
-  bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
+  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
+  bool remote_savebackup(std::string_view args, StringSink& out) noexcept;
 
   u32 commit_count() const noexcept { return commits_.load(std::memory_order_relaxed); }
   void note_commit() noexcept { commits_.fetch_add(1u, std::memory_order_relaxed); }

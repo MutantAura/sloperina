@@ -212,10 +212,7 @@ void CheatsFeature::on_settings(app::SettingsVisitor& v) noexcept {
     v.visit(kCheatMeta[i].key, flags_[i]);
 }
 
-bool CheatsFeature::on_remote(std::string_view cmd, std::string_view args,
-                              StringSink& out) noexcept {
-  if (!iequals(cmd, "cheat"))
-    return false;
+bool CheatsFeature::remote_cheat(std::string_view args, StringSink& out) noexcept {
 
   const usize sp = args.find(' ');
   const std::string_view which = (sp == std::string_view::npos) ? args : sv_slice(args, 0, sp);
@@ -243,6 +240,11 @@ bool CheatsFeature::on_remote(std::string_view cmd, std::string_view args,
 
   out.cat("cheat ", which, *target ? "=on\n" : "=off\n");
   return true;
+}
+
+std::span<const app::FeatureVerb> CheatsFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{app::feature_verb("cheat", &CheatsFeature::remote_cheat)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

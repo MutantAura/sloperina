@@ -11,7 +11,8 @@ class PhysDumpFeature final : public app::Feature {
   constexpr PhysDumpFeature() noexcept = default;
 
   std::string_view name() const noexcept override { return "physdump"; }
-  bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
+  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
+  bool remote_physdump(std::string_view args, StringSink& out) noexcept;
 
   bool dump(std::string_view name) noexcept;
 };

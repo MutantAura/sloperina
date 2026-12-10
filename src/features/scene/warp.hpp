@@ -18,7 +18,8 @@ class WarpFeature final : public app::Feature {
   void on_frame(bool menu_open) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& v) noexcept override;
-  bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
+  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
+  bool remote_warp(std::string_view args, StringSink& out) noexcept;
 
   void start_warp(std::string_view map, std::string_view spawn, bool has_starter = true,
                   std::string_view custom_event = {}, bool silent = false) noexcept;

@@ -1,3 +1,4 @@
+#include "core/binary.hpp"
 #include "features/debug/flaglog.hpp"
 
 #include <array>
@@ -254,7 +255,7 @@ bool file_exists(std::string_view path) noexcept {
 void flush(Sink& out) noexcept {
   if (!out.len || out.path.empty())
     return;
-  const std::span<const u8> bytes{reinterpret_cast<const u8*>(out.buf.data()), out.len};
+  const auto bytes = bytes_of(std::as_const(out.buf).data(), out.len);
   if (!platform::append_file(platform::sd_fs(), out.path.view(), bytes)) {
     platform::log_printf("flag logging: couldn't write %s", out.path.c_str());
     out.failed = true;
@@ -901,9 +902,14 @@ void FlagLogFeature::on_settings(app::SettingsVisitor& s) noexcept {
   s.visit("flag_log_story", log_story);
 }
 
-bool FlagLogFeature::on_remote(std::string_view cmd, std::string_view args,
-                               StringSink& out) noexcept {
-  return app::remote_toggle_verb("flaglog", cmd, args, enabled, out);
+bool FlagLogFeature::remote_flaglog(std::string_view args, StringSink& out) noexcept {
+  (void)app::remote_toggle_flag("flaglog", args, enabled, out);
+  return true;
+}
+
+std::span<const app::FeatureVerb> FlagLogFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{app::feature_verb("flaglog", &FlagLogFeature::remote_flaglog)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

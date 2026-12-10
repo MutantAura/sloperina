@@ -1,5 +1,7 @@
 #include "features/scene/eventskip.hpp"
 
+#include <array>
+
 #include "app/binds.hpp"
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
@@ -80,12 +82,16 @@ void EventSkipFeature::on_menu(app::MenuBuilder& root) noexcept {
   });
 }
 
-bool EventSkipFeature::on_remote(std::string_view cmd, std::string_view /*args*/,
-                                 StringSink& out) noexcept {
-  if (!iequals(cmd, "eventskip") && !iequals(cmd, "skip"))
-    return false;
+bool EventSkipFeature::remote_eventskip(std::string_view /*args*/, StringSink& out) noexcept {
   out.cat(skip_now() ? "eventskip ok\n" : "eventskip: no event\n");
   return true;
+}
+
+std::span<const app::FeatureVerb> EventSkipFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{
+      app::feature_verb("eventskip", &EventSkipFeature::remote_eventskip),
+      app::feature_verb("skip", &EventSkipFeature::remote_eventskip)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

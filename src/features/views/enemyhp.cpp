@@ -1,5 +1,7 @@
 #include "features/views/enemyhp.hpp"
 
+#include <array>
+
 #include "app/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
@@ -146,10 +148,7 @@ void EnemyHpFeature::on_settings(app::SettingsVisitor& s) noexcept {
   s.visit("enemy_hp_xray", xray);
 }
 
-bool EnemyHpFeature::on_remote(std::string_view cmd, std::string_view args,
-                               StringSink& out) noexcept {
-  if (cmd != "enemyhp")
-    return false;
+bool EnemyHpFeature::remote_enemyhp(std::string_view args, StringSink& out) noexcept {
   if (args == "xray") {
     xray = !xray;
     out.cat(xray ? "xray=on" : "xray=off");
@@ -157,6 +156,11 @@ bool EnemyHpFeature::on_remote(std::string_view cmd, std::string_view args,
     (void)app::remote_toggle_flag("enemyhp", args, shown, out);
   }
   return true;
+}
+
+std::span<const app::FeatureVerb> EnemyHpFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{app::feature_verb("enemyhp", &EnemyHpFeature::remote_enemyhp)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

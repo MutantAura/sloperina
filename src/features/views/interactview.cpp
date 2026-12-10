@@ -1,3 +1,4 @@
+#include "core/binary.hpp"
 #include "features/views/interactview.hpp"
 
 #include <array>
@@ -189,7 +190,7 @@ Model read_model(uptr actor) noexcept {
   Model m{};
   std::array<f32, 6> box{};
   if (!mem() || !mem()->read_bytes(actor + kActorModelBox,
-                                   std::span<u8>(reinterpret_cast<u8*>(box.data()), sizeof(box))))
+                                   bytes_of(box)))
     return m;
   for (const f32 v : box) {
     if (!(v > -50.0f && v < 50.0f))
@@ -501,7 +502,7 @@ void find_controllers(uptr door) noexcept {
   if (!comps)
     return;
   std::array<uptr, 0x400 / 8> table{};
-  if (!mem()->read_bytes(comps, std::span<u8>(reinterpret_cast<u8*>(table.data()), sizeof(table))))
+  if (!mem()->read_bytes(comps, bytes_of(table)))
     return;
   for (const uptr c : table) {
     if (!game::aligned_ptr(c) || !mapped_r(c, 0x100))
@@ -509,7 +510,7 @@ void find_controllers(uptr door) noexcept {
     if (is_ctrl_of(c, door))
       add_ctrl(c);
     std::array<uptr, 0x100 / 8> inner{};
-    if (!mem()->read_bytes(c, std::span<u8>(reinterpret_cast<u8*>(inner.data()), sizeof(inner))))
+    if (!mem()->read_bytes(c, bytes_of(inner)))
       continue;
     for (const uptr p : inner) {
       if (!game::aligned_ptr(p) || p == door || p == comps)
@@ -558,7 +559,7 @@ void walk_controllers(uptr door) noexcept {
         for (u32 k = 0; k < n; ++k)
           if (const uptr node = ptr8(nodes + 0x18u * k); door_node_of(node, door))
             add_door_node(node, door);
-      if (!mem()->read_bytes(unit, std::span<u8>(reinterpret_cast<u8*>(g_unit_span.data()), kUnitNodesSpan)))
+      if (!mem()->read_bytes(unit, bytes_of(g_unit_span.data(), kUnitNodesSpan)))
         continue;
       for (usize w = 0; w < g_unit_span.size(); ++w)
         if (g_unit_span[w] == want && door_node_of(unit + w * 8, door))
@@ -641,7 +642,7 @@ int live_node() noexcept {
 // The door's slot in the actor table: an entry whose +0x40 is the actor, its generation at +0x48.
 bool door_handle(uptr door, uptr& entry, u32& generation) noexcept {
   std::array<uptr, 0x400 / 8> words{};
-  if (!mem()->read_bytes(door, std::span<u8>(reinterpret_cast<u8*>(words.data()), sizeof(words))))
+  if (!mem()->read_bytes(door, bytes_of(words)))
     return false;
   for (const uptr e : words) {
     if (!game::aligned_ptr(e) || (e >= door && e < door + 0x1000) || !mapped_r(e + 0x40, 0x10))
@@ -952,7 +953,7 @@ f32 InteractViewFeature::door_angle(uptr door) const noexcept {
   const auto m = door ? game::actor_bone_matrix(door, "Root") : std::nullopt;
   std::array<f32, 9> rot{};
   if (!m || !mem()->read_bytes(door + game::off::kActorRot,
-                               std::span<u8>(reinterpret_cast<u8*>(rot.data()), sizeof(rot))))
+                               bytes_of(rot)))
     return -1.0f;
   const f32 bx = (*m)[0], bz = (*m)[8], ax = rot[0], az = rot[6];
   const f32 bl = fast_sqrtf(bx * bx + bz * bz), al = fast_sqrtf(ax * ax + az * az);
@@ -1032,7 +1033,7 @@ void InteractViewFeature::on_frame(bool) noexcept {
     // Rotation rows: column 0 its side (+X), column 2 its front (+Z).
     std::array<f32, 9> rot{};
     (void)game::active_env().mem->read_bytes(
-        g.found[i] + game::off::kActorRot, std::span<u8>(reinterpret_cast<u8*>(rot.data()), sizeof(rot)));
+        g.found[i] + game::off::kActorRot, bytes_of(rot));
     f32 zx = rot[2], zz = rot[8], len = fast_sqrtf(zx * zx + zz * zz);
     if (len < 1e-3f)
       zx = 0.0f, zz = 1.0f, len = 1.0f;
@@ -1273,24 +1274,32 @@ void InteractViewFeature::on_settings(app::SettingsVisitor& s) noexcept {
   s.visit("interactview_xray", xray);
 }
 
-bool InteractViewFeature::on_remote(std::string_view cmd, std::string_view args,
-                                    StringSink& out) noexcept {
-  // "doortimer <name>": the door close watch put on the first of that name, and what it reads now.
-  if (cmd == "doortimer") {
-    std::array<uptr, 8> found{};
-    const usize n = args.empty() ? 0 : game::actors_named(args, found);
-    if (!n) {
-      out.cat("doortimer: none named ", args);
-      return true;
-    }
-    door_watch(found[0]);
-    out.cat("doortimer: ", args, " 0x", Hex{found[0], 0, false}, ": ");
-    door_text(out);
-    out.cat(", open ", door_is_open(found[0]), " (turned ", Fixed{door_angle(found[0]), 1});
-    out.cat(" deg)");
+// "doortimer <name>": the door close watch put on the first of that name, and what it reads now.
+bool InteractViewFeature::remote_doortimer(std::string_view args, StringSink& out) noexcept {
+  std::array<uptr, 8> found{};
+  const usize n = args.empty() ? 0 : game::actors_named(args, found);
+  if (!n) {
+    out.cat("doortimer: none named ", args);
     return true;
   }
-  return app::remote_toggle_verb("interactview", cmd, args, shown, out);
+  door_watch(found[0]);
+  out.cat("doortimer: ", args, " 0x", Hex{found[0], 0, false}, ": ");
+  door_text(out);
+  out.cat(", open ", door_is_open(found[0]), " (turned ", Fixed{door_angle(found[0]), 1});
+  out.cat(" deg)");
+  return true;
+}
+
+bool InteractViewFeature::remote_interactview(std::string_view args, StringSink& out) noexcept {
+  (void)app::remote_toggle_flag("interactview", args, shown, out);
+  return true;
+}
+
+std::span<const app::FeatureVerb> InteractViewFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{
+      app::feature_verb("doortimer", &InteractViewFeature::remote_doortimer),
+      app::feature_verb("interactview", &InteractViewFeature::remote_interactview)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

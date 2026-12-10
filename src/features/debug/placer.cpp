@@ -799,41 +799,9 @@ void PlacerFeature::on_input(platform::InputArbitrator& arb) noexcept {
     arb.freecam_game = true;
 }
 
-void PlacerFeature::on_frame(bool menu_open) noexcept {
-  if (mode == PlacerMode::Off)
-    return;
-  if (!game::camera_steer().attached()) {
-    mode = PlacerMode::Off;
-    return;
-  }
-  if (!game::link_drawn_pos()) {
-    stop();
-    return;
-  }
-  if (menu_open) {
-    g.held_before = ~0u;
-    view();
-    game::camera_steer().tick_frozen();
-    return;
-  }
-
-  const auto& inp = platform::npad_input();
-  const auto st = platform::sticks_with_remote(inp);
-  const u32 held = platform::held_with_remote(inp);
-  const u32 pressed = held & ~g.held_before;
-  g.held_before = held;
+// The buttons pressed this frame; false when B ended the placer.
+bool PlacerFeature::press_frame(u32 pressed) noexcept {
   namespace btn = app::btn;
-
-  if (g.target) {
-    game::ActorInfo a{};
-    if (game::actor_read(g.target, a) && game::actor_alive(a))
-      g.spot = a.pos;
-    else
-      g.target = 0;
-  }
-  if (mode == PlacerMode::Explore)
-    wake_frame();
-
   if (pressed & btn::B) {
     const bool give_back = mode == PlacerMode::Explore && g.away && g.home_known;
     g.wake_wanted = false;
@@ -841,7 +809,7 @@ void PlacerFeature::on_frame(bool menu_open) noexcept {
     auto& pos = position_feature();
     if (give_back && !pos.busy())
       (void)pos.goto_pos(g.home.x, g.home.y, g.home.z);
-    return;
+    return false;
   }
 
   if (mode == PlacerMode::Explore && (pressed & btn::Y)) {
@@ -901,7 +869,13 @@ void PlacerFeature::on_frame(bool menu_open) noexcept {
     g.cycle_made = false;
     step(1);
   }
+  return true;
+}
 
+// The sticks and held buttons: camera swing and zoom, the spot's height and position, and the
+// facing. True when the spot was moved.
+bool PlacerFeature::move_frame(const platform::StickState& st, u32 held, u32 pressed) noexcept {
+  namespace btn = app::btn;
   g.yaw -= axis(st.rx) * kSwingSpeed;
   g.tilt = std::clamp(g.tilt - axis(st.ry) * kSwingSpeed, kTiltMin, kTiltMax);
   if (held & btn::ZR)
@@ -954,7 +928,12 @@ void PlacerFeature::on_frame(bool menu_open) noexcept {
   if (mode == PlacerMode::Place && (pressed & btn::R))
     g.facing -= kTurnStep;
   g.facing = g.facing >= 360.0f ? g.facing - 360.0f : g.facing < 0.0f ? g.facing + 360.0f : g.facing;
+  return fwd != 0.0f || side != 0.0f || rise != 0.0f;
+}
 
+// What lies under the beam, locking on to a resting actor, and A.
+void PlacerFeature::aim_frame(u32 pressed, bool moved) noexcept {
+  namespace btn = app::btn;
   g.below_known = false;
   if (g.raised)
     if (const auto hit = cast(g.spot, {g.spot.x, g.spot.y - kDrop, g.spot.z})) {
@@ -968,8 +947,7 @@ void PlacerFeature::on_frame(bool menu_open) noexcept {
     find_hover();
 
   // Browsing: the beam left resting on an actor locks on to it, so the camera follows it.
-  if (mode == PlacerMode::Look && !g.target && g.hover && fwd == 0.0f && side == 0.0f &&
-      rise == 0.0f) {
+  if (mode == PlacerMode::Look && !g.target && g.hover && !moved) {
     game::ActorInfo a{};
     if (game::actor_read(g.hover, a) && game::actor_alive(a)) {
       g.target = g.hover;
@@ -993,7 +971,46 @@ void PlacerFeature::on_frame(bool menu_open) noexcept {
   if (mode == PlacerMode::Place && (pressed & btn::A) && !spawn_actor.empty())
     if (actors_menu_feature().spawn_at(spawn_actor.view(), g.spot, g.facing))
       ++g.made;
+}
 
+void PlacerFeature::on_frame(bool menu_open) noexcept {
+  if (mode == PlacerMode::Off)
+    return;
+  if (!game::camera_steer().attached()) {
+    mode = PlacerMode::Off;
+    return;
+  }
+  if (!game::link_drawn_pos()) {
+    stop();
+    return;
+  }
+  if (menu_open) {
+    g.held_before = ~0u;
+    view();
+    game::camera_steer().tick_frozen();
+    return;
+  }
+
+  const auto& inp = platform::npad_input();
+  const auto st = platform::sticks_with_remote(inp);
+  const u32 held = platform::held_with_remote(inp);
+  const u32 pressed = held & ~g.held_before;
+  g.held_before = held;
+
+  if (g.target) {
+    game::ActorInfo a{};
+    if (game::actor_read(g.target, a) && game::actor_alive(a))
+      g.spot = a.pos;
+    else
+      g.target = 0;
+  }
+  if (mode == PlacerMode::Explore)
+    wake_frame();
+
+  if (!press_frame(pressed))
+    return;
+  const bool moved = move_frame(st, held, pressed);
+  aim_frame(pressed, moved);
   view();
   game::camera_steer().tick_frozen();
 }
@@ -1035,20 +1052,13 @@ void PlacerFeature::on_overlay(render::Overlay3D& ov) noexcept {
   ov.line(left, right, colour, false, kLineW);
 }
 
-void PlacerFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
-  if (mode == PlacerMode::Off || hide_ui || app::menu_system().is_open())
-    return;
-
+// The panel's text lines.
+struct PlacerFeature::PanelText {
   FixedString<96> title, under, stats, list, holds, instead, count;
-  if (mode == PlacerMode::Explore) {
-    title.assign("explorer");
-  } else if (mode == PlacerMode::Look) {
-    title.assign("browse actors");
-  } else {
-    title.assign("place ");
-    title.cat(spawn_actor.view());
-  }
+};
 
+// What is under the beam into t.under, t.stats, t.holds and t.instead; the actor shown, or 0.
+uptr PlacerFeature::describe_under(PanelText& t) noexcept {
   uptr at = g.target ? g.target : g.hover;
   game::ActorInfo a{};
   if (mode == PlacerMode::Explore) {
@@ -1056,88 +1066,95 @@ void PlacerFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
     const std::string_view label =
         g.place_at >= 0 ? std::string_view(data_places[g.place_at].label) : "no place chosen";
     const usize cut = label.find(": ");
-    under.assign(cut == std::string_view::npos ? label : std::string_view(label.data(), cut));
+    t.under.assign(cut == std::string_view::npos ? label : std::string_view(label.data(), cut));
     if (cut != std::string_view::npos)
-      stats.assign(std::string_view(label.data() + cut + 2, label.size() - cut - 2));
+      t.stats.assign(std::string_view(label.data() + cut + 2, label.size() - cut - 2));
     at = 0;
   } else if (at && game::actor_read(at, a)) {
-    under.assign(a.name.view());
+    t.under.assign(a.name.view());
     if (a.killable) {
-      stats.assign("life ");
-      stats.sink().cat(a.hp);
-      stats.push_back('/');
-      stats.sink().cat(a.max_hp);
+      t.stats.assign("life ");
+      t.stats.sink().cat(a.hp);
+      t.stats.push_back('/');
+      t.stats.sink().cat(a.max_hp);
       if (a.invincible)
-        stats.cat(", invincible");
+        t.stats.cat(", invincible");
     }
     const bool chest = a.name.view().find("TBox") != std::string_view::npos;
     FixedString<64> drop, check;
     if (game::actor_layout_string(at, "Drop__DropActor", drop)) {
-      holds.assign(chest ? "contains " : "drops ");
-      holds.cat(drop.view());
+      t.holds.assign(chest ? "contains " : "drops ");
+      t.holds.cat(drop.view());
     } else if (chest) {
-      holds.assign("contents not in its layout");
+      t.holds.assign("contents not in its layout");
     }
     if (game::actor_layout_string(at, "Drop__DropActor_Substitute", drop)) {
-      instead.assign(drop.view());
+      t.instead.assign(drop.view());
       if (game::actor_layout_string(at, "Drop__CheckActor", check)) {
-        instead.cat(" if Link has ", check.view());
+        t.instead.cat(" if Link has ", check.view());
       } else {
-        instead.assign("or ");
-        instead.cat(drop.view());
+        t.instead.assign("or ");
+        t.instead.cat(drop.view());
       }
     }
   } else {
     at = 0;
-    under.assign(g.grounded ? "nothing under the beam" : "no ground under the beam");
+    t.under.assign(g.grounded ? "nothing under the beam" : "no ground under the beam");
   }
+  return at;
+}
 
+// Which kind is being stepped through, and where in it, into t.list and t.count.
+void PlacerFeature::describe_list(PanelText& t) noexcept {
   const std::string_view kind_name = kPlacerKindNames[static_cast<usize>(listed())];
   if (mode == PlacerMode::Explore) {
-    list.assign("type: ");
-    list.append(g.explore_kind == kExploreAll ? std::string_view("all")
+    t.list.assign("type: ");
+    t.list.append(g.explore_kind == kExploreAll ? std::string_view("all")
                                               : kExploreNames[static_cast<usize>(g.explore_kind)]);
     if (g.places_made && !g.n_places) {
-      count.assign("none in this map");
+      t.count.assign("none in this map");
     } else if (g.place_at >= 0 && g.places_at >= 0) {
-      count.sink().cat(g.places_at + 1);
-      count.cat(" of ");
-      count.sink().cat(static_cast<i64>(g.n_places));
+      t.count.sink().cat(g.places_at + 1);
+      t.count.cat(" of ");
+      t.count.sink().cat(static_cast<i64>(g.n_places));
     }
   } else if (g.cycle_made && !g.n_cycle) {
-    list.assign("no ");
-    list.cat(kind_name, " within ");
-    list.sink().cat(static_cast<i64>(kCycleRadius));
-    list.cat(" m");
+    t.list.assign("no ");
+    t.list.cat(kind_name, " within ");
+    t.list.sink().cat(static_cast<i64>(kCycleRadius));
+    t.list.cat(" m");
   } else if (g.target && g.cycle_at >= 0) {
-    list.sink().cat(g.cycle_at + 1);
-    list.cat(" of ");
-    list.sink().cat(static_cast<i64>(g.n_cycle));
+    t.list.sink().cat(g.cycle_at + 1);
+    t.list.cat(" of ");
+    t.list.sink().cat(static_cast<i64>(g.n_cycle));
     if (listed() != kPlacerAll) {
-      list.cat(' ', kind_name);
+      t.list.cat(' ', kind_name);
     }
-    list.cat(" near");
+    t.list.cat(" near");
   } else {
-    list.assign(kind_name);
+    t.list.assign(kind_name);
   }
+}
 
+// Fills the panel's rows for `at`; returns how many actor options it shows.
+usize PlacerFeature::fill_panel(render::CpuUiFrame& ui, const PanelText& t, uptr at) noexcept {
   auto& p = ui.menu;
   p.clear();
   p.visible = true;
   p.cols = render::kPanelCols;
   p.scale_units = app::core_settings().menu_scale;
   p.menu_opacity = app::core_settings().menu_opacity;
-  p.set_crumb(title.view());
+  p.set_crumb(t.title.view());
   usize row = 0;
-  panel_row(p, row++, render::RowKind::Title, title.view(), true);
+  panel_row(p, row++, render::RowKind::Title, t.title.view(), true);
   panel_row(p, row++, render::RowKind::Gap, {}, true);
-  panel_row(p, row++, render::RowKind::Line, under.view(), at != 0 || mode == PlacerMode::Explore);
-  if (!stats.empty() || holds.empty())
-    panel_row(p, row++, render::RowKind::Line, stats.empty() ? std::string_view(" ") : stats.view(), true);
-  if (!holds.empty())
-    panel_row(p, row++, render::RowKind::Line, holds.view(), true);
-  if (!instead.empty())
-    panel_row(p, row++, render::RowKind::Line, instead.view(), false);
+  panel_row(p, row++, render::RowKind::Line, t.under.view(), at != 0 || mode == PlacerMode::Explore);
+  if (!t.stats.empty() || t.holds.empty())
+    panel_row(p, row++, render::RowKind::Line, t.stats.empty() ? std::string_view(" ") : t.stats.view(), true);
+  if (!t.holds.empty())
+    panel_row(p, row++, render::RowKind::Line, t.holds.view(), true);
+  if (!t.instead.empty())
+    panel_row(p, row++, render::RowKind::Line, t.instead.view(), false);
   std::array<Opt, kMaxOpts> opts{};
   const usize n_opts = mode == PlacerMode::Look ? options_of(at, opts) : 0;
   for (usize i = 0; i < n_opts; ++i) {
@@ -1147,9 +1164,9 @@ void PlacerFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
     panel_row(p, row++, option_on(at, opts[i]) ? render::RowKind::ToggleOn : render::RowKind::ToggleOff,
               label.view(), true);
   }
-  panel_row(p, row++, render::RowKind::Line, list.view(), false);
+  panel_row(p, row++, render::RowKind::Line, t.list.view(), false);
   if (mode == PlacerMode::Explore)
-    panel_row(p, row++, render::RowKind::Line, count.empty() ? std::string_view(" ") : count.view(), false);
+    panel_row(p, row++, render::RowKind::Line, t.count.empty() ? std::string_view(" ") : t.count.view(), false);
 
   game::ActorInfo pa{};
   const bool on_actor = mode != PlacerMode::Explore && at && game::actor_read(at, pa);
@@ -1163,7 +1180,10 @@ void PlacerFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
   xyz.sink().cat(Fixed{where.z, 2});
   panel_row(p, row++, render::RowKind::Line, xyz.view(), true);
   p.rows = row;
+  return n_opts;
+}
 
+void PlacerFeature::fill_guide(render::CpuUiFrame& ui, bool has_opts) const noexcept {
   // The controls, in the game's control guide across the bottom.
   static constexpr std::string_view kMove =
       "LS move  d-up/down height  RS camera  ZL/ZR zoom  X faster  L3 back to Link\n";
@@ -1172,7 +1192,7 @@ void PlacerFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
     guide.cat("d-left/right next  L/R turn  A spawn  Y kill/despawn  R3 hide controls  B done");
   } else if (mode == PlacerMode::Look) {
     guide.cat("d-left/right next  L/R kind  A go to  Y kill/despawn  ");
-    if (n_opts)
+    if (has_opts)
       guide.cat("minus actor options  ");
     guide.cat("R3 hide controls  B done");
   } else {
@@ -1182,6 +1202,24 @@ void PlacerFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
   ui.guide.visible = true;
   ui.guide.alpha = 1.0f;
   copy_to_array(ui.guide.text, guide.view());
+}
+
+void PlacerFeature::on_ui_frame(render::CpuUiFrame& ui) noexcept {
+  if (mode == PlacerMode::Off || hide_ui || app::menu_system().is_open())
+    return;
+
+  PanelText t;
+  if (mode == PlacerMode::Explore) {
+    t.title.assign("explorer");
+  } else if (mode == PlacerMode::Look) {
+    t.title.assign("browse actors");
+  } else {
+    t.title.assign("place ");
+    t.title.cat(spawn_actor.view());
+  }
+  const uptr at = describe_under(t);
+  describe_list(t);
+  fill_guide(ui, fill_panel(ui, t, at) > 0);
 }
 
 void PlacerFeature::on_menu(app::MenuBuilder& root) noexcept {
@@ -1202,10 +1240,7 @@ void PlacerFeature::on_settings(app::SettingsVisitor& s) noexcept {
   s.visit("explorer_take_link", take_link);
 }
 
-bool PlacerFeature::on_remote(std::string_view cmd, std::string_view args,
-                              StringSink& out) noexcept {
-  if (cmd != "placer")
-    return false;
+bool PlacerFeature::remote_placer(std::string_view args, StringSink& out) noexcept {
   if (args == "off") {
     stop();
     out.cat("off");
@@ -1219,6 +1254,11 @@ bool PlacerFeature::on_remote(std::string_view cmd, std::string_view args,
     out.cat(mode == PlacerMode::Off ? "off" : "active");
   }
   return true;
+}
+
+std::span<const app::FeatureVerb> PlacerFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{app::feature_verb("placer", &PlacerFeature::remote_placer)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

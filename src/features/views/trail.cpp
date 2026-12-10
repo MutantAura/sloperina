@@ -1,3 +1,4 @@
+#include "core/binary.hpp"
 #include "features/views/trail.hpp"
 
 #include <array>
@@ -200,12 +201,10 @@ uptr find_cucco_body(const game::GameEnv& env, uptr actor) noexcept {
         continue;
       for (u32 i = 0; i < kBodiesPerBlock && b * kBodiesPerBlock + i < capacity; ++i) {
         const u8* body = g_block.data() + i * kBodySize;
-        uptr owner = 0;
-        __builtin_memcpy(&owner, body + kBodyOwner, sizeof(owner));
+        const uptr owner = load_le<uptr>(body + kBodyOwner);
         if (!owner || env.read_ptr(env.read_ptr(owner + kOwnerActor) + 8) != actor)
           continue;
-        f32 p[3];
-        __builtin_memcpy(p, body + kBodyPos, sizeof(p));
+        const auto p = load_le<std::array<f32, 3>>(body + kBodyPos);
         if (shown++ < 8)
           platform::log_printf("trail: cucco body %#lx world %u at (%.3f, %.3f, %.3f)",
                                static_cast<unsigned long>(block + i * kBodySize), w,

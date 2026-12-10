@@ -1,6 +1,7 @@
 #include "game/actors.hpp"
 #include "game/offsets.hpp"
 
+#include <algorithm>
 #include <array>
 
 #include "core/math.hpp"
@@ -278,7 +279,7 @@ bool spawn_request(std::string_view name, Vec3 pos, f32 yaw_degrees, uptr* handl
   arg.pos[1] = pos.y;
   arg.pos[2] = pos.z;
   const f32 rot[9] = {c, 0.0f, s, 0.0f, 1.0f, 0.0f, -s, 0.0f, c};
-  memcpy(arg.rot, rot, sizeof(rot));
+  std::ranges::copy(rot, arg.rot);
   arg.instance_name = "";
   arg.flags = kCreatePos | kCreateRot;
 

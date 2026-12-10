@@ -1,3 +1,4 @@
+#include "core/binary.hpp"
 #include "features/views/markers.hpp"
 
 #include <algorithm>
@@ -240,12 +241,12 @@ bool MarkersFeature::save_file(platform::IFileSystem& fs) const noexcept {
     out.cat(", ", m.map.view(), ", ", m.name.view(), "\n");
   }
   (void)fs.create_dir(platform::kSdDir);
-  return fs.write_file(kMarkersPath, {reinterpret_cast<const u8*>(g_io.data()), out.size()})
+  return fs.write_file(kMarkersPath, bytes_of(std::as_const(g_io).data(), out.size()))
       .has_value();
 }
 
 bool MarkersFeature::load_file(platform::IFileSystem& fs) noexcept {
-  auto n = fs.read_file(kMarkersPath, {reinterpret_cast<u8*>(g_io.data()), g_io.size()});
+  auto n = fs.read_file(kMarkersPath, bytes_of(g_io.data(), g_io.size()));
   if (!n.has_value())
     return false;
   g_list.clear();
@@ -611,10 +612,7 @@ void MarkersFeature::on_menu(app::MenuBuilder& root) noexcept {
   build_edit_page();
 }
 
-bool MarkersFeature::on_remote(std::string_view cmd, std::string_view args,
-                               StringSink& out) noexcept {
-  if (cmd != "markers")
-    return false;
+bool MarkersFeature::remote_markers(std::string_view args, StringSink& out) noexcept {
   if (args == "count") {
     out.cat(static_cast<i64>(g_list.size()));
     return true;
@@ -634,6 +632,11 @@ bool MarkersFeature::on_remote(std::string_view cmd, std::string_view args,
   }
   out.cat("usage: markers <count|clear|save|load>");
   return true;
+}
+
+std::span<const app::FeatureVerb> MarkersFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{app::feature_verb("markers", &MarkersFeature::remote_markers)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

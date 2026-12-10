@@ -22,7 +22,9 @@ class DrownViewFeature final : public app::Feature {
   std::string_view name() const noexcept override { return "drownview"; }
   void on_frame(bool menu_open) noexcept override;
   void on_overlay(render::Overlay3D& ov) noexcept override;
-  bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
+  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
+  bool remote_aidump(std::string_view args, StringSink& out) noexcept;
+  bool remote_drown(std::string_view args, StringSink& out) noexcept;
 
   // Which drowning module its action AI loaded (looked up again every 60 frames).
   DrownKind kind(uptr actor) noexcept;

@@ -1,5 +1,6 @@
 #include "features/views/watches.hpp"
 
+#include <array>
 #include <cmath>
 #include <cstring>
 #include <limits>
@@ -666,34 +667,42 @@ void WatchesFeature::on_settings(app::SettingsVisitor& v) noexcept {
     store().builtins[i].enabled = ((mask & (1u << i)) != 0);
 }
 
-bool WatchesFeature::on_remote(std::string_view cmd, std::string_view args,
-                               StringSink& out) noexcept {
-  if (cmd == "watch") {
-    out.cat("map=", map_name_.view());
-    if (has_pos_) {
-      out.cat(" pos=(", Fixed{static_cast<f64>(pos_.x), 2}, ',');
-      out.cat(Fixed{static_cast<f64>(pos_.y), 2}, ',', Fixed{static_cast<f64>(pos_.z), 2}, ')');
-    }
-    if (has_hp_) {
-      out.cat(" hp=", hp_cur_, '/', hp_max_);
-    }
-    return true;
+bool WatchesFeature::remote_watch(std::string_view /*args*/, StringSink& out) noexcept {
+  out.cat("map=", map_name_.view());
+  if (has_pos_) {
+    out.cat(" pos=(", Fixed{static_cast<f64>(pos_.x), 2}, ',');
+    out.cat(Fixed{static_cast<f64>(pos_.y), 2}, ',', Fixed{static_cast<f64>(pos_.z), 2}, ')');
   }
-  if (app::remote_toggle_verb("watches", cmd, args, show_hud, out))
-    return true;
-  if (cmd == "timer") {
-    if (args == "start")
-      timer_running = true;
-    else if (args == "stop")
-      timer_running = false;
-    else if (args == "reset")
-      reset_timer();
-    else
-      toggle_timer();
-    out.cat(timer_running ? "running" : "stopped");
-    return true;
+  if (has_hp_) {
+    out.cat(" hp=", hp_cur_, '/', hp_max_);
   }
-  return false;
+  return true;
+}
+
+bool WatchesFeature::remote_watches(std::string_view args, StringSink& out) noexcept {
+  (void)app::remote_toggle_flag("watches", args, show_hud, out);
+  return true;
+}
+
+bool WatchesFeature::remote_timer(std::string_view args, StringSink& out) noexcept {
+  if (args == "start")
+    timer_running = true;
+  else if (args == "stop")
+    timer_running = false;
+  else if (args == "reset")
+    reset_timer();
+  else
+    toggle_timer();
+  out.cat(timer_running ? "running" : "stopped");
+  return true;
+}
+
+std::span<const app::FeatureVerb> WatchesFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{
+      app::feature_verb("watch", &WatchesFeature::remote_watch),
+      app::feature_verb("watches", &WatchesFeature::remote_watches),
+      app::feature_verb("timer", &WatchesFeature::remote_timer)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

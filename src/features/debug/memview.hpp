@@ -22,7 +22,8 @@ class MemViewFeature final : public app::Feature {
 
   std::string_view name() const noexcept override { return "memview"; }
   void on_menu(app::MenuBuilder& root) noexcept override;
-  bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
+  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
+  bool remote_memview(std::string_view args, StringSink& out) noexcept;
 
   // The row holding `addr` first.
   void goto_addr(uptr addr) noexcept { base_addr_ = addr & ~uptr{7u}; }

@@ -356,32 +356,36 @@ void AgeFeature::on_menu(app::MenuBuilder& root) noexcept {
   });
 }
 
-bool AgeFeature::on_remote(std::string_view cmd, std::string_view args,
-                           StringSink& out) noexcept {
-  if (iequals(cmd, "age")) {
-    if (iequals(args, "child") || iequals(args, "adult")) {
-      set_child(iequals(args, "child"));
-      out.cat(iequals(args, "child") ? "age=child\n" : "age=adult\n");
-    } else if (iequals(args, "override off")) {
-      set_override(kAgeNone);
-      out.cat("override=off\n");
-    } else if (iequals(args, "override child")) {
-      set_override(kAgeChild);
-      out.cat("override=child\n");
-    } else if (iequals(args, "override adult")) {
-      set_override(kAgeAdult);
-      out.cat("override=adult\n");
-    } else {
-      out.cat("err: age <child|adult|override off|child|adult>\n");
-    }
-    return true;
+bool AgeFeature::remote_age(std::string_view args, StringSink& out) noexcept {
+  if (iequals(args, "child") || iequals(args, "adult")) {
+    set_child(iequals(args, "child"));
+    out.cat(iequals(args, "child") ? "age=child\n" : "age=adult\n");
+  } else if (iequals(args, "override off")) {
+    set_override(kAgeNone);
+    out.cat("override=off\n");
+  } else if (iequals(args, "override child")) {
+    set_override(kAgeChild);
+    out.cat("override=child\n");
+  } else if (iequals(args, "override adult")) {
+    set_override(kAgeAdult);
+    out.cat("override=adult\n");
+  } else {
+    out.cat("err: age <child|adult|override off|child|adult>\n");
   }
-  if (iequals(cmd, "reload")) {
-    reload_scene();
-    out.cat("reload ok\n");
-    return true;
-  }
-  return false;
+  return true;
+}
+
+bool AgeFeature::remote_reload(std::string_view /*args*/, StringSink& out) noexcept {
+  reload_scene();
+  out.cat("reload ok\n");
+  return true;
+}
+
+std::span<const app::FeatureVerb> AgeFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{
+      app::feature_verb("age", &AgeFeature::remote_age),
+      app::feature_verb("reload", &AgeFeature::remote_reload)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

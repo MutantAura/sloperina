@@ -65,7 +65,7 @@ bool run_actor(std::string_view args, StringSink& out) noexcept {
   return n > 0;
 }
 
-bool run_attention(StringSink& out) noexcept {
+bool run_attention(std::string_view /*args*/, StringSink& out) noexcept {
   platform::IMemory* mem = memory();
   if (!mem)
     return reply_err(out, "attention: no game");
@@ -266,7 +266,7 @@ bool run_hudtest(std::string_view args, StringSink& out) noexcept {
   return true;
 }
 
-bool run_rtbinds(StringSink& out) noexcept {
+bool run_rtbinds(std::string_view /*args*/, StringSink& out) noexcept {
   std::array<uptr, 16> cmds{};
   std::array<int, 16> runs{};
   const usize n = render::nvn_hud_binds(cmds, runs);
@@ -282,25 +282,18 @@ bool run_rtbinds(StringSink& out) noexcept {
 
 }  // namespace
 
-std::optional<bool> run_debug_command(std::string_view verb, std::string_view args,
-                                      StringSink& out) noexcept {
-  if (iequals(verb, "actor"))
-    return run_actor(args, out);
-  if (iequals(verb, "attention"))
-    return run_attention(out);
-  if (iequals(verb, "findref"))
-    return run_findref(args, out);
-  if (iequals(verb, "peek"))
-    return run_peek(args, out);
-  if (iequals(verb, "nohit"))
-    return run_nohit(args, out);
-  if (iequals(verb, "guardbits"))
-    return run_guardbits(args, out);
-  if (iequals(verb, "hudtest"))
-    return run_hudtest(args, out);
-  if (iequals(verb, "rtbinds"))
-    return run_rtbinds(out);
-  return std::nullopt;
+std::span<const RemoteVerb> debug_verbs() noexcept {
+  static constexpr std::array<RemoteVerb, 8> kVerbs{{
+    {"actor", run_actor},
+    {"attention", run_attention},
+    {"findref", run_findref},
+    {"peek", run_peek},
+    {"nohit", run_nohit},
+    {"guardbits", run_guardbits},
+    {"hudtest", run_hudtest},
+    {"rtbinds", run_rtbinds},
+  }};
+  return kVerbs;
 }
 
 }  // namespace gz::app::remote

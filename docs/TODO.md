@@ -224,8 +224,9 @@ Not recommended: **ETL** (containers hold internal pointers → non-zero init �
 - [x] **R7 — Menu helpers.** `app::environment_page(root, name, hint, body, status)` in
   `app/ui/builder.hpp` (guardview, hitview, interactview). airwall (a two-row footer under its own
   "collision" heading) and voidmap (under scene, not environment) keep their own pages.
-  `app::remote_toggle_verb(verb, cmd, args, flag, out)` replaces the identical toggle-by-verb `on_remote`
-  bodies (guardview, interactview, voidmap, flaglog, hitview, watches).
+  `app::remote_toggle_verb(verb, cmd, args, flag, out)` replaced the identical toggle-by-verb `on_remote`
+  bodies (guardview, interactview, voidmap, flaglog, hitview, watches); M5's verb tables replaced it in
+  turn with `remote_toggle_flag` calls.
 - [x] **R8 — UI curves out of the GPU backend.** `hermite`, `ease_out_quint`, `smooth` and `fade_ramp`
   moved to `render/ui_curves.hpp` (pure, host-built). No backend-neutral menu layout: `cpu_ui.cpp` and
   `host/native_ui.cpp` lay out a fixed bitmap-glyph grid and share no geometry with `gpu_menu.cpp`'s
@@ -246,39 +247,44 @@ Not recommended: **ETL** (containers hold internal pointers → non-zero init �
 
 ## 6. Modern C++ & structure
 
-- [ ] **M5 — Table-driven remote dispatch.** `app/remote*.cpp` has 57 `iequals` branches
-  (`remote.cpp:282-409 dispatch_line` is a 127-line ladder); 33 features open `on_remote` with
-  `if (!iequals(cmd, "x")) return false;`.
-  - `struct RemoteVerb { std::string_view name; bool (*run)(std::string_view args, StringSink& out) noexcept; };`
-    with `constexpr std::array` tables per module and one `dispatch(table, cmd, args, out)` helper.
-  - Optionally `virtual std::span<const RemoteVerb> remote_verbs()` on `Feature` instead of `on_remote`,
-    which also allows generating a verb listing.
-- [ ] **M6 — `std::bit_cast` / `load_le` instead of memcpy punning:** `game/events.cpp:255, 262, 263`,
-  `game/actors.cpp:286`, `features/debug/memview.cpp:197-200`, `features/views/trail.cpp:211-215`,
-  `features/views/voidmap.cpp:299`, `features/saves/savebackup.cpp:333-396`.
-  `game/camera.cpp:188` `reinterpret_cast<u8*>(g_fake_vt)` → `std::as_writable_bytes(std::span(g_fake_vt))`.
-- [ ] **M7 — `std::span` instead of pointer + length:** `hitview.cpp:649 rel_array(const u8*, u32, …)`,
-  `hitview.cpp:220 at()`, `markers.cpp:250-290` (`g_io.data()`/size pairs). Add
-  `platform::span_at(addr, n)` so the `reinterpret_cast` in `game_patch.cpp:251, 291` lives in one place.
-- [ ] **M8 — Consistent state machines.** `features/debug/cuccotest.hpp:41-62` (enum + `frames_`, `tries_`,
-  `presses_`, `press_left_`, `lost_`) and `features/link/title.hpp:27-35` (9 loose frame counters) → the
-  `std::variant` + `FrameTimer` style used by divetest/remake/warp/savebackup/memfile. Keep every variant
-  alternative trivially copyable/destructible (ARCHITECTURE.md §4.1).
-- [ ] **M9 — Split long functions:**
-  | Function | Location | Lines | Split along |
-  |---|---|---|---|
-  | `InventoryFeature::on_menu` | `features/link/link_menu.cpp:409-755` | ~347 | per pouch section (weapons, bows, shields, materials, key items) |
-  | `emit_overlay3d_gpu` | `render/gpu/gpu_overlay3d.cpp:7-307` | ~300 | existing numbered passes (faces, lines `:91`, HP bars `:148`) |
-  | `MemfileFeature::on_frame` | `features/saves/memfile.cpp:798-1002` | ~204 | one function per variant state |
-  | `PlacerFeature::on_frame` | `features/debug/placer.cpp:805-1002` | ~197 | input / placement / spawn |
-  | `encode_szm` | `features/saves/memfile_szm.cpp:425-609` | ~184 | header + per-section writers |
-  | `rebuild_browser_page` | `features/saves/memfile_browser.cpp:268-432` | ~164 | per page mode |
-  | `host/mkips.cpp main` | `:161-317` | ~156 | per build / per patch |
-  | `PlacerFeature::on_ui_frame` | `features/debug/placer.cpp:1041-1192` | ~151 | |
-  | `CuccoTest::on_frame` | `features/debug/cuccotest.cpp:170-320` | ~150 | with M8 |
-  | `measure_menu` / `draw_row_game_icon` | `render/gpu/gpu_menu.cpp:237-377`, `:484-625` | ~140 each | with R8 |
-  | `build_menu_tree` | `app/runtime.cpp:134-252` | ~118 | table of root categories |
-- [ ] **M10 — Keep as is:** plain (unscoped) enums used as array indices (`hitview.cpp:106`, `trail.cpp:61`,
+- [x] **M5 — Table-driven remote dispatch.** `Feature::remote_verbs()` returns a
+  `std::span<const app::FeatureVerb>` (`{name, member function}`, built with `app::feature_verb()`)
+  in place of `on_remote`; each verb is its own `remote_<verb>(args, out)` member. `app/remote_args.hpp`
+  adds `RemoteVerb` (free-function verbs), `find_verb()` and `run_verb()`. `dispatch_line` looks up the
+  controller's own verbs (`verb_onerr` … `verb_fire`, `run_input`), the core table (status, echo,
+  event, flag, …), `remote::menu_verbs()`, `remote::debug_verbs()`, then each feature's table.
+  `run_script_verb`, `run_menu_command`, `run_debug_command` and `remote_toggle_verb` are gone.
+  Feature verb names now match in any case.
+- [x] **M6 — `std::bit_cast` / `load_le` instead of memcpy punning.** `core/binary.hpp` adds
+  `store_le(p, v)` and `bytes_of(obj)` / `bytes_of(ptr, n)` (byte spans, const-correct). events,
+  actors (`std::ranges::copy`), memview (`std::bit_cast<f32>`), trail, voidmap and savebackup use
+  them, and every `std::span<u8>(reinterpret_cast<u8*>(x.data()), sizeof(x))` byte view (interactview,
+  drownview, voidmap, markers, settings, remote, flaglog, frametrace, memfile.hpp, `IMemory::read`/
+  `write`, `read_guest_cstr`, camera's vtable copy) is `bytes_of`.
+- [x] **M7 — `std::span` instead of pointer + length.** `platform::span_at(addr, n)` holds the
+  `reinterpret_cast` for `game_patch.cpp`'s fix windows. hitview's `rel_array` and `polytope` take the
+  shape as `std::span<const u8>` (no separate size). markers' `g_io` views use `bytes_of`.
+- [x] **M8 — Consistent state machines.** `CuccoTestFeature` holds
+  `std::variant<Off, Move, Settle, Start, SetDown, Fall, Grab>` with each state's data (way points,
+  settle attempts, presses, grab height) in its alternative and a `frame()` per state; `frames_` (frames
+  in the current state) and `tries_` (catches across retries) stay members. `TitleFeature` has no
+  exclusive phases (its counters run side by side), so they moved into one `std::optional<Run>` that
+  `start()` sets and `stop()` clears.
+- [x] **M9 — Split long functions.**
+  | Function | Now |
+  |---|---|
+  | `InventoryFeature::on_menu` | `build_status`, `build_equips`, `build_link`, `build_items`, `build_ammo`, `build_equipment`, `build_collection`, `build_quest_items`, `build_songs`, `build_dungeons` |
+  | `emit_overlay3d_gpu` | `View` context + `emit_tris`, `emit_lines`, `project_bars`, `draw_bar`, `emit_bars`, `emit_labels` |
+  | `MemfileFeature::on_frame` | `handle_binds` + one `frame()` per state; transitions happen in place, the `NextAction` deferral is gone |
+  | `PlacerFeature::on_frame` | `press_frame`, `move_frame`, `aim_frame` |
+  | `PlacerFeature::on_ui_frame` | `describe_under`, `describe_list`, `fill_panel`, `fill_guide` |
+  | `encode_szm` | one `write_<section>()` per section |
+  | `rebuild_browser_page` | `add_browser_actions`, `add_browser_entries`, `add_file_row` |
+  | `host/mkips.cpp main` | `build_for`, `layout_problem` (all cave/slot checks, before the file is opened), `write_hook`, `write_locks`, `write_no_void`, `write_trail`; output byte-identical |
+  | `build_menu_tree` | `kRootCategories` table + `register_root_categories`, `build_settings` (+ menu settings / frame advance / rebind), `build_about` |
+  | `CuccoTest::on_frame` | with M8 |
+  `measure_menu` (76 lines) and `draw_row_game_icon` (31 lines) are already short and stay.
+- [x] **M10 — Keep as is:** plain (unscoped) enums used as array indices (`hitview.cpp:106`, `trail.cpp:61`,
   `guardview.cpp:92`, `drownview.cpp:113`, `interactview.hpp:17`, `guardview.hpp:21`); `enum class` would
   only add casts.
 
@@ -372,7 +378,7 @@ Measured against `bin/ootgz.elf` (`5eeb46b`): `.text` `936 KiB`, `.rodata` `791 
     and use it in `Overlay3DList::copy_active_from` / `CpuUiFrame::copy_active_from` (or let
     `TripleBuffer::write_buf_carry()` call `copy_active_from` when `T` provides it via a `requires` clause).
     Cuts paused-frame copy work from 215 KiB down to only active elements (often ~200 B).
-- [ ] **P7 — Recover `.text` growth from section 5.** The Switch `.text` went from 951,468 to 959,532 bytes
-  (+7.9 KiB) over R1–R10. Compare per-object sizes against the section 4 build to find which helpers
+- [ ] **P7 — Recover `.text` growth from sections 5–6.** The Switch `.text` went from 951,468 to 959,532 bytes
+  (+7.9 KiB) over R1–R10, then to 960,172 over M5–M9 (M5's tables −1.1 KiB; the M8/M9 splits +1.8 KiB). Compare per-object sizes against the section 4 build to find which helpers
   are inlined at every call site (`GameEnv::follow`'s `initializer_list` loop, `read_opt`/`read_or`,
   `PerActorSet`, `ensure_dir_path`, `reply_err`'s variadic `cat`) and move the large ones out of line.

@@ -23,7 +23,9 @@ class InteractViewFeature final : public app::Feature {
   void on_overlay(render::Overlay3D& ov) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& s) noexcept override;
-  bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
+  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
+  bool remote_doortimer(std::string_view args, StringSink& out) noexcept;
+  bool remote_interactview(std::string_view args, StringSink& out) noexcept;
 
   // An actor Link can talk to or act on (the game's files say so), and which parts it has.
   bool has(uptr actor) const noexcept;

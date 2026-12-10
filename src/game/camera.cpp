@@ -1,3 +1,4 @@
+#include "core/binary.hpp"
 #include "game/camera.hpp"
 
 #include <array>
@@ -180,8 +181,7 @@ bool CameraSteer::attach(const CameraPose& initial) noexcept {
   if (!env.mem->is_mapped(vt_start, sizeof(g_fake_vt), platform::MemPerm::Read))
     return false;
 
-  const std::span<u8> vt_copy{reinterpret_cast<u8*>(g_fake_vt.data()), sizeof(g_fake_vt)};
-  if (!env.mem->read_bytes(vt_start, vt_copy).has_value())
+  if (!env.mem->read_bytes(vt_start, bytes_of(g_fake_vt)).has_value())
     return false;
   const uptr fn_a = g_fake_vt[kVtBefore + kVtMatrixA];
   const uptr fn_b = g_fake_vt[kVtBefore + kVtMatrixB];

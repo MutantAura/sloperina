@@ -9,6 +9,10 @@
 #include "core/string.hpp"
 #include "core/types.hpp"
 
+namespace gz::platform {
+struct StickState;
+}
+
 namespace gz::features {
 
 enum class PlacerMode : u8 {
@@ -42,7 +46,8 @@ class PlacerFeature final : public app::Feature {
   bool wants_world_freeze() const noexcept override { return mode != PlacerMode::Off; }
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& s) noexcept override;
-  bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
+  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
+  bool remote_placer(std::string_view args, StringSink& out) noexcept;
 
   bool start(PlacerMode m, std::string_view actor_name = {}) noexcept;
   bool explore() noexcept;
@@ -60,6 +65,17 @@ class PlacerFeature final : public app::Feature {
   bool hide_ui = false;
   int look_kind = kPlacerAll;
   FixedString<64> spawn_actor{};
+
+ private:
+  struct PanelText;
+
+  bool press_frame(u32 pressed) noexcept;
+  bool move_frame(const platform::StickState& st, u32 held, u32 pressed) noexcept;
+  void aim_frame(u32 pressed, bool moved) noexcept;
+  uptr describe_under(PanelText& t) noexcept;
+  void describe_list(PanelText& t) noexcept;
+  usize fill_panel(render::CpuUiFrame& ui, const PanelText& t, uptr at) noexcept;
+  void fill_guide(render::CpuUiFrame& ui, bool has_opts) const noexcept;
 };
 
 extern constinit PlacerFeature g_placer;

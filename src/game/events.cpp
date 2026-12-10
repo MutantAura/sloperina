@@ -1,3 +1,4 @@
+#include "core/binary.hpp"
 #include "game/events.hpp"
 
 #include <array>
@@ -253,15 +254,13 @@ bool request_event_from(std::string_view event_name, const Mat34& starter_mtx,
     return false;
   return submit_event_request(event_name, [&](const GameEnv& e) noexcept {
     u8* starter = g_request.data() + off::kEventReqStarterMtx;
-    memcpy(starter, &starter_mtx.m[0][0], 12 * sizeof(f32));
+    store_le(starter, starter_mtx.m);
     if (starter_actor != 0) {
       auto entry = e.ptr(starter_actor).follow(off::kActorHandleEntry);
       if (entry.has_value()) {
         if (auto id = entry->read_at<u32>(0x48u); id.has_value()) {
-          const uptr entry_addr = entry->addr();
-          const u32 id_val = *id;
-          memcpy(starter + 0x38u + 0x08u, &entry_addr, sizeof(entry_addr));
-          memcpy(starter + 0x38u + 0x10u, &id_val, sizeof(id_val));
+          store_le(starter + 0x38u + 0x08u, entry->addr());
+          store_le(starter + 0x38u + 0x10u, *id);
         }
       }
     }

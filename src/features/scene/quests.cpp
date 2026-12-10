@@ -94,10 +94,7 @@ void QuestsFeature::on_menu(app::MenuBuilder& root) noexcept {
   });
 }
 
-bool QuestsFeature::on_remote(std::string_view cmd, std::string_view args,
-                              StringSink& out) noexcept {
-  if (!iequals(cmd, "quest"))
-    return false;
+bool QuestsFeature::remote_quest(std::string_view args, StringSink& out) noexcept {
   if (iequals(args, "tutorials")) {
     act_mark_tutorials_seen();
     out.cat("tutorials marked seen\n");
@@ -117,6 +114,11 @@ bool QuestsFeature::on_remote(std::string_view cmd, std::string_view args,
   const bool ok = set_stage(data_quests[*qi], murmur3(stage));
   out.cat(ok ? "quest ok\n" : "quest failed\n");
   return true;
+}
+
+std::span<const app::FeatureVerb> QuestsFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{app::feature_verb("quest", &QuestsFeature::remote_quest)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

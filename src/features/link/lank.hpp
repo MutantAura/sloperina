@@ -25,8 +25,8 @@ class LankFeature final : public app::Feature {
   void on_frame(bool menu_open) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& v) noexcept override;
-  bool on_remote(std::string_view cmd, std::string_view args,
-                 StringSink& out) noexcept override;
+  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
+  bool remote_lank(std::string_view args, StringSink& out) noexcept;
 
   // Derived from the persisted flags, so a settings load is always reflected.
   int mode_chosen() const noexcept {

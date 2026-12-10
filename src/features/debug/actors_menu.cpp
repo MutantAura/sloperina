@@ -1,8 +1,10 @@
 #include "features/debug/actors_menu.hpp"
 
+#include <array>
 #include <cmath>
 #include <cstdio>
 
+#include "app/remote_args.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "app/ui/menu.hpp"
@@ -572,13 +574,16 @@ void ActorsMenuFeature::on_menu(app::MenuBuilder& root) noexcept {
   });
 }
 
-bool ActorsMenuFeature::on_remote(std::string_view cmd, std::string_view args,
-                                  StringSink& out) noexcept {
-  if (cmd == "spawn" && !args.empty()) {
-    out.cat(spawn_near_link(args) ? "ok" : "err");
-    return true;
-  }
-  return false;
+bool ActorsMenuFeature::remote_spawn(std::string_view args, StringSink& out) noexcept {
+  if (args.empty())
+    return app::reply_err(out, "spawn <actor name>");
+  out.cat(spawn_near_link(args) ? "ok" : "err");
+  return true;
+}
+
+std::span<const app::FeatureVerb> ActorsMenuFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{app::feature_verb("spawn", &ActorsMenuFeature::remote_spawn)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

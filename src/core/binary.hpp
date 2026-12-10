@@ -25,6 +25,30 @@ inline T load_le(const u8* p) noexcept {
   return v;
 }
 
+// Unchecked little-endian store of `v` at `p` (the caller has bounds-checked).
+template <typename T>
+  requires std::is_trivially_copyable_v<T>
+inline void store_le(u8* p, const T& v) noexcept {
+  static_assert(std::endian::native == std::endian::little);
+  std::memcpy(p, &v, sizeof(T));
+}
+
+// The object representation of `v` as bytes; const when `v` is const.
+template <typename T>
+  requires std::is_trivially_copyable_v<std::remove_const_t<T>>
+inline auto bytes_of(T& v) noexcept {
+  using B = std::conditional_t<std::is_const_v<T>, const u8, u8>;
+  return std::span<B, sizeof(T)>(reinterpret_cast<B*>(&v), sizeof(T));
+}
+
+// The first `n` bytes starting at `p` as bytes; const when `*p` is const.
+template <typename T>
+  requires std::is_trivially_copyable_v<std::remove_const_t<T>>
+inline auto bytes_of(T* p, usize n) noexcept {
+  using B = std::conditional_t<std::is_const_v<T>, const u8, u8>;
+  return std::span<B>(reinterpret_cast<B*>(p), n);
+}
+
 // Bounds-checked little-endian binary reader.
 class BinaryReader {
  public:

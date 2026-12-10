@@ -1,5 +1,7 @@
 #include "features/link/tpose.hpp"
 
+#include <array>
+
 #include "app/remote.hpp"
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
@@ -107,15 +109,17 @@ void TPoseFeature::on_menu(app::MenuBuilder& root) noexcept {
   });
 }
 
-bool TPoseFeature::on_remote(std::string_view cmd, std::string_view args,
-                             StringSink& out) noexcept {
-  if (!iequals(cmd, "tpose"))
-    return false;
+bool TPoseFeature::remote_tpose(std::string_view args, StringSink& out) noexcept {
   bool on = enabled;
   (void)app::remote_toggle_flag("tpose", args, on, out);
   if (on != enabled)
     set(on);
   return true;
+}
+
+std::span<const app::FeatureVerb> TPoseFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{app::feature_verb("tpose", &TPoseFeature::remote_tpose)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

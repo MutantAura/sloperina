@@ -43,16 +43,6 @@ constexpr std::optional<bool> remote_toggle(std::string_view args, bool current)
 bool remote_toggle_flag(std::string_view name, std::string_view args, bool& flag,
                         StringSink& out) noexcept;
 
-// When cmd is `verb`, applies remote_toggle_flag() to `flag` under that name. Returns whether cmd
-// was `verb`.
-inline bool remote_toggle_verb(std::string_view verb, std::string_view cmd, std::string_view args,
-                               bool& flag, StringSink& out) noexcept {
-  if (cmd != verb)
-    return false;
-  (void)remote_toggle_flag(verb, args, flag, out);
-  return true;
-}
-
 // File-driven remote control script runner with per-feature command routing.
 //
 // A script is kept between frames: "wait <frames>", "wait until <condition>", "talk", "choose",
@@ -116,8 +106,16 @@ class RemoteController {
   void stop_script() noexcept;
   // Handles "repeat" / "repeat until" / "end"; returns false for any other line.
   bool run_control_line(std::string_view line, StringSink& out, bool& ok) noexcept;
-  bool run_script_verb(std::string_view cmd, std::string_view args, StringSink& out,
-                       bool& ok) noexcept;
+  // The script verbs that wait or change how the script runs; each returns whether it worked.
+  bool verb_onerr(std::string_view args, StringSink& out) noexcept;
+  bool verb_wait(std::string_view args, StringSink& out) noexcept;
+  bool verb_pause(std::string_view args, StringSink& out) noexcept;
+  bool verb_step(std::string_view args, StringSink& out) noexcept;
+  bool verb_run(std::string_view args, StringSink& out) noexcept;
+  bool verb_talk(std::string_view args, StringSink& out) noexcept;
+  bool verb_choose(std::string_view args, StringSink& out) noexcept;
+  bool verb_trace(std::string_view args, StringSink& out) noexcept;
+  bool verb_fire(std::string_view args, StringSink& out) noexcept;
   bool run_input(std::string_view args, StringSink& out) noexcept;
   void press(u32 mask) noexcept;
   void talk_frame() noexcept;

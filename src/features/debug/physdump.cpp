@@ -1,5 +1,7 @@
 #include "features/debug/physdump.hpp"
 
+#include <array>
+
 #include "core/alloc.hpp"
 #include "core/string.hpp"
 #include "game/actors.hpp"
@@ -40,12 +42,14 @@ bool PhysDumpFeature::dump(std::string_view name) noexcept {
   return fs.write_file(path.view(), {buf.data(), out.size()}).has_value();
 }
 
-bool PhysDumpFeature::on_remote(std::string_view cmd, std::string_view args,
-                                StringSink& out) noexcept {
-  if (cmd != "physdump")
-    return false;
+bool PhysDumpFeature::remote_physdump(std::string_view args, StringSink& out) noexcept {
   out.cat(dump(args) ? "ok" : "err");
   return true;
+}
+
+std::span<const app::FeatureVerb> PhysDumpFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{app::feature_verb("physdump", &PhysDumpFeature::remote_physdump)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

@@ -156,94 +156,80 @@ bool write_branch(FILE* f, u32 from, u32 to) {
   return write_insns(f, from, code);
 }
 
-}  // namespace
-
-int main(int argc, char** argv) {
-  if (argc != 2) {
-    std::fprintf(stderr, "usage: mkips <out.ips>\n");
-    return 1;
-  }
-
-  std::string_view path(argv[1]);
+// The build whose ID names the patch file at `path`; nullptr when none does.
+const BuildOffsets* build_for(std::string_view path) {
   if (const usize slash = path.find_last_of("/\\"); slash != std::string_view::npos)
     path.remove_prefix(slash + 1);
-
-  const BuildOffsets* build = nullptr;
   for (const auto& b : kBuilds) {
-    if (path.size() == b.build_id.size() + 4 && path.starts_with(b.build_id) && path.ends_with(".ips")) {
-      build = &b;
-      break;
-    }
+    if (path.size() == b.build_id.size() + 4 && path.starts_with(b.build_id) && path.ends_with(".ips"))
+      return &b;
   }
-  if (!build) {
-    std::fprintf(stderr, "unknown game build ID in patch filename: %.*s\n",
-                 static_cast<int>(path.size()), path.data());
-    return 1;
+  return nullptr;
+}
+
+u32 stub_at(const BuildOffsets& b) { return b.cave_start + kStubOffset; }
+u32 stores_at(const BuildOffsets& b) { return b.cave_start + kStoresOffset; }
+u32 no_void_at(const BuildOffsets& b) { return b.cave_start + kNoVoidOffset; }
+u32 trail_at(const BuildOffsets& b) { return b.cave_start + kTrailOffset; }
+
+u32 stores_size(const BuildOffsets& b) {
+  return (b.pair ? static_cast<u32>(kPairInsns * 4u) : 0u) +
+         static_cast<u32>(b.stores.size() * kStoreInsns * 4u);
+}
+
+// Why the build's slots or code cave can't hold the patch; nullptr when they can.
+const char* layout_problem(const BuildOffsets& b) {
+  if ((b.hook_slot & 7u) || stub_at(b) + kStubInsns * 4u > b.cave_end)
+    return "invalid hook slot or code cave";
+  if ((b.pair || !b.stores.empty()) &&
+      ((b.lock_slot & 7u) || stores_at(b) + stores_size(b) > b.cave_end))
+    return "invalid lock slot or code cave";
+  if (b.abyss_check &&
+      ((b.lock_slot & 7u) || !b.lock_slot || stores_at(b) + stores_size(b) > no_void_at(b) ||
+       no_void_at(b) + kNoVoidInsns * 4u > b.cave_end))
+    return "no room for the no-void stub, or no lock slot,";
+  if (b.trail_site) {
+    std::array<u32, 80> code{};
+    const usize n = build_trail_stub(b, trail_at(b), code);
+    if (trail_at(b) < no_void_at(b) + kNoVoidInsns * 4u ||
+        trail_at(b) + 4u * static_cast<u32>(n) > b.cave_end || (b.trail_slot & 7u) || !b.trail_slot)
+      return "no room for the trail stub, or no trail slot,";
   }
+  return nullptr;
+}
 
-  const auto fail = [&](const char* what) {
-    std::fprintf(stderr, "%s for %.*s\n", what, static_cast<int>(build->version.size()),
-                 build->version.data());
-    return 1;
-  };
-
-  const u32 stub_at = build->cave_start + kStubOffset;
-  if ((build->hook_slot & 7u) || stub_at + kStubInsns * 4u > build->cave_end) {
-    return fail("invalid hook slot or code cave");
-  }
-
-  const u32 stores_at = build->cave_start + kStoresOffset;
-  const u32 stores_size =
-      (build->pair ? static_cast<u32>(kPairInsns * 4u) : 0u) +
-      static_cast<u32>(build->stores.size() * kStoreInsns * 4u);
-  if ((build->pair || !build->stores.empty()) &&
-      ((build->lock_slot & 7u) || stores_at + stores_size > build->cave_end)) {
-    return fail("invalid lock slot or code cave");
-  }
-
-  const u32 no_void_at = build->cave_start + kNoVoidOffset;
-  if (build->abyss_check &&
-      ((build->lock_slot & 7u) || !build->lock_slot || stores_at + stores_size > no_void_at ||
-       no_void_at + kNoVoidInsns * 4u > build->cave_end)) {
-    return fail("no room for the no-void stub, or no lock slot,");
-  }
-
+// The patch marker and the per-frame hook stub, branched to from the frame site.
+bool write_hook(FILE* f, const BuildOffsets& b) {
   std::array<u8, kMarkerSize> marker{};
-  {
-    BinaryWriter w(marker);
-    (void)w.write_bytes({reinterpret_cast<const u8*>(kPatchMarker), 8});
-    (void)w.write_le(kPatchVersion);
-    (void)w.write_le(build->revision);
-  }
+  BinaryWriter w(marker);
+  (void)w.write_bytes({reinterpret_cast<const u8*>(kPatchMarker), 8});
+  (void)w.write_le(kPatchVersion);
+  (void)w.write_le(b.revision);
 
+  const u32 at = stub_at(b);
   const std::array<u32, kStubInsns> stub = {{
-      insn_adrp(kX16, stub_at, build->hook_slot),
-      insn_ldr_x(kX16, kX16, build->hook_slot & 0xFFFu),
-      insn_cbz_x(kX16, stub_at + 8u, stub_at + 16u),
+      insn_adrp(kX16, at, b.hook_slot),
+      insn_ldr_x(kX16, kX16, b.hook_slot & 0xFFFu),
+      insn_cbz_x(kX16, at + 8u, at + 16u),
       insn_br(kX16),
-      insn_b(stub_at + 16u, build->gd_unlock),
+      insn_b(at + 16u, b.gd_unlock),
   }};
+  return write_record(f, b.cave_start, marker) && write_insns(f, at, stub) &&
+         write_branch(f, b.frame_site, at);
+}
 
-  FilePtr file(std::fopen(argv[1], "wb"));
-  if (!file) {
-    std::perror(argv[1]);
-    return 1;
-  }
-  FILE* f = file.get();
-  bool ok = std::fwrite("IPS32", 1, 5, f) == 5;
-  ok = ok && write_record(f, build->cave_start, marker);
-  ok = ok && write_insns(f, stub_at, stub);
-  ok = ok && write_branch(f, build->frame_site, stub_at);
-
-  u32 at = stores_at;
-  if (build->pair) {
-    const LockPair& p = *build->pair;
+// The lock stubs: the X/Y pair site, then one per single-axis store, each skipped while its lock
+// bit is set.
+bool write_locks(FILE* f, const BuildOffsets& b) {
+  u32 at = stores_at(b);
+  if (b.pair) {
+    const LockPair& p = *b.pair;
     const u32 site_at = p.off;
     const u32 back = site_at + 4u;
     const std::array<u32, kPairInsns> pair_code = {{
         kStpX16X17Pre,
-        insn_adrp(kX16, at + 4u, build->lock_slot),
-        insn_ldr_x(kX17, kX16, build->lock_slot & 0xFFFu),
+        insn_adrp(kX16, at + 4u, b.lock_slot),
+        insn_ldr_x(kX17, kX16, b.lock_slot & 0xFFFu),
         insn_tbnz(kX17, kLockBitX, at + 12u, at + 32u),
         insn_tbnz(kX17, kLockBitY, at + 16u, at + 48u),
         kLdpX16X17Post,
@@ -259,18 +245,19 @@ int main(int argc, char** argv) {
         kLdpX16X17Post,
         insn_b(at + 64u, back),
     }};
-    ok = ok && write_insns(f, at, pair_code) && write_branch(f, site_at, at);
+    if (!write_insns(f, at, pair_code) || !write_branch(f, site_at, at))
+      return false;
     at += static_cast<u32>(kPairInsns * 4u);
   }
 
-  for (const auto& store : build->stores) {
+  for (const auto& store : b.stores) {
     const u32 site_at = store.off;
     const u32 skip = at + 7u * 4u;
     const u32 back = site_at + 4u;
     const std::array<u32, kStoreInsns> store_code = {{
         kStpX16X17Pre,
-        insn_adrp(kX16, at + 4u, build->lock_slot),
-        insn_ldr_x(kX17, kX16, build->lock_slot & 0xFFFu),
+        insn_adrp(kX16, at + 4u, b.lock_slot),
+        insn_ldr_x(kX17, kX16, b.lock_slot & 0xFFFu),
         insn_tbnz(kX17, store.bit, at + 12u, skip),
         kLdpX16X17Post,
         store.original,
@@ -278,37 +265,67 @@ int main(int argc, char** argv) {
         kLdpX16X17Post,
         insn_b(at + 32u, back),
     }};
-    ok = ok && write_insns(f, at, store_code) && write_branch(f, site_at, at);
+    if (!write_insns(f, at, store_code) || !write_branch(f, site_at, at))
+      return false;
     at += static_cast<u32>(kStoreInsns * 4u);
   }
+  return true;
+}
 
-  if (build->abyss_check) {
-    const u32 site_at = build->abyss_check;
-    const u32 a = no_void_at;
-    const std::array<u32, kNoVoidInsns> no_void_code = {{
-        insn_adrp(kX16, a, build->lock_slot),
-        insn_ldr_x(kX16, kX16, build->lock_slot & 0xFFFu),
-        insn_tbnz(kX16, kPatchBitNoVoid, a + 8u, a + 20u),
-        kPacibsp,
-        insn_b(a + 16u, site_at + 4u),
-        kRet,
-    }};
-    ok = ok && write_insns(f, a, no_void_code) && write_branch(f, site_at, a);
+// The no-void stub: returns from the abyss check while kPatchBitNoVoid is set.
+bool write_no_void(FILE* f, const BuildOffsets& b) {
+  if (!b.abyss_check)
+    return true;
+  const u32 site_at = b.abyss_check;
+  const u32 a = no_void_at(b);
+  const std::array<u32, kNoVoidInsns> no_void_code = {{
+      insn_adrp(kX16, a, b.lock_slot),
+      insn_ldr_x(kX16, kX16, b.lock_slot & 0xFFFu),
+      insn_tbnz(kX16, kPatchBitNoVoid, a + 8u, a + 20u),
+      kPacibsp,
+      insn_b(a + 16u, site_at + 4u),
+      kRet,
+  }};
+  return write_insns(f, a, no_void_code) && write_branch(f, site_at, a);
+}
+
+bool write_trail(FILE* f, const BuildOffsets& b) {
+  if (!b.trail_site)
+    return true;
+  const u32 a = trail_at(b);
+  std::array<u32, 80> code{};
+  const usize n = build_trail_stub(b, a, code);
+  return write_insns(f, a, std::span<const u32>(code.data(), n)) && write_branch(f, b.trail_site, a);
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+  if (argc != 2) {
+    std::fprintf(stderr, "usage: mkips <out.ips>\n");
+    return 1;
   }
 
-  if (build->trail_site) {
-    const u32 a = build->cave_start + kTrailOffset;
-    std::array<u32, 80> code{};
-    const usize n = build_trail_stub(*build, a, code);
-    if (a < no_void_at + kNoVoidInsns * 4u || a + 4u * static_cast<u32>(n) > build->cave_end ||
-        (build->trail_slot & 7u) || !build->trail_slot) {
-      return fail("no room for the trail stub, or no trail slot,");
-    }
-    ok = ok && write_insns(f, a, std::span<const u32>(code.data(), n)) &&
-         write_branch(f, build->trail_site, a);
+  const BuildOffsets* build = build_for(argv[1]);
+  if (!build) {
+    std::fprintf(stderr, "unknown game build ID in patch filename: %s\n", argv[1]);
+    return 1;
+  }
+  if (const char* problem = layout_problem(*build)) {
+    std::fprintf(stderr, "%s for %.*s\n", problem, static_cast<int>(build->version.size()),
+                 build->version.data());
+    return 1;
   }
 
-  ok = ok && std::fwrite("EEOF", 1, 4, f) == 4;
+  FilePtr file(std::fopen(argv[1], "wb"));
+  if (!file) {
+    std::perror(argv[1]);
+    return 1;
+  }
+  FILE* f = file.get();
+  const bool ok = std::fwrite("IPS32", 1, 5, f) == 5 && write_hook(f, *build) &&
+                  write_locks(f, *build) && write_no_void(f, *build) && write_trail(f, *build) &&
+                  std::fwrite("EEOF", 1, 4, f) == 4;
   if (std::fclose(file.release()) != 0 || !ok) {
     std::perror(argv[1]);
     return 1;

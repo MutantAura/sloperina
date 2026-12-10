@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include <span>
 #include <string_view>
 
 #include "core/string.hpp"
@@ -43,6 +44,29 @@ template <typename... Parts>
 bool reply_err(StringSink& out, const Parts&... parts) noexcept {
   out.cat("err: ", parts..., '\n');
   return false;
+}
+
+// A remote script verb answered by a free function, which returns false when the verb failed.
+struct RemoteVerb {
+  std::string_view name;
+  bool (*run)(std::string_view args, StringSink& out) noexcept;
+};
+
+// The verb in `verbs` named `cmd` (in any case); nullptr when there is none.
+template <typename Verb>
+const Verb* find_verb(std::span<const Verb> verbs, std::string_view cmd) noexcept {
+  for (const Verb& v : verbs)
+    if (iequals(v.name, cmd))
+      return &v;
+  return nullptr;
+}
+
+// Runs the verb in `verbs` named `cmd`: nullopt when there is none, otherwise whether it worked.
+inline std::optional<bool> run_verb(std::span<const RemoteVerb> verbs, std::string_view cmd,
+                                    std::string_view args, StringSink& out) noexcept {
+  if (const RemoteVerb* v = find_verb(verbs, cmd))
+    return v->run(args, out);
+  return std::nullopt;
 }
 
 }  // namespace gz::app

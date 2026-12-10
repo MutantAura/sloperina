@@ -1,5 +1,6 @@
 #include "features/scene/timeofday.hpp"
 
+#include <array>
 #include <optional>
 
 #include "app/binds.hpp"
@@ -156,10 +157,7 @@ void TimeOfDayFeature::on_menu(app::MenuBuilder& root) noexcept {
   });
 }
 
-bool TimeOfDayFeature::on_remote(std::string_view cmd, std::string_view args,
-                                 StringSink& out) noexcept {
-  if (!iequals(cmd, "time"))
-    return false;
+bool TimeOfDayFeature::remote_time(std::string_view args, StringSink& out) noexcept {
   if (iequals(args, "freeze")) {
     frozen = !frozen;
     out.cat(frozen ? "time frozen\n" : "time unfrozen\n");
@@ -171,6 +169,11 @@ bool TimeOfDayFeature::on_remote(std::string_view cmd, std::string_view args,
   }
   out.cat("err: time <seconds 0..86399|freeze>\n");
   return true;
+}
+
+std::span<const app::FeatureVerb> TimeOfDayFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{app::feature_verb("time", &TimeOfDayFeature::remote_time)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

@@ -1,5 +1,6 @@
 #include "features/link/position.hpp"
 
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <numbers>
@@ -251,24 +252,22 @@ void PositionFeature::on_menu(app::MenuBuilder& root) noexcept {
   });
 }
 
-bool PositionFeature::on_remote(std::string_view cmd, std::string_view args,
-                                StringSink& out) noexcept {
-  if (!iequals(cmd, "pos") && !iequals(cmd, "place"))
-    return false;
-  if (iequals(cmd, "place")) {
-    app::ArgReader in(args);
-    const auto x = in.real();
-    const auto y = in.real();
-    const auto z = in.real();
-    if (!x || !y || !z) {
-      (void)app::reply_err(out, "place <x> <y> <z> [deg]");
-      return true;
-    }
-    set_saved(*x, *y, *z, in.real().value_or(0.0));
-    (void)load_now();
-    out.cat("place ok\n");
+bool PositionFeature::remote_place(std::string_view args, StringSink& out) noexcept {
+  app::ArgReader in(args);
+  const auto x = in.real();
+  const auto y = in.real();
+  const auto z = in.real();
+  if (!x || !y || !z) {
+    (void)app::reply_err(out, "place <x> <y> <z> [deg]");
     return true;
   }
+  set_saved(*x, *y, *z, in.real().value_or(0.0));
+  (void)load_now();
+  out.cat("place ok\n");
+  return true;
+}
+
+bool PositionFeature::remote_pos(std::string_view args, StringSink& out) noexcept {
   if (iequals(args, "save")) {
     save_now();
     out.cat(saved_ ? "pos saved\n" : "pos save failed\n");
@@ -280,6 +279,13 @@ bool PositionFeature::on_remote(std::string_view cmd, std::string_view args,
   }
   out.cat("err: pos <save|load>\n");
   return true;
+}
+
+std::span<const app::FeatureVerb> PositionFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{
+      app::feature_verb("pos", &PositionFeature::remote_pos),
+      app::feature_verb("place", &PositionFeature::remote_place)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

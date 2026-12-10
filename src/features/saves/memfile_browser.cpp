@@ -257,6 +257,130 @@ void MemfileFeature::rebuild_delete_page() noexcept {
   ms.refresh_page(delete_page_id_);
 }
 
+// new folder, export here and (in a subfolder) delete this folder.
+void MemfileFeature::add_browser_actions(app::MenuBuilder& b, bool top) noexcept {
+  b.action("new folder", [this]() noexcept {
+    app::ui::open_text_input("folder name", "", kMemfileNameMax,
+                             app::core_settings().system_keyboard, [this]() noexcept {
+      const auto txt = app::ui::osk().text();
+      if (!txt.empty()) {
+        (void)make_folder(txt, platform::sd_fs());
+        rebuild_browser_page();
+      }
+    });
+  }).gfx_icon(render::gfx_icon::kFolderAdd)
+      .hint("new folder: {bind_select} names a folder, made in this one");
+
+  b.action("export here", [this]() noexcept {
+    if (!store().slots[active_slot_].occupied) {
+      render::post_notice("that memfile is empty");
+      return;
+    }
+    const std::string_view def = store().slots[active_slot_].map.view();
+    app::ui::open_text_input(
+        "memfile name", def, kMemfileNameMax, app::core_settings().system_keyboard,
+        [this]() noexcept {
+          const auto txt = app::ui::osk().text();
+          if (!txt.empty()) {
+            (void)export_named(active_slot_, txt, platform::sd_fs());
+            rebuild_browser_page();
+          }
+        });
+  }).gfx_icon(render::gfx_icon::kSaveAdd)
+      .hint("export here: {bind_select} names the selected slot's memfile, then writes it into this folder");
+
+  if (!top && delete_page_id_ != 0xFFFFu) {
+    b.action("delete this folder", [this]() noexcept {
+      rebuild_delete_page();
+      app::menu_system().goto_page(delete_page_id_);
+    }).gfx_icon(render::gfx_icon::kFolderRemove)
+        .hint("delete this folder: asks first, then deletes it and every memfile and folder in it");
+  }
+}
+
+// One listed memfile: L imports it, d-left/right switches to delete.
+void MemfileFeature::add_file_row(app::MenuBuilder& b, i32 i) noexcept {
+  b.dynamic_value(
+       store().file_names[i].view(),
+       [this, i](StringSink& out) noexcept {
+         if (armed_delete_ == i) {
+           out.cat("press again: delete");
+         } else if (armed_import_ == i) {
+           out.cat("press again: replace");
+         } else if (file_part_idx_ == i && file_part_ == 1) {
+           out.cat("[delete]");
+         } else {
+           out.cat("import");
+         }
+       },
+       true,
+       [this, i]() noexcept {
+         const bool del_mode = (file_part_idx_ == i && file_part_ == 1);
+         if (del_mode) {
+           armed_import_ = -1;
+           if (armed_delete_ != i) {
+             armed_delete_ = i;
+             return;
+           }
+           armed_delete_ = -1;
+           if (delete_listed(i, platform::sd_fs()))
+             rebuild_browser_page();
+           return;
+         }
+         armed_delete_ = -1;
+         if (store().slots[active_slot_].occupied && armed_import_ != i) {
+           armed_import_ = i;
+           return;
+         }
+         armed_import_ = -1;
+         if (import_listed(i, active_slot_, platform::sd_fs()))
+           app::menu_system().goto_page(slot_page_id_);
+       },
+       [this, i](int delta) noexcept {
+         if (file_part_idx_ != i) {
+           file_part_idx_ = i;
+           file_part_ = delta > 0 ? 1 : 0;
+         } else {
+           file_part_ = (file_part_ == 0) ? 1 : 0;
+         }
+         armed_import_ = -1;
+         armed_delete_ = -1;
+       })
+      .indent(1)
+      .gfx_icon(render::gfx_icon::kSave)
+      .hint("{bind_select}: import or delete   d-left/right: switch import / delete");
+}
+
+// This folder's own row (named `folder`), its folders, then its memfiles.
+void MemfileFeature::add_browser_entries(app::MenuBuilder& b, bool top,
+                                         std::string_view folder) noexcept {
+  // Current folder's own row (at top: memfiles; in subfolder: up a folder).
+  b.action(folder, [this]() noexcept {
+    if (browsing_.empty())
+      return;
+    browse_up(platform::sd_fs());
+    rebuild_browser_page();
+  }).gfx_icon(top ? render::gfx_icon::kFolder : render::gfx_icon::kFolderUp)
+      .hint(top ? "sloperinaGZ/memfiles: the top folder"
+                : "L: up a folder, to the one this is in");
+
+  for (i32 i = 0; i < folder_count_; ++i) {
+    b.action(store().file_names[i].view(), [this, i]() noexcept {
+      if (browse_into(i, platform::sd_fs()))
+        rebuild_browser_page();
+    }).indent(1)
+        .gfx_icon(render::gfx_icon::kFolder)
+        .hint("L: open this folder");
+  }
+
+  for (i32 i = folder_count_; i < file_count_; ++i)
+    add_file_row(b, i);
+
+  if (file_count_ == 0) {
+    b.label("(empty)", false).indent(1);
+  }
+}
+
 void MemfileFeature::rebuild_browser_page() noexcept {
   if (browser_page_id_ == 0xFFFFu)
     return;
@@ -299,122 +423,12 @@ void MemfileFeature::rebuild_browser_page() noexcept {
 
   app::MenuBuilder b(ms, browser_page_id_);
   b.label(s_path_label.view(), true);
-  b.action("new folder", [this]() noexcept {
-    app::ui::open_text_input("folder name", "", kMemfileNameMax,
-                             app::core_settings().system_keyboard, [this]() noexcept {
-      const auto txt = app::ui::osk().text();
-      if (!txt.empty()) {
-        (void)make_folder(txt, platform::sd_fs());
-        rebuild_browser_page();
-      }
-    });
-  }).gfx_icon(render::gfx_icon::kFolderAdd)
-      .hint("new folder: {bind_select} names a folder, made in this one");
-
-  b.action("export here", [this]() noexcept {
-    if (!store().slots[active_slot_].occupied) {
-      render::post_notice("that memfile is empty");
-      return;
-    }
-    const std::string_view def = store().slots[active_slot_].map.view();
-    app::ui::open_text_input(
-        "memfile name", def, kMemfileNameMax, app::core_settings().system_keyboard,
-        [this]() noexcept {
-          const auto txt = app::ui::osk().text();
-          if (!txt.empty()) {
-            (void)export_named(active_slot_, txt, platform::sd_fs());
-            rebuild_browser_page();
-          }
-        });
-  }).gfx_icon(render::gfx_icon::kSaveAdd)
-      .hint("export here: {bind_select} names the selected slot's memfile, then writes it into this folder");
-
-  if (!top && delete_page_id_ != 0xFFFFu) {
-    b.action("delete this folder", [this]() noexcept {
-      rebuild_delete_page();
-      app::menu_system().goto_page(delete_page_id_);
-    }).gfx_icon(render::gfx_icon::kFolderRemove)
-        .hint("delete this folder: asks first, then deletes it and every memfile and folder in it");
-  }
+  add_browser_actions(b, top);
 
   b.label(s_slot_line.view(), true);
   b.heading("files").end_group();
 
-  // Current folder's own row (at top: memfiles; in subfolder: up a folder).
-  b.action(s_cur_folder.view(), [this]() noexcept {
-    if (browsing_.empty())
-      return;
-    browse_up(platform::sd_fs());
-    rebuild_browser_page();
-  }).gfx_icon(top ? render::gfx_icon::kFolder : render::gfx_icon::kFolderUp)
-      .hint(top ? "sloperinaGZ/memfiles: the top folder"
-                : "L: up a folder, to the one this is in");
-
-  for (i32 i = 0; i < folder_count_; ++i) {
-    b.action(store().file_names[i].view(), [this, i]() noexcept {
-      if (browse_into(i, platform::sd_fs()))
-        rebuild_browser_page();
-    }).indent(1)
-        .gfx_icon(render::gfx_icon::kFolder)
-        .hint("L: open this folder");
-  }
-
-  for (i32 i = folder_count_; i < file_count_; ++i) {
-    b.dynamic_value(
-         store().file_names[i].view(),
-         [this, i](StringSink& out) noexcept {
-           if (armed_delete_ == i) {
-             out.cat("press again: delete");
-           } else if (armed_import_ == i) {
-             out.cat("press again: replace");
-           } else if (file_part_idx_ == i && file_part_ == 1) {
-             out.cat("[delete]");
-           } else {
-             out.cat("import");
-           }
-         },
-         true,
-         [this, i]() noexcept {
-           const bool del_mode = (file_part_idx_ == i && file_part_ == 1);
-           if (del_mode) {
-             armed_import_ = -1;
-             if (armed_delete_ != i) {
-               armed_delete_ = i;
-               return;
-             }
-             armed_delete_ = -1;
-             if (delete_listed(i, platform::sd_fs()))
-               rebuild_browser_page();
-             return;
-           }
-           armed_delete_ = -1;
-           if (store().slots[active_slot_].occupied && armed_import_ != i) {
-             armed_import_ = i;
-             return;
-           }
-           armed_import_ = -1;
-           if (import_listed(i, active_slot_, platform::sd_fs()))
-             app::menu_system().goto_page(slot_page_id_);
-         },
-         [this, i](int delta) noexcept {
-           if (file_part_idx_ != i) {
-             file_part_idx_ = i;
-             file_part_ = delta > 0 ? 1 : 0;
-           } else {
-             file_part_ = (file_part_ == 0) ? 1 : 0;
-           }
-           armed_import_ = -1;
-           armed_delete_ = -1;
-         })
-        .indent(1)
-        .gfx_icon(render::gfx_icon::kSave)
-        .hint("{bind_select}: import or delete   d-left/right: switch import / delete");
-  }
-
-  if (file_count_ == 0) {
-    b.label("(empty)", false).indent(1);
-  }
-
+  add_browser_entries(b, top, s_cur_folder.view());
   b.end_group().back("return");
   ms.refresh_page(browser_page_id_);
   if (!page->items.empty())

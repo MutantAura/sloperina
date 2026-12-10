@@ -41,7 +41,8 @@ class MarkersFeature final : public app::Feature {
   void on_overlay(render::Overlay3D& ov) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& v) noexcept override;
-  bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
+  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
+  bool remote_markers(std::string_view args, StringSink& out) noexcept;
 
   // A shown marker where `source` is now; false, with a notice, if there is nothing to mark there
   // or the list is full.

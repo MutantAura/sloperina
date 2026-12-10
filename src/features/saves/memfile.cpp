@@ -792,210 +792,180 @@ void MemfileFeature::finish_camera_restore(usize idx, bool fast) noexcept {
   }
 }
 
-void MemfileFeature::on_frame(bool menu_open) noexcept {
-  if (!menu_open) {
-    auto& binds = app::binds();
-    if (binds.triggered(app::Command::MemfileNext)) {
-      active_slot_ = (active_slot_ + 1) % kMemfileSlots;
-      std::array<char, 64> sbuf{};
-      StringSink ss(sbuf);
-      format_slot_text(active_slot_, ss);
-      render::post_noticef("memfile slot %s", ss.view().data());
-    } else if (binds.triggered(app::Command::MemfilePrev)) {
-      active_slot_ = (active_slot_ + kMemfileSlots - 1) % kMemfileSlots;
-      std::array<char, 64> sbuf{};
-      StringSink ss(sbuf);
-      format_slot_text(active_slot_, ss);
-      render::post_noticef("memfile slot %s", ss.view().data());
-    } else if (binds.triggered(app::Command::MemfileSave)) {
-      (void)save_slot(active_slot_);
-    } else if (binds.triggered(app::Command::MemfileLoad)) {
-      (void)load_slot(active_slot_);
+void MemfileFeature::handle_binds() noexcept {
+  auto& binds = app::binds();
+  const bool next = binds.triggered(app::Command::MemfileNext);
+  if (next || binds.triggered(app::Command::MemfilePrev)) {
+    active_slot_ = (active_slot_ + (next ? 1 : kMemfileSlots - 1)) % kMemfileSlots;
+    std::array<char, 64> sbuf{};
+    StringSink ss(sbuf);
+    format_slot_text(active_slot_, ss);
+    render::post_noticef("memfile slot %s", ss.view().data());
+  } else if (binds.triggered(app::Command::MemfileSave)) {
+    (void)save_slot(active_slot_);
+  } else if (binds.triggered(app::Command::MemfileLoad)) {
+    (void)load_slot(active_slot_);
+  }
+}
+
+// Waiting for the game to finish writing the GameData save into the staging buffer.
+void MemfileFeature::frame(SavingGd& sg, const game::GameEnv& env) noexcept {
+  uptr mgr = 0;
+  u32 buf_size = 0;
+  const uptr desc0 = env.valid() ? gd_file0_desc(env, mgr, buf_size) : 0;
+  const u8 flags = (desc0 && env.valid()) ? env.mem->read<u8>(desc0 + kGdDescFlags).value_or(0) : 0;
+  if (desc0 && (flags & kGdFlagSaveWork) == 0) {
+    const u32 written = env.mem->read<u32>(desc0 + kGdDescWritten).value_or(0);
+    const usize final_sz =
+        (written > 0 && written <= saving_staging_.size()) ? written : saving_staging_.size();
+    saving_staging_.shrink(final_sz);
+    store().staging.save_buf = std::move(saving_staging_);
+    store().slots[sg.slot_idx] = std::move(store().staging);
+    store().staging.clear();
+    set_status("saved");
+    render::post_noticef("memfile %u saved", static_cast<unsigned>(sg.slot_idx + 1));
+    state_ = Idle{};
+    return;
+  }
+  if (sg.timeout.tick()) {
+    saving_staging_.reset();
+    store().staging.clear();
+    set_status("save timed out");
+    render::post_notice("memfile save timed out");
+    state_ = Idle{};
+  }
+}
+
+// A few frames after the GameData load: resyncs the managers that cache GameData, then loads.
+void MemfileFeature::frame(LoadingGd& lg, const game::GameEnv& env) noexcept {
+  if (!lg.timeout.tick() && lg.timeout.remaining > kGdLoadTimeout - 5u)
+    return;
+  const usize idx = lg.slot_idx;
+  const bool fast = lg.fast_reload;
+  if (env.valid()) {
+    world_hook(env, env.build->wm_on_load);
+    navi_on_load(env);
+    resync_scene_gd_component(env, kSceneTimer, env.build->vt_timer_mgr);
+    resync_scene_gd_component(env, kSceneMinigame, env.build->vt_minigame_mgr);
+  }
+  (void)quests_feature().sync_on_load();
+  begin_direct_load(idx, fast, true);
+}
+
+// Fast reload: until the gimmick reset request has come and gone, or the game has run a while.
+void MemfileFeature::frame(FastWaitReset& fw) noexcept {
+  auto gd = game::active_gamedata();
+  const bool req = gd ? gd->get_bool(kFieldReqResetGimmick).value_or(false) : false;
+  if (req)
+    fw.saw_req = true;
+  if (!gd || !gd->game_paused())
+    ++fw.unpaused_frames;
+  if ((fw.saw_req && !req) || fw.unpaused_frames >= 12u || fw.timeout.tick())
+    begin_post_load(fw.slot_idx, true);
+}
+
+// Until the map has unloaded and loaded again and Link has been there kQuietFrames frames.
+void MemfileFeature::frame(WaitLoading& wl) noexcept {
+  auto gd = game::active_gamedata();
+  const bool loading_banc =
+      gd ? gd->get_bool(game::field::kIsLoadingBanc.hash).value_or(false) : false;
+  const uptr cur_link = game::link_actor();
+  if (loading_banc || (wl.old_actor && cur_link != wl.old_actor))
+    wl.saw_unload = true;
+  bool done = false;
+  if (wl.saw_unload && !loading_banc && cur_link != 0)
+    done = ++wl.quiet_frames >= kQuietFrames;
+  else
+    wl.quiet_frames = 0;
+  if (done || wl.timeout.tick()) {
+    if (gd)
+      (void)gd->set_bool(kFieldOverrideTraverse, false);
+    begin_post_load(wl.slot_idx, false);
+  }
+}
+
+void MemfileFeature::frame(RestoreActors& ra) noexcept {
+  const bool first = (ra.pass == 0);
+  const bool last = (ra.pass + 1 >= kActorRestorePasses);
+  restore_actors_pass(store().slots[ra.slot_idx], first, last);
+  place_link_from_slot(store().slots[ra.slot_idx]);
+  ++ra.pass;
+  if (!last)
+    return;
+  const usize idx = ra.slot_idx;
+  const bool fast = ra.fast_reload;
+  if (store().slots[idx].held.valid) {
+    begin_held_restore(store().slots[idx]);
+    state_ = RestoreHeld{idx, fast};
+  } else {
+    enter_camera_or_done(idx, fast);
+  }
+}
+
+// Writes the saved camera until it has reached the saved view or stopped moving.
+void MemfileFeature::frame(RestoreCamera& rc, const game::GameEnv& env) noexcept {
+  const auto& s = store().slots[rc.slot_idx];
+  if (env.valid())
+    apply_camera_state(env, s);
+  ++rc.frames;
+  bool settled = false;
+  if (rc.frames >= kCameraWriteFrames) {
+    if (auto pose = game::CameraSteer::read_pose(); pose.has_value()) {
+      const f32 ax = static_cast<f32>(pose->at[0]);
+      const f32 ay = static_cast<f32>(pose->at[1]);
+      const f32 az = static_cast<f32>(pose->at[2]);
+      const f32 gap =
+          std::max({std::fabs(ax - s.view[3]), std::fabs(ay - s.view[4]), std::fabs(az - s.view[5])});
+      const f32 moved = std::max({std::fabs(ax - rc.last_at[0]), std::fabs(ay - rc.last_at[1]),
+                                  std::fabs(az - rc.last_at[2])});
+      rc.last_at = {ax, ay, az};
+      settled = gap <= kCameraNear || moved <= kCameraStill;
+    } else {
+      settled = true;
     }
   }
+  if (settled || rc.timeout.tick())
+    finish_camera_restore(rc.slot_idx, rc.fast_reload);
+}
 
-  const auto env = game::active_env();
-
-  enum class NextAction : u8 { None, GoIdle, StartGdLoad, BeginPostLoad, FinishCam };
-  NextAction next = NextAction::None;
-  usize next_idx = 0;
-  bool next_fast = false;
-
-  std::visit(
-      Overloaded{
-          [](Idle&) {},
-          [&](SavingGd& sg) {
-            uptr mgr = 0;
-            u32 buf_size = 0;
-            const uptr desc0 = env.valid() ? gd_file0_desc(env, mgr, buf_size) : 0;
-            const u8 flags =
-                (desc0 && env.valid()) ? env.mem->read<u8>(desc0 + kGdDescFlags).value_or(0) : 0;
-            if (desc0 && (flags & kGdFlagSaveWork) == 0) {
-              const u32 written = env.mem->read<u32>(desc0 + kGdDescWritten).value_or(0);
-              const usize final_sz = (written > 0 && written <= saving_staging_.size())
-                                         ? written
-                                         : saving_staging_.size();
-              saving_staging_.shrink(final_sz);
-              store().staging.save_buf = std::move(saving_staging_);
-              store().slots[sg.slot_idx] = std::move(store().staging);
-              store().staging.clear();
-              set_status("saved");
-              render::post_noticef("memfile %u saved", static_cast<unsigned>(sg.slot_idx + 1));
-              next = NextAction::GoIdle;
-              return;
-            }
-            if (sg.timeout.tick()) {
-              saving_staging_.reset();
-              store().staging.clear();
-              set_status("save timed out");
-              render::post_notice("memfile save timed out");
-              next = NextAction::GoIdle;
-            }
-          },
-          [&](CancelEvent& ce) {
-            if (eventskip_feature().flow_name().empty() || ce.timeout.tick()) {
-              next = NextAction::StartGdLoad;
-              next_idx = ce.slot_idx;
-              next_fast = ce.fast_reload;
-            }
-          },
-          [&](LoadingGd& lg) {
-            if (!lg.timeout.tick() && lg.timeout.remaining > kGdLoadTimeout - 5u)
-              return;
-            const usize idx = lg.slot_idx;
-            const bool fast = lg.fast_reload;
-            if (env.valid()) {
-              world_hook(env, env.build->wm_on_load);
-              navi_on_load(env);
-              resync_scene_gd_component(env, kSceneTimer, env.build->vt_timer_mgr);
-              resync_scene_gd_component(env, kSceneMinigame, env.build->vt_minigame_mgr);
-            }
-            (void)quests_feature().sync_on_load();
-
-            begin_direct_load(idx, fast, true);
-          },
-          [&](FastWaitReset& fw) {
-            auto gd = game::active_gamedata();
-            const bool req = gd ? gd->get_bool(kFieldReqResetGimmick).value_or(false) : false;
-            if (req)
-              fw.saw_req = true;
-            if (!gd || !gd->game_paused())
-              ++fw.unpaused_frames;
-            if ((fw.saw_req && !req) || fw.unpaused_frames >= 12u || fw.timeout.tick()) {
-              next = NextAction::BeginPostLoad;
-              next_idx = fw.slot_idx;
-              next_fast = true;
-            }
-          },
-          [&](WaitLoading& wl) {
-            auto gd = game::active_gamedata();
-            const bool loading_banc =
-                gd ? gd->get_bool(game::field::kIsLoadingBanc.hash).value_or(false) : false;
-            const uptr cur_link = game::link_actor();
-            if (loading_banc || (wl.old_actor && cur_link != wl.old_actor))
-              wl.saw_unload = true;
-            if (wl.saw_unload && !loading_banc && cur_link != 0) {
-              if (++wl.quiet_frames >= kQuietFrames) {
-                if (gd)
-                  (void)gd->set_bool(kFieldOverrideTraverse, false);
-                next = NextAction::BeginPostLoad;
-                next_idx = wl.slot_idx;
-                next_fast = false;
-                return;
-              }
-            } else {
-              wl.quiet_frames = 0;
-            }
-            if (wl.timeout.tick()) {
-              if (gd)
-                (void)gd->set_bool(kFieldOverrideTraverse, false);
-              next = NextAction::BeginPostLoad;
-              next_idx = wl.slot_idx;
-              next_fast = false;
-            }
-          },
-          [&](RestoreActors& ra) {
-            const bool first = (ra.pass == 0);
-            const bool last = (ra.pass + 1 >= kActorRestorePasses);
-            restore_actors_pass(store().slots[ra.slot_idx], first, last);
-            place_link_from_slot(store().slots[ra.slot_idx]);
-            ++ra.pass;
-            if (last) {
-              const usize idx = ra.slot_idx;
-              const bool fast = ra.fast_reload;
-              if (store().slots[idx].held.valid) {
-                begin_held_restore(store().slots[idx]);
-                state_ = RestoreHeld{idx, fast};
-              } else {
-                enter_camera_or_done(idx, fast);
-              }
-            }
-          },
-          [&](RestoreHeld& rh) {
-            if (!step_held_restore(store().slots[rh.slot_idx]))
-              enter_camera_or_done(rh.slot_idx, rh.fast_reload);
-          },
-          [&](RestoreCamera& rc) {
-            const auto& s = store().slots[rc.slot_idx];
-            if (env.valid())
-              apply_camera_state(env, s);
-            ++rc.frames;
-            bool settled = false;
-            if (rc.frames >= kCameraWriteFrames) {
-              if (auto pose = game::CameraSteer::read_pose(); pose.has_value()) {
-                const f32 ax = static_cast<f32>(pose->at[0]);
-                const f32 ay = static_cast<f32>(pose->at[1]);
-                const f32 az = static_cast<f32>(pose->at[2]);
-                const f32 gap = std::max({std::fabs(ax - s.view[3]),
-                                          std::fabs(ay - s.view[4]),
-                                          std::fabs(az - s.view[5])});
-                const f32 moved = std::max({std::fabs(ax - rc.last_at[0]),
-                                            std::fabs(ay - rc.last_at[1]),
-                                            std::fabs(az - rc.last_at[2])});
-                rc.last_at = {ax, ay, az};
-                if (gap <= kCameraNear || moved <= kCameraStill)
-                  settled = true;
-              } else {
-                settled = true;
-              }
-            }
-            if (settled || rc.timeout.tick()) {
-              next = NextAction::FinishCam;
-              next_idx = rc.slot_idx;
-              next_fast = rc.fast_reload;
-            }
-          },
-          [&](CameraGuard& cg) {
-            if (cg.frames_left == 0) {
-              next = NextAction::GoIdle;
-              return;
-            }
-            --cg.frames_left;
-            if (cg.reapplies < kCameraGuardReapplies && camera_angle_exceeded(store().slots[cg.slot_idx])) {
-              if (env.valid())
-                apply_camera_state(env, store().slots[cg.slot_idx]);
-              ++cg.reapplies;
-            }
-          },
-      },
-      state_);
-
-  switch (next) {
-    case NextAction::None:
-      break;
-    case NextAction::GoIdle:
-      state_ = Idle{};
-      break;
-    case NextAction::StartGdLoad:
-      start_gd_load(next_idx, next_fast);
-      break;
-    case NextAction::BeginPostLoad:
-      begin_post_load(next_idx, next_fast);
-      break;
-    case NextAction::FinishCam:
-      finish_camera_restore(next_idx, next_fast);
-      break;
+// After a load: puts the saved camera back when the game turns it too far, a few times at most.
+void MemfileFeature::frame(CameraGuard& cg, const game::GameEnv& env) noexcept {
+  if (cg.frames_left == 0) {
+    state_ = Idle{};
+    return;
   }
+  --cg.frames_left;
+  if (cg.reapplies < kCameraGuardReapplies && camera_angle_exceeded(store().slots[cg.slot_idx])) {
+    if (env.valid())
+      apply_camera_state(env, store().slots[cg.slot_idx]);
+    ++cg.reapplies;
+  }
+}
+
+void MemfileFeature::on_frame(bool menu_open) noexcept {
+  if (!menu_open)
+    handle_binds();
+  const auto env = game::active_env();
+  // Each state's frame() may replace state_ last thing, after its last use of the state.
+  std::visit(Overloaded{
+                 [](Idle&) noexcept {},
+                 [&](SavingGd& s) noexcept { frame(s, env); },
+                 [&](CancelEvent& ce) noexcept {
+                   if (eventskip_feature().flow_name().empty() || ce.timeout.tick())
+                     start_gd_load(ce.slot_idx, ce.fast_reload);
+                 },
+                 [&](LoadingGd& s) noexcept { frame(s, env); },
+                 [&](FastWaitReset& s) noexcept { frame(s); },
+                 [&](WaitLoading& s) noexcept { frame(s); },
+                 [&](RestoreActors& s) noexcept { frame(s); },
+                 [&](RestoreHeld& rh) noexcept {
+                   if (!step_held_restore(store().slots[rh.slot_idx]))
+                     enter_camera_or_done(rh.slot_idx, rh.fast_reload);
+                 },
+                 [&](RestoreCamera& s) noexcept { frame(s, env); },
+                 [&](CameraGuard& s) noexcept { frame(s, env); },
+             },
+             state_);
 }
 
 // --- SD card export/import ---------------------------------------------------------------------
@@ -1078,10 +1048,7 @@ void MemfileFeature::on_settings(app::SettingsVisitor& s) noexcept {
   s.visit("memfile_actors", actors_);
 }
 
-bool MemfileFeature::on_remote(std::string_view cmd, std::string_view args,
-                               StringSink& out) noexcept {
-  if (cmd != "memfile")
-    return false;
+bool MemfileFeature::remote_memfile(std::string_view args, StringSink& out) noexcept {
 
   const auto next_tok = [](std::string_view& s) noexcept { return next_token(s); };
 
@@ -1132,6 +1099,11 @@ bool MemfileFeature::on_remote(std::string_view cmd, std::string_view args,
   }
   out.cat("usage: memfile <save|load|slot|clear|status|fast|session|actors> [1-5]");
   return true;
+}
+
+std::span<const app::FeatureVerb> MemfileFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{app::feature_verb("memfile", &MemfileFeature::remote_memfile)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

@@ -231,10 +231,7 @@ void LankFeature::on_settings(app::SettingsVisitor& v) noexcept {
   v.visit("lonk", lonk_enabled);
 }
 
-bool LankFeature::on_remote(std::string_view cmd, std::string_view args,
-                            StringSink& out) noexcept {
-  if (!iequals(cmd, "lank"))
-    return false;
+bool LankFeature::remote_lank(std::string_view args, StringSink& out) noexcept {
   if (iequals(args, "off") || iequals(args, "nothing")) {
     mode_choose(kLankModeOff);
     (void)apply();
@@ -251,6 +248,11 @@ bool LankFeature::on_remote(std::string_view cmd, std::string_view args,
   }
   out.cat("err: lank <off|lank|lonk>\n");
   return true;
+}
+
+std::span<const app::FeatureVerb> LankFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{app::feature_verb("lank", &LankFeature::remote_lank)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

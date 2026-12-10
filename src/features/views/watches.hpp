@@ -105,7 +105,10 @@ class WatchesFeature final : public app::Feature {
   void on_ui_frame(render::CpuUiFrame& ui) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& v) noexcept override;
-  bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
+  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
+  bool remote_timer(std::string_view args, StringSink& out) noexcept;
+  bool remote_watch(std::string_view args, StringSink& out) noexcept;
+  bool remote_watches(std::string_view args, StringSink& out) noexcept;
 
   // Custom memory watches (host-testable).
   bool add_watch(uptr addr, WatchType type, std::string_view label) noexcept;

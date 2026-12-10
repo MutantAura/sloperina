@@ -451,94 +451,117 @@ bool menu_path_value(std::string_view path, StringSink& out) noexcept {
   return true;
 }
 
-std::optional<bool> run_menu_command(std::string_view verb, std::string_view args,
-                                     StringSink& out) noexcept {
-  auto& ms = menu_system();
-  args = trim_ascii(args);
+namespace {
+
+bool verb_do(std::string_view args, StringSink& out) noexcept {
   Target t;
   FixedString<200> problem;
   auto ps = problem.sink();
+  MenuItem* it = resolve_item(args, t, ps);
+  if (!it)
+    return fail(out, "do", problem.view());
+  if (const auto p = choose(*it); !p.empty())
+    return fail(out, "do", p);
+  kind_and_value(*it, out, false);
+  return true;
+}
 
-  if (iequals(verb, "do")) {
-    MenuItem* it = resolve_item(args, t, ps);
-    if (!it)
-      return fail(out, verb, problem.view());
-    if (const auto p = choose(*it); !p.empty())
-      return fail(out, verb, p);
-    kind_and_value(*it, out, false);
-    return true;
+bool verb_set(std::string_view args, StringSink& out) noexcept {
+  Target t;
+  FixedString<200> problem;
+  auto ps = problem.sink();
+  const usize eq = args.find('=');
+  if (eq == std::string_view::npos)
+    return fail(out, "set", "<menu path> = <value>");
+  MenuItem* it = resolve_item(trim_ascii(sv_slice(args, 0, eq)), t, ps);
+  if (!it)
+    return fail(out, "set", problem.view());
+  if (const auto p = assign(*it, trim_ascii(sv_slice(args, eq + 1))); !p.empty())
+    return fail(out, "set", p);
+  kind_and_value(*it, out, true);
+  return true;
+}
+
+bool verb_get(std::string_view args, StringSink& out) noexcept {
+  Target t;
+  FixedString<200> problem;
+  auto ps = problem.sink();
+  const MenuItem* it = resolve_item(args, t, ps);
+  if (!it)
+    return fail(out, "get", problem.view());
+  kind_and_value(*it, out, true);
+  return true;
+}
+
+bool verb_list(std::string_view args, StringSink& out) noexcept {
+  auto& ms = menu_system();
+  Target t;
+  FixedString<200> problem;
+  auto ps = problem.sink();
+  if (!resolve(args, t, ps))
+    return fail(out, "list", problem.view());
+  const MenuPage* page = t.page();
+  if (const MenuItem* it = t.item()) {
+    const auto* sm = std::get_if<SubmenuData>(&it->data);
+    if (!sm)
+      return fail(out, "list", "not a menu");
+    if (MenuPage* sub = ms.page(sm->target_page); sub && sub->on_enter)
+      sub->on_enter();
+    page = ms.page(sm->target_page);
   }
+  if (!page)
+    return fail(out, "list", "not a menu");
+  list_page(*page, out);
+  return true;
+}
 
-  if (iequals(verb, "set")) {
-    const usize eq = args.find('=');
-    if (eq == std::string_view::npos)
-      return fail(out, verb, "<menu path> = <value>");
-    MenuItem* it = resolve_item(trim_ascii(sv_slice(args, 0, eq)), t, ps);
-    if (!it)
-      return fail(out, verb, problem.view());
-    if (const auto p = assign(*it, trim_ascii(sv_slice(args, eq + 1))); !p.empty())
-      return fail(out, verb, p);
-    kind_and_value(*it, out, true);
-    return true;
+bool verb_open(std::string_view args, StringSink& out) noexcept {
+  auto& ms = menu_system();
+  Target t;
+  FixedString<200> problem;
+  auto ps = problem.sink();
+  if (!resolve(args, t, ps))
+    return fail(out, "open", problem.view());
+  const MenuItem* it = t.item();
+  const auto* sm = it ? std::get_if<SubmenuData>(&it->data) : nullptr;
+  if (sm && !t.chain.full())
+    t.chain.push_back(sm->target_page);
+  ms.open_chain(t.chain.span());
+  MenuPage* page = ms.page(ms.current_page());
+  if (it && !sm && page) {
+    page->cursor = static_cast<usize>(t.index);
+    ms.refresh_page(ms.current_page());
   }
+  out.cat("open ", page ? page->title : std::string_view("?"), '\n');
+  return true;
+}
 
-  if (iequals(verb, "get")) {
-    const MenuItem* it = resolve_item(args, t, ps);
-    if (!it)
-      return fail(out, verb, problem.view());
-    kind_and_value(*it, out, true);
-    return true;
-  }
+bool verb_menu(std::string_view args, StringSink& out) noexcept {
+  auto& ms = menu_system();
+  if (iequals(args, "open"))
+    ms.set_open(true);
+  else if (iequals(args, "close"))
+    ms.set_open(false);
+  else if (iequals(args, "toggle"))
+    ms.toggle_open();
+  else if (!args.empty())
+    return fail(out, "menu", "open, close, toggle, or nothing for where it is");
+  menu_line(out);
+  return true;
+}
 
-  if (iequals(verb, "list")) {
-    if (!resolve(args, t, ps))
-      return fail(out, verb, problem.view());
-    const MenuPage* page = t.page();
-    if (const MenuItem* it = t.item()) {
-      const auto* sm = std::get_if<SubmenuData>(&it->data);
-      if (!sm)
-        return fail(out, verb, "not a menu");
-      if (MenuPage* sub = ms.page(sm->target_page); sub && sub->on_enter)
-        sub->on_enter();
-      page = ms.page(sm->target_page);
-    }
-    if (!page)
-      return fail(out, verb, "not a menu");
-    list_page(*page, out);
-    return true;
-  }
+}  // namespace
 
-  if (iequals(verb, "open")) {
-    if (!resolve(args, t, ps))
-      return fail(out, verb, problem.view());
-    const MenuItem* it = t.item();
-    const auto* sm = it ? std::get_if<SubmenuData>(&it->data) : nullptr;
-    if (sm && !t.chain.full())
-      t.chain.push_back(sm->target_page);
-    ms.open_chain(t.chain.span());
-    MenuPage* page = ms.page(ms.current_page());
-    if (it && !sm && page) {
-      page->cursor = static_cast<usize>(t.index);
-      ms.refresh_page(ms.current_page());
-    }
-    out.cat("open ", page ? page->title : std::string_view("?"), '\n');
-    return true;
-  }
-
-  if (iequals(verb, "menu")) {
-    if (iequals(args, "open"))
-      ms.set_open(true);
-    else if (iequals(args, "close"))
-      ms.set_open(false);
-    else if (iequals(args, "toggle"))
-      ms.toggle_open();
-    else if (!args.empty())
-      return fail(out, verb, "open, close, toggle, or nothing for where it is");
-    menu_line(out);
-    return true;
-  }
-
-  return std::nullopt;
+std::span<const RemoteVerb> menu_verbs() noexcept {
+  static constexpr std::array<RemoteVerb, 6> kVerbs{{
+    {"do", verb_do},
+    {"set", verb_set},
+    {"get", verb_get},
+    {"list", verb_list},
+    {"open", verb_open},
+    {"menu", verb_menu},
+  }};
+  return kVerbs;
 }
 
 }  // namespace gz::app::remote

@@ -14,7 +14,8 @@ class EventSkipFeature final : public app::Feature {
   std::string_view name() const noexcept override { return "eventskip"; }
   void on_frame(bool menu_open) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
-  bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
+  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
+  bool remote_eventskip(std::string_view args, StringSink& out) noexcept;
 
   // Skips the running cutscene, or ends an event with none, saying how it went; then keeps asking
   // a timeline to skip until the event is gone.

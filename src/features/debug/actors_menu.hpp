@@ -19,7 +19,8 @@ class ActorsMenuFeature final : public app::Feature {
   std::string_view name() const noexcept override { return "actors_menu"; }
   void on_frame(bool menu_open) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
-  bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
+  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
+  bool remote_spawn(std::string_view args, StringSink& out) noexcept;
 
   // The game's death request for `actor`, or its delete request for one with no death; despawned
   // if it won't die, or is still running 30 frames after its death. Posts what happened; true once

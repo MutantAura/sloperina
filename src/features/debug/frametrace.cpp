@@ -1,5 +1,7 @@
+#include "core/binary.hpp"
 #include "features/debug/frametrace.hpp"
 
+#include <array>
 #include <cstdio>
 
 #include "app/remote.hpp"
@@ -56,7 +58,7 @@ void FrameTraceFeature::flush_to_sd() noexcept {
                               g_draw_events, g_submit_events);
   if (n > 0) {
     (void)fs.write_file(platform::sd_path<"dump/frametrace.txt">(),
-                        {reinterpret_cast<const u8*>(buf.data()), static_cast<usize>(n)});
+                        bytes_of(buf.data(), static_cast<usize>(n)));
   }
 }
 
@@ -69,21 +71,25 @@ void FrameTraceFeature::on_frame(bool /*menu_open*/) noexcept {
   }
 }
 
-bool FrameTraceFeature::on_remote(std::string_view cmd, std::string_view args,
-                                  StringSink& out) noexcept {
-  if (cmd == "frametrace") {
-    bool on = enabled;
-    if (app::remote_toggle_flag("frametrace", args, on, out))
-      set_enabled(on);
-    if (enabled)
-      armed_ = true;
-    return true;
-  }
-  if (cmd == "rtlist") {
-    out.cat("rt=", static_cast<i64>(rt_count_));
-    return true;
-  }
-  return false;
+bool FrameTraceFeature::remote_frametrace(std::string_view args, StringSink& out) noexcept {
+  bool on = enabled;
+  if (app::remote_toggle_flag("frametrace", args, on, out))
+    set_enabled(on);
+  if (enabled)
+    armed_ = true;
+  return true;
+}
+
+bool FrameTraceFeature::remote_rtlist(std::string_view /*args*/, StringSink& out) noexcept {
+  out.cat("rt=", static_cast<i64>(rt_count_));
+  return true;
+}
+
+std::span<const app::FeatureVerb> FrameTraceFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{
+      app::feature_verb("frametrace", &FrameTraceFeature::remote_frametrace),
+      app::feature_verb("rtlist", &FrameTraceFeature::remote_rtlist)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

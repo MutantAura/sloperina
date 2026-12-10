@@ -1,5 +1,6 @@
 #include "features/link/levitate.hpp"
 
+#include <array>
 #include <bit>
 #include <cmath>
 #include <cstring>
@@ -865,10 +866,7 @@ void LevitateFeature::on_settings(app::SettingsVisitor& v) noexcept {
   v.visit("levitate_move_speed", move_speed);
 }
 
-bool LevitateFeature::on_remote(std::string_view cmd, std::string_view args,
-                                StringSink& out) noexcept {
-  if (!iequals(cmd, "levitate"))
-    return false;
+bool LevitateFeature::remote_levitate(std::string_view args, StringSink& out) noexcept {
   if (iequals(args, "on")) {
     enabled = true;
     active = true;
@@ -883,6 +881,11 @@ bool LevitateFeature::on_remote(std::string_view cmd, std::string_view args,
   }
   out.cat(active ? "levitate=on\n" : "levitate=off\n");
   return true;
+}
+
+std::span<const app::FeatureVerb> LevitateFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{app::feature_verb("levitate", &LevitateFeature::remote_levitate)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

@@ -6,6 +6,7 @@
 
 #include "app/binds.hpp"
 #include "app/feature.hpp"
+#include "core/binary.hpp"
 #include "core/containers.hpp"
 #include "core/string.hpp"
 #include "core/text_formats.hpp"
@@ -150,7 +151,7 @@ constinit FixedVec<IniEntry, 192> g_ini_entries{};
 CoreSettings& core_settings() noexcept { return g_core_settings; }
 
 Result<void, platform::FsError> load_settings(platform::IFileSystem& fs) noexcept {
-  const std::span<u8> buf(reinterpret_cast<u8*>(g_settings_io.data()), g_settings_io.size());
+  const auto buf = bytes_of(g_settings_io.data(), g_settings_io.size());
   bool migrated = false;
   auto n = fs.read_file(kSettingsPath, buf);
   if (!n.has_value()) {
@@ -184,7 +185,7 @@ Result<void, platform::FsError> save_settings(platform::IFileSystem& fs) noexcep
 
   auto wr = fs.write_file(
       kSettingsPath,
-      std::span<const u8>(reinterpret_cast<const u8*>(g_settings_io.data()), sv.written()));
+      bytes_of(std::as_const(g_settings_io).data(), sv.written()));
   if (!wr.has_value())
     return Err(wr.error());
   g_core_settings.dirty = false;
@@ -215,7 +216,7 @@ void settings_log_frame(platform::IFileSystem& fs) noexcept {
                                 platform::OpenMode::Write | platform::OpenMode::AllowAppend);
   if (!sf.has_value())
     return;
-  const std::span<const u8> bytes(reinterpret_cast<const u8*>(chunk.data()), n);
+  const auto bytes = bytes_of(std::as_const(chunk).data(), n);
   if (sf->write_at(g_log_file_offset, bytes, true).has_value())
     g_log_file_offset += static_cast<i64>(n);
 }

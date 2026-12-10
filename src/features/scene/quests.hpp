@@ -11,7 +11,8 @@ class QuestsFeature final : public app::Feature {
 
   std::string_view name() const noexcept override { return "quests"; }
   void on_menu(app::MenuBuilder& root) noexcept override;
-  bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
+  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
+  bool remote_quest(std::string_view args, StringSink& out) noexcept;
 
   bool set_stage(const quest_t& quest, u32 stage_hash) noexcept;
   bool sync_on_load() noexcept;

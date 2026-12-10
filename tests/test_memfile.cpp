@@ -274,13 +274,13 @@ int main() {
     // Remote command checks.
     std::array<char, 128> out_buf{};
     StringSink out(out_buf);
-    assert(mf.on_remote("memfile", "slot 5", out));
+    assert(mf.remote_memfile("slot 5", out));
     assert(out.view() == "5");
     out.clear();
-    assert(mf.on_remote("memfile", "fast off", out));
+    assert(mf.remote_memfile("fast off", out));
     assert(out.view() == "off" && !mf.fast_reload());
     out.clear();
-    assert(mf.on_remote("memfile", "clear 5", out));
+    assert(mf.remote_memfile("clear 5", out));
     assert(!mf.slot(4).occupied);
 
     mf.clear_slot(0);

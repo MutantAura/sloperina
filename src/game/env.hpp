@@ -7,6 +7,7 @@
 #include <type_traits>
 #include <utility>
 
+#include "core/binary.hpp"
 #include "core/string.hpp"
 #include "core/types.hpp"
 #include "game/build_info.hpp"
@@ -56,7 +57,7 @@ std::optional<FixedString<N>> read_guest_cstr(platform::IMemory& mem, uptr addr)
   if (addr < 0x1000u)
     return std::nullopt;
   std::array<char, N - 1> buf{};
-  auto bytes = std::span<u8>(reinterpret_cast<u8*>(buf.data()), buf.size());
+  auto bytes = bytes_of(buf.data(), buf.size());
   if (!mem.read_bytes(addr, bytes).has_value()) {
     const usize to_page_end = 0x1000u - (addr & 0xFFFu);
     if (to_page_end >= bytes.size() || !mem.read_bytes(addr, bytes.first(to_page_end)))

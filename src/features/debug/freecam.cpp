@@ -1,5 +1,6 @@
 #include "features/debug/freecam.hpp"
 
+#include <array>
 #include <algorithm>
 #include <cmath>
 
@@ -159,14 +160,16 @@ void FreecamFeature::on_menu(app::MenuBuilder& root) noexcept {
   });
 }
 
-bool FreecamFeature::on_remote(std::string_view cmd, std::string_view args,
-                               StringSink& out) noexcept {
-  if (cmd != "freecam")
-    return false;
+bool FreecamFeature::remote_freecam(std::string_view args, StringSink& out) noexcept {
   bool on = enabled;
   if (app::remote_toggle_flag("freecam", args, on, out))
     set_enabled(on);
   return true;
+}
+
+std::span<const app::FeatureVerb> FreecamFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{app::feature_verb("freecam", &FreecamFeature::remote_freecam)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

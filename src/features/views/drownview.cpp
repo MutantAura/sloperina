@@ -1,3 +1,4 @@
+#include "core/binary.hpp"
 #include "features/views/drownview.hpp"
 
 #include <array>
@@ -221,7 +222,7 @@ void find_counters(const game::GameEnv& env, Info& in, uptr unit) noexcept {
     span /= 2;
   if (span < 0x1000)
     return;
-  auto bytes = std::span<u8>(reinterpret_cast<u8*>(g_scan.data()), span);
+  auto bytes = bytes_of(g_scan.data(), span);
   if (!env.mem->read_bytes(unit, bytes))
     return;
   const usize words = span / 8;
@@ -253,13 +254,13 @@ uptr find_ctrl(const game::GameEnv& env, uptr actor, DrownKind& kind, uptr& def,
   if (is_ctrl(env, ctrl, actor) && (kind = drown_def(env, ctrl, def, back)) != kDrownNone)
     return ctrl;
   std::array<uptr, 0x200 / 8> under{};
-  if (!env.mem->read_bytes(bsa, std::span<u8>(reinterpret_cast<u8*>(under.data()), sizeof(under))))
+  if (!env.mem->read_bytes(bsa, bytes_of(under)))
     return 0;
   for (const uptr d : under) {
     if (!game::aligned_ptr(d) || d == actor || d == comps || !mapped(env, d, 0x100))
       continue;
     std::array<uptr, 0x100 / 8> inner{};
-    if (!env.mem->read_bytes(d, std::span<u8>(reinterpret_cast<u8*>(inner.data()), sizeof(inner))))
+    if (!env.mem->read_bytes(d, bytes_of(inner)))
       continue;
     for (const uptr c : inner)
       if (is_ctrl(env, c, actor) && (kind = drown_def(env, c, def, back)) != kDrownNone)
@@ -558,7 +559,7 @@ bool last_landing(const game::GameEnv& env, uptr actor, Vec3& out) noexcept {
   if (get < 0x1000u || env.read_or<u32>(get) != 0x91003000u || env.read_or<u32>(get + 4) != 0xD65F03C0u)
     return false;
   std::array<f32, 12> m{};
-  if (!env.mem->read_bytes(land + 0xC, std::span<u8>(reinterpret_cast<u8*>(m.data()), sizeof(m))))
+  if (!env.mem->read_bytes(land + 0xC, bytes_of(m)))
     return false;
   if (!(m[0] == m[0]))
     return false;
@@ -962,22 +963,23 @@ void DrownViewFeature::dump(uptr actor) noexcept {
   }
 }
 
-bool DrownViewFeature::on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept {
-  if (cmd != "drown" && cmd != "aidump")
-    return false;
+bool DrownViewFeature::remote_aidump(std::string_view args, StringSink& out) noexcept {
+  std::array<uptr, 8> found{};
+  const usize n = find_named(next_token(args), found);
+  for (usize i = 0; i < n; ++i)
+    dump(found[i]);
+  out.cat("aidump: ", n, " to the log");
+  return true;
+}
+
+// "drown <name | 0xactor> [show]": the drown watches follow it; show: its respawn point drawn too.
+bool DrownViewFeature::remote_drown(std::string_view args, StringSink& out) noexcept {
   const usize space = args.find(' ');
   const std::string_view name(args.data(), space == std::string_view::npos ? args.size() : space);
   const std::string_view rest =
       space == std::string_view::npos ? std::string_view{} : std::string_view(args.data() + space + 1, args.size() - space - 1);
   std::array<uptr, 8> found{};
   const usize n = find_named(name, found);
-  if (cmd == "aidump") {
-    for (usize i = 0; i < n; ++i)
-      dump(found[i]);
-    out.cat("aidump: ", n, " to the log");
-    return true;
-  }
-  // "drown <name | 0xactor> [show]": the drown watches follow it; show: its respawn point drawn too.
   if (!n) {
     out.cat("drown: none named ", name);
     return true;
@@ -1001,6 +1003,13 @@ bool DrownViewFeature::on_remote(std::string_view cmd, std::string_view args, St
   text(kDwRespawn, out);
   out.cat("; back at ", kAts[at], ' ', Fixed{p.x, 2}, ' ', Fixed{p.y, 2}, ' ', Fixed{p.z, 2});
   return true;
+}
+
+std::span<const app::FeatureVerb> DrownViewFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{
+      app::feature_verb("drown", &DrownViewFeature::remote_drown),
+      app::feature_verb("aidump", &DrownViewFeature::remote_aidump)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

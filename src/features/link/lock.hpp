@@ -14,7 +14,8 @@ class LockFeature final : public app::Feature {
   void on_frame(bool menu_open) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& v) noexcept override;
-  bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
+  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
+  bool remote_lock(std::string_view args, StringSink& out) noexcept;
 
   // Temporary XYZ lock while a position load settles; cleared when done.
   void hold_set(bool on) noexcept;

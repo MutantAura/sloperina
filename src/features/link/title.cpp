@@ -1,5 +1,7 @@
 #include "features/link/title.hpp"
 
+#include <array>
+
 #include "app/binds.hpp"
 #include "app/ui/builder.hpp"
 #include "app/ui/menu.hpp"
@@ -55,16 +57,16 @@ void set_event_result(const char* val) noexcept {
 constinit TitleFeature g_title{};
 
 void TitleFeature::stop(bool ok, std::string_view reason) noexcept {
-  going_ = false;
+  const Run r = run_.value_or(Run{});
+  run_.reset();
   set_event_result("");
-  if (!ok && set_game_over_) {
+  if (!ok && r.set_game_over) {
     if (auto gd = game::active_gamedata(); gd.has_value())
       (void)gd->set_bool(kFieldFromGameOver, false);
   }
-  set_game_over_ = false;
   platform::log_printf("title: %.*s (%u frames, %u requests)", static_cast<int>(reason.size()),
-                       reason.data(), static_cast<unsigned>(frames_),
-                       static_cast<unsigned>(requests_));
+                       reason.data(), static_cast<unsigned>(r.frames),
+                       static_cast<unsigned>(r.requests));
   if (!ok)
     render::post_notice(reason);
 }
@@ -75,7 +77,7 @@ bool TitleFeature::start() noexcept {
     render::post_notice("return to title screen: not known for this game version");
     return false;
   }
-  if (going_) {
+  if (run_) {
     render::post_notice("already on the way to the title screen");
     return false;
   }
@@ -89,17 +91,7 @@ bool TitleFeature::start() noexcept {
     render::post_notice("already at the title screen");
     return false;
   }
-  going_ = true;
-  frames_ = 0;
-  event_frames_ = 0;
-  menu_frames_ = 0;
-  gone_frames_ = 0;
-  requests_ = 0;
-  idle_frames_ = kRequestAgainFrames;  // request immediately
-  ended_one_ = false;
-  loaded_ = false;
-  reserved_frames_ = 0;
-  set_game_over_ = false;
+  run_ = Run{.idle_frames = kRequestAgainFrames};  // request immediately
   if (freecam_feature().enabled)
     freecam_feature().set_enabled(false);
   if (warp_feature().pending() && !warp_feature().requested())
@@ -109,21 +101,22 @@ bool TitleFeature::start() noexcept {
 }
 
 void TitleFeature::on_input(platform::InputArbitrator& arb) noexcept {
-  if (!going_)
+  if (!run_)
     return;
   auto gd = game::active_gamedata();
   const bool in_menu = gd.has_value() && (gd->game_menu_screen() || gd->game_paused());
-  if (in_menu && (menu_frames_ % (2u * kBDownFrames)) < kBDownFrames)
+  if (in_menu && (run_->menu_frames % (2u * kBDownFrames)) < kBDownFrames)
     arb.title_buttons |= app::btn::B;
 }
 
 void TitleFeature::on_frame(bool menu_open) noexcept {
-  if (!menu_open && !going_ && app::binds().triggered(app::Command::Title))
+  if (!menu_open && !run_ && app::binds().triggered(app::Command::Title))
     start();
-  if (!going_)
+  if (!run_)
     return;
+  Run& r = *run_;
 
-  if (++frames_ > kGiveUpFrames) {
+  if (++r.frames > kGiveUpFrames) {
     stop(false, "can't return to title screen: the game didn't leave play within a minute");
     return;
   }
@@ -132,67 +125,67 @@ void TitleFeature::on_frame(bool menu_open) noexcept {
   bool loading = gd_flag(game::field::kIsLoadingBanc.hash) || gd_flag(kFieldIsSaveLoading) ||
                  warp_feature().pending() || memfile_feature().busy();
   if (gd_flag(game::field::kIsLoadingBanc.hash))
-    loaded_ = true;
+    r.loaded = true;
 
-  if (!loading && !loaded_ && gd.has_value() && reserved_frames_ < kReservedWaitFrames) {
+  if (!loading && !r.loaded && gd.has_value() && r.reserved_frames < kReservedWaitFrames) {
     if (auto next = gd->get_str(game::field::kReservedNextMap); next.has_value() && !next->empty()) {
-      ++reserved_frames_;
+      ++r.reserved_frames;
       loading = true;
     }
   }
 
   if (!game::link_actor() && !loading) {
-    if (++gone_frames_ >= kLinkGoneFrames)
-      stop(true, ended_one_ ? "at the title screen" : "Link is gone: at the title screen");
+    if (++r.gone_frames >= kLinkGoneFrames)
+      stop(true, r.ended_one ? "at the title screen" : "Link is gone: at the title screen");
     return;
   }
-  gone_frames_ = 0;
+  r.gone_frames = 0;
 
   if (loading) {
-    event_frames_ = 0;
-    idle_frames_ = 0;
+    r.event_frames = 0;
+    r.idle_frames = 0;
     return;
   }
 
   bool busy = false;
   if (gd.has_value() && (gd->game_menu_screen() || gd->game_paused())) {
     busy = true;
-    ++menu_frames_;
+    ++r.menu_frames;
   } else {
-    menu_frames_ = 0;
+    r.menu_frames = 0;
   }
 
   if (game::event_running()) {
     busy = true;
-    if (event_frames_ == 0) {
+    if (r.event_frames == 0) {
       const auto flow = eventskip_feature().flow_name();
       if (!flow.empty()) {
         platform::log_printf("title: event %s running", flow.c_str());
         if (flow.view().find("GameOver") != std::string_view::npos && gd.has_value())
-          set_game_over_ = gd->set_bool(kFieldFromGameOver, true) || set_game_over_;
+          r.set_game_over = gd->set_bool(kFieldFromGameOver, true) || r.set_game_over;
       }
     }
     set_event_result("Title");
-    if (event_frames_ >= kWriteFrames &&
-        ((event_frames_ - kWriteFrames) % kEndAgainFrames) == 0) {
+    if (r.event_frames >= kWriteFrames &&
+        ((r.event_frames - kWriteFrames) % kEndAgainFrames) == 0) {
       if (eventskip_feature().end_now())
-        ended_one_ = true;
+        r.ended_one = true;
     }
-    ++event_frames_;
+    ++r.event_frames;
   } else {
-    event_frames_ = 0;
+    r.event_frames = 0;
   }
 
   if (busy) {
-    idle_frames_ = 0;
+    r.idle_frames = 0;
     return;
   }
 
-  if (++idle_frames_ >= kRequestAgainFrames) {
-    idle_frames_ = 0;
-    const std::string_view carrier = (requests_ % 2u == 0u) ? kCarrierEvent : kCarrierAnyway;
+  if (++r.idle_frames >= kRequestAgainFrames) {
+    r.idle_frames = 0;
+    const std::string_view carrier = (r.requests % 2u == 0u) ? kCarrierEvent : kCarrierAnyway;
     const bool taken = game::request_event(carrier);
-    ++requests_;
+    ++r.requests;
     platform::log_printf("title: requested %.*s: %s", static_cast<int>(carrier.size()),
                          carrier.data(), taken ? "taken" : "refused");
   }
@@ -204,13 +197,15 @@ void TitleFeature::on_menu(app::MenuBuilder& root) noexcept {
   });
 }
 
-bool TitleFeature::on_remote(std::string_view cmd, std::string_view /*args*/,
-                             StringSink& out) noexcept {
-  if (!iequals(cmd, "title"))
-    return false;
+bool TitleFeature::remote_title(std::string_view /*args*/, StringSink& out) noexcept {
   start();
   out.cat("returning to title\n");
   return true;
+}
+
+std::span<const app::FeatureVerb> TitleFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{app::feature_verb("title", &TitleFeature::remote_title)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

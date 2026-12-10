@@ -217,7 +217,7 @@ std::string_view actor_name(const game::GameEnv& env, uptr actor, std::array<cha
     return {};
   usize len = 0;
   for (usize chunk = 0; chunk < 64; chunk += 8) {
-    if (!env.mem->read_bytes(name + chunk, {reinterpret_cast<u8*>(buf.data() + chunk), 8}).has_value())
+    if (!env.mem->read_bytes(name + chunk, bytes_of(buf.data() + chunk, 8)).has_value())
       break;
     usize k = chunk;
     while (k < chunk + 8 && buf[k])
@@ -596,16 +596,16 @@ Vec3 to_world(const std::array<f32, 16>& m, Vec3 l) noexcept {
 
 // A shape's (offset, count) pair at `field`: where its array starts in the shape and how many, if
 // it lies inside the shape.
-bool rel_array(const u8* shape, u32 size, u32 field, u32 item, u32& start, u32& count) noexcept {
-  const u32 offset = load_le<u32>(shape + field), n = load_le<u32>(shape + field + 4);
-  if (!n || static_cast<u64>(field) + offset + static_cast<u64>(n) * item > size)
+bool rel_array(std::span<const u8> shape, u32 field, u32 item, u32& start, u32& count) noexcept {
+  const u32 offset = load_le<u32>(&shape[field]), n = load_le<u32>(&shape[field + 4]);
+  if (!n || static_cast<u64>(field) + offset + static_cast<u64>(n) * item > shape.size())
     return false;
   start = field + offset;
   count = n;
   return true;
 }
 
-void polytope(const Found& f, const u8* shape, u32 size, std::span<const Vec3> local, f32 r,
+void polytope(const Found& f, std::span<const u8> shape, std::span<const Vec3> local, f32 r,
               u32 colour, bool fill) noexcept {
   const int n = static_cast<int>(local.size());
   std::array<Vec3, kMaxPoints> world{};
@@ -622,10 +622,10 @@ void polytope(const Found& f, const u8* shape, u32 size, std::span<const Vec3> l
   const Vec3 middle = to_world(f.m, centre);
 
   u32 face_at = 0, index_at = 0, n_faces = 0, n_indices = 0;
-  bool ok = rel_array(shape, size, kShapeFaces, 4, face_at, n_faces) &&
-            rel_array(shape, size, kShapeIndices, 1, index_at, n_indices) && n_faces <= kMaxFaces;
+  bool ok = rel_array(shape, kShapeFaces, 4, face_at, n_faces) &&
+            rel_array(shape, kShapeIndices, 1, index_at, n_indices) && n_faces <= kMaxFaces;
   for (u32 fi = 0; ok && fi < n_faces; ++fi) {
-    const u32 first = load_le<u16>(shape + face_at + fi * 4), count = shape[face_at + fi * 4 + 2];
+    const u32 first = load_le<u16>(&shape[face_at + fi * 4]), count = shape[face_at + fi * 4 + 2];
     if (count < 3 || first + count > n_indices)
       ok = false;
     for (u32 j = 0; ok && j < count; ++j)
@@ -664,8 +664,8 @@ void polytope(const Found& f, const u8* shape, u32 size, std::span<const Vec3> l
   }
 
   for (u32 fi = 0; fi < n_faces; ++fi) {
-    const u32 first = load_le<u16>(shape + face_at + fi * 4), count = shape[face_at + fi * 4 + 2];
-    const u8* idx = shape + index_at + first;
+    const u32 first = load_le<u16>(&shape[face_at + fi * 4]), count = shape[face_at + fi * 4 + 2];
+    const auto idx = shape.subspan(index_at + first, count);
     for (u32 j = 0; j < count; ++j) {
       const u8 i0 = idx[j], i1 = idx[(j + 1) % count];
       if (i0 < i1)
@@ -681,16 +681,16 @@ void draw(const game::GameEnv& env, const HitViewFeature& hv, const Found& f) no
   if (size < kShapeMinSize || size > kShapeMaxSize ||
       !env.mem->read_bytes(f.shape, {g.shape.data(), size}).has_value())
     return;
-  const u8* shape = g.shape.data();
+  const std::span<const u8> shape{g.shape.data(), size};
   u32 points = 0, n = 0;
-  if (!rel_array(shape, size, kShapePoints, 12, points, n) || n > kMaxPoints)
+  if (!rel_array(shape, kShapePoints, 12, points, n) || n > kMaxPoints)
     return;
-  const f32 r = load_le<f32>(shape + kShapeRadius);
+  const f32 r = load_le<f32>(&shape[kShapeRadius]);
   if (!(r >= 0 && r <= 20))
     return;
   std::array<Vec3, kMaxPoints> local{};
   for (u32 i = 0; i < n; ++i) {
-    const Vec3 l = load_le<Vec3>(shape + points + i * 12);
+    const Vec3 l = load_le<Vec3>(&shape[points + i * 12]);
     for (const f32 v : {l.x, l.y, l.z})
       if (!(v >= -50 && v <= 50))
         return;
@@ -713,7 +713,7 @@ void draw(const game::GameEnv& env, const HitViewFeature& hv, const Found& f) no
     else
       capsule(a, b, r, colour);
   } else {
-    polytope(f, shape, size, {local.data(), n}, r, colour, fill);
+    polytope(f, shape, {local.data(), n}, r, colour, fill);
   }
 }
 
@@ -1059,50 +1059,58 @@ static void list_bodies(std::string_view name, StringSink& out) noexcept {
   out.cat("hitlist: ", n, '\n');
 }
 
-bool HitViewFeature::on_remote(std::string_view cmd, std::string_view args,
-                               StringSink& out) noexcept {
-  if (app::remote_toggle_verb("hitview", cmd, args, shown, out))
-    return true;
-  if (cmd == "hitparts") {
-    static constexpr std::array<std::string_view, kHitParts> kPartNames{"attack", "bump", "invincible",
-                                                                       "hurt", "pickup"};
-    std::array<uptr, 8> found{};
-    const usize n = game::actors_named(args, found);
-    for (usize i = 0; i < n; ++i) {
-      const u8 parts = parts_of(found[i]);
-      out.cat("hitparts: ", args, " 0x", Hex{found[i], 0, false}, ':');
-      for (usize p = 0; p < kHitParts; ++p) {
-        if ((parts >> p) & 1u) {
-          out.cat(' ', kPartNames[p]);
-        }
+bool HitViewFeature::remote_hitview(std::string_view args, StringSink& out) noexcept {
+  (void)app::remote_toggle_flag("hitview", args, shown, out);
+  return true;
+}
+
+bool HitViewFeature::remote_hitparts(std::string_view args, StringSink& out) noexcept {
+  static constexpr std::array<std::string_view, kHitParts> kPartNames{"attack", "bump", "invincible",
+                                                                     "hurt", "pickup"};
+  std::array<uptr, 8> found{};
+  const usize n = game::actors_named(args, found);
+  for (usize i = 0; i < n; ++i) {
+    const u8 parts = parts_of(found[i]);
+    out.cat("hitparts: ", args, " 0x", Hex{found[i], 0, false}, ':');
+    for (usize p = 0; p < kHitParts; ++p) {
+      if ((parts >> p) & 1u) {
+        out.cat(' ', kPartNames[p]);
       }
-      out.cat(parts ? "\n" : " none\n");
     }
-    out.cat(n ? "hitparts: " : "err: hitparts: ", n, " named ", args, '\n');
-    return true;
+    out.cat(parts ? "\n" : " none\n");
   }
-  if (cmd == "hitlist" && !args.empty()) {
+  out.cat(n ? "hitparts: " : "err: hitparts: ", n, " named ", args, '\n');
+  return true;
+}
+
+bool HitViewFeature::remote_hitlist(std::string_view args, StringSink& out) noexcept {
+  if (!args.empty()) {
     list_bodies(args, out);
     return true;
   }
-  if (cmd == "hitlist") {
-    const auto& env = game::active_env();
-    if (!env)
-      return true;
-    for (usize i = 0; i < g.found.size(); ++i) {
-      const Found& f = g.found[i];
-      const uptr owner = env.read_ptr(f.body + kBodyOwner);
-      const uptr al = rd_ptr(env, owner, kOwnerActor);
-      const uptr actor = al ? rd_ptr(env, al, 8) : 0;
-      std::array<char, 72> buf{};
-      const std::string_view name = actor ? actor_name(env, actor, buf) : std::string_view{};
-      out.cat(kKindNames[f.kind], ' ', name.empty() ? std::string_view{"-"} : name, ' ');
-      out.cat(Fixed{f.distance, 1}, " m at ", Fixed{f.m[12], 2}, ' ', Fixed{f.m[13], 2}, ' ');
-      out.cat(Fixed{f.m[14], 2}, '\n');
-    }
+  const auto& env = game::active_env();
+  if (!env)
     return true;
+  for (usize i = 0; i < g.found.size(); ++i) {
+    const Found& f = g.found[i];
+    const uptr owner = env.read_ptr(f.body + kBodyOwner);
+    const uptr al = rd_ptr(env, owner, kOwnerActor);
+    const uptr actor = al ? rd_ptr(env, al, 8) : 0;
+    std::array<char, 72> buf{};
+    const std::string_view name = actor ? actor_name(env, actor, buf) : std::string_view{};
+    out.cat(kKindNames[f.kind], ' ', name.empty() ? std::string_view{"-"} : name, ' ');
+    out.cat(Fixed{f.distance, 1}, " m at ", Fixed{f.m[12], 2}, ' ', Fixed{f.m[13], 2}, ' ');
+    out.cat(Fixed{f.m[14], 2}, '\n');
   }
-  return false;
+  return true;
+}
+
+std::span<const app::FeatureVerb> HitViewFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{
+      app::feature_verb("hitview", &HitViewFeature::remote_hitview),
+      app::feature_verb("hitparts", &HitViewFeature::remote_hitparts),
+      app::feature_verb("hitlist", &HitViewFeature::remote_hitlist)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

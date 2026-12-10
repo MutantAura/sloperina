@@ -7,6 +7,7 @@
 #include <span>
 #include <type_traits>
 
+#include "core/binary.hpp"
 #include "core/containers.hpp"
 #include "core/fn_ref.hpp"
 #include "core/types.hpp"
@@ -45,6 +46,11 @@ struct Region {
 
 // The region containing addr; nullopt when the query fails or reports a zero size.
 std::optional<Region> region_at(uptr addr) noexcept;
+
+// The n bytes of this process's memory at addr, accessed directly.
+inline std::span<u8> span_at(uptr addr, usize n) noexcept {
+  return {reinterpret_cast<u8*>(addr), n};
+}
 
 // True when addr lies in an executable region.
 bool is_executable(uptr addr) noexcept;
@@ -88,7 +94,7 @@ class IMemory {
     // Keep these hot, everywhere-inlined paths as explicit has_value() checks: rewriting them with
     // Result::transform / GZ_TRY grew the NSO's .text by ~10 KB.
     T val{};
-    auto r = read_bytes(addr, {reinterpret_cast<u8*>(&val), sizeof(T)});
+    auto r = read_bytes(addr, bytes_of(val));
     if (!r.has_value())
       return Err(r.error());
     return val;
@@ -99,7 +105,7 @@ class IMemory {
   [[nodiscard]] Result<void, MemError> write(uptr addr, const T& val) noexcept {
     if ((addr & (alignof(T) - 1u)) != 0)
       return Err(MemError::Unaligned);
-    return write_bytes(addr, {reinterpret_cast<const u8*>(&val), sizeof(T)});
+    return write_bytes(addr, bytes_of(val));
   }
 
   [[nodiscard]] Result<uptr, MemError> read_ptr(uptr addr) noexcept { return read<uptr>(addr); }

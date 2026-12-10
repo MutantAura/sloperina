@@ -1,5 +1,7 @@
 #include "features/scene/warp.hpp"
 
+#include <array>
+
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "app/ui/menu.hpp"
@@ -215,10 +217,7 @@ void WarpFeature::on_settings(app::SettingsVisitor& v) noexcept {
   v.visit("warp_arrival_cutscenes", arrival_cutscenes);
 }
 
-bool WarpFeature::on_remote(std::string_view cmd, std::string_view args,
-                            StringSink& out) noexcept {
-  if (!iequals(cmd, "warp"))
-    return false;
+bool WarpFeature::remote_warp(std::string_view args, StringSink& out) noexcept {
   if (iequals(args, "cancel")) {
     cancel();
     out.cat("warp cancelled\n");
@@ -240,6 +239,11 @@ bool WarpFeature::on_remote(std::string_view cmd, std::string_view args,
   start_warp(map, spawn, true, {}, false);
   out.cat("warp ", map, " ", spawn, "\n");
   return true;
+}
+
+std::span<const app::FeatureVerb> WarpFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{app::feature_verb("warp", &WarpFeature::remote_warp)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

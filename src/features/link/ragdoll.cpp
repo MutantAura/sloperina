@@ -1,5 +1,7 @@
 #include "features/link/ragdoll.hpp"
 
+#include <array>
+
 #include "app/binds.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
@@ -71,12 +73,14 @@ void RagdollFeature::on_settings(app::SettingsVisitor& v) noexcept {
   v.visit("ragdoll_r3", r3_shortcut);
 }
 
-bool RagdollFeature::on_remote(std::string_view cmd, std::string_view /*args*/,
-                               StringSink& out) noexcept {
-  if (!iequals(cmd, "ragdoll"))
-    return false;
+bool RagdollFeature::remote_ragdoll(std::string_view /*args*/, StringSink& out) noexcept {
   out.cat(trigger() ? "ragdoll=ok\n" : "err: link not loaded\n");
   return true;
+}
+
+std::span<const app::FeatureVerb> RagdollFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{app::feature_verb("ragdoll", &RagdollFeature::remote_ragdoll)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

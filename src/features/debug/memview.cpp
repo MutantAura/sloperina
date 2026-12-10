@@ -1,3 +1,4 @@
+#include "core/binary.hpp"
 #include "features/debug/memview.hpp"
 
 #include <array>
@@ -117,7 +118,7 @@ bool read_cell(uptr addr, i32 size, u64& value) noexcept {
   const auto env = game::active_env();
   if (!env.valid() || !env.mem->is_mapped(addr, static_cast<usize>(size), platform::MemPerm::Read))
     return false;
-  return env.mem->read_bytes(addr, {reinterpret_cast<u8*>(&value), static_cast<usize>(size)})
+  return env.mem->read_bytes(addr, bytes_of(value).first(static_cast<usize>(size)))
       .has_value();
 }
 
@@ -190,9 +191,7 @@ void MemViewFeature::format_row(usize r, StringSink& out) const noexcept {
     if (!read_cell(row + static_cast<uptr>(cell * size), size, value)) {
       used += std::snprintf(at, left, "%.*s", width, "?????????????????");
     } else if (format == MemViewFormat::Float) {
-      f32 f = 0.0f;
-      const u32 bits = static_cast<u32>(value);
-      std::memcpy(&f, &bits, sizeof(f));
+      const f32 f = std::bit_cast<f32>(static_cast<u32>(value));
       used += std::snprintf(at, left, "%13.6g", static_cast<double>(f));
     } else {
       used += std::snprintf(at, left, "%0*llx", width, static_cast<unsigned long long>(value));
@@ -327,7 +326,7 @@ void MemViewFeature::change_digit(uptr row, int dir) noexcept {
   value = step_digit(value, shift, dir);
   const auto env = game::active_env();
   if (!env.valid() ||
-      !env.mem->write_bytes(addr, {reinterpret_cast<const u8*>(&value), static_cast<usize>(size)})) {
+      !env.mem->write_bytes(addr, bytes_of(std::as_const(value)).first(static_cast<usize>(size)))) {
     render::post_notice("that memory is read-only");
   }
 }
@@ -476,12 +475,14 @@ void MemViewFeature::on_menu(app::MenuBuilder& root) noexcept {
   });
 }
 
-bool MemViewFeature::on_remote(std::string_view cmd, std::string_view /*args*/,
-                               StringSink& out) noexcept {
-  if (cmd != "memview")
-    return false;
+bool MemViewFeature::remote_memview(std::string_view /*args*/, StringSink& out) noexcept {
   out.cat("0x", Hex{base_addr_, 16});
   return true;
+}
+
+std::span<const app::FeatureVerb> MemViewFeature::remote_verbs() const noexcept {
+  static constexpr std::array kVerbs{app::feature_verb("memview", &MemViewFeature::remote_memview)};
+  return kVerbs;
 }
 
 }  // namespace gz::features

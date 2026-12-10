@@ -21,7 +21,8 @@ class AirwallFeature final : public app::Feature {
   void on_overlay(render::Overlay3D& ov) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& s) noexcept override;
-  bool on_remote(std::string_view cmd, std::string_view args, StringSink& out) noexcept override;
+  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
+  bool remote_airwalls(std::string_view args, StringSink& out) noexcept;
 
   // Computes Link's current penetration depth against active map airwalls (used by W_AIRWALL).
   std::optional<AirwallQuery> query_at(std::string_view map_name, Vec3 pos) const noexcept;

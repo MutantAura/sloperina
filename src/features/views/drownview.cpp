@@ -6,7 +6,7 @@
 #include <cstring>
 
 #include "app/remote.hpp"
-#include "features/saves/memfile.hpp"
+#include "features/saves/memfile/memfile.hpp"
 #include "features/views/watches.hpp"
 #include "game/actors.hpp"
 #include "game/env.hpp"

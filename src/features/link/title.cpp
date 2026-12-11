@@ -8,7 +8,7 @@
 #include "core/hash.hpp"
 #include "core/string.hpp"
 #include "features/debug/freecam.hpp"
-#include "features/saves/memfile.hpp"
+#include "features/saves/memfile/memfile.hpp"
 #include "features/scene/eventskip.hpp"
 #include "features/scene/warp.hpp"
 #include "game/env.hpp"

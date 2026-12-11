@@ -10,7 +10,7 @@
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "features/debug/placer.hpp"
-#include "features/saves/memfile.hpp"
+#include "features/saves/memfile/memfile.hpp"
 #include "game/actors.hpp"
 #include "game/env.hpp"
 #include "game/link.hpp"

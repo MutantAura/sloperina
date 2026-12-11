@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "fakes/fake_fs.hpp"
-#include "features/saves/memfile.hpp"
+#include "features/saves/memfile/memfile.hpp"
 
 using namespace gz;
 using namespace gz::features;

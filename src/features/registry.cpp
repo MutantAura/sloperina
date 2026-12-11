@@ -24,7 +24,7 @@
 #include "features/link/remake.hpp"
 #include "features/link/title.hpp"
 #include "features/link/tpose.hpp"
-#include "features/saves/memfile.hpp"
+#include "features/saves/memfile/memfile.hpp"
 #include "features/saves/savebackup.hpp"
 #include "features/scene/eventskip.hpp"
 #include "features/scene/quests.hpp"

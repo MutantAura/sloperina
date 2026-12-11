@@ -1,4 +1,4 @@
-#include "features/saves/memfile.hpp"
+#include "features/saves/memfile/memfile.hpp"
 
 #include <array>
 #include <cmath>
@@ -7,7 +7,7 @@
 
 #include "core/math.hpp"
 #include "core/string.hpp"
-#include "features/saves/memfile_actor_util.hpp"
+#include "features/saves/memfile/actor_util.hpp"
 #include "game/actors.hpp"
 #include "game/env.hpp"
 #include "game/gamedata.hpp"

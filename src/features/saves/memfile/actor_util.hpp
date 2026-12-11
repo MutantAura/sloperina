@@ -6,7 +6,7 @@
 #include <array>
 #include <string_view>
 
-#include "features/saves/memfile.hpp"
+#include "features/saves/memfile/memfile.hpp"
 #include "game/env.hpp"
 
 namespace gz::features::memfile_detail {

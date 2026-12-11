@@ -56,7 +56,7 @@ LDLIBS                = -lgcc
 HOST_CXXFLAGS         = -std=c++23 -O2 -MMD -MP -fno-math-errno -Wall -Wextra -Werror -Wno-unused-parameter -I$(SRCDIR)
 
 NSO_DIRS              = platform game render app features
-CXXSRC                = $(foreach d,$(NSO_DIRS),$(wildcard $(SRCDIR)/$(d)/*.cpp) $(wildcard $(SRCDIR)/$(d)/*/*.cpp))
+CXXSRC                = $(foreach d,$(NSO_DIRS),$(wildcard $(SRCDIR)/$(d)/*.cpp) $(wildcard $(SRCDIR)/$(d)/*/*.cpp) $(wildcard $(SRCDIR)/$(d)/*/*/*.cpp))
 CSRC                  = $(SRCDIR)/third_party/zstd_decompress.c $(wildcard $(SRCDIR)/game/generated/*.c)
 SSRC                  = $(wildcard $(SRCDIR)/platform/*.S)
 

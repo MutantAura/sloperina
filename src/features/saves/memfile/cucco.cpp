@@ -6,7 +6,7 @@
 #include <cstring>
 #include <string_view>
 
-#include "features/saves/memfile_actor_util.hpp"
+#include "features/saves/memfile/actor_util.hpp"
 #include "game/actors.hpp"
 #include "platform/log.hpp"
 

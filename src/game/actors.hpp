@@ -79,6 +79,27 @@ usize for_each_actor(Fn&& fn) noexcept {
   }));
 }
 
+// Calls `fn` with the address of each actor in ActorMgr's tree (duplicate-key chains included)
+// whose header is readable, without reading anything else; `fn` returns false to stop early.
+usize walk_actors(FnRef<bool(uptr)> fn) noexcept;
+template <typename Fn>
+  requires std::is_void_v<std::invoke_result_t<Fn&, uptr>>
+usize walk_actors(Fn&& fn) noexcept {
+  return walk_actors(FnRef<bool(uptr)>([&fn](uptr a) noexcept {
+    fn(a);
+    return true;
+  }));
+}
+
+// The actor an ActorLink/handle at `handle` names (entry at +0x08, generation at +0x10 matched
+// against the entry's +0x48, actor at entry+0x40); 0 when stale or unreadable.
+uptr actor_from_handle(uptr handle) noexcept;
+
+// Actor header offsets.
+inline constexpr u32 kActorNamePtr = 0x20;  // const char*
+inline constexpr u32 kActorStateOff = 0x2C;  // u32; >= kActorStateDead: dead or being deleted
+inline constexpr u32 kActorStateDead = 7;
+
 // Finds running actors whose name matches `name` (exact).
 usize actors_named(std::string_view name, std::span<uptr> out) noexcept;
 

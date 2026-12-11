@@ -94,7 +94,7 @@ void walk_actor_tree(const GameEnv& env, Visitor&& visit) noexcept {
   FixedVec<platform::GamePtr<void>, 64> stack{};
   (void)stack.push_back(env.ptr(*root));
   usize visited = 0;
-  while (!stack.empty() && visited < 1024) {
+  while (!stack.empty() && visited < 4096) {
     const auto node = stack.back();
     stack.pop_back();
     ++visited;
@@ -299,6 +299,36 @@ bool spawn_request(std::string_view name, Vec3 pos, f32 yaw_degrees, uptr* handl
 }
 
 }  // namespace
+
+usize walk_actors(FnRef<bool(uptr)> fn) noexcept {
+  const auto& env = active_env();
+  if (!env)
+    return 0;
+  usize seen = 0;
+  walk_actor_tree(env, [&](platform::GamePtr<void> actor) noexcept {
+    if (!env.mem->is_mapped(actor.addr(), kActorPreActor + 8u, platform::MemPerm::Read))
+      return true;
+    ++seen;
+    return fn(actor.addr());
+  });
+  return seen;
+}
+
+uptr actor_from_handle(uptr handle) noexcept {
+  const auto& env = active_env();
+  if (!env || !env.mem->is_mapped(handle, 0x14, platform::MemPerm::Read))
+    return 0;
+  const auto gen = env.mem->read<u32>(handle + 0x10);
+  if (!gen || *gen == 0xFFFFFFFFu)
+    return 0;
+  const uptr entry = env.mem->read_ptr(handle + 0x08).value_or(0);
+  if (!entry || (entry & 7u) != 0 || !env.mem->is_mapped(entry, 0x4C, platform::MemPerm::Read))
+    return 0;
+  if (env.mem->read<u32>(entry + 0x48).value_or(~*gen) != *gen)
+    return 0;
+  const uptr actor = env.mem->read_ptr(entry + 0x40).value_or(0);
+  return (actor && (actor & 7u) == 0) ? actor : 0;
+}
 
 usize for_each_actor(FnRef<bool(const ActorInfo&)> fn) noexcept {
   const auto& env = active_env();

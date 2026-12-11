@@ -35,6 +35,9 @@ std::optional<CctHandles> link_cct() noexcept;
 
 // Direct low-level setters on a resolved CctHandles.
 bool cct_set_position(const CctHandles& cct, Vec3 pos) noexcept;
+// Sets the controller's 3x3 rotation (row-major) through its property's vtable; call after
+// cct_set_position, which keeps the pending rotation.
+bool cct_set_rotation(const CctHandles& cct, const std::array<f32, 9>& rot) noexcept;
 bool cct_set_velocity(const CctHandles& cct, Vec3 vel) noexcept;
 bool cct_force_no_hit(const CctHandles& cct, bool enable) noexcept;
 

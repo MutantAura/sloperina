@@ -227,6 +227,18 @@ bool cct_set_position(const CctHandles& cct, Vec3 pos) noexcept {
   return true;
 }
 
+bool cct_set_rotation(const CctHandles& cct, const std::array<f32, 9>& rot) noexcept {
+  constexpr u32 kVtSetRotation = 0x110u;
+  const auto& env = active_env();
+  if (!cct.property || !env || !env.has_vtable(cct.property, env.build->vt_cct_property))
+    return false;
+  auto* set_rotation = env.virtual_fn<void(uptr, const f32*)>(cct.property, kVtSetRotation);
+  if (!set_rotation)
+    return false;
+  set_rotation(cct.property, rot.data());
+  return true;
+}
+
 bool cct_set_velocity(const CctHandles& cct, Vec3 vel) noexcept {
   const auto& env = active_env();
   if (!cct.body || !env || !vel.bounded(kMaxVelocity))

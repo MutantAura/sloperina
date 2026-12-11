@@ -66,22 +66,6 @@ void copy_plain_floats(platform::IMemory& mem, uptr dst, std::span<const u8> src
   }
 }
 
-// The actor an actor handle names, or 0 when the handle is stale.
-uptr handle_actor(platform::IMemory& mem, uptr handle) noexcept {
-  if (!mem.is_mapped(handle, 0x14, platform::MemPerm::Read))
-    return 0;
-  const auto id = mem.read<u32>(handle + 0x10);
-  if (!id || *id == 0xFFFFFFFFu)
-    return 0;
-  const uptr entry = rd_ptr(mem, handle + 8);
-  if (!aligned(entry) || !mem.is_mapped(entry, 0x4C, platform::MemPerm::Read))
-    return 0;
-  const auto entry_id = mem.read<u32>(entry + 0x48);
-  if (!entry_id || *entry_id != *id)
-    return 0;
-  return rd_ptr(mem, entry + 0x40);
-}
-
 uptr camera_component(const game::GameEnv& env, uptr actor) noexcept {
   if (!aligned(actor))
     return 0;
@@ -104,7 +88,7 @@ uptr resolve_camera(const game::GameEnv& env, uptr* actor_out = nullptr) noexcep
   const uptr slot = rd_ptr(mem, env.main_base + env.build->player_camera_holder);
   const uptr holder = slot ? rd_ptr(mem, slot) : 0;
   if (holder) {
-    actor = handle_actor(mem, holder + 0x38);
+    actor = game::actor_from_handle(holder + 0x38);
     comp = camera_component(env, actor);
   }
   if (!comp) {
@@ -340,21 +324,30 @@ bool camera_drawn(const game::GameEnv& env) noexcept {
   return true;
 }
 
+uptr camera_actor(const game::GameEnv& env) noexcept {
+  uptr actor = 0;
+  (void)resolve_camera(env, &actor);
+  return actor;
+}
+
 bool camera_angle_exceeded(const MemfileSlot& st) noexcept {
   auto pose = game::CameraSteer::read_pose();
   if (!pose.has_value())
     return false;
-  const f32 sx = st.view[3] - st.view[0];
-  const f32 sz = st.view[5] - st.view[2];
-  const f32 cx = static_cast<f32>(pose->at[0] - pose->eye[0]);
-  const f32 cz = static_cast<f32>(pose->at[2] - pose->eye[2]);
-  const f32 sl = fast_sqrtf(sx * sx + sz * sz);
-  const f32 cl = fast_sqrtf(cx * cx + cz * cz);
-  if (sl < 0.01f || cl < 0.01f)
+  // The 3D angle between the drawn look-at-to-eye direction and the saved one.
+  std::array<f32, 3> a{}, b{};
+  for (usize i = 0; i < 3; ++i) {
+    a[i] = static_cast<f32>(pose->eye[i] - pose->at[i]);
+    b[i] = st.view[i] - st.view[3 + i];
+  }
+  const f32 cx = a[1] * b[2] - a[2] * b[1];
+  const f32 cy = a[2] * b[0] - a[0] * b[2];
+  const f32 cz = a[0] * b[1] - a[1] * b[0];
+  const f32 dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const f32 cross = fast_sqrtf(cx * cx + cy * cy + cz * cz);
+  if (cross == 0.0f && dot == 0.0f)
     return false;
-  const f32 dot = std::clamp((sx * cx + sz * cz) / (sl * cl), -1.0f, 1.0f);
-  const f32 cos_thresh = std::cos(kCameraTurnedDeg * kDegToRad);
-  return dot < cos_thresh;
+  return atan2f(cross, dot) * kRadToDeg > kCameraTurnedDeg;
 }
 
 }  // namespace gz::features

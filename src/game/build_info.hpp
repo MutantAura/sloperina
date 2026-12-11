@@ -185,6 +185,9 @@ struct BuildOffsets {
   ReqOff lifter_force_lift;
   ReqOff player_lift_anim;
   ReqOff bsa_set_action_verb;
+  ReqOff lifter_drop;               // (lifter, reason, f32, f32): Link lets go of what he holds
+  ReqOff ai_controller_update;      // (ctrl, dt0, dt1): runs one AIController tick
+  ReqOff frame_counter_node_vtable;  // SelectorGenericFrameCounter node vtable
   ReqOff aal_system_ptr;
 
   std::array<LinkPath, 5> link_paths;

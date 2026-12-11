@@ -153,6 +153,9 @@ inline constexpr std::array<BuildOffsets, 2> kBuilds = {{
         .lifter_force_lift = 0x2DFC590,
         .player_lift_anim = 0x2FC3780,
         .bsa_set_action_verb = 0x93440,
+        .lifter_drop = 0x2DFC500,
+        .ai_controller_update = 0x94130,
+        .frame_counter_node_vtable = 0x4A98280,
         .aal_system_ptr = 0x4E12D18,
         .link_paths = {{
             {0x4DC7210, 0x480},
@@ -282,6 +285,9 @@ inline constexpr std::array<BuildOffsets, 2> kBuilds = {{
         .lifter_force_lift = 0x2E50E40,
         .player_lift_anim = 0x30185B0,
         .bsa_set_action_verb = 0xC08F0,
+        .lifter_drop = 0x2E50DB0,
+        .ai_controller_update = 0xC2090,
+        .frame_counter_node_vtable = 0x4AFD250,
         .aal_system_ptr = 0x4E83178,
         .link_paths = {{
             {0x4E371D0, 0x480},

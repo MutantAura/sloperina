@@ -115,31 +115,68 @@ constexpr bool actor_alive(const ActorInfo& a) noexcept {
   return a.state >= kActorStateRunning && a.state <= kActorStateRunningLast;
 }
 
+// A placed actor's InstanceId, 0 for one without (spawned at run time).
+u64 actor_placed_id(uptr actor) noexcept;
+uptr actor_find_instance(u64 instance_id) noexcept;
+
 // Up to N entries keyed by their `actor` member, oldest first. Adding to a full set drops the
-// oldest entry.
+// oldest entry. Each entry also carries `u64 instance` (its actor's InstanceId) and `i32 rebind`
+// (keep() passes left to find it again); an entry waiting to be found again has actor 0.
 template <typename Entry, usize N>
 class PerActorSet {
  public:
+  // keep() passes an entry waits for its actor after a memfile load.
+  static constexpr i32 kRebindPasses = 4;
+
   Entry* find(uptr actor) noexcept {
     return actor ? entries_.find([actor](const Entry& e) { return e.actor == actor; }) : nullptr;
   }
   const Entry* find(uptr actor) const noexcept {
     return actor ? entries_.find([actor](const Entry& e) { return e.actor == actor; }) : nullptr;
   }
-  // The entry for fresh.actor, adding fresh when there is none.
+  // The entry for fresh.actor, adding fresh (with its actor's InstanceId) when there is none.
   Entry& find_or_add(const Entry& fresh) noexcept {
-    Entry* e = find(fresh.actor);
-    return e ? *e : entries_.insert_evict_front(fresh);
+    if (Entry* e = find(fresh.actor))
+      return *e;
+    Entry& e = entries_.insert_evict_front(fresh);
+    e.instance = actor_placed_id(fresh.actor);
+    e.rebind = 0;
+    return e;
   }
   void remove(uptr actor) noexcept {
     entries_.erase_if([actor](const Entry& e) { return e.actor == actor; });
   }
-  // Drops the entries whose actor is gone or no longer running.
-  void drop_gone() noexcept {
-    entries_.erase_if([](const Entry& e) {
-      ActorInfo a{};
-      return !actor_read(e.actor, a) || !actor_alive(a);
-    });
+  // Drops the entries whose actor is gone or no longer running. While a memfile loads, or once
+  // `loads_done` has moved on, a placed actor's entry waits instead and is bound to the actor
+  // with its InstanceId again; one whose pointer now holds another actor is treated as gone.
+  void keep(bool loading, u32 loads_done) noexcept {
+    const bool loaded = loads_done != loads_seen_;
+    loads_seen_ = loads_done;
+    for (Entry& e : entries_) {
+      if (e.actor) {
+        ActorInfo a{};
+        bool gone = !actor_read(e.actor, a) || !actor_alive(a);
+        if (!gone && loaded && e.instance)
+          gone = actor_placed_id(e.actor) != e.instance;
+        if (!gone)
+          continue;
+        e.actor = 0;
+        if (!e.instance || !(loading || loaded)) {
+          e.rebind = 0;
+          continue;
+        }
+        e.rebind = kRebindPasses;
+      }
+      if (loading)
+        continue;
+      if (const uptr found = actor_find_instance(e.instance)) {
+        e.actor = found;
+        e.rebind = 0;
+      } else if (e.rebind > 0) {
+        --e.rebind;
+      }
+    }
+    entries_.erase_if([](const Entry& e) { return !e.actor && e.rebind <= 0; });
   }
 
   bool empty() const noexcept { return entries_.empty(); }
@@ -151,6 +188,7 @@ class PerActorSet {
 
  private:
   FixedVec<Entry, N> entries_{};
+  u32 loads_seen_ = 0;
 };
 
 // Reads an actor's pack name (Gyaml name at +0x260).

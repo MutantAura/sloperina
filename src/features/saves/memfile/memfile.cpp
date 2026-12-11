@@ -1370,6 +1370,7 @@ void MemfileFeature::finish_load(usize idx, bool fast) noexcept {
     if (const auto env = game::active_env(); env.valid())
       refresh_warp_mgr(env, store().slots[idx]);
   }
+  ++loads_done_;
   set_status("loaded");
   render::post_noticef("memfile %u loaded", static_cast<unsigned>(idx + 1));
   status_.clear();

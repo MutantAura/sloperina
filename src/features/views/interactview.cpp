@@ -105,6 +105,8 @@ struct Shown {
 struct Choice {
   uptr actor = 0;
   std::array<bool, InteractViewFeature::kParts> shown{};
+  u64 instance = 0;
+  i32 rebind = 0;
 };
 constexpr usize kMaxChoices = 16;
 
@@ -363,7 +365,7 @@ void add_found(uptr actor) noexcept {
 // and those with a choice of their own wherever they are.
 void scan() noexcept {
   g.found.clear();
-  g.choices.drop_gone();
+  g.choices.keep(memfile_feature().loading(), memfile_feature().loads_done());
   const auto& placer = placer_feature();
   const uptr selected = placer.selected();
   if (selected && row_of_actor(selected) && shows_any(selected))
@@ -380,7 +382,7 @@ void scan() noexcept {
     }
   }
   for (const Choice& c : g.choices)
-    if (shows_any(c.actor))
+    if (c.actor && shows_any(c.actor))
       add_found(c.actor);
 }
 
@@ -720,7 +722,9 @@ void door_frame() noexcept {
     return;
   }
   game::ActorInfo a{};
-  if (!game::actor_read(door, a) || !game::actor_alive(a)) {
+  const bool replaced = door == dr.watched && dr.was_loading && !loading && dr.watched_id &&
+                        game::actor_placed_id(door) != dr.watched_id;
+  if (!game::actor_read(door, a) || !game::actor_alive(a) || replaced) {
     dr.held.clear(), dr.nodes.clear(), dr.nodes_door = 0;
     if (door == dr.close_door) {
       dr.close_door = 0;

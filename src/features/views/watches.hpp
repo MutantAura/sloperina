@@ -4,6 +4,7 @@
 #include <optional>
 #include <span>
 #include <string_view>
+#include <utility>
 
 #include "app/feature.hpp"
 #include "core/containers.hpp"
@@ -49,6 +50,15 @@ enum class BuiltinWatch : u8 {
 };
 
 inline constexpr usize kBuiltinWatchCount = static_cast<usize>(BuiltinWatch::Count);
+// The built-in watches that follow one actor chosen in the actor browser (door close, drowning).
+inline constexpr u32 kActorWatches =
+    (1u << std::to_underlying(BuiltinWatch::DoorClose)) | (1u << std::to_underlying(BuiltinWatch::Drown)) |
+    (1u << std::to_underlying(BuiltinWatch::FadeOut)) | (1u << std::to_underlying(BuiltinWatch::Respawn)) |
+    (1u << std::to_underlying(BuiltinWatch::DrownState)) | (1u << std::to_underlying(BuiltinWatch::RespawnX)) |
+    (1u << std::to_underlying(BuiltinWatch::RespawnY)) | (1u << std::to_underlying(BuiltinWatch::RespawnZ));
+constexpr bool actor_watch(BuiltinWatch id) noexcept {
+  return std::to_underlying(id) < 32u && ((kActorWatches >> std::to_underlying(id)) & 1u) != 0;
+}
 inline constexpr usize kWatchLabelMax = 12;
 inline constexpr usize kMemoryWatchMax = 16;
 inline constexpr usize kWatchListMax = kBuiltinWatchCount + kMemoryWatchMax;

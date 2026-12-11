@@ -249,7 +249,8 @@ void keep_own() noexcept {
     Own& o = l.own[i];
     if (o.actor) {
       game::ActorInfo a{};
-      if (!game::actor_read(o.actor, a) || a.state >= 7u) {
+      const bool replaced = l.was_loading && !loading && o.id && game::actor_placed_id(o.actor) != o.id;
+      if (!game::actor_read(o.actor, a) || a.state >= 7u || replaced) {
         if (in_load && (o.id || !o.pack.empty())) {
           o.actor = 0;
           o.rebind = kRebindFrames;

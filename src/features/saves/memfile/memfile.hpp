@@ -437,6 +437,8 @@ class MemfileFeature final : public app::Feature {
   void set_active_slot(usize idx) noexcept { active_slot_ = idx % kMemfileSlots; }
   bool busy() const noexcept { return !std::holds_alternative<Idle>(state_); }
   bool loading() const noexcept;
+  // Memfile loads finished since boot.
+  u32 loads_done() const noexcept { return loads_done_; }
   std::string_view status_text() const noexcept { return status_.view(); }
 
   bool save_slot(usize idx) noexcept;
@@ -596,6 +598,7 @@ class MemfileFeature final : public app::Feature {
   bool saw_unload_ = false;
 
   usize active_slot_ = 0;
+  u32 loads_done_ = 0;
   bool fast_reload_ = true;
   bool session_ = true;
   bool actors_ = true;

@@ -847,9 +847,14 @@ void DrownViewFeature::on_frame(bool /*menu_open*/) noexcept {
                                  BuiltinWatch::RespawnZ})
       watches.set_builtin_enabled(w, false);
   };
+  const bool load_ended = g.was_loading && !loading;
+  // After a load the pointer may hold another actor: one with a different InstanceId is gone.
+  const auto replaced = [load_ended](uptr actor, u64 id) noexcept {
+    return load_ended && id && game::actor_placed_id(actor) != id;
+  };
   bool watched_running = false;
   if (g.watched) {
-    if (actor_gone(g.watched, &watched_running)) {
+    if (actor_gone(g.watched, &watched_running) || replaced(g.watched, g.watched_id)) {
       if (in_load && (g.watched_id || !g.watched_pack.empty())) {
         g.watched = 0;
         g.watched_rebind = kRebindFrames;
@@ -885,7 +890,7 @@ void DrownViewFeature::on_frame(bool /*menu_open*/) noexcept {
   for (usize i = 0; i < g.shown.size(); ++i) {
     Shown& s = g.shown[i];
     if (s.actor) {
-      if (actor_gone(s.actor)) {
+      if (actor_gone(s.actor) || replaced(s.actor, s.id)) {
         if (in_load && (s.id || !s.pack.empty())) {
           s.actor = 0;
           s.rebind = kRebindFrames;

@@ -11,6 +11,7 @@
 #include "app/ui/builder.hpp"
 #include "core/binary.hpp"
 #include "features/link/age.hpp"
+#include "features/saves/memfile/memfile.hpp"
 #include "game/actors.hpp"
 #include "game/camera.hpp"
 #include "game/env.hpp"
@@ -174,6 +175,8 @@ struct Cam {
 struct Own {
   uptr actor = 0;
   u8 parts = 0;
+  u64 instance = 0;
+  i32 rebind = 0;
 };
 
 struct State {
@@ -930,7 +933,7 @@ void HitViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
     return;
   const auto& env = game::active_env();
   if (!g.own.empty() && --g.forget_wait <= 0) {
-    g.own.drop_gone();
+    g.own.keep(memfile_feature().loading(), memfile_feature().loads_done());
     g.forget_wait = 30;
   }
   const auto link_pos = game::link_drawn_pos();

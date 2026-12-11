@@ -457,6 +457,8 @@ std::optional<u64> actor_instance_id(uptr actor) noexcept {
   return *id;
 }
 
+u64 actor_placed_id(uptr actor) noexcept { return actor_instance_id(actor).value_or(0); }
+
 std::optional<std::array<f32, 12>> actor_bone_matrix(uptr actor, const char* bone) noexcept {
   constexpr u32 kComponentsModel = 0x08u;   // the model component: its vtable slot 0xF8 gives the model
   constexpr u32 kModelGetterSlot = 0xF8u;

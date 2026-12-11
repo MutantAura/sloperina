@@ -1434,19 +1434,21 @@ void WatchesFeature::on_settings(app::SettingsVisitor& v) noexcept {
   v.visit("input_display_y", input_display_y);
   // watch_list: a bit per built-in watch listed. watch_order: the built-ins in list order, a
   // letter each ('a' + id, upper case when hidden). watch_types: a digit per built-in, its type.
+  // The watches that follow one actor (kActorWatches) are left out: they are never read back.
   u32 mask = 0;
   for (const auto& s : store().list)
-    if (!s.memory)
+    if (!s.memory && !actor_watch(s.id))
       mask |= 1u << std::to_underlying(s.id);
   const u32 mask_before = mask;
   v.visit("watch_list", mask);
   if (mask != mask_before)
     for (usize i = 0; i < kBuiltinWatchCount; ++i)
-      set_builtin_enabled(static_cast<BuiltinWatch>(i), (mask & (1u << i)) != 0);
+      if (!actor_watch(static_cast<BuiltinWatch>(i)))
+        set_builtin_enabled(static_cast<BuiltinWatch>(i), (mask & (1u << i)) != 0);
 
   FixedString<64> order{};
   for (const auto& s : store().list)
-    if (!s.memory)
+    if (!s.memory && !actor_watch(s.id))
       order.push_back(static_cast<char>((s.hidden ? 'A' : 'a') + std::to_underlying(s.id)));
   const FixedString<64> order_before = order;
   v.visit_string("watch_order", order);
@@ -1455,7 +1457,7 @@ void WatchesFeature::on_settings(app::SettingsVisitor& v) noexcept {
     for (const char c : order.view()) {
       const bool hidden = c >= 'A' && c < 'A' + static_cast<char>(kBuiltinWatchCount);
       const i32 id = c - (hidden ? 'A' : 'a');
-      if (id < 0 || id >= static_cast<i32>(kBuiltinWatchCount))
+      if (id < 0 || id >= static_cast<i32>(kBuiltinWatchCount) || actor_watch(static_cast<BuiltinWatch>(id)))
         continue;
       bool dup = false;
       for (const auto& s : list)
@@ -1468,7 +1470,7 @@ void WatchesFeature::on_settings(app::SettingsVisitor& v) noexcept {
       (void)list.push_back(s);
     }
     for (const auto& s : store().list)
-      if (s.memory)
+      if (s.memory || actor_watch(s.id))
         (void)list.push_back(s);
     store().list = list;
   }

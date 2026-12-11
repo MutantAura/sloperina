@@ -9,6 +9,7 @@
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "features/debug/placer.hpp"
+#include "features/saves/memfile/memfile.hpp"
 #include "game/actors.hpp"
 #include "game/env.hpp"
 #include "game/gamedata.hpp"
@@ -114,6 +115,7 @@ struct Choice {
   uptr actor = 0;
   u64 instance = 0;
   std::array<bool, 2> shown{};
+  i32 rebind = 0;
 };
 
 struct State {
@@ -359,14 +361,14 @@ void scan(const game::GameEnv& env, Vec3 link) noexcept {
       (void)g.found.push_back(a.ptr);
     return true;
   });
-  g.choices.drop_gone();
+  g.choices.keep(memfile_feature().loading(), memfile_feature().loads_done());
   for (const Choice& c : g.choices) {
     if (g.found.full())
       break;
     bool listed = false;
     for (usize k = 0; k < g.found.size(); ++k)
       listed |= g.found[k] == c.actor;
-    if (!listed && is_guard(env, c.actor))
+    if (!listed && c.actor && is_guard(env, c.actor))
       (void)g.found.push_back(c.actor);
   }
 }

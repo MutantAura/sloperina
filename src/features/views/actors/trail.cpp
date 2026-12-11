@@ -1,12 +1,12 @@
 #include "core/binary.hpp"
-#include "features/views/trail.hpp"
+#include "features/views/actors/trail.hpp"
 
 #include <array>
 #include <atomic>
 #include <cmath>
 
 #include "features/saves/memfile/memfile.hpp"
-#include "features/views/drownview.hpp"
+#include "features/views/actors/drownview.hpp"
 #include "game/actors.hpp"
 #include "game/env.hpp"
 #include "game/patch_abi.hpp"

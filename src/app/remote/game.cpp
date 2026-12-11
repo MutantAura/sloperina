@@ -1,9 +1,9 @@
-#include "app/remote_game.hpp"
+#include "app/remote/game.hpp"
 
 #include <array>
 #include <cmath>
 
-#include "app/remote_menu.hpp"
+#include "app/remote/menu.hpp"
 #include "game/actors.hpp"
 #include "game/events.hpp"
 #include "game/gamedata.hpp"

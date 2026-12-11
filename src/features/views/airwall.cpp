@@ -5,7 +5,7 @@
 #include <array>
 #include <cmath>
 
-#include "app/remote.hpp"
+#include "app/remote/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "core/math.hpp"

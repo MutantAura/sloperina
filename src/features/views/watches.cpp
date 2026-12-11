@@ -8,7 +8,7 @@
 #include <limits>
 
 #include "app/binds.hpp"
-#include "app/remote.hpp"
+#include "app/remote/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "app/ui/osk.hpp"
@@ -19,8 +19,8 @@
 #include "features/link/lock.hpp"
 #include "features/scene/timeofday.hpp"
 #include "features/views/airwall.hpp"
-#include "features/views/drownview.hpp"
-#include "features/views/interactview.hpp"
+#include "features/views/actors/drownview.hpp"
+#include "features/views/actors/interactview.hpp"
 #include "game/offsets.hpp"
 #include "game/actors.hpp"
 #include "game/env.hpp"

@@ -179,11 +179,12 @@ src/
 │   │   └── osk.hpp / .cpp        # On-screen keyboard (gz grid + swkbd bridge)
 │   ├── settings.hpp / .cpp       # INI load/save visitor (including enum overload; features register their own keys)
 │   ├── lang.hpp / .cpp           # Translation lookup table (sd:/sloperinaGZ/lang/)
-│   ├── remote.hpp / .cpp         # Dual-protocol file-driven script runner + per-feature command router
-│   ├── remote_args.hpp           # ArgReader (word/dec/hex/real), reply_err, RemoteVerb tables & find_verb/run_verb
-│   ├── remote_game.hpp / .cpp    # Game-state remote commands (wait, until, trace, pause/step)
-│   ├── remote_menu.hpp / .cpp    # Menu navigation & inspection remote commands
-│   └── remote_debug.hpp / .cpp   # Memory/actor/debug inspection remote commands
+│   └── remote/
+│       ├── remote.hpp / .cpp     # Dual-protocol file-driven script runner + per-feature command router
+│       ├── args.hpp              # ArgReader (word/dec/hex/real), reply_err, RemoteVerb tables & find_verb/run_verb
+│       ├── game.hpp / .cpp       # Game-state remote commands (wait, until, trace, pause/step)
+│       ├── menu.hpp / .cpp       # Menu navigation & inspection remote commands
+│       └── debug.hpp / .cpp      # Memory/actor/debug inspection remote commands
 │
 ├── features/                     # Layer 5: Self-contained bolt-on features (39 registered)
 │   ├── registry.cpp              # Single registry of all 39 enabled Feature instances
@@ -217,17 +218,18 @@ src/
 │   │   └── savebackup.hpp / .cpp # Automatic SD save mirror & named/numbered archives + caption refresh
 │   ├── views/
 │   │   ├── watches.hpp / .cpp    # Built-in & memory watches, locks, timer, lag counter
-│   │   ├── enemyhp.hpp / .cpp    # Floating enemy HP bars
 │   │   ├── airwall.hpp / .cpp    # Air wall outlines & containment check
 │   │   ├── airwall_geom.hpp      # WallFrame, find_airmap, wall/shape penetration & draw_wall (airwall, voidmap, levitate)
 │   │   ├── voidmap.hpp / .cpp    # Voxel ground map & deadly void cells
-│   │   ├── hitview.hpp / .cpp    # Actor hitbox/bounds visualization
-│   │   ├── interactview.hpp/.cpp # Actor interaction/grab/open radii
-│   │   ├── guardview.hpp / .cpp  # Guard vision cones & patrol paths
 │   │   ├── savepos.hpp / .cpp    # AutoSaveMgr slot view & safety search
-│   │   ├── drownview.hpp / .cpp  # Drowning animal timers & respawn beams
-│   │   ├── trail.hpp / .cpp      # Cucco teleport substep trail hook
-│   │   └── markers.hpp / .cpp    # Coordinate markers, rings/beams & markers.txt persistence
+│   │   ├── markers.hpp / .cpp    # Coordinate markers, rings/beams & markers.txt persistence
+│   │   └── actors/
+│   │       ├── enemyhp.hpp / .cpp     # Floating enemy HP bars
+│   │       ├── hitview.hpp / .cpp     # Actor hitbox/bounds visualization
+│   │       ├── interactview.hpp/.cpp  # Actor interaction/grab/open radii
+│   │       ├── guardview.hpp / .cpp   # Guard vision cones & patrol paths
+│   │       ├── drownview.hpp / .cpp   # Drowning animal timers & respawn beams
+│   │       └── trail.hpp / .cpp       # Cucco teleport substep trail hook
 │   └── debug/
 │       ├── actors_menu.hpp/.cpp  # Nearby actor browser, inspector & spawner
 │       ├── placer.hpp / .cpp     # Free-placement actor spawner
@@ -386,7 +388,7 @@ Concrete freestanding, NVN, and architectural notes to keep in mind for ongoing 
   - Layer 3 (`render/nvn_hook`) exposes `NvnTraceHooks` for `features/debug/frametrace`, and Layer 4 (`app/feature`) exposes optional `on_module_init`, `on_input(InputArbitrator&)`, `wants_world_freeze()`, `on_frame_end()`, `on_pause_tick()`, and `on_ui_frame()` hooks — eliminating reverse `L3 -> L5` and `L4 -> L5` dependencies.
   - `platform::IFileSystem` path joining with Horizon mount prefixes (e.g. `"save:"`) must always insert `'/'` (`"save:/child"`, not `"save:child"`).
   - Each practice/debug capability is a single-responsibility bolt-on `Feature` (39 total registered in `src/features/registry.cpp`), with `SmallFn<Sig, 24>` / `SmallAction<24>` powering zero-heap menu callbacks, `ChoiceData` enum overloads, and dynamic `on_enter` pages; `memfile` lives in `features/saves/memfile/` (`memfile`, `szm`, `actors`, `actor_util`, `cucco`, `camera`, `browser`).
-- **Dual remote protocol support:** `src/app/remote.cpp` supports both `tools/remote.py`'s `sd:/sloperinaGZ/remote/cmd.txt` -> `out.txt` (`id <tag>`, `<frame> <tag> <line> ok|err ...`, `<frame> <tag> end`) and direct `sd:/sloperinaGZ/remote_cmd.txt` -> `remote_out.txt`.
+- **Dual remote protocol support:** `src/app/remote/remote.cpp` supports both `tools/remote.py`'s `sd:/sloperinaGZ/remote/cmd.txt` -> `out.txt` (`id <tag>`, `<frame> <tag> <line> ok|err ...`, `<frame> <tag> end`) and direct `sd:/sloperinaGZ/remote_cmd.txt` -> `remote_out.txt`.
 - **Generated tables & host test caching:** Generated C11 tables live in `src/game/generated/` with C++23 `std::span` adapters (`gz::game::data::*`), `tools/gendata.py` and `tools/actornames.py` emit there directly, and `GD_STR_*` constants live in `data.h` to avoid circular header dependencies. `Makefile` tracks header dependencies via `-MMD -MP`, caches shared host library objects (`.SECONDARY: $(HOST_LIB_OBJS)`) into `obj/host_lib/libhost.a`, and links each of the 14 unit test binaries against the archive.
 
 ### 4.4 Known Architectural Gaps & Tracked Divergences

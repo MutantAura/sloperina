@@ -1,11 +1,11 @@
-#include "features/views/guardview.hpp"
+#include "features/views/actors/guardview.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <optional>
 
-#include "app/remote.hpp"
+#include "app/remote/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "features/debug/placer.hpp"

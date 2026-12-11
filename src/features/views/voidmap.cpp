@@ -9,7 +9,7 @@
 #include <optional>
 #include <utility>
 
-#include "app/remote.hpp"
+#include "app/remote/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "game/env.hpp"

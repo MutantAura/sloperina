@@ -2,7 +2,7 @@
 
 #include <array>
 
-#include "app/remote.hpp"
+#include "app/remote/remote.hpp"
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
 #include "game/offsets.hpp"

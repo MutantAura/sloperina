@@ -6,7 +6,7 @@
 #include <numbers>
 
 #include "app/binds.hpp"
-#include "app/remote_args.hpp"
+#include "app/remote/args.hpp"
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
 #include "features/link/levitate.hpp"

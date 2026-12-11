@@ -1,9 +1,9 @@
-#include "app/remote_menu.hpp"
+#include "app/remote/menu.hpp"
 
 #include <variant>
 
 #include "app/binds.hpp"
-#include "app/remote_args.hpp"
+#include "app/remote/args.hpp"
 #include "app/ui/menu.hpp"
 #include "app/ui/osk.hpp"
 #include "core/containers.hpp"

@@ -8,7 +8,7 @@
 #include "app/feature.hpp"
 #include "app/job_queue.hpp"
 #include "app/lang.hpp"
-#include "app/remote.hpp"
+#include "app/remote/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "app/ui/menu.hpp"

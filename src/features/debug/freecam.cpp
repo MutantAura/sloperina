@@ -5,7 +5,7 @@
 #include <cmath>
 
 #include "app/binds.hpp"
-#include "app/remote.hpp"
+#include "app/remote/remote.hpp"
 #include "features/debug/placer.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"

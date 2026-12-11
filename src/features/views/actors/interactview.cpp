@@ -1,12 +1,12 @@
 #include "core/binary.hpp"
-#include "features/views/interactview.hpp"
+#include "features/views/actors/interactview.hpp"
 
 #include <array>
 #include <cmath>
 #include <cstring>
 #include <string_view>
 
-#include "app/remote.hpp"
+#include "app/remote/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "features/debug/placer.hpp"

@@ -8,7 +8,7 @@
 #include "core/state_machine.hpp"
 #include "features/link/levitate.hpp"
 #include "features/link/position.hpp"
-#include "features/views/drownview.hpp"
+#include "features/views/actors/drownview.hpp"
 #include "game/actors.hpp"
 #include "game/link.hpp"
 #include "platform/input.hpp"

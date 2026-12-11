@@ -5,7 +5,7 @@
 #include <string_view>
 
 #include "app/binds.hpp"
-#include "app/remote_game.hpp"
+#include "app/remote/game.hpp"
 #include "core/string.hpp"
 #include "core/types.hpp"
 #include "platform/fs.hpp"

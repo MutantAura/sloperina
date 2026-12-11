@@ -1,11 +1,11 @@
 #include "core/binary.hpp"
-#include "features/views/drownview.hpp"
+#include "features/views/actors/drownview.hpp"
 
 #include <array>
 #include <cmath>
 #include <cstring>
 
-#include "app/remote.hpp"
+#include "app/remote/remote.hpp"
 #include "features/saves/memfile/memfile.hpp"
 #include "features/views/watches.hpp"
 #include "game/actors.hpp"

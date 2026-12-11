@@ -1,4 +1,4 @@
-#include "features/views/hitview.hpp"
+#include "features/views/actors/hitview.hpp"
 
 #include <array>
 #include <cmath>
@@ -6,7 +6,7 @@
 #include <span>
 #include <string_view>
 
-#include "app/remote.hpp"
+#include "app/remote/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "core/binary.hpp"

@@ -4,7 +4,7 @@
 #include <array>
 #include <cstdio>
 
-#include "app/remote.hpp"
+#include "app/remote/remote.hpp"
 #include "platform/fs.hpp"
 #include "platform/log.hpp"
 #include "render/nvn_hook.hpp"

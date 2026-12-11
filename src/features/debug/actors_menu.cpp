@@ -4,7 +4,7 @@
 #include <cmath>
 #include <cstdio>
 
-#include "app/remote_args.hpp"
+#include "app/remote/args.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "app/ui/menu.hpp"

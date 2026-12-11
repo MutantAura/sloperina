@@ -1,11 +1,11 @@
-#include "app/remote_debug.hpp"
+#include "app/remote/debug.hpp"
 
 #include <array>
 #include <cmath>
 
-#include "app/remote_args.hpp"
+#include "app/remote/args.hpp"
 #include "core/binary.hpp"
-#include "features/views/guardview.hpp"
+#include "features/views/actors/guardview.hpp"
 #include "game/actors.hpp"
 #include "game/env.hpp"
 #include "game/link.hpp"

@@ -3,7 +3,7 @@
 #include <span>
 #include <string_view>
 
-#include "app/remote_args.hpp"
+#include "app/remote/args.hpp"
 #include "core/string.hpp"
 
 // Remote commands for finding where the game keeps things.

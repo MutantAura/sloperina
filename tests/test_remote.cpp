@@ -1,7 +1,7 @@
 #include <cassert>
 #include <cstdio>
 
-#include "app/remote.hpp"
+#include "app/remote/remote.hpp"
 #include "app/binds.hpp"
 #include "app/settings.hpp"
 #include "platform/input.hpp"

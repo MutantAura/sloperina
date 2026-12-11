@@ -1,12 +1,12 @@
-#include "app/remote.hpp"
+#include "app/remote/remote.hpp"
 
 #include <array>
 
 #include "app/binds.hpp"
 #include "app/feature.hpp"
-#include "app/remote_debug.hpp"
-#include "app/remote_args.hpp"
-#include "app/remote_menu.hpp"
+#include "app/remote/debug.hpp"
+#include "app/remote/args.hpp"
+#include "app/remote/menu.hpp"
 #include "app/runtime.hpp"
 #include "app/settings.hpp"
 #include "app/ui/menu.hpp"

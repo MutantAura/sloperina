@@ -1,8 +1,8 @@
-#include "features/views/enemyhp.hpp"
+#include "features/views/actors/enemyhp.hpp"
 
 #include <array>
 
-#include "app/remote.hpp"
+#include "app/remote/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "core/containers.hpp"

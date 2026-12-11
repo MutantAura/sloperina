@@ -3,7 +3,7 @@
 #include <span>
 #include <string_view>
 
-#include "app/remote_args.hpp"
+#include "app/remote/args.hpp"
 #include "core/string.hpp"
 
 // Menu items by path for remote scripts. A path is item names separated by '/', in any case, from

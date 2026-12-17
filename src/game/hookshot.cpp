@@ -1,7 +1,10 @@
 #include "game/hookshot.hpp"
 
+#include <algorithm>
+#include <bit>
 #include <cstring>
 #include <span>
+#include <type_traits>
 
 #include "core/binary.hpp"
 #include "core/string.hpp"
@@ -14,6 +17,8 @@
 #include "platform/memory.hpp"
 
 namespace gz::game {
+
+static_assert(std::is_trivially_copyable_v<HookshotRecordSnapshot>);
 
 namespace {
 
@@ -29,14 +34,144 @@ constexpr std::array<f32, 9> kIdentity3x3 = {
     0.0f, 0.0f, 1.0f,
 };
 
+namespace actor_off {
+constexpr u32 kRuntimeId = 0x18;
+constexpr u32 kState = 0x2C;
+constexpr u32 kMaxState = 7u;
+constexpr u32 kPreActor = 0x3D8;
+constexpr u32 kPreInstanceId = 0x88;
+constexpr usize kMappedSize = 0x3E0;
+}  // namespace actor_off
+
+namespace link_off {
+constexpr usize kHandleSize = 0x18;
+constexpr u32 kSlotPtr = 0x08;
+constexpr u32 kRuntimeId = 0x10;
+constexpr u32 kFlags = 0x16;
+constexpr u32 kEmptyId = 0xFFFFFFFFu;
+constexpr usize kSlotSize = 0x50;
+constexpr u32 kSlotActor = 0x40;
+constexpr u32 kSlotRuntimeId = 0x48;
+}  // namespace link_off
+
+namespace rec_off {
+constexpr u32 kBucketCount = 0x08;
+constexpr usize kBucketTailField = 0x04;
+constexpr u32 kMode = 0x10;
+constexpr u32 kScalarBlock = 0x58;
+constexpr u32 kScalarBlockLen = 0xA0;
+constexpr usize kDir = 0x7C;
+constexpr usize kPhase = 0xBC;
+constexpr usize kFlagCC = 0xCC;
+constexpr usize kFlagD0 = 0xD0;
+constexpr usize kFlagD4 = 0xD4;
+constexpr usize kFlagDA = 0xDA;
+constexpr usize kFlagF4 = 0xF4;
+}  // namespace rec_off
+
+namespace comp_off {
+constexpr u32 kSlot = 0x3D0;
+constexpr usize kSize = 0x2A4;
+constexpr u32 kOwner = 0x18;
+constexpr u32 kFlags = 0x20;
+constexpr u32 kActiveStateIdx = 0x24;
+constexpr u32 kActiveStatePtr = 0x30;
+constexpr u32 kStates = 0x38;
+constexpr u32 kType = 0xD8;
+constexpr u32 kExpectedType = 7u;
+constexpr u32 kVectorsA = 0x100;
+constexpr u32 kVectorsB = 0x12C;
+constexpr u32 kCachedRecord = 0x168;
+constexpr u32 kTail = 0x260;
+constexpr u32 kMotion = 0x264;
+}  // namespace comp_off
+
+namespace state_off {
+constexpr usize kFlightIndex = 2;
+constexpr u32 kOwner = 0x18;
+constexpr u32 kComp = 0x48;
+constexpr usize kIdleTimer = 0x08;
+constexpr usize kIdleFlag = 0x60;
+constexpr usize kReadyTimer = 0x10;
+constexpr u32 kFlightHitLink = 0xF8;
+}  // namespace state_off
+
+namespace query_off {
+constexpr u32 kTableSlot = 0x338;
+constexpr u32 kTableRows = 0x20;
+constexpr u32 kTableCount = 0x2C;
+constexpr usize kRowStride = 0x10;
+constexpr u32 kRowQueryPtr = 0x08;
+constexpr u32 kMaxRows = 256u;
+constexpr usize kSize = 0xDA;
+constexpr u32 kOrigin = 0x4C;
+constexpr u32 kDirection = 0x58;
+constexpr u32 kStatus = 0x94;
+constexpr u32 kResult = 0xA8;
+constexpr usize kResultSize = 0x32;
+constexpr u32 kResultBodyId = 0xD0;
+constexpr u32 kInvalidBodyId = 0xFFFFFFFFu;
+}  // namespace query_off
+
+namespace bullet_off {
+constexpr u32 kPhysCompSlot = 0x50;
+constexpr usize kPhysCompSize = 0x40;
+constexpr u32 kRootOffset = 0x20;
+constexpr u32 kTablePtr = 0xE0;
+constexpr u32 kTableCount = 0x08;
+constexpr u32 kTableRows = 0x10;
+constexpr usize kRowStride = 0x18;
+constexpr u32 kRowKey = 0x08;
+constexpr u32 kMaxRows = 64u;
+constexpr u32 kBodyPtr = 0x190;
+constexpr usize kBodySize = 0x178;
+constexpr usize kBulletSize = 0x138;
+constexpr u32 kContactsPtr = 0xF0;
+constexpr usize kContactsSize = 0xA5;
+constexpr u32 kEnabledFlags = 0x48;
+constexpr u32 kCurrMotion = 0x4C;
+constexpr u32 kPrevMotion = 0x94;
+constexpr u32 kMode = 0xF8;
+constexpr u32 kBodyPendingPtr = 0x60;
+constexpr u32 kBodyFlags = 0x70;
+constexpr u64 kBodySuppressedBit = 1ull << 11;
+constexpr usize kPendingSize = 0x108;
+constexpr u32 kPendingValue = 0xF8;
+constexpr u32 kPendingMask = 0x100;
+constexpr u64 kPendingSuppressedBit = 1ull << 19;
+}  // namespace bullet_off
+
+struct Slice {
+  u32 off;
+  u32 len;
+};
+
+constexpr std::array<Slice, 2> kRecordSlices{{
+    {rec_off::kMode, 4u},
+    {rec_off::kScalarBlock, rec_off::kScalarBlockLen},
+}};
+
+std::array<Slice, 3> state_slices(usize index) noexcept {
+  const u32 end = (index == state_off::kFlightIndex) ? static_cast<u32>(kHookshotRecordSize)
+                                                     : static_cast<u32>(kStateSize[index]);
+  return {{{0x08u, 0x10u}, {0x20u, 0x21u}, {0x50u, end - 0x50u}}};
+}
+
 // Persistent .bss storage for restored bone names when a snapshot's bone string differs from the
 // live pointer in rec+0x50 / cached+0x50.
 constexpr usize kBoneSlots = 8;
 std::array<std::array<char, kHookshotBoneMax>, kBoneSlots> g_restored_bone{};
 std::array<std::array<char, kHookshotBoneMax>, kBoneSlots> g_restored_cached_bone{};
 
+template <usize Off, typename T, usize N>
+  requires std::is_trivially_copyable_v<T>
+void put_at(std::array<u8, N>& buf, const T& val) noexcept {
+  static_assert(Off + sizeof(T) <= N);
+  store_le(buf.data() + Off, val);
+}
+
 bool mapped(const GameEnv& env, uptr addr, usize len, bool write) noexcept {
-  if (!env.mem || addr < 0x1000u || (addr & 7u) != 0)
+  if (!env.mem || !aligned_ptr(addr))
     return false;
   return env.mem->is_mapped(addr, len,
                             write ? platform::MemPerm::ReadWrite : platform::MemPerm::Read);
@@ -59,41 +194,83 @@ bool write_bytes_ok(const GameEnv& env, uptr addr, std::span<const u8> src) noex
   return env.mem && env.mem->write_bytes(addr, src).has_value();
 }
 
+bool read_slices(const GameEnv& env, uptr base, std::span<u8> dst,
+                 std::span<const Slice> slices) noexcept {
+  for (const Slice s : slices) {
+    if (!read_bytes_ok(env, base + s.off, dst.subspan(s.off, s.len)))
+      return false;
+  }
+  return true;
+}
+
+bool write_slices(const GameEnv& env, uptr base, std::span<const u8> src,
+                  std::span<const Slice> slices) noexcept {
+  for (const Slice s : slices) {
+    if (!write_bytes_ok(env, base + s.off, src.subspan(s.off, s.len)))
+      return false;
+  }
+  return true;
+}
+
 bool read_cstr_buf(const GameEnv& env, uptr addr, std::span<char> dst) noexcept {
   if (dst.empty())
     return false;
   std::memset(dst.data(), 0, dst.size());
   if (!env.mem || addr < 0x1000u)
     return false;
-  for (usize i = 0; i < dst.size(); ++i) {
-    const auto ch = env.read_opt<char>(addr + i);
-    if (!ch.has_value())
+  auto bytes = bytes_of(dst.data(), dst.size());
+  if (!env.mem->read_bytes(addr, bytes).has_value()) {
+    const usize to_page_end = 0x1000u - (addr & 0xFFFu);
+    if (to_page_end >= bytes.size() || !env.mem->read_bytes(addr, bytes.first(to_page_end)).has_value())
       return false;
-    dst[i] = *ch;
-    if (*ch == '\0')
+    bytes = bytes.first(to_page_end);
+  }
+  for (usize i = 0; i < bytes.size(); ++i) {
+    if (dst[i] == '\0') {
+      if (i + 1 < dst.size())
+        std::memset(dst.data() + i + 1, 0, dst.size() - (i + 1));
       return true;
+    }
   }
   return false;
 }
 
 bool str_terminated(std::span<const char> s) noexcept {
-  for (char c : s) {
-    if (c == '\0')
-      return true;
-  }
-  return false;
+  return std::ranges::contains(s, '\0');
 }
 
 bool cstr_eq(std::span<const char> a, std::span<const char> b) noexcept {
-  const std::string_view sa = cstr_view(a.data(), a.size());
-  const std::string_view sb = cstr_view(b.data(), b.size());
-  return sa == sb;
+  return cstr_view(a.data(), a.size()) == cstr_view(b.data(), b.size());
 }
 
 bool finite_f32(f32 v) noexcept {
-  u32 bits = 0;
-  std::memcpy(&bits, &v, sizeof(bits));
-  return (bits & 0x7F800000u) != 0x7F800000u;
+  return (std::bit_cast<u32>(v) & 0x7F800000u) != 0x7F800000u;
+}
+
+bool all_finite(std::span<const f32> xs) noexcept {
+  for (f32 v : xs) {
+    if (!finite_f32(v))
+      return false;
+  }
+  return true;
+}
+
+bool vec_finite(Vec3 v) noexcept {
+  return finite_f32(v.x) && finite_f32(v.y) && finite_f32(v.z);
+}
+
+bool pose_finite(const HookshotBulletPose& p) noexcept {
+  return vec_finite(p.pos) && all_finite(p.rot) && vec_finite(p.vel) && vec_finite(p.ang_vel);
+}
+
+bool is_zero(Vec3 v) noexcept {
+  return v.x == 0.0f && v.y == 0.0f && v.z == 0.0f;
+}
+
+bool actor_slot_matches(const GameEnv& env, uptr actor, uptr slot) noexcept {
+  return mapped(env, slot, link_off::kSlotSize, false) &&
+         env.read_ptr(slot + link_off::kSlotActor) == actor &&
+         env.read_or<u32>(slot + link_off::kSlotRuntimeId) == env.read_or<u32>(actor + actor_off::kRuntimeId);
 }
 
 uptr find_bucket(const GameEnv& env, uptr link, u32 key) noexcept {
@@ -113,42 +290,51 @@ uptr find_bucket(const GameEnv& env, uptr link, u32 key) noexcept {
 }
 
 uptr linked_actor(const GameEnv& env, uptr handle) noexcept {
-  if (!mapped(env, handle, 0x18, false))
+  if (!mapped(env, handle, link_off::kHandleSize, false))
     return 0;
-  const u32 id = env.read_or<u32>(handle + 0x10, 0xFFFFFFFFu);
-  const uptr slot = env.read_ptr(handle + 8);
-  if (id == 0xFFFFFFFFu || !mapped(env, slot, 0x50, false) || env.read_or<u32>(slot + 0x48) != id)
+  const u32 id = env.read_or<u32>(handle + link_off::kRuntimeId, link_off::kEmptyId);
+  const uptr slot = env.read_ptr(handle + link_off::kSlotPtr);
+  if (id == link_off::kEmptyId || !mapped(env, slot, link_off::kSlotSize, false) ||
+      env.read_or<u32>(slot + link_off::kSlotRuntimeId) != id) {
     return 0;
-  const uptr actor = env.read_ptr(slot + 0x40);
-  if (!mapped(env, actor, 0x3E0, false))
+  }
+  const uptr actor = env.read_ptr(slot + link_off::kSlotActor);
+  if (!mapped(env, actor, actor_off::kMappedSize, false))
     return 0;
-  return (env.read_or<u32>(actor + 0x18) == id && env.read_or<u32>(actor + 0x2C) < 7u) ? actor : 0;
+  if (env.read_or<u32>(actor + actor_off::kRuntimeId) != id ||
+      env.read_or<u32>(actor + actor_off::kState) >= actor_off::kMaxState) {
+    return 0;
+  }
+  return actor;
 }
 
 u64 read_instance_id(const GameEnv& env, uptr actor) noexcept {
-  const uptr pre = env.read_ptr(actor + 0x3D8);
-  if (!pre)
+  const auto id = env.read_at<u64>(actor, {actor_off::kPreActor}, actor_off::kPreInstanceId);
+  if (!id.has_value() || *id == 0xFFFFFFFFFFFFFFFFull || *id == 0xFFFFFFFFull)
     return 0;
-  const u64 id = env.read_or<u64>(pre + 0x88);
-  return (id == 0xFFFFFFFFFFFFFFFFull || id == 0xFFFFFFFFull) ? 0 : id;
+  return *id;
 }
 
 uptr find_component(const GameEnv& env, uptr hook, std::array<uptr, kHookshotStates>& out_states) noexcept {
-  const uptr c = env.follow(hook, {off::kActorComponents, 0x3D0}).value_or(0);
-  if (!mapped(env, c, 0x2A4, true) || env.read_ptr(c + 0x18) != hook ||
-      env.read_or<u32>(c + 0xD8) != 7u || !vtable_off(env, c)) {
+  const uptr c = env.follow(hook, {off::kActorComponents, comp_off::kSlot}).value_or(0);
+  if (!mapped(env, c, comp_off::kSize, true) ||
+      env.read_ptr(c + comp_off::kOwner) != hook ||
+      env.read_or<u32>(c + comp_off::kType) != comp_off::kExpectedType ||
+      !vtable_off(env, c)) {
     return 0;
   }
   for (usize i = 0; i < kHookshotStates; ++i) {
-    const uptr s = env.read_ptr(c + 0x38 + i * 8);
-    if (!mapped(env, s, kStateSize[i], true) || env.read_ptr(s + 0x18) != hook ||
-        env.read_ptr(s + 0x48) != c || !vtable_off(env, s)) {
+    const uptr s = env.read_ptr(c + comp_off::kStates + i * 8);
+    if (!mapped(env, s, kStateSize[i], true) ||
+        env.read_ptr(s + state_off::kOwner) != hook ||
+        env.read_ptr(s + state_off::kComp) != c ||
+        !vtable_off(env, s)) {
       return 0;
     }
     out_states[i] = s;
   }
-  const u32 active = env.read_or<u32>(c + 0x24, 0xFFFFFFFFu);
-  if (active >= kHookshotStates || env.read_ptr(c + 0x30) != out_states[active])
+  const u32 active = env.read_or<u32>(c + comp_off::kActiveStateIdx, link_off::kEmptyId);
+  if (active >= kHookshotStates || env.read_ptr(c + comp_off::kActiveStatePtr) != out_states[active])
     return 0;
   return c;
 }
@@ -156,31 +342,35 @@ uptr find_component(const GameEnv& env, uptr hook, std::array<uptr, kHookshotSta
 uptr find_hitcheck(const GameEnv& env, uptr hook) noexcept {
   if (!env.valid() || !env.build->hs_vt_hitcheck)
     return 0;
-  const uptr table = env.follow(hook, {off::kActorComponents, 0x338}).value_or(0);
-  const uptr rows = table ? env.read_ptr(table + 0x20) : 0;
-  const u32 count = table ? env.read_or<u32>(table + 0x2C) : 0;
-  if (!count || count > 256u || !mapped(env, rows, static_cast<usize>(count) * 16u, false))
+  const uptr table = env.follow(hook, {off::kActorComponents, query_off::kTableSlot}).value_or(0);
+  const uptr rows = table ? env.read_ptr(table + query_off::kTableRows) : 0;
+  const u32 count = table ? env.read_or<u32>(table + query_off::kTableCount) : 0;
+  if (!count || count > query_off::kMaxRows ||
+      !mapped(env, rows, static_cast<usize>(count) * query_off::kRowStride, false)) {
     return 0;
+  }
   for (u32 i = 0; i < count; ++i) {
-    const uptr row = rows + static_cast<usize>(i) * 16u;
+    const uptr row = rows + static_cast<usize>(i) * query_off::kRowStride;
     if (env.read_or<u32>(row) != kHitCheckKey)
       continue;
-    const uptr q = env.read_ptr(row + 8);
-    if (mapped(env, q, 0xDA, true) && vtable_off(env, q) == *env.build->hs_vt_hitcheck)
+    const uptr q = env.read_ptr(row + query_off::kRowQueryPtr);
+    if (mapped(env, q, query_off::kSize, true) && env.has_vtable(q, *env.build->hs_vt_hitcheck))
       return q;
   }
   return 0;
 }
 
 bool hitcheck_is_empty(const GameEnv& env, uptr q) noexcept {
-  if (!q || env.read_or<u16>(q + 0x94, 1) != 0 || env.read_or<u32>(q + 0xD0) != 0xFFFFFFFFu)
+  if (!q || env.read_or<u16>(q + query_off::kStatus, 1) != 0 ||
+      env.read_or<u32>(q + query_off::kResultBodyId) != query_off::kInvalidBodyId) {
     return false;
-  std::array<u8, 0x32> buf{};
-  if (!read_bytes_ok(env, q + 0xA8, buf))
+  }
+  std::array<u8, query_off::kResultSize> buf{};
+  if (!read_bytes_ok(env, q + query_off::kResult, buf))
     return false;
+  constexpr usize kBodyIdRel = query_off::kResultBodyId - query_off::kResult;
   for (usize i = 0; i < buf.size(); ++i) {
-    const usize off = 0xA8 + i;
-    if ((off < 0xD0 || off >= 0xD4) && buf[i] != 0)
+    if ((i < kBodyIdRel || i >= kBodyIdRel + 4) && buf[i] != 0)
       return false;
   }
   return true;
@@ -190,22 +380,26 @@ uptr find_bullet(const GameEnv& env, uptr hook, uptr& out_body) noexcept {
   out_body = 0;
   if (!env.valid() || !env.build->hs_vt_bullet)
     return 0;
-  const uptr root = env.follow(hook, {off::kActorComponents, 0x50, 0x20}).value_or(0);
-  const uptr table = root ? env.read_ptr(root + 0xE0) : 0;
-  const uptr rows = table ? env.read_ptr(table + 0x10) : 0;
-  const u32 count = table ? env.read_or<u32>(table + 8) : 0;
-  if (!count || count > 64u || !mapped(env, rows, static_cast<usize>(count) * 0x18u, false))
+  const uptr root =
+      env.follow(hook, {off::kActorComponents, bullet_off::kPhysCompSlot, bullet_off::kRootOffset}).value_or(0);
+  const uptr table = root ? env.read_ptr(root + bullet_off::kTablePtr) : 0;
+  const uptr rows = table ? env.read_ptr(table + bullet_off::kTableRows) : 0;
+  const u32 count = table ? env.read_or<u32>(table + bullet_off::kTableCount) : 0;
+  if (!count || count > bullet_off::kMaxRows ||
+      !mapped(env, rows, static_cast<usize>(count) * bullet_off::kRowStride, false)) {
     return 0;
+  }
   for (u32 i = 0; i < count; ++i) {
-    const uptr row = rows + static_cast<usize>(i) * 0x18u;
-    if (env.read_or<u32>(row + 8) != kBulletKey)
+    const uptr row = rows + static_cast<usize>(i) * bullet_off::kRowStride;
+    if (env.read_or<u32>(row + bullet_off::kRowKey) != kBulletKey)
       continue;
     const uptr bullet = env.read_ptr(row);
-    const uptr body = env.read_ptr(root + 0x190);
-    const uptr contacts = bullet ? env.read_ptr(bullet + 0xF0) : 0;
-    if (!mapped(env, bullet, 0x138, true) || vtable_off(env, bullet) != *env.build->hs_vt_bullet ||
-        !mapped(env, body, 0x178, true) || !vtable_off(env, body) ||
-        !mapped(env, contacts, 0xA5, true)) {
+    const uptr body = env.read_ptr(root + bullet_off::kBodyPtr);
+    const uptr contacts = bullet ? env.read_ptr(bullet + bullet_off::kContactsPtr) : 0;
+    if (!mapped(env, bullet, bullet_off::kBulletSize, true) ||
+        !env.has_vtable(bullet, *env.build->hs_vt_bullet) ||
+        !mapped(env, body, bullet_off::kBodySize, true) || !vtable_off(env, body) ||
+        !mapped(env, contacts, bullet_off::kContactsSize, true)) {
       return 0;
     }
     out_body = body;
@@ -215,19 +409,21 @@ uptr find_bullet(const GameEnv& env, uptr hook, uptr& out_body) noexcept {
 }
 
 bool body_is_suppressed(const GameEnv& env, uptr body) noexcept {
-  const uptr pending = env.read_ptr(body + 0x60);
-  if (mapped(env, pending, 0x108, false) && (env.read_or<u64>(pending + 0x100) & (1ull << 19)))
-    return (env.read_or<u32>(pending + 0xF8) & 1u) != 0;
-  return (env.read_or<u64>(body + 0x70) & (1ull << 11)) != 0;
+  const uptr pending = env.read_ptr(body + bullet_off::kBodyPendingPtr);
+  if (mapped(env, pending, bullet_off::kPendingSize, false) &&
+      (env.read_or<u64>(pending + bullet_off::kPendingMask) & bullet_off::kPendingSuppressedBit)) {
+    return (env.read_or<u32>(pending + bullet_off::kPendingValue) & 1u) != 0;
+  }
+  return (env.read_or<u64>(body + bullet_off::kBodyFlags) & bullet_off::kBodySuppressedBit) != 0;
 }
 
 bool capture_ref(const GameEnv& env, uptr handle, uptr link, uptr hook,
                  HookshotActorRef& out) noexcept {
   out = HookshotActorRef{};
-  if (!mapped(env, handle, 0x18, false))
+  if (!mapped(env, handle, link_off::kHandleSize, false))
     return false;
-  out.flags = env.read_or<u16>(handle + 0x16);
-  if (env.read_or<u32>(handle + 0x10, 0xFFFFFFFFu) == 0xFFFFFFFFu)
+  out.flags = env.read_or<u16>(handle + link_off::kFlags);
+  if (env.read_or<u32>(handle + link_off::kRuntimeId, link_off::kEmptyId) == link_off::kEmptyId)
     return true;
   const uptr a = linked_actor(env, handle);
   if (!a)
@@ -239,8 +435,8 @@ bool capture_ref(const GameEnv& env, uptr handle, uptr link, uptr hook,
   } else {
     out.instance_id = read_instance_id(env, a);
     out.kind = out.instance_id ? HookshotRefKind::Banc : HookshotRefKind::Session;
-    out.runtime_id = env.read_or<u32>(a + 0x18);
-    if (!read_cstr_buf(env, env.read_ptr(a + 0x20), out.name))
+    out.runtime_id = env.read_or<u32>(a + actor_off::kRuntimeId);
+    if (!read_cstr_buf(env, env.read_ptr(a + off::kActorName), out.name))
       return false;
   }
   return true;
@@ -272,11 +468,13 @@ bool resolve_ref(const GameEnv& env, const HookshotActorRef& ref, uptr link, upt
       usize matches = 0;
       for (usize i = 0; i < n; ++i) {
         const uptr a = actors[i];
-        if (!mapped(env, a, 0x3E0, false) || env.read_or<u32>(a + 0x2C) >= 7u)
+        if (!mapped(env, a, actor_off::kMappedSize, false) ||
+            env.read_or<u32>(a + actor_off::kState) >= actor_off::kMaxState) {
           continue;
+        }
         const bool ok = (ref.kind == HookshotRefKind::Banc)
                             ? (read_instance_id(env, a) == ref.instance_id)
-                            : (env.read_or<u32>(a + 0x18) == ref.runtime_id);
+                            : (env.read_or<u32>(a + actor_off::kRuntimeId) == ref.runtime_id);
         if (ok) {
           out_actor = a;
           ++matches;
@@ -287,11 +485,7 @@ bool resolve_ref(const GameEnv& env, const HookshotActorRef& ref, uptr link, upt
       break;
     }
   }
-  if (!out_actor)
-    return false;
-  const uptr slot = env.read_ptr(out_actor + 0x1B0);
-  return mapped(env, slot, 0x50, false) && env.read_ptr(slot + 0x40) == out_actor &&
-         env.read_or<u32>(slot + 0x48) == env.read_or<u32>(out_actor + 0x18);
+  return out_actor && actor_slot_matches(env, out_actor, env.read_ptr(out_actor + off::kActorHandleEntry));
 }
 
 bool bind_actor_link(const GameEnv& env, uptr handle, uptr actor, u16 flags) noexcept {
@@ -300,26 +494,21 @@ bool bind_actor_link(const GameEnv& env, uptr handle, uptr actor, u16 flags) noe
   const bool res = call_game<bool(uptr, uptr, u32)>(env.main_base, *env.build->hs_actor_link_bind,
                                                     handle, actor, static_cast<u32>(flags));
   if (!actor)
-    return env.read_or<u32>(handle + 0x10) == 0xFFFFFFFFu;
-  return res && env.read_or<u32>(handle + 0x10) == env.read_or<u32>(actor + 0x18) &&
-         env.read_ptr(handle + 8) == env.read_ptr(actor + 0x1B0);
+    return env.read_or<u32>(handle + link_off::kRuntimeId) == link_off::kEmptyId;
+  return res &&
+         env.read_or<u32>(handle + link_off::kRuntimeId) == env.read_or<u32>(actor + actor_off::kRuntimeId) &&
+         env.read_ptr(handle + link_off::kSlotPtr) == env.read_ptr(actor + off::kActorHandleEntry);
 }
 
-bool copy_state_scalars(const GameEnv& env, std::array<u8, kHookshotRecordSize>& buf, uptr state,
-                        usize index, bool restore) noexcept {
-  const usize end = (index == 2) ? 0xF8u : static_cast<usize>(kStateSize[index]);
-  const std::array<usize, 3> begin = {0x08u, 0x20u, 0x50u};
-  const std::array<usize, 3> len = {0x10u, 0x21u, end - 0x50u};
-  for (usize i = 0; i < 3; ++i) {
-    if (restore) {
-      if (!write_bytes_ok(env, state + begin[i], std::span<const u8>(buf.data() + begin[i], len[i])))
-        return false;
-    } else {
-      if (!read_bytes_ok(env, state + begin[i], std::span<u8>(buf.data() + begin[i], len[i])))
-        return false;
-    }
+bool bullet_snapshot_valid(const GameEnv& env, const HookshotBulletSnapshot& b) noexcept {
+  if (!b.vtable)
+    return true;
+  if (!env.build->hs_vt_bullet || b.vtable != *env.build->hs_vt_bullet || !b.body_vtable ||
+      b.mode != kBulletModeHook) {
+    return false;
   }
-  return true;
+  return pose_finite(b.motion.curr) && pose_finite(b.motion.prev) &&
+         is_zero(b.motion.curr.ang_vel) && is_zero(b.motion.prev.ang_vel);
 }
 
 bool snapshot_valid(const GameEnv& env, const HookshotRecordSnapshot& snap) noexcept {
@@ -329,79 +518,220 @@ bool snapshot_valid(const GameEnv& env, const HookshotRecordSnapshot& snap) noex
     return false;
   if (!str_terminated(snap.bone))
     return false;
-  if (snap.have_hook) {
-    if (!snap.component_vtable || snap.current_state >= kHookshotStates)
-      return false;
-    if (!str_terminated(snap.cached_bone))
-      return false;
-    for (f32 v : snap.pos) {
-      if (!finite_f32(v))
-        return false;
-    }
-    for (f32 v : snap.rot) {
-      if (!finite_f32(v))
-        return false;
-    }
-    if (snap.bullet_vtable) {
-      if (!env.build->hs_vt_bullet || snap.bullet_vtable != *env.build->hs_vt_bullet ||
-          !snap.body_vtable || snap.bullet_mode != kBulletModeHook || snap.bullet_enabled > 1u ||
-          snap.body_suppressed > 1u) {
-        return false;
-      }
-      for (f32 v : snap.bullet_motion) {
-        if (!finite_f32(v))
-          return false;
-      }
-      for (usize i = 15; i < 18; ++i) {
-        if (snap.bullet_motion[i] != 0.0f || snap.bullet_motion[i + 18] != 0.0f)
-          return false;
-      }
-    }
-  }
-  return true;
+  if (!snap.have_hook)
+    return true;
+
+  const auto& comp = snap.component;
+  if (!comp.vtable || comp.flags.current_state >= kHookshotStates || !str_terminated(comp.cached_bone))
+    return false;
+  if (!vec_finite(comp.pos) || !all_finite(comp.rot))
+    return false;
+  return bullet_snapshot_valid(env, snap.bullet);
 }
 
-bool apply_bone_ptr(const GameEnv& env, uptr ptr_addr, std::span<const char> bone,
+bool apply_bone_ptr(const GameEnv& env, uptr ptr_addr, const std::array<char, kHookshotBoneMax>& bone,
                     std::array<char, kHookshotBoneMax>& slot) noexcept {
   std::array<char, kHookshotBoneMax> existing{};
   if (read_cstr_buf(env, env.read_ptr(ptr_addr), existing) && cstr_eq(existing, bone))
     return true;
-  std::memcpy(slot.data(), bone.data(), slot.size());
-  slot.back() = '\0';
+  copy_to_array(slot, cstr_view(bone.data(), bone.size()));
   return env.mem->write<uptr>(ptr_addr, reinterpret_cast<uptr>(slot.data())).has_value();
 }
 
 bool restore_bullet(const GameEnv& env, uptr bullet, uptr body,
-                    const HookshotRecordSnapshot& snap) noexcept {
+                    const HookshotBulletSnapshot& snap) noexcept {
   const auto& b = *env.build;
-  call_game<void(uptr, const f32*)>(env.main_base, *b.hs_bullet_set_pos, bullet,
-                                    snap.bullet_motion.data());
-  call_game<void(uptr, const f32*)>(env.main_base, *b.hs_bullet_set_rot, bullet,
-                                    snap.bullet_motion.data() + 3);
-  call_game<void(uptr, const f32*)>(env.main_base, *b.hs_bullet_set_vel, bullet,
-                                    snap.bullet_motion.data() + 12);
-  call_game<void(uptr, const f32*)>(env.main_base, *b.hs_bullet_set_ang_vel, bullet,
-                                    snap.bullet_motion.data() + 15);
-  if (!write_bytes_ok(env, bullet + 0x94,
-                      bytes_of(snap.bullet_motion.data() + 18, 18 * sizeof(f32)))) {
+  const auto& curr = snap.motion.curr;
+  call_game<void(uptr, const f32*)>(env.main_base, *b.hs_bullet_set_pos, bullet, &curr.pos.x);
+  call_game<void(uptr, const f32*)>(env.main_base, *b.hs_bullet_set_rot, bullet, curr.rot.data());
+  call_game<void(uptr, const f32*)>(env.main_base, *b.hs_bullet_set_vel, bullet, &curr.vel.x);
+  call_game<void(uptr, const f32*)>(env.main_base, *b.hs_bullet_set_ang_vel, bullet, &curr.ang_vel.x);
+  if (!write_bytes_ok(env, bullet + bullet_off::kPrevMotion, bytes_of(snap.motion.prev)))
     return false;
-  }
-  call_game<void(uptr, bool)>(env.main_base, b.cct_force_no_hit, body, snap.body_suppressed != 0);
-  if (snap.bullet_enabled)
+
+  call_game<void(uptr, bool)>(env.main_base, b.cct_force_no_hit, body, snap.body_suppressed);
+  if (snap.enabled)
     call_game<void(uptr)>(env.main_base, *b.hs_bullet_enable, bullet);
 
-  std::array<f32, 36> actual{};
-  if (!read_bytes_ok(env, bullet + 0x4C, bytes_of(actual)))
+  HookshotBulletMotion actual{};
+  if (!read_bytes_ok(env, bullet + bullet_off::kCurrMotion, bytes_of(actual)))
     return false;
-  if (std::memcmp(actual.data(), snap.bullet_motion.data(), sizeof(actual)) != 0)
+  if (std::memcmp(&actual, &snap.motion, sizeof(actual)) != 0)
     return false;
-  return (env.read_or<u32>(bullet + 0x48) & 1u) == snap.bullet_enabled &&
-         body_is_suppressed(env, body) == (snap.body_suppressed != 0);
+  const bool actual_enabled = (env.read_or<u32>(bullet + bullet_off::kEnabledFlags) & 1u) != 0;
+  return actual_enabled == snap.enabled && body_is_suppressed(env, body) == snap.body_suppressed;
 }
 
 usize bone_slot_index(u32 key, u32 index) noexcept {
   const usize base = (key == kLongshotKey) ? 0u : 4u;
   return (base + (index & 3u)) % kBoneSlots;
+}
+
+bool capture_bullet(const GameEnv& env, const HookshotHandle& h, HookshotBulletSnapshot& out) noexcept {
+  if (!h.bullet || !h.body)
+    return true;
+  const u32 flags = env.read_or<u32>(h.bullet + bullet_off::kEnabledFlags);
+  if ((flags & ~1u) != 0)
+    return false;
+  out.vtable = vtable_off(env, h.bullet);
+  out.body_vtable = vtable_off(env, h.body);
+  out.mode = env.read_or<u32>(h.bullet + bullet_off::kMode);
+  out.enabled = (flags & 1u) != 0;
+  out.body_suppressed = body_is_suppressed(env, h.body);
+  return read_bytes_ok(env, h.bullet + bullet_off::kCurrMotion, bytes_of(out.motion));
+}
+
+bool capture_query(const GameEnv& env, uptr query, HookshotQuerySnapshot& out) noexcept {
+  if (!query || !hitcheck_is_empty(env, query))
+    return true;
+  out.empty_vtable = vtable_off(env, query);
+  return read_bytes_ok(env, query + query_off::kOrigin, bytes_of(out.origin)) &&
+         read_bytes_ok(env, query + query_off::kDirection, bytes_of(out.direction));
+}
+
+bool capture_component(const GameEnv& env, const HookshotHandle& h,
+                       HookshotComponentSnapshot& out, HookshotActorRef& out_hit) noexcept {
+  const uptr cached = h.comp + comp_off::kCachedRecord;
+  if (!read_slices(env, cached, out.cached_record, kRecordSlices) ||
+      !read_cstr_buf(env, env.read_ptr(cached + hsoff::kRecBone), out.cached_bone) ||
+      !capture_ref(env, cached + hsoff::kRecHookLink, h.link, h.hook, out.cached_hook) ||
+      !capture_ref(env, cached + hsoff::kRecAttachLink, h.link, h.hook, out.cached_attachment)) {
+    return false;
+  }
+
+  if (!read_bytes_ok(env, h.comp + comp_off::kVectorsA, out.vectors_a) ||
+      !read_bytes_ok(env, h.comp + comp_off::kVectorsB, out.vectors_b) ||
+      !read_bytes_ok(env, h.comp + comp_off::kMotion, out.motion) ||
+      !read_bytes_ok(env, h.comp + comp_off::kFlags, bytes_of(out.flags)) ||
+      !read_bytes_ok(env, h.comp + comp_off::kTail, out.tail) ||
+      !read_bytes_ok(env, h.hook + off::kActorPos, bytes_of(out.pos)) ||
+      !read_bytes_ok(env, h.hook + off::kActorRot, bytes_of(out.rot))) {
+    return false;
+  }
+
+  out.vtable = vtable_off(env, h.comp);
+  for (usize i = 0; i < kHookshotStates; ++i) {
+    out.states[i].vtable = vtable_off(env, h.states[i]);
+    if (!read_slices(env, h.states[i], out.states[i].data, state_slices(i)))
+      return false;
+  }
+  return capture_ref(env, h.states[state_off::kFlightIndex] + state_off::kFlightHitLink, h.link, h.hook,
+                     out_hit);
+}
+
+struct ResolvedRefs {
+  uptr attachment = 0;
+  uptr hit = 0;
+  uptr cached_hook = 0;
+  uptr cached_attachment = 0;
+};
+
+Result<void, HookshotError> preflight_targets(const GameEnv& env, const HookshotHandle& h,
+                                              const HookshotRecordSnapshot& snap) noexcept {
+  if (!snap.have_hook)
+    return {};
+  if (!h.hook)
+    return Err(HookshotError::InvalidHook);
+  if (!h.comp || !env.has_vtable(h.comp, snap.component.vtable))
+    return Err(HookshotError::InvalidComponent);
+  for (usize i = 0; i < kHookshotStates; ++i) {
+    if (!env.has_vtable(h.states[i], snap.component.states[i].vtable))
+      return Err(HookshotError::InvalidComponent);
+  }
+  if (snap.bullet.vtable) {
+    if (!h.bullet || !h.body || !env.has_vtable(h.bullet, snap.bullet.vtable) ||
+        !env.has_vtable(h.body, snap.bullet.body_vtable) ||
+        env.read_or<u32>(h.bullet + bullet_off::kMode) != snap.bullet.mode ||
+        (env.read_or<u32>(h.bullet + bullet_off::kEnabledFlags) & ~1u) != 0) {
+      return Err(HookshotError::InvalidBullet);
+    }
+  }
+  if (snap.query.empty_vtable) {
+    if (!h.query || !env.has_vtable(h.query, snap.query.empty_vtable))
+      return Err(HookshotError::InvalidQuery);
+  }
+  return {};
+}
+
+Result<ResolvedRefs, HookshotError> resolve_all_refs(const GameEnv& env, const HookshotHandle& h,
+                                                     const HookshotRecordSnapshot& snap,
+                                                     bool allow_session) noexcept {
+  ResolvedRefs refs{};
+  if (!resolve_ref(env, snap.attachment, h.link, h.hook, allow_session, refs.attachment) ||
+      !resolve_ref(env, snap.hit, h.link, h.hook, allow_session, refs.hit)) {
+    return Err(HookshotError::UnresolvedRef);
+  }
+  if (snap.have_hook) {
+    if (!resolve_ref(env, snap.component.cached_hook, h.link, h.hook, allow_session, refs.cached_hook) ||
+        !resolve_ref(env, snap.component.cached_attachment, h.link, h.hook, allow_session,
+                     refs.cached_attachment)) {
+      return Err(HookshotError::UnresolvedRef);
+    }
+  }
+  return refs;
+}
+
+bool commit_query(const GameEnv& env, uptr query, const HookshotQuerySnapshot& q) noexcept {
+  std::array<u8, query_off::kResultSize> zero_res{};
+  put_at<query_off::kResultBodyId - query_off::kResult>(zero_res, query_off::kInvalidBodyId);
+  return write_bytes_ok(env, query + query_off::kOrigin, bytes_of(q.origin)) &&
+         write_bytes_ok(env, query + query_off::kDirection, bytes_of(q.direction)) &&
+         write_bytes_ok(env, query + query_off::kResult, zero_res) &&
+         env.mem->write<u16>(query + query_off::kStatus, 0u).has_value();
+}
+
+Result<void, HookshotError> commit_hook_state(const GameEnv& env, const HookshotHandle& h,
+                                              const HookshotRecordSnapshot& snap,
+                                              const ResolvedRefs& refs, usize bslot) noexcept {
+  const auto& comp = snap.component;
+  if (!bind_actor_link(env, h.states[state_off::kFlightIndex] + state_off::kFlightHitLink, refs.hit,
+                       snap.hit.flags)) {
+    return Err(HookshotError::BindFailed);
+  }
+
+  if (snap.bullet.vtable && h.bullet)
+    call_game<void(uptr)>(env.main_base, *env.build->hs_bullet_disable, h.bullet);
+
+  const uptr cached = h.comp + comp_off::kCachedRecord;
+  if (!bind_actor_link(env, cached + hsoff::kRecHookLink, refs.cached_hook, comp.cached_hook.flags) ||
+      !bind_actor_link(env, cached + hsoff::kRecAttachLink, refs.cached_attachment,
+                       comp.cached_attachment.flags)) {
+    return Err(HookshotError::BindFailed);
+  }
+
+  const uptr phys = env.follow(h.hook, {off::kActorComponents, bullet_off::kPhysCompSlot}).value_or(0);
+  if (!mapped(env, phys, bullet_off::kPhysCompSize, false) ||
+      !call_game<bool(uptr, const f32*, const f32*, bool)>(
+          env.main_base, env.build->actor_force_set_pos, phys, &comp.pos.x, comp.rot.data(), true)) {
+    return Err(HookshotError::MoveFailed);
+  }
+
+  for (usize i = 0; i < kHookshotStates; ++i) {
+    if (!write_slices(env, h.states[i], comp.states[i].data, state_slices(i)))
+      return Err(HookshotError::InvalidComponent);
+  }
+
+  if (!apply_bone_ptr(env, cached + hsoff::kRecBone, comp.cached_bone, g_restored_cached_bone[bslot]) ||
+      !write_slices(env, cached, comp.cached_record, kRecordSlices) ||
+      !write_bytes_ok(env, h.comp + comp_off::kVectorsA, comp.vectors_a) ||
+      !write_bytes_ok(env, h.comp + comp_off::kVectorsB, comp.vectors_b) ||
+      !write_bytes_ok(env, h.comp + comp_off::kMotion, comp.motion) ||
+      !write_bytes_ok(env, h.comp + comp_off::kFlags, bytes_of(comp.flags)) ||
+      !write_bytes_ok(env, h.comp + comp_off::kTail, comp.tail) ||
+      !env.mem->write<uptr>(h.comp + comp_off::kActiveStatePtr, h.states[comp.flags.current_state]).has_value()) {
+    return Err(HookshotError::InvalidComponent);
+  }
+
+  if (snap.query.empty_vtable && h.query && !commit_query(env, h.query, snap.query))
+    return Err(HookshotError::InvalidQuery);
+  return {};
+}
+
+bool commit_record_state(const GameEnv& env, const HookshotHandle& h,
+                         const HookshotRecordSnapshot& snap, usize bslot) noexcept {
+  return apply_bone_ptr(env, h.rec + hsoff::kRecBone, snap.bone, g_restored_bone[bslot]) &&
+         write_slices(env, h.rec, snap.record, kRecordSlices) &&
+         write_bytes_ok(env, h.bucket + hsoff::kBucketTail, snap.bucket);
 }
 
 }  // namespace
@@ -443,7 +773,7 @@ uptr hookshot_weapon_record(const GameEnv& env, u32 key) noexcept {
     return 0;
   const uptr link = link_actor();
   const uptr b = find_bucket(env, link, key);
-  if (!b || env.read_or<u32>(b + 8) == 0)
+  if (!b || env.read_or<u32>(b + rec_off::kBucketCount) == 0)
     return 0;
   const uptr rec = env.read_ptr(b + hsoff::kBucketRecords);
   return mapped(env, rec, kHookshotRecordSize, false) ? rec : 0;
@@ -467,7 +797,7 @@ std::optional<HookshotHandle> resolve_hookshot(const GameEnv& env, u32 key, u32 
   const uptr b = find_bucket(env, link, key);
   if (!b)
     return std::nullopt;
-  const u32 count = env.read_or<u32>(b + 8);
+  const u32 count = env.read_or<u32>(b + rec_off::kBucketCount);
   const uptr recs = env.read_ptr(b + hsoff::kBucketRecords);
   if (index >= count || !mapped(env, recs, static_cast<usize>(count) * kHookshotRecordSize, true))
     return std::nullopt;
@@ -482,7 +812,7 @@ std::optional<HookshotHandle> resolve_hookshot(const GameEnv& env, u32 key, u32 
   h.hook = linked_actor(env, h.rec + hsoff::kRecHookLink);
   if (h.hook) {
     std::array<char, 32> name{};
-    if (!read_cstr_buf(env, env.read_ptr(h.hook + 0x20), name) ||
+    if (!read_cstr_buf(env, env.read_ptr(h.hook + off::kActorName), name) ||
         cstr_view(name.data(), name.size()) != "Shootable_Hook") {
       return std::nullopt;
     }
@@ -516,151 +846,88 @@ std::optional<HookshotRecordSnapshot> capture_hookshot(const GameEnv& env, const
   r.key = h.key;
   r.index = h.index;
   r.bucket_count = h.bucket_count;
-  r.tracked_storage = tracked_storage ? 1u : 0u;
+  r.tracked_storage = tracked_storage;
 
   if (!read_bytes_ok(env, h.bucket + hsoff::kBucketTail, r.bucket) ||
-      !read_bytes_ok(env, h.rec + 0x10, std::span<u8>(r.record.data() + 0x10, 4)) ||
-      !read_bytes_ok(env, h.rec + 0x58, std::span<u8>(r.record.data() + 0x58, 0xA0)) ||
+      !read_slices(env, h.rec, r.record, kRecordSlices) ||
       !read_cstr_buf(env, env.read_ptr(h.rec + hsoff::kRecBone), r.bone) ||
       !capture_ref(env, h.rec + hsoff::kRecAttachLink, h.link, h.hook, r.attachment)) {
     return std::nullopt;
   }
 
   if (!h.hook) {
-    if (env.read_or<u32>(h.rec + hsoff::kRecHookLink + 0x10) != 0xFFFFFFFFu)
+    if (env.read_or<u32>(h.rec + hsoff::kRecHookLink + link_off::kRuntimeId) != link_off::kEmptyId)
       return std::nullopt;
     return r;
   }
   if (!h.comp)
     return std::nullopt;
 
-  r.have_hook = 1u;
-  if (h.bullet && h.body) {
-    if ((env.read_or<u32>(h.bullet + 0x48) & ~1u) != 0)
-      return std::nullopt;
-    r.bullet_vtable = vtable_off(env, h.bullet);
-    r.body_vtable = vtable_off(env, h.body);
-    r.bullet_mode = env.read_or<u32>(h.bullet + 0xF8);
-    r.bullet_enabled = static_cast<u8>(env.read_or<u32>(h.bullet + 0x48) & 1u);
-    r.body_suppressed = body_is_suppressed(env, h.body) ? 1u : 0u;
-    if (!read_bytes_ok(env, h.bullet + 0x4C, bytes_of(r.bullet_motion)))
-      return std::nullopt;
-  }
-
-  if (h.query && hitcheck_is_empty(env, h.query)) {
-    r.empty_query_vtable = vtable_off(env, h.query);
-    if (!read_bytes_ok(env, h.query + 0x4C, bytes_of(r.query_origin)) ||
-        !read_bytes_ok(env, h.query + 0x58, bytes_of(r.query_direction))) {
-      return std::nullopt;
-    }
-  }
-
-  const uptr cached = h.comp + 0x168;
-  if (!read_bytes_ok(env, cached + 0x10, std::span<u8>(r.cached_record.data() + 0x10, 4)) ||
-      !read_bytes_ok(env, cached + 0x58, std::span<u8>(r.cached_record.data() + 0x58, 0xA0)) ||
-      !read_cstr_buf(env, env.read_ptr(cached + hsoff::kRecBone), r.cached_bone) ||
-      !capture_ref(env, cached + hsoff::kRecHookLink, h.link, h.hook, r.cached_hook) ||
-      !capture_ref(env, cached + hsoff::kRecAttachLink, h.link, h.hook, r.cached_attachment)) {
+  r.have_hook = true;
+  if (!capture_bullet(env, h, r.bullet) ||
+      !capture_query(env, h.query, r.query) ||
+      !capture_component(env, h, r.component, r.hit)) {
     return std::nullopt;
   }
-
-  if (!read_bytes_ok(env, h.comp + 0x100, std::span<u8>(r.component_vectors.data(), 24)) ||
-      !read_bytes_ok(env, h.comp + 0x12C, std::span<u8>(r.component_vectors.data() + 24, 24)) ||
-      !read_bytes_ok(env, h.comp + 0x264, r.component_motion) ||
-      !read_bytes_ok(env, h.comp + 0x20, r.component_flags) ||
-      !read_bytes_ok(env, h.comp + 0x260, r.component_tail) ||
-      !read_bytes_ok(env, h.hook + off::kActorPos, bytes_of(r.pos)) ||
-      !read_bytes_ok(env, h.hook + off::kActorRot, bytes_of(r.rot))) {
-    return std::nullopt;
-  }
-
-  r.component_vtable = vtable_off(env, h.comp);
-  r.current_state = env.read_or<u32>(h.comp + 0x24);
-  for (usize i = 0; i < kHookshotStates; ++i) {
-    r.states[i].vtable = vtable_off(env, h.states[i]);
-    if (!copy_state_scalars(env, r.states[i].data, h.states[i], i, false))
-      return std::nullopt;
-  }
-  if (!capture_ref(env, h.states[2] + 0xF8, h.link, h.hook, r.hit))
-    return std::nullopt;
-
   if (!snapshot_valid(env, r))
     return std::nullopt;
   return r;
 }
 
 void make_synthetic_hookshot(HookshotRecordSnapshot& snap, Vec3 pos, Vec3 link_pos) noexcept {
-  snap.pos = {pos.x, pos.y, pos.z};
-  snap.rot = kIdentity3x3;
+  auto& comp = snap.component;
+  comp.pos = pos;
+  comp.rot = kIdentity3x3;
 
-  const u32 zero32 = 0u;
-  const u32 one32 = 1u;
-  const u32 two32 = 2u;
-  const u32 three32 = 3u;
-  const f32 one_f = 1.0f;
-
-  std::memcpy(snap.bucket.data() + 4, &zero32, 4);
+  put_at<rec_off::kBucketTailField>(snap.bucket, 0u);
 
   Vec3 dir = pos - link_pos;
   const f32 len_sq = dir.len_sq();
-  if (len_sq > 1e-6f) {
-    const f32 inv = 0.25f / fast_sqrtf(len_sq);
-    dir = {dir.x * inv, dir.y * inv, dir.z * inv};
-  } else {
-    dir = {0.0f, 0.0f, 0.25f};
-  }
+  dir = (len_sq > 1e-6f) ? dir * (0.25f / fast_sqrtf(len_sq)) : Vec3{0.0f, 0.0f, 0.25f};
 
-  std::memcpy(snap.record.data() + 0x10, &two32, 4);
-  std::memcpy(snap.record.data() + 0x7C, &dir, sizeof(Vec3));
-  std::memcpy(snap.record.data() + hsoff::kRecStart, &link_pos, sizeof(Vec3));
-  std::memcpy(snap.record.data() + hsoff::kRecTarget, &pos, sizeof(Vec3));
-  std::memcpy(snap.record.data() + 0xBC, &two32, 4);
-  std::memcpy(snap.record.data() + 0xCC, &one32, 4);
-  std::memcpy(snap.record.data() + 0xD0, &one32, 4);
-  std::memcpy(snap.record.data() + 0xD4, &one32, 4);
-  snap.record[hsoff::kRecActive] = 0;
+  put_at<rec_off::kMode>(snap.record, 2u);
+  put_at<rec_off::kDir>(snap.record, dir);
+  put_at<hsoff::kRecStart>(snap.record, link_pos);
+  put_at<hsoff::kRecTarget>(snap.record, pos);
+  put_at<rec_off::kPhase>(snap.record, 2u);
+  put_at<rec_off::kFlagCC>(snap.record, 1u);
+  put_at<rec_off::kFlagD0>(snap.record, 1u);
+  put_at<rec_off::kFlagD4>(snap.record, 1u);
+  snap.record[hsoff::kRecActive] = 0u;
   snap.record[hsoff::kRecFlags] = 0x6Au;
-  snap.record[0xDA] = 1u;
-  snap.record[hsoff::kRecState] = 0;
-  snap.record[hsoff::kRecRequest] = 0;
-  snap.record[hsoff::kRecReady] = 0;
-  snap.record[0xF4] = 0x07u;
+  snap.record[rec_off::kFlagDA] = 1u;
+  snap.record[hsoff::kRecState] = 0u;
+  snap.record[hsoff::kRecRequest] = 0u;
+  snap.record[hsoff::kRecReady] = 0u;
+  snap.record[rec_off::kFlagF4] = 0x07u;
 
-  std::memcpy(snap.cached_record.data() + 0x58, snap.record.data() + 0x58, 0xA0);
-  snap.cached_record[hsoff::kRecFlags] = 0x2Au;
-  snap.cached_record[0xDA] = 0u;
-  snap.cached_record[hsoff::kRecReady] = 1u;
-  snap.cached_bone = snap.bone;
-  snap.cached_hook.kind = HookshotRefKind::Hook;
-  snap.cached_attachment = snap.attachment;
+  std::copy_n(snap.record.begin() + rec_off::kScalarBlock, rec_off::kScalarBlockLen,
+              comp.cached_record.begin() + rec_off::kScalarBlock);
+  comp.cached_record[hsoff::kRecFlags] = 0x2Au;
+  comp.cached_record[rec_off::kFlagDA] = 0u;
+  comp.cached_record[hsoff::kRecReady] = 1u;
+  comp.cached_bone = snap.bone;
+  comp.cached_hook.kind = HookshotRefKind::Hook;
+  comp.cached_attachment = snap.attachment;
 
-  snap.current_state = 0;
-  std::memcpy(snap.component_flags.data() + 0x00, &three32, 4);
-  std::memcpy(snap.component_flags.data() + 0x04, &zero32, 4);
-  std::memcpy(snap.component_flags.data() + 0x08, &one32, 4);
-  snap.component_tail[0] = 0x0Eu;
-  snap.component_tail[2] = 0x01u;
+  comp.flags = {.mode = 3u, .current_state = 0u, .flag = 1u};
+  comp.tail[0] = 0x0Eu;
+  comp.tail[2] = 0x01u;
 
-  std::memcpy(snap.states[0].data.data() + 0x08, &one_f, 4);
-  snap.states[0].data[0x60] = 0u;
-  std::memcpy(snap.states[1].data.data() + 0x10, &one_f, 4);
+  put_at<state_off::kIdleTimer>(comp.states[0].data, 1.0f);
+  comp.states[0].data[state_off::kIdleFlag] = 0u;
+  put_at<state_off::kReadyTimer>(comp.states[1].data, 1.0f);
   snap.hit = HookshotActorRef{};
 
-  snap.query_origin = {pos.x, pos.y, pos.z};
-  snap.query_direction = {0.0f, 0.0f, 1.0f};
+  snap.query.origin = pos;
+  snap.query.direction = {0.0f, 0.0f, 1.0f};
 
-  snap.bullet_enabled = 1u;
-  snap.body_suppressed = 1u;
-  snap.bullet_motion.fill(0.0f);
-  for (usize base : {usize{0}, usize{18}}) {
-    snap.bullet_motion[base + 0] = pos.x;
-    snap.bullet_motion[base + 1] = pos.y;
-    snap.bullet_motion[base + 2] = pos.z;
-    for (usize i = 0; i < 9; ++i)
-      snap.bullet_motion[base + 3 + i] = snap.rot[i];
-  }
+  snap.bullet.enabled = true;
+  snap.bullet.body_suppressed = true;
+  const HookshotBulletPose idle{.pos = pos, .rot = comp.rot};
+  snap.bullet.motion = {idle, idle};
 
-  snap.tracked_storage = 1u;
+  snap.tracked_storage = true;
 }
 
 Result<void, HookshotError> apply_hookshot(const GameEnv& env, const HookshotHandle& h,
@@ -675,115 +942,24 @@ Result<void, HookshotError> apply_hookshot(const GameEnv& env, const HookshotHan
   if (!snapshot_valid(env, snap))
     return Err(HookshotError::InvalidSnapshot);
 
-  // Preflight: validate all live targets & resolve actor links before mutating anything.
-  if (snap.have_hook) {
-    if (!h.hook)
-      return Err(HookshotError::InvalidHook);
-    if (!h.comp || vtable_off(env, h.comp) != snap.component_vtable)
-      return Err(HookshotError::InvalidComponent);
-    for (usize i = 0; i < kHookshotStates; ++i) {
-      if (vtable_off(env, h.states[i]) != snap.states[i].vtable)
-        return Err(HookshotError::InvalidComponent);
-    }
-    if (snap.bullet_vtable) {
-      if (!h.bullet || !h.body || vtable_off(env, h.body) != snap.body_vtable ||
-          env.read_or<u32>(h.bullet + 0xF8) != snap.bullet_mode ||
-          (env.read_or<u32>(h.bullet + 0x48) & ~1u) != 0) {
-        return Err(HookshotError::InvalidBullet);
-      }
-    }
-    if (snap.empty_query_vtable) {
-      if (!h.query || vtable_off(env, h.query) != snap.empty_query_vtable)
-        return Err(HookshotError::InvalidQuery);
-    }
-  }
+  if (auto r = preflight_targets(env, h, snap); !r)
+    return Err(r.error());
+  GZ_TRY(refs, resolve_all_refs(env, h, snap, allow_session_refs));
 
-  uptr attachment_actor = 0;
-  uptr hit_actor = 0;
-  uptr cached_hook_actor = 0;
-  uptr cached_attach_actor = 0;
-  if (!resolve_ref(env, snap.attachment, h.link, h.hook, allow_session_refs, attachment_actor) ||
-      !resolve_ref(env, snap.hit, h.link, h.hook, allow_session_refs, hit_actor)) {
-    return Err(HookshotError::UnresolvedRef);
-  }
-  if (snap.have_hook) {
-    if (!resolve_ref(env, snap.cached_hook, h.link, h.hook, allow_session_refs, cached_hook_actor) ||
-        !resolve_ref(env, snap.cached_attachment, h.link, h.hook, allow_session_refs,
-                     cached_attach_actor)) {
-      return Err(HookshotError::UnresolvedRef);
-    }
-  }
-
-  // Commit phase.
-  if (!bind_actor_link(env, h.rec + hsoff::kRecAttachLink, attachment_actor, snap.attachment.flags))
+  if (!bind_actor_link(env, h.rec + hsoff::kRecAttachLink, refs.attachment, snap.attachment.flags))
     return Err(HookshotError::BindFailed);
 
   const usize bslot = bone_slot_index(snap.key, snap.index);
-
   if (snap.have_hook) {
-    if (!bind_actor_link(env, h.states[2] + 0xF8, hit_actor, snap.hit.flags))
-      return Err(HookshotError::BindFailed);
-
-    if (snap.bullet_vtable && h.bullet)
-      call_game<void(uptr)>(env.main_base, *env.build->hs_bullet_disable, h.bullet);
-
-    const uptr cached = h.comp + 0x168;
-    if (!bind_actor_link(env, cached + hsoff::kRecHookLink, cached_hook_actor,
-                         snap.cached_hook.flags) ||
-        !bind_actor_link(env, cached + hsoff::kRecAttachLink, cached_attach_actor,
-                         snap.cached_attachment.flags)) {
-      return Err(HookshotError::BindFailed);
-    }
-
-    const uptr phys = env.follow(h.hook, {off::kActorComponents, 0x50}).value_or(0);
-    if (!mapped(env, phys, 0x40, false) ||
-        !call_game<bool(uptr, const f32*, const f32*, bool)>(
-            env.main_base, env.build->actor_force_set_pos, phys, snap.pos.data(), snap.rot.data(),
-            true)) {
-      return Err(HookshotError::MoveFailed);
-    }
-
-    for (usize i = 0; i < kHookshotStates; ++i) {
-      auto copy = snap.states[i].data;
-      if (!copy_state_scalars(env, copy, h.states[i], i, true))
-        return Err(HookshotError::InvalidComponent);
-    }
-
-    if (!apply_bone_ptr(env, cached + hsoff::kRecBone, snap.cached_bone,
-                        g_restored_cached_bone[bslot]) ||
-        !write_bytes_ok(env, cached + 0x10, std::span<const u8>(snap.cached_record.data() + 0x10, 4)) ||
-        !write_bytes_ok(env, cached + 0x58, std::span<const u8>(snap.cached_record.data() + 0x58, 0xA0)) ||
-        !write_bytes_ok(env, h.comp + 0x100, std::span<const u8>(snap.component_vectors.data(), 24)) ||
-        !write_bytes_ok(env, h.comp + 0x12C, std::span<const u8>(snap.component_vectors.data() + 24, 24)) ||
-        !write_bytes_ok(env, h.comp + 0x264, snap.component_motion) ||
-        !write_bytes_ok(env, h.comp + 0x20, snap.component_flags) ||
-        !write_bytes_ok(env, h.comp + 0x260, snap.component_tail) ||
-        !env.mem->write<uptr>(h.comp + 0x30, h.states[snap.current_state]).has_value()) {
-      return Err(HookshotError::InvalidComponent);
-    }
-
-    if (snap.empty_query_vtable && h.query) {
-      std::array<u8, 0x32> zero_res{};
-      const u32 invalid_body = 0xFFFFFFFFu;
-      std::memcpy(zero_res.data() + (0xD0 - 0xA8), &invalid_body, 4);
-      if (!write_bytes_ok(env, h.query + 0x4C, bytes_of(snap.query_origin)) ||
-          !write_bytes_ok(env, h.query + 0x58, bytes_of(snap.query_direction)) ||
-          !write_bytes_ok(env, h.query + 0xA8, zero_res) ||
-          !env.mem->write<u16>(h.query + 0x94, 0u).has_value()) {
-        return Err(HookshotError::InvalidQuery);
-      }
-    }
+    if (auto r = commit_hook_state(env, h, snap, refs, bslot); !r)
+      return Err(r.error());
   }
 
-  if (!apply_bone_ptr(env, h.rec + hsoff::kRecBone, snap.bone, g_restored_bone[bslot]) ||
-      !write_bytes_ok(env, h.rec + 0x10, std::span<const u8>(snap.record.data() + 0x10, 4)) ||
-      !write_bytes_ok(env, h.rec + 0x58, std::span<const u8>(snap.record.data() + 0x58, 0xA0)) ||
-      !write_bytes_ok(env, h.bucket + hsoff::kBucketTail, snap.bucket)) {
+  if (!commit_record_state(env, h, snap, bslot))
     return Err(HookshotError::NoRecord);
-  }
 
-  if (snap.have_hook && snap.bullet_vtable && h.bullet && h.body) {
-    if (!restore_bullet(env, h.bullet, h.body, snap))
+  if (snap.have_hook && snap.bullet.vtable && h.bullet && h.body) {
+    if (!restore_bullet(env, h.bullet, h.body, snap.bullet))
       return Err(HookshotError::BulletFailed);
   }
 
@@ -807,8 +983,8 @@ Result<u32, HookshotError> set_hookshot_storage_at(const GameEnv& env, Vec3 pos)
 
   const Vec3 link_pos = env.read_or<Vec3>(h->link + off::kActorPos, pos);
   make_synthetic_hookshot(*snap, pos, link_pos);
-  if (h->query && snap->empty_query_vtable == 0)
-    snap->empty_query_vtable = vtable_off(env, h->query);
+  if (h->query && snap->query.empty_vtable == 0)
+    snap->query.empty_vtable = vtable_off(env, h->query);
 
   if (auto r = apply_hookshot(env, *h, *snap, true); !r)
     return Err(r.error());

@@ -67,13 +67,67 @@ struct HookshotActorRef {
   u32 runtime_id = 0;
   u16 flags = 0;
   HookshotRefKind kind = HookshotRefKind::Empty;
-  u8 reserved = 0;
   std::array<char, kHookshotRefNameMax> name{};
 };
 
 struct HookshotStateData {
   u32 vtable = 0;
   std::array<u8, kHookshotRecordSize> data{};
+};
+
+// Mirrors ShootableComponent+0x20..0x2B.
+struct HookshotComponentFlags {
+  u32 mode = 0;
+  u32 current_state = 0;
+  u32 flag = 0;
+};
+static_assert(sizeof(HookshotComponentFlags) == 0x0C);
+
+// Mirrors one 18-float pose block in the native Bullet controller (+0x4C current, +0x94 previous).
+struct HookshotBulletPose {
+  Vec3 pos{};
+  std::array<f32, 9> rot{};
+  Vec3 vel{};
+  Vec3 ang_vel{};
+};
+static_assert(sizeof(HookshotBulletPose) == 18 * sizeof(f32));
+
+struct HookshotBulletMotion {
+  HookshotBulletPose curr{};
+  HookshotBulletPose prev{};
+};
+static_assert(sizeof(HookshotBulletMotion) == 36 * sizeof(f32));
+
+struct HookshotComponentSnapshot {
+  u32 vtable = 0;
+  HookshotComponentFlags flags{};
+  std::array<u8, 4> tail{};  // +0x260..0x263
+  Vec3 pos{};
+  std::array<f32, 9> rot{};
+  std::array<HookshotStateData, kHookshotStates> states{};
+
+  std::array<u8, kHookshotRecordSize> cached_record{};
+  std::array<char, kHookshotBoneMax> cached_bone{};
+  HookshotActorRef cached_hook{};
+  HookshotActorRef cached_attachment{};
+  std::array<u8, 24> vectors_a{};  // +0x100..0x117
+  std::array<u8, 24> vectors_b{};  // +0x12C..0x143
+  std::array<u8, 64> motion{};     // +0x264..0x2A3
+};
+
+struct HookshotQuerySnapshot {
+  u32 empty_vtable = 0;
+  Vec3 origin{};
+  Vec3 direction{};
+};
+
+struct HookshotBulletSnapshot {
+  u32 vtable = 0;
+  u32 body_vtable = 0;
+  u32 mode = 0;
+  bool enabled = false;
+  bool body_suppressed = false;
+  HookshotBulletMotion motion{};
 };
 
 // Self-contained, all-zero default-constructible snapshot of one Shootable_Hook weapon record.
@@ -86,40 +140,15 @@ struct HookshotRecordSnapshot {
   std::array<u8, hsoff::kBucketTailSize> bucket{};
   std::array<u8, kHookshotRecordSize> record{};
   std::array<char, kHookshotBoneMax> bone{};
-  u8 tracked_storage = 0;
-  u8 have_hook = 0;
-  std::array<u8, 2> reserved{};
+  bool tracked_storage = false;
+  bool have_hook = false;
 
   HookshotActorRef attachment{};
   HookshotActorRef hit{};
 
-  u32 component_vtable = 0;
-  u32 current_state = 0;
-  std::array<u8, 0x0C> component_flags{};   // +0x20..0x2B
-  std::array<u8, 4> component_tail{};       // +0x260..0x263
-  std::array<f32, 3> pos{};
-  std::array<f32, 9> rot{};
-  std::array<HookshotStateData, kHookshotStates> states{};
-
-  std::array<u8, kHookshotRecordSize> cached_record{};
-  std::array<char, kHookshotBoneMax> cached_bone{};
-  HookshotActorRef cached_hook{};
-  HookshotActorRef cached_attachment{};
-  std::array<u8, 48> component_vectors{};   // +0x100..0x117 and +0x12C..0x143
-  std::array<u8, 64> component_motion{};    // +0x264..0x2A3
-
-  u32 empty_query_vtable = 0;
-  std::array<f32, 3> query_origin{};
-  std::array<f32, 3> query_direction{};
-  u32 query_reserved = 0;
-
-  u32 bullet_vtable = 0;
-  u32 body_vtable = 0;
-  u32 bullet_mode = 0;
-  u8 bullet_enabled = 0;
-  u8 body_suppressed = 0;
-  std::array<u8, 2> physics_reserved{};
-  std::array<f32, 36> bullet_motion{};      // +0x4C..0xDB: current + previous pose/velocities
+  HookshotComponentSnapshot component{};
+  HookshotQuerySnapshot query{};
+  HookshotBulletSnapshot bullet{};
 };
 
 struct HookshotHandle {
@@ -164,17 +193,17 @@ bool hookshot_apply_supported(const GameEnv& env) noexcept;
 // Validates and resolves all live pointers for one weapon record without mutating game memory.
 std::optional<HookshotHandle> resolve_hookshot(const GameEnv& env, u32 key, u32 index = 0) noexcept;
 
-// Resolves the first available weapon record with a live Shootable_Hook (longshot, then hookshot).
+// Resolves the preferred live Shootable_Hook record (longshot first if owned, else hookshot first).
 std::optional<HookshotHandle> resolve_preferred_hookshot(const GameEnv& env) noexcept;
 
 // Captures a live hookshot record into `HookshotRecordSnapshot` (for memfiles or synthetic base).
 std::optional<HookshotRecordSnapshot> capture_hookshot(const GameEnv& env, const HookshotHandle& h,
                                                        bool tracked_storage = false) noexcept;
 
-// Mutates a captured snapshot into a stored Flight (state 2) HSS state at world position `pos`.
+// Mutates a captured snapshot into a stored idle (state 0) HSS state at world position `pos`.
 void make_synthetic_hookshot(HookshotRecordSnapshot& snap, Vec3 pos, Vec3 link_pos) noexcept;
 
-// Validates `snap` and atomically applies it to `h`.
+// Preflights `snap` against `h`, resolves actor references, then commits the state to game memory.
 Result<void, HookshotError> apply_hookshot(const GameEnv& env, const HookshotHandle& h,
                                            const HookshotRecordSnapshot& snap,
                                            bool allow_session_refs = false) noexcept;

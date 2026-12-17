@@ -360,6 +360,25 @@ bool MarkersFeature::goto_marker(usize i) noexcept {
   return true;
 }
 
+bool MarkersFeature::set_hss_marker(usize i) noexcept {
+  if (i >= g_list.size())
+    return false;
+  const Marker& m = g_list[i];
+  const auto res = hsstore_feature().set_storage_at(m.pos);
+  if (!res) {
+    const std::string_view err = game::hookshot_error_str(res.error());
+    platform::log_printf("markers: set hookshot storage at %s failed: %.*s", m.name.c_str(),
+                         static_cast<int>(err.size()), err.data());
+    render::post_noticef("hookshot storage failed: %.*s", static_cast<int>(err.size()), err.data());
+    return false;
+  }
+  platform::log_printf("markers: set hookshot storage at %s (%.2f %.2f %.2f)", m.name.c_str(),
+                       static_cast<double>(m.pos.x), static_cast<double>(m.pos.y),
+                       static_cast<double>(m.pos.z));
+  render::post_noticef("hookshot storage set: %s", m.name.c_str());
+  return true;
+}
+
 // --- the file -----------------------------------------------------------------------------------
 
 bool MarkersFeature::save_file(platform::IFileSystem& fs) const noexcept {
@@ -753,14 +772,22 @@ void MarkersFeature::build_edit_page() noexcept {
                 if (goto_marker(editing_))
                   app::menu_system().set_open(false);
               })
-      .hint("L: take Link to the marker, in this map (as load position moves him)")
-      .dynamic_value("",
-                     [this](StringSink& out) noexcept {
-                       out.cat(app::tr("marked in"), " ");
-                       const std::string_view map =
-                           editing_ < g_list.size() ? map_text(g_list[editing_]) : std::string_view{};
-                       out.append(map.empty() ? std::string_view{"?"} : map);
-                     })
+      .hint("L: take Link to the marker, in this map (as load position moves him)");
+  if (hsstore_feature().set_storage_available()) {
+    b.action("set hookshot storage",
+             [this]() noexcept {
+               if (set_hss_marker(editing_))
+                 app::menu_system().set_open(false);
+             })
+        .hint("store the hookshot at this marker's coordinates (1.0.0)");
+  }
+  b.dynamic_value("",
+                  [this](StringSink& out) noexcept {
+                    out.cat(app::tr("marked in"), " ");
+                    const std::string_view map =
+                        editing_ < g_list.size() ? map_text(g_list[editing_]) : std::string_view{};
+                    out.append(map.empty() ? std::string_view{"?"} : map);
+                  })
       .footer_rows(1);
 }
 

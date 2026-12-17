@@ -655,6 +655,57 @@ void MarkersFeature::press(usize i) noexcept {
   }
 }
 
+std::optional<usize> MarkersFeature::active_hss_marker() const noexcept {
+  if (hss_marker_ < g_list.size() && !g_list[hss_marker_].hidden)
+    return hss_marker_;
+  for (usize i = 0; i < g_list.size(); ++i) {
+    if (!g_list[i].hidden)
+      return i;
+  }
+  return std::nullopt;
+}
+
+void MarkersFeature::format_hss_marker(StringSink& out) const noexcept {
+  const auto idx = active_hss_marker();
+  if (!idx) {
+    out.append("< - >");
+    return;
+  }
+  out.cat("< ", g_list[*idx].name.view(), " >");
+}
+
+void MarkersFeature::step_hss_marker(int dir) noexcept {
+  FixedVec<usize, kMarkersMax> active{};
+  for (usize i = 0; i < g_list.size(); ++i) {
+    if (!g_list[i].hidden)
+      (void)active.push_back(i);
+  }
+  if (active.empty())
+    return;
+  const auto cur = active_hss_marker();
+  usize pos = 0;
+  if (cur) {
+    for (usize i = 0; i < active.size(); ++i) {
+      if (active[i] == *cur) {
+        pos = i;
+        break;
+      }
+    }
+  }
+  const usize next = (pos + (dir < 0 ? active.size() - 1 : 1)) % active.size();
+  hss_marker_ = active[next];
+}
+
+void MarkersFeature::activate_hss_marker() noexcept {
+  const auto idx = active_hss_marker();
+  if (!idx) {
+    render::post_notice("no active markers");
+    return;
+  }
+  if (set_hss_marker(*idx))
+    app::menu_system().set_open(false);
+}
+
 void MarkersFeature::rebuild_list_page() noexcept {
   built_version_ = version_;
   if (list_page_id_ == app::MenuBuilder::kNoPage)
@@ -699,8 +750,17 @@ void MarkersFeature::rebuild_list_page() noexcept {
     b.end_group()
         .action("read the markers file again", [this]() noexcept { (void)reload(); })
         .hint("L: sd:/sloperinaGZ/markers.txt, after editing it by hand (its lines: shown, x, y, "
-              "z, map, name)")
-        .back("return");
+              "z, map, name)");
+    if (hsstore_feature().set_storage_available()) {
+      b.dynamic_value(
+           "set hookshot storage",
+           [this](StringSink& out) noexcept { format_hss_marker(out); }, true,
+           [this]() noexcept { activate_hss_marker(); },
+           [this](int dir) noexcept { step_hss_marker(dir); })
+          .activate_on_press()
+          .hint("L: store the hookshot at this marker's coordinates; d-left/right: pick marker (1.0.0)");
+    }
+    b.back("return");
   });
 }
 
@@ -773,14 +833,6 @@ void MarkersFeature::build_edit_page() noexcept {
                   app::menu_system().set_open(false);
               })
       .hint("L: take Link to the marker, in this map (as load position moves him)");
-  if (hsstore_feature().set_storage_available()) {
-    b.action("set hookshot storage",
-             [this]() noexcept {
-               if (set_hss_marker(editing_))
-                 app::menu_system().set_open(false);
-             })
-        .hint("store the hookshot at this marker's coordinates (1.0.0)");
-  }
   b.dynamic_value("",
                   [this](StringSink& out) noexcept {
                     out.cat(app::tr("marked in"), " ");

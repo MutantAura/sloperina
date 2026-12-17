@@ -360,25 +360,6 @@ bool MarkersFeature::goto_marker(usize i) noexcept {
   return true;
 }
 
-bool MarkersFeature::set_hss_marker(usize i) noexcept {
-  if (i >= g_list.size())
-    return false;
-  const Marker& m = g_list[i];
-  const auto res = hsstore_feature().set_storage_at(m.pos);
-  if (!res) {
-    const std::string_view err = game::hookshot_error_str(res.error());
-    platform::log_printf("markers: set hookshot storage at %s failed: %.*s", m.name.c_str(),
-                         static_cast<int>(err.size()), err.data());
-    render::post_noticef("hookshot storage failed: %.*s", static_cast<int>(err.size()), err.data());
-    return false;
-  }
-  platform::log_printf("markers: set hookshot storage at %s (%.2f %.2f %.2f)", m.name.c_str(),
-                       static_cast<double>(m.pos.x), static_cast<double>(m.pos.y),
-                       static_cast<double>(m.pos.z));
-  render::post_noticef("hookshot storage set: %s", m.name.c_str());
-  return true;
-}
-
 // --- the file -----------------------------------------------------------------------------------
 
 bool MarkersFeature::save_file(platform::IFileSystem& fs) const noexcept {
@@ -667,33 +648,19 @@ std::optional<usize> MarkersFeature::active_hss_marker() const noexcept {
 
 void MarkersFeature::format_hss_marker(StringSink& out) const noexcept {
   const auto idx = active_hss_marker();
-  if (!idx) {
-    out.append("< - >");
-    return;
-  }
-  out.cat("< ", g_list[*idx].name.view(), " >");
+  out.cat("< ", idx ? g_list[*idx].name.view() : std::string_view{"-"}, " >");
 }
 
 void MarkersFeature::step_hss_marker(int dir) noexcept {
-  FixedVec<usize, kMarkersMax> active{};
-  for (usize i = 0; i < g_list.size(); ++i) {
-    if (!g_list[i].hidden)
-      (void)active.push_back(i);
-  }
-  if (active.empty())
-    return;
   const auto cur = active_hss_marker();
-  usize pos = 0;
-  if (cur) {
-    for (usize i = 0; i < active.size(); ++i) {
-      if (active[i] == *cur) {
-        pos = i;
-        break;
-      }
-    }
-  }
-  const usize next = (pos + (dir < 0 ? active.size() - 1 : 1)) % active.size();
-  hss_marker_ = active[next];
+  if (!cur)
+    return;
+  const usize n = g_list.size();
+  usize i = *cur;
+  do {
+    i = (i + (dir < 0 ? n - 1 : 1)) % n;
+  } while (g_list[i].hidden);
+  hss_marker_ = i;
 }
 
 void MarkersFeature::activate_hss_marker() noexcept {
@@ -702,8 +669,17 @@ void MarkersFeature::activate_hss_marker() noexcept {
     render::post_notice("no active markers");
     return;
   }
-  if (set_hss_marker(*idx))
-    app::menu_system().set_open(false);
+  const Marker& m = g_list[*idx];
+  const auto res = hsstore_feature().set_storage_at(m.pos);
+  if (!res) {
+    const std::string_view err = game::hookshot_error_str(res.error());
+    platform::log_printf("markers: set hookshot storage at %s failed: %.*s", m.name.c_str(),
+                         static_cast<int>(err.size()), err.data());
+    render::post_noticef("hookshot storage failed: %.*s", static_cast<int>(err.size()), err.data());
+    return;
+  }
+  render::post_noticef("hookshot storage set: %s", m.name.c_str());
+  app::menu_system().set_open(false);
 }
 
 void MarkersFeature::rebuild_list_page() noexcept {
@@ -832,14 +808,14 @@ void MarkersFeature::build_edit_page() noexcept {
                 if (goto_marker(editing_))
                   app::menu_system().set_open(false);
               })
-      .hint("L: take Link to the marker, in this map (as load position moves him)");
-  b.dynamic_value("",
-                  [this](StringSink& out) noexcept {
-                    out.cat(app::tr("marked in"), " ");
-                    const std::string_view map =
-                        editing_ < g_list.size() ? map_text(g_list[editing_]) : std::string_view{};
-                    out.append(map.empty() ? std::string_view{"?"} : map);
-                  })
+      .hint("L: take Link to the marker, in this map (as load position moves him)")
+      .dynamic_value("",
+                     [this](StringSink& out) noexcept {
+                       out.cat(app::tr("marked in"), " ");
+                       const std::string_view map =
+                           editing_ < g_list.size() ? map_text(g_list[editing_]) : std::string_view{};
+                       out.append(map.empty() ? std::string_view{"?"} : map);
+                     })
       .footer_rows(1);
 }
 

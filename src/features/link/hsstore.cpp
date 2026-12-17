@@ -36,6 +36,12 @@ namespace gz::features {
 
 namespace {
 
+using game::hsoff::kRecActive;
+using game::hsoff::kRecReady;
+using game::hsoff::kRecStart;
+using game::hsoff::kRecState;
+using game::hsoff::kRecTarget;
+
 constexpr usize kHSize = 0x1D20;
 
 // The medium hit, as a bomb left it in H (1.0).
@@ -216,10 +222,8 @@ void HsStoreFeature::sync_storage_state(u32 weapon_key, bool stored) noexcept {
 }
 
 Result<void, game::HookshotError> HsStoreFeature::set_storage_at(Vec3 pos) noexcept {
-  const auto res = game::set_hookshot_storage_at(game::active_env(), pos);
-  if (!res)
-    return Err(res.error());
-  sync_storage_state(*res, true);
+  GZ_TRY(key, game::set_hookshot_storage_at(game::active_env(), pos));
+  sync_storage_state(key, true);
   return {};
 }
 
@@ -231,9 +235,9 @@ std::optional<HookshotState> HsStoreFeature::read_state() const noexcept {
   hs.stored = h > 0;
   for (const auto& w : game::kHookshotWeapons) {
     if (const uptr rec = weapon_record(w.key)) {
-      hs.active = u8_at(rec + game::hsoff::kRecActive) != 0;
-      hs.hook_state = u8_at(rec + game::hsoff::kRecState);
-      hs.aim_pos = vec_at(rec + game::hsoff::kRecTarget);
+      hs.active = u8_at(rec + kRecActive) != 0;
+      hs.hook_state = u8_at(rec + kRecState);
+      hs.aim_pos = vec_at(rec + kRecTarget);
       break;
     }
   }
@@ -249,9 +253,9 @@ void HsStoreFeature::weapon_frame(usize i) noexcept {
     w.last_active = w.shot_on = false;
     return;
   }
-  const bool active = u8_at(rec + game::hsoff::kRecActive) != 0;
-  const bool ready = u8_at(rec + game::hsoff::kRecReady) != 0;
-  const u8 state = u8_at(rec + game::hsoff::kRecState);
+  const bool active = u8_at(rec + kRecActive) != 0;
+  const bool ready = u8_at(rec + kRecReady) != 0;
+  const u8 state = u8_at(rec + kRecState);
   if (!active && ready)
     w.stored = false;
 
@@ -287,7 +291,7 @@ void HsStoreFeature::weapon_frame(usize i) noexcept {
   const int have = (w.stored && !active && !ready) ? 1 : 0;
   if (have != w.have && w.have >= 0) {
     if (have) {
-      const Vec3 t = vec_at(rec + game::hsoff::kRecTarget);
+      const Vec3 t = vec_at(rec + kRecTarget);
       platform::log_printf("hs storage: %s on, aimed at %.2f, %.2f, %.2f", name, static_cast<double>(t.x),
                            static_cast<double>(t.y), static_cast<double>(t.z));
       render::post_notice("hookshot storage");
@@ -305,7 +309,7 @@ void HsStoreFeature::hook_track_frame() noexcept {
   uptr rec = 0;
   for (usize i = 0; i < game::kHookshotWeapons.size() && !active; ++i) {
     rec = weapon_record(game::kHookshotWeapons[i].key);
-    active = rec && u8_at(rec + game::hsoff::kRecActive) != 0;
+    active = rec && u8_at(rec + kRecActive) != 0;
   }
   if (!active) {
     hook_shot_on_ = false;
@@ -314,7 +318,7 @@ void HsStoreFeature::hook_track_frame() noexcept {
   const auto p = hook_out_pos();
   if (!p)
     return;
-  const f32 d = (*p - vec_at(rec + game::hsoff::kRecStart)).len_sq();
+  const f32 d = (*p - vec_at(rec + kRecStart)).len_sq();
   if (!hook_shot_on_ || d >= hook_far_dist_) {  // a new shot starts again from its first point
     hook_far_ = *p;
     hook_far_dist_ = d;
@@ -375,15 +379,15 @@ void HsStoreFeature::on_overlay(render::Overlay3D& ov) noexcept {
   bool have_start = false;
   for (usize i = 0; i < game::kHookshotWeapons.size(); ++i) {
     const uptr rec = weapon_record(game::kHookshotWeapons[i].key);
-    if (!rec || !(u8_at(rec + game::hsoff::kRecActive) || track_[i].have > 0))
+    if (!rec || !(u8_at(rec + kRecActive) || track_[i].have > 0))
       continue;
-    const Vec3 a = vec_at(rec + game::hsoff::kRecStart);
-    const Vec3 b = vec_at(rec + game::hsoff::kRecTarget);
+    const Vec3 a = vec_at(rec + kRecStart);
+    const Vec3 b = vec_at(rec + kRecTarget);
     if (!near_link(a, *link) || !near_link(b, *link))
       continue;
     line(a, b, kColHookAim);
     cross(b, kAimCross, kColHookAim);
-    if (u8_at(rec + game::hsoff::kRecActive)) {
+    if (u8_at(rec + kRecActive)) {
       start = a;
       have_start = true;
     }

@@ -13,7 +13,6 @@ struct GameEnv;
 
 inline constexpr u32 kLongshotKey = 0xAD28A0F2u;
 inline constexpr u32 kHookshotKey = 0x9472DF51u;
-inline constexpr usize kHookshotWeaponCount = 2;
 inline constexpr usize kHookshotStates = 6;
 inline constexpr usize kHookshotRecordSize = 0xF8;
 inline constexpr usize kHookshotBoneMax = 64;
@@ -25,33 +24,19 @@ struct HookshotWeaponInfo {
   const char* name;
 };
 
-inline constexpr std::array<HookshotWeaponInfo, kHookshotWeaponCount> kHookshotWeapons{{
+inline constexpr std::array<HookshotWeaponInfo, 2> kHookshotWeapons{{
     {kLongshotKey, "longshot"},
     {kHookshotKey, "hookshot"},
 }};
 
 namespace hsoff {
-inline constexpr u32 kComponentsAi = 0x3D8;
-inline constexpr u32 kAiBuckets = 0x20;
-inline constexpr u32 kAiBucketCount = 0x2C;
-inline constexpr usize kBucketSize = 0x38;
-inline constexpr u32 kBucketRecords = 0x10;
-inline constexpr u32 kBucketTail = 0x24;
 inline constexpr usize kBucketTailSize = 0x14;
-inline constexpr u32 kMaxBuckets = 64;
 
-inline constexpr u32 kRecHookLink = 0x20;
-inline constexpr u32 kRecAttachLink = 0x38;
-inline constexpr u32 kRecBone = 0x50;
-inline constexpr u32 kRecStart = 0xA0;
-inline constexpr u32 kRecTarget = 0xAC;
+inline constexpr u32 kRecStart = 0xA0;   // Vec3: where the shot started (Link's hand)
+inline constexpr u32 kRecTarget = 0xAC;  // Vec3: the aimed spot
 inline constexpr u32 kRecActive = 0xD8;
-inline constexpr u32 kRecFlags = 0xD9;
 inline constexpr u32 kRecState = 0xDE;
-inline constexpr u32 kRecRequest = 0xDF;
 inline constexpr u32 kRecReady = 0xE0;
-
-inline constexpr u8 kRecFlagStored = 0x20;
 }  // namespace hsoff
 
 enum class HookshotRefKind : u8 {
@@ -131,7 +116,6 @@ struct HookshotBulletSnapshot {
 };
 
 // Self-contained, all-zero default-constructible snapshot of one Shootable_Hook weapon record.
-// Shared by synthetic marker HSS and future memfile capture/restore.
 struct HookshotRecordSnapshot {
   u32 version = 0;
   u32 key = 0;

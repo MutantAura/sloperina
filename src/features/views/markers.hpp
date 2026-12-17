@@ -63,8 +63,6 @@ class MarkersFeature final : public app::Feature {
   void set_axis(usize i, usize axis, f32 value) noexcept;
   // Link to marker `i`'s coordinates in this map; false, with a notice, if he can't be moved now.
   bool goto_marker(usize i) noexcept;
-  // Sets hookshot storage at marker `i`'s coordinates (1.0.0); false, with a notice, on failure.
-  bool set_hss_marker(usize i) noexcept;
   // Reads the file again, replacing the list; false (the list kept) if it can't be read.
   bool reload() noexcept;
   void clear() noexcept;

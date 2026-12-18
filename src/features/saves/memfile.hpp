@@ -13,6 +13,7 @@
 #include "core/types.hpp"
 #include "game/hookshot.hpp"
 #include "game/link.hpp"
+#include "game/offsets.hpp"
 #include "game/world.hpp"
 #include "platform/fs.hpp"
 #include "platform/memory.hpp"
@@ -55,13 +56,13 @@ inline constexpr usize kMemfileBbPoolMax = 128u << 10;
 inline constexpr usize kHeldNameLen = 64;
 inline constexpr usize kHeldBbMax = 4096;
 
-inline constexpr usize kCameraBytes = 0x914u - 0x450u;
+inline constexpr usize kCameraBytes = game::off::kCamStateEnd - game::off::kCamStateBegin;
 inline constexpr usize kCameraCompHead = 0x2F0u;
 inline constexpr usize kCameraTurnBytes = 0x60u;
 inline constexpr usize kCameraActionsMax = 16;
 inline constexpr usize kActionBytes = 0x200u;
 
-inline constexpr usize kSavePosSlotBytes = 0x14u;
+inline constexpr usize kSavePosSlotBytes = game::off::kAutoSaveSlotSize;
 inline constexpr usize kPlayerRestartBytes = 0x2Cu;
 inline constexpr u32 kGdSaveMagic = 0x01020304u;
 inline constexpr u32 kGdMaxSaveBuf = 4u << 20;

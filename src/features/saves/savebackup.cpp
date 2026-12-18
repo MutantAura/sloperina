@@ -616,7 +616,7 @@ bool CaptionReloader::captions_settled(const u8* m) const noexcept {
       return false;
     for (i32 i = 0; i < n; ++i) {
       const uptr e = reinterpret_cast<uptr>(entries[i]);
-      if (!e || !ops_->is_mapped(e, 4) || entries[i][0] != caption_abi::kCapEntryDone)
+      if (!e || !ops_->is_mapped(e, 4) || entries[i][caption_abi::kCapEntryState] != caption_abi::kCapEntryDone)
         return false;
     }
   }
@@ -660,7 +660,7 @@ void CaptionReloader::time_reading(const u8* m) noexcept {
     for (i32 i = 0; i < n && k < kTimedEntries; ++i, ++k) {
       const uptr e = reinterpret_cast<uptr>(entries[i]);
       if (entry_done_at_[k] < 0 && e && ops_->is_mapped(e, 4) &&
-          entries[i][0] == caption_abi::kCapEntryDone)
+          entries[i][caption_abi::kCapEntryState] == caption_abi::kCapEntryDone)
         entry_done_at_[k] = static_cast<i16>(frames_);
     }
   }
@@ -688,8 +688,8 @@ bool CaptionReloader::start_partial(u8* m) noexcept {
   for (u32 slot = 0; slot < kCaptionSlots; ++slot) {
     if (!(changed_slots_ & (1u << slot)))
       continue;
-    // The list's entry for that slot: by the slot it holds (+0x04), as the lists are sorted once
-    // read.
+    // The list's entry for that slot: by the slot it holds (kCapEntrySlot), as the lists are sorted
+    // once read.
     const int list = slot >= kCaptionSlots / 2;
     const i32 index = static_cast<i32>(slot % (kCaptionSlots / 2));
     const u8* const* entries = nullptr;

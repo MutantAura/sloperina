@@ -13,19 +13,6 @@ namespace gz::game {
 
 namespace {
 
-constexpr u32 kActorStatePtr = 0x8;
-constexpr u32 kStateParamsPtr = 0x6A0;
-constexpr u32 kParamsHealthCur = 0x1C10;
-constexpr u32 kParamsHealthMax = 0x1C18;
-constexpr u32 kParamValue = 0x8;
-constexpr u32 kDispPosition = 0x29C;
-constexpr u32 kActorFacingXOff = 0x330;
-constexpr u32 kPlayerActor = 0x18;
-constexpr u32 kPlayerMagicObj = 0x1B78;
-constexpr u32 kMagicObjHashes = 0x38;
-constexpr u32 kMagicObjValue = 0x44;
-constexpr u32 kMagicObjSize = 0x48;
-
 uptr link_player_component() noexcept {
   const auto& env = active_env();
   const uptr actor_addr = link_actor();
@@ -33,7 +20,7 @@ uptr link_player_component() noexcept {
     return 0;
 
   const auto player = env.follow(actor_addr, {off::kActorComponents, off::kCompPlayer});
-  if (!player || (*player & 7u) != 0 || env.read_ptr(*player + kPlayerActor) != actor_addr)
+  if (!player || (*player & 7u) != 0 || env.read_ptr(*player + off::kComponentActor) != actor_addr)
     return 0;
   return *player;
 }
@@ -63,14 +50,14 @@ std::optional<HealthPair> link_health() noexcept {
     return std::nullopt;
   const uptr expected_vt = env.main_base + env.build->vt_param;
 
-  const auto params = env.follow(actor_addr, {kActorStatePtr, kStateParamsPtr});
+  const auto params = env.follow(actor_addr, {off::kActorStatus, off::kStatusLife});
   if (!params)
     return std::nullopt;
-  const auto cur = env.follow(*params, {kParamsHealthCur});
-  const auto max = env.follow(*params, {kParamsHealthMax});
+  const auto cur = env.follow(*params, {off::kLifeCurrent});
+  const auto max = env.follow(*params, {off::kLifeMax});
   if (!cur || !max || env.read_ptr(*cur) != expected_vt || env.read_ptr(*max) != expected_vt)
     return std::nullopt;
-  return HealthPair{env.ptr<i32>(*cur + kParamValue), env.ptr<i32>(*max + kParamValue)};
+  return HealthPair{env.ptr<i32>(*cur + off::kParamValue), env.ptr<i32>(*max + off::kParamValue)};
 }
 
 std::optional<Vec3> link_drawn_pos() noexcept {
@@ -78,7 +65,7 @@ std::optional<Vec3> link_drawn_pos() noexcept {
   if (!env)
     return std::nullopt;
   const auto disp = env.follow_main(env.build->disp_ptr, {0, 0});
-  return disp ? env.read_opt<Vec3>(*disp + kDispPosition) : std::nullopt;
+  return disp ? env.read_opt<Vec3>(*disp + off::kDispPosition) : std::nullopt;
 }
 
 std::optional<LinkFacing> link_facing() noexcept {
@@ -88,7 +75,7 @@ std::optional<LinkFacing> link_facing() noexcept {
     return std::nullopt;
   auto actor = env.ptr(actor_addr);
   auto fz = actor.read_at<f32>(off::kActorRot);
-  auto fx = actor.read_at<f32>(kActorFacingXOff);
+  auto fx = actor.read_at<f32>(off::kActorFacingX);
   if (!fz.has_value() || !fx.has_value())
     return std::nullopt;
   return LinkFacing{static_cast<f64>(*fx), static_cast<f64>(*fz)};
@@ -100,14 +87,14 @@ platform::GamePtr<i32> link_magic_meter() noexcept {
   if (!player || !env)
     return {};
 
-  const uptr obj = player + kPlayerMagicObj;
-  if (!env.mem->is_mapped(obj, kMagicObjSize, platform::MemPerm::ReadWrite))
+  const uptr obj = player + off::kPlayerMagic;
+  if (!env.mem->is_mapped(obj, off::kMagicSize, platform::MemPerm::ReadWrite))
     return {};
   const u64 expected_hashes = (static_cast<u64>(field::kMagicCap) << 32) | field::kMagic;
-  auto hashes = env.ptr(obj).read_at<u64>(kMagicObjHashes);
+  auto hashes = env.ptr(obj).read_at<u64>(off::kMagicHashes);
   if (!hashes.has_value() || *hashes != expected_hashes)
     return {};
-  return env.ptr<i32>(obj + kMagicObjValue);
+  return env.ptr<i32>(obj + off::kMagicValue);
 }
 
 platform::GamePtr<f32> link_js_height_ptr() noexcept {
@@ -151,12 +138,12 @@ LinkState read_link_state() noexcept {
   s.ground = read_i32(p, off::kPlayerOnGround);
   if (s.ground != -1)
     s.ground &= 1;
-  const auto actions = env.follow(actor_addr, {off::kActorComponents, off::kCompActions});
+  const auto actions = env.follow(actor_addr, {off::kActorComponents, off::kCompBsa});
   if (!actions)
     return s;
-  if (const auto main = env.follow(*actions, {off::kActionMainSlot}))
+  if (const auto main = env.follow(*actions, {off::kBsaActionSlots}))
     s.action = read_i32(env.ptr(*main), off::kActionId);
-  if (const auto weapon = env.follow(*actions, {off::kActionWeaponSlot}))
+  if (const auto weapon = env.follow(*actions, {off::kBsaActionSlots + 8u}))
     s.weapon = read_i32(env.ptr(*weapon), off::kActionId);
   return s;
 }

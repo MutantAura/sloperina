@@ -9,8 +9,6 @@ namespace gz::game {
 
 namespace {
 
-constexpr u32 kUiMgrScreenCountOff = 0x08;
-constexpr u32 kUiMgrScreensOff = 0x10;
 constexpr u32 kUiMaxScreens = 256;
 constexpr std::string_view kWheelName = "ShortCut_00";
 
@@ -54,8 +52,8 @@ uptr find_screen_by_name(std::string_view want) noexcept {
   auto mgr = env.singleton(env.build->ui_mgr_ptr);
   if (!mgr.has_value())
     return 0;
-  auto count = mgr->read_at<u32>(kUiMgrScreenCountOff);
-  auto screens = mgr->follow<void>(kUiMgrScreensOff);
+  auto count = mgr->read_at<u32>(off::kUiMgrScreenCount);
+  auto screens = mgr->follow<void>(off::kUiMgrScreens);
   if (!count.has_value() || !screens.has_value())
     return 0;
   const u32 n = std::min(*count, kUiMaxScreens);

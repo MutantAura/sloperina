@@ -201,8 +201,8 @@ struct GameEnv {
 GameEnv& active_env() noexcept;
 void set_active_env(GameEnv env) noexcept;
 
-// The current scene's component table ([[main+scene_mgr_ptr]+0x1F0]: count at +0x50, pointer
-// array at +0x58), shared by the SafetyMgr / AutoSaveMgr / WarpMgr / GameData-component lookups.
+// The current scene's component table (off::kSceneMgrCurrent, off::kSceneCompCount,
+// off::kSceneComps), shared by the SafetyMgr / AutoSaveMgr / WarpMgr / GameData-component lookups.
 struct SceneComponents {
   uptr scene = 0;
   uptr table = 0;
@@ -217,7 +217,7 @@ struct SceneComponents {
   // The component with the vtable at main_base + vt_off and its index, checking `hint` first.
   std::optional<Found> find(const GameEnv& env, u32 vt_off, std::optional<u32> hint = std::nullopt) const noexcept;
 };
-// The current scene, [[main+scene_mgr_ptr]+0x1F0], or 0.
+// The current scene, [[main+scene_mgr_ptr]+off::kSceneMgrCurrent], or 0.
 uptr current_scene(const GameEnv& env) noexcept;
 std::optional<SceneComponents> scene_components(const GameEnv& env) noexcept;
 // The component table of `scene`.

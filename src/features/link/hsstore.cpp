@@ -199,6 +199,14 @@ int HsStoreFeature::have() const noexcept {
   return have;
 }
 
+bool HsStoreFeature::storage_held(u32 weapon_key) const noexcept {
+  for (usize i = 0; i < game::kHookshotWeapons.size(); ++i) {
+    if (game::kHookshotWeapons[i].key == weapon_key)
+      return track_[i].have > 0;
+  }
+  return false;
+}
+
 bool HsStoreFeature::force_available() const noexcept {
   const auto& env = game::active_env();
   return env && env.build->hs_hit_vt.has_value();

@@ -808,7 +808,6 @@ std::optional<HookshotHandle> resolve_hookshot(const GameEnv& env, u32 key, u32 
   h.rec = recs + static_cast<usize>(index) * kHookshotRecordSize;
   h.key = key;
   h.index = index;
-  h.bucket_count = count;
   h.hook = linked_actor(env, h.rec + rec_off::kHookLink);
   if (h.hook) {
     const auto name = env.read_cstr<32>(env.read_ptr(h.hook + off::kActorName));
@@ -823,17 +822,6 @@ std::optional<HookshotHandle> resolve_hookshot(const GameEnv& env, u32 key, u32 
   return h;
 }
 
-std::optional<HookshotHandle> resolve_preferred_hookshot(const GameEnv& env) noexcept {
-  const bool has_longshot = pouch_stock("Item_Longshot") > 0;
-  const std::array<u32, 2> order = has_longshot ? std::array<u32, 2>{kLongshotKey, kHookshotKey}
-                                                : std::array<u32, 2>{kHookshotKey, kLongshotKey};
-  for (u32 key : order) {
-    if (auto h = resolve_hookshot(env, key, 0); h && h->hook && h->comp)
-      return h;
-  }
-  return std::nullopt;
-}
-
 std::optional<HookshotRecordSnapshot> capture_hookshot(const GameEnv& env, const HookshotHandle& h,
                                                        bool tracked_storage) noexcept {
   if (!env.valid() || !h.rec || !h.bucket)
@@ -843,7 +831,6 @@ std::optional<HookshotRecordSnapshot> capture_hookshot(const GameEnv& env, const
   r.version = kHookshotSnapshotVersion;
   r.key = h.key;
   r.index = h.index;
-  r.bucket_count = h.bucket_count;
   r.tracked_storage = tracked_storage;
 
   if (!read_bytes_ok(env, h.bucket + bucket_off::kTail, r.bucket) ||
@@ -872,6 +859,54 @@ std::optional<HookshotRecordSnapshot> capture_hookshot(const GameEnv& env, const
   return r;
 }
 
+Result<void, HookshotError> apply_hookshot(const GameEnv& env, const HookshotHandle& h,
+                                           const HookshotRecordSnapshot& snap,
+                                           bool allow_session_refs) noexcept {
+  if (!hookshot_apply_supported(env))
+    return Err(HookshotError::Unsupported);
+  if (!h.link)
+    return Err(HookshotError::NoLink);
+  if (!h.rec || !h.bucket)
+    return Err(HookshotError::NoRecord);
+  if (!snapshot_valid(env, snap))
+    return Err(HookshotError::InvalidSnapshot);
+
+  GZ_TRY_VOID(preflight_targets(env, h, snap));
+  GZ_TRY(refs, resolve_all_refs(env, h, snap, allow_session_refs));
+
+  if (!bind_actor_link(env, h.rec + rec_off::kAttachLink, refs.attachment, snap.attachment.flags))
+    return Err(HookshotError::BindFailed);
+
+  const usize bslot = bone_slot_index(snap.key, snap.index);
+  if (snap.have_hook)
+    GZ_TRY_VOID(commit_hook_state(env, h, snap, refs, bslot));
+
+  if (!commit_record_state(env, h, snap, bslot))
+    return Err(HookshotError::NoRecord);
+
+  if (snap.have_hook && snap.bullet.vtable && h.bullet && h.body) {
+    if (!restore_bullet(env, h.bullet, h.body, snap.bullet))
+      return Err(HookshotError::BulletFailed);
+  }
+
+  return {};
+}
+
+namespace {
+
+// The preferred live Shootable_Hook record (longshot first if owned, else hookshot first).
+std::optional<HookshotHandle> resolve_preferred_hookshot(const GameEnv& env) noexcept {
+  const bool has_longshot = pouch_stock("Item_Longshot") > 0;
+  const std::array<u32, 2> order = has_longshot ? std::array<u32, 2>{kLongshotKey, kHookshotKey}
+                                                : std::array<u32, 2>{kHookshotKey, kLongshotKey};
+  for (u32 key : order) {
+    if (auto h = resolve_hookshot(env, key, 0); h && h->hook && h->comp)
+      return h;
+  }
+  return std::nullopt;
+}
+
+// Turns a captured snapshot into a stored idle (state 0) HSS state at world position `pos`.
 void make_synthetic_hookshot(HookshotRecordSnapshot& snap, Vec3 pos, Vec3 link_pos) noexcept {
   auto& comp = snap.component;
   comp.pos = pos;
@@ -928,38 +963,7 @@ void make_synthetic_hookshot(HookshotRecordSnapshot& snap, Vec3 pos, Vec3 link_p
   snap.tracked_storage = true;
 }
 
-Result<void, HookshotError> apply_hookshot(const GameEnv& env, const HookshotHandle& h,
-                                           const HookshotRecordSnapshot& snap,
-                                           bool allow_session_refs) noexcept {
-  if (!hookshot_apply_supported(env))
-    return Err(HookshotError::Unsupported);
-  if (!h.link)
-    return Err(HookshotError::NoLink);
-  if (!h.rec || !h.bucket)
-    return Err(HookshotError::NoRecord);
-  if (!snapshot_valid(env, snap))
-    return Err(HookshotError::InvalidSnapshot);
-
-  GZ_TRY_VOID(preflight_targets(env, h, snap));
-  GZ_TRY(refs, resolve_all_refs(env, h, snap, allow_session_refs));
-
-  if (!bind_actor_link(env, h.rec + rec_off::kAttachLink, refs.attachment, snap.attachment.flags))
-    return Err(HookshotError::BindFailed);
-
-  const usize bslot = bone_slot_index(snap.key, snap.index);
-  if (snap.have_hook)
-    GZ_TRY_VOID(commit_hook_state(env, h, snap, refs, bslot));
-
-  if (!commit_record_state(env, h, snap, bslot))
-    return Err(HookshotError::NoRecord);
-
-  if (snap.have_hook && snap.bullet.vtable && h.bullet && h.body) {
-    if (!restore_bullet(env, h.bullet, h.body, snap.bullet))
-      return Err(HookshotError::BulletFailed);
-  }
-
-  return {};
-}
+}  // namespace
 
 Result<u32, HookshotError> set_hookshot_storage_at(const GameEnv& env, Vec3 pos) noexcept {
   if (!hookshot_apply_supported(env))

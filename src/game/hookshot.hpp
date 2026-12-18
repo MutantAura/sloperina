@@ -116,11 +116,11 @@ struct HookshotBulletSnapshot {
 };
 
 // Self-contained, all-zero default-constructible snapshot of one Shootable_Hook weapon record.
+// Memfiles store its bytes as they are: a layout change needs a new kHookshotSnapshotVersion.
 struct HookshotRecordSnapshot {
   u32 version = 0;
   u32 key = 0;
   u32 index = 0;
-  u32 bucket_count = 0;
   std::array<u8, hsoff::kBucketTailSize> bucket{};
   std::array<u8, kHookshotRecordSize> record{};
   std::array<char, kHookshotBoneMax> bone{};
@@ -147,7 +147,6 @@ struct HookshotHandle {
   uptr query = 0;
   u32 key = 0;
   u32 index = 0;
-  u32 bucket_count = 0;
 };
 
 enum class HookshotError : u8 {
@@ -177,15 +176,9 @@ bool hookshot_apply_supported(const GameEnv& env) noexcept;
 // Validates and resolves all live pointers for one weapon record without mutating game memory.
 std::optional<HookshotHandle> resolve_hookshot(const GameEnv& env, u32 key, u32 index = 0) noexcept;
 
-// Resolves the preferred live Shootable_Hook record (longshot first if owned, else hookshot first).
-std::optional<HookshotHandle> resolve_preferred_hookshot(const GameEnv& env) noexcept;
-
-// Captures a live hookshot record into `HookshotRecordSnapshot` (for memfiles or synthetic base).
+// Captures a live hookshot record into `HookshotRecordSnapshot`.
 std::optional<HookshotRecordSnapshot> capture_hookshot(const GameEnv& env, const HookshotHandle& h,
                                                        bool tracked_storage = false) noexcept;
-
-// Mutates a captured snapshot into a stored idle (state 0) HSS state at world position `pos`.
-void make_synthetic_hookshot(HookshotRecordSnapshot& snap, Vec3 pos, Vec3 link_pos) noexcept;
 
 // Preflights `snap` against `h`, resolves actor references, then commits the state to game memory.
 Result<void, HookshotError> apply_hookshot(const GameEnv& env, const HookshotHandle& h,

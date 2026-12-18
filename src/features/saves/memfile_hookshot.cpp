@@ -9,10 +9,6 @@
 #include "platform/log.hpp"
 #include "render/ui_frame.hpp"
 
-// Hookshot storage in memfiles (1.0.0). Each weapon's Shootable_Hook record, hook component, HitCheck
-// query and Bullet controller are saved as a game::HookshotRecordSnapshot. A load puts a record back
-// when storage was held at the save (restoring it) or is held now (clearing it), once Link is placed
-// and the actors are restored, so an attachment to a placed actor binds to it where it was saved.
 namespace gz::features {
 
 namespace {
@@ -31,20 +27,18 @@ bool references_actor(const game::HookshotActorRef& r) noexcept {
   return r.kind == HookshotRefKind::Banc || r.kind == HookshotRefKind::Session;
 }
 
-// `snap` with its links to actors other than Link and the hook emptied.
-const HookshotRecordSnapshot& without_actor_refs(const HookshotRecordSnapshot& snap) noexcept {
+// `snap` with its links to actors other than Link and the hook emptied; nullptr if it has none.
+const HookshotRecordSnapshot* without_actor_refs(const HookshotRecordSnapshot& snap) noexcept {
   g_unlinked = snap;
+  bool any = false;
   for (auto* r : {&g_unlinked.attachment, &g_unlinked.hit, &g_unlinked.component.cached_hook,
                   &g_unlinked.component.cached_attachment}) {
-    if (references_actor(*r))
+    if (references_actor(*r)) {
       *r = {};
+      any = true;
+    }
   }
-  return g_unlinked;
-}
-
-bool has_actor_refs(const HookshotRecordSnapshot& snap) noexcept {
-  return references_actor(snap.attachment) || references_actor(snap.hit) ||
-         references_actor(snap.component.cached_hook) || references_actor(snap.component.cached_attachment);
+  return any ? &g_unlinked : nullptr;
 }
 
 std::string_view attachment_name(const HookshotRecordSnapshot& snap) noexcept {
@@ -63,18 +57,18 @@ void capture_hookshots(MemfileSlot& slot) noexcept {
     const auto h = game::resolve_hookshot(env, w.key);
     if (!h)
       continue;
-    if (env.read_or<u8>(h->rec + game::hsoff::kRecActive) != 0) {
+    if (h->shot_active) {
       platform::log_printf("memfile save: %s not saved (a shot is out)", w.name);
       continue;
     }
-    const bool stored = g_hsstore.storage_held(w.key);
-    const auto snap = game::capture_hookshot(env, *h, stored);
+    auto snap = game::capture_hookshot(env, *h);
     if (!snap) {
       platform::log_printf("memfile save: %s not saved (its state wasn't readable)", w.name);
       continue;
     }
+    snap->tracked_storage = g_hsstore.storage_held(w.key);
     slot.hookshot[i] = *snap;
-    if (stored) {
+    if (snap->tracked_storage) {
       const Vec3 p = snap->bullet.motion.curr.pos;
       const auto att = attachment_name(*snap);
       platform::log_printf("memfile save: %s storage at %.2f, %.2f, %.2f (attached to %.*s)", w.name, p.x, p.y, p.z,
@@ -89,9 +83,7 @@ bool begin_hookshot_restore(const MemfileSlot& slot) noexcept {
     return false;
   for (usize i = 0; i < kHookshotWeapons.size(); ++i) {
     const auto& snap = slot.hookshot[i];
-    if (snap.version == 0)
-      continue;
-    if (snap.tracked_storage || g_hsstore.storage_held(snap.key))
+    if (snap.version != 0 && (snap.tracked_storage || g_hsstore.storage_held(snap.key)))
       g_pending = static_cast<u8>(g_pending | (1u << i));
   }
   return g_pending != 0;
@@ -106,31 +98,28 @@ bool step_hookshot_restore(const MemfileSlot& slot, usize slot_idx, i32 phase_fr
       continue;
     const auto& snap = slot.hookshot[i];
     const char* name = kHookshotWeapons[i].name;
-    const auto h = game::resolve_hookshot(env, snap.key, snap.index);
-    const bool hook_ok = h && (!snap.have_hook || (h->hook && h->comp));
-    const bool shot_out = h && env.read_or<u8>(h->rec + game::hsoff::kRecActive) != 0;
-    if (!hook_ok || shot_out) {
+    const auto not_restored = [&](std::string_view why) noexcept {
+      platform::log_printf("memfile %d load: %s storage not restored (%.*s)", n, name, static_cast<int>(why.size()),
+                           why.data());
+      render::post_notice("memfile loaded, but hookshot storage couldn't be restored");
+    };
+    const auto h = game::resolve_hookshot(env, snap.key);
+    const bool hook_ok = h && (!snap.have_hook || h->hook);
+    if (!hook_ok || h->shot_active) {
       if (phase_frames >= kHookWaitFrames) {
         g_pending = static_cast<u8>(g_pending & ~bit);
-        platform::log_printf("memfile %d load: %s storage not restored (%s)", n, name,
-                             !h ? "no weapon record" : shot_out ? "a shot is out" : "no Shootable_Hook");
-        render::post_notice("memfile loaded, but hookshot storage couldn't be restored");
+        not_restored(!h ? "no weapon record" : !hook_ok ? "no Shootable_Hook" : "a shot is out");
       }
       continue;
     }
     g_pending = static_cast<u8>(g_pending & ~bit);
 
     auto res = game::apply_hookshot(env, *h, snap, in_place);
-    bool unlinked = false;
-    if (!res && res.error() == HookshotError::UnresolvedRef && has_actor_refs(snap)) {
-      unlinked = true;
-      res = game::apply_hookshot(env, *h, without_actor_refs(snap), false);
-    }
+    const HookshotRecordSnapshot* unlinked = nullptr;
+    if (!res && res.error() == HookshotError::UnresolvedRef && (unlinked = without_actor_refs(snap)))
+      res = game::apply_hookshot(env, *h, *unlinked, false);
     if (!res) {
-      const auto why = game::hookshot_error_str(res.error());
-      platform::log_printf("memfile %d load: %s storage not restored (%.*s)", n, name, static_cast<int>(why.size()),
-                           why.data());
-      render::post_notice("memfile loaded, but hookshot storage couldn't be restored");
+      not_restored(game::hookshot_error_str(res.error()));
       continue;
     }
     g_hsstore.sync_storage_state(snap.key, snap.tracked_storage);

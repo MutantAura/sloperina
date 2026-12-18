@@ -86,7 +86,7 @@ void walk_actor_tree(const GameEnv& env, Visitor&& visit) noexcept {
     if (node)
       return;
     node = stack[static_cast<usize>(--depth)];
-    for (uptr entry = node - off::kActorEntryNode; entry && visits < kWalkMaxVisits;
+    for (uptr entry = node - off::kActorEntryNode.off; entry && visits < kWalkMaxVisits;
          entry = env.read_ptr(entry, off::kActorEntryNextDup)) {
       ++visits;
       if (!readable(env, entry, off::kActorEntrySize))
@@ -114,7 +114,7 @@ uptr life_of(const GameEnv& env, uptr actor) noexcept {
 uptr life_timers(const GameEnv& env, uptr life) noexcept {
   auto& mem = *env.mem;
   const uptr timers = env.read_ptr(life, off::kLifeTimers);
-  if (!readable(env, timers, off::kTimerSlots + off::kTimerSlotCount * off::kTimerSlotSize))
+  if (!readable(env, timers, off::kTimerSlots.off + off::kTimerSlotCount * off::kTimerSlotSize))
     return 0;
   const uptr vt = mem.read_ptr(timers).value_or(0);
   if (!in_main(env, vt))
@@ -139,7 +139,7 @@ bool life_invincible(const GameEnv& env, uptr life, bool& from_start) noexcept {
       if (left > 0.0f && left < 100000.0f)
         invincible = true;
     }
-  for (const u32 ring_off : {off::kLifeInvRing0, off::kLifeInvRing1}) {
+  for (const auto ring_off : {off::kLifeInvRing0, off::kLifeInvRing1}) {
     const uptr ring = life + ring_off;
     const i32 count = env.read_or(ring, off::kRingCount);
     if (count <= 0)
@@ -181,8 +181,8 @@ bool read_actor_info(const GameEnv& env, platform::GamePtr<void> actor, ActorInf
     info.name.assign("?");
 
   // A Life component's vtable isn't required to be vt_life (Link's): an enemy's may be a kind of
-  // it. Its two parameter objects (current and max life, the value at +8) must be objects of the
-  // game's, with a vtable in main.
+  // it. Its two parameter objects (current and max life) must be objects of the game's, with a vtable
+  // in main.
   auto& mem = *env.mem;
   const bool comps_ok = readable(env, addr + off::kActorComponents, 8);
   const uptr comps = comps_ok ? env.read_ptr(addr, off::kActorComponents) : 0;

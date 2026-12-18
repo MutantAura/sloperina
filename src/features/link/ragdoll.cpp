@@ -56,15 +56,9 @@ struct RagdollStore {
 };
 constinit RagdollStore g_store{};
 
-uptr next(const game::GameEnv& env, uptr p, u32 off) noexcept {
-  return p ? env.read_ptr(p + off) : 0;
-}
-
 bool writable(const game::GameEnv& env, uptr p, usize size) noexcept {
   return p && (p & 7u) == 0 && env.mem->is_mapped(p, size, platform::MemPerm::ReadWrite);
 }
-
-u32 u32_at(const game::GameEnv& env, uptr base, game::Field<u32> f) noexcept { return env.read_or(base, f); }
 
 // Link, his player component and his ragdoll controller.
 bool find(RagdollFeature::Held& out) noexcept {
@@ -74,20 +68,19 @@ bool find(RagdollFeature::Held& out) noexcept {
   const uptr actor = game::link_actor();
   const uptr components = env.read_ptr(actor, off::kActorComponents);
   const uptr player = components ? env.read_ptr(components, off::kCompPlayer) : 0;
-  const uptr holder = next(env, next(env, components ? env.read_ptr(components, off::kCompPhysics) : 0,
-                                     off::kPhysCtrl.off), off::kPhysCtrlHolder.off);
+  const uptr holder = env.follow(components, {off::kCompPhysics, off::kPhysCtrl, off::kPhysCtrlHolder}).value_or(0);
   // the lookup walks the holder's list
   const auto count = env.read_opt(holder, off::kHolderCount);
   if (!writable(env, player, kPSize) || !writable(env, holder, 0x60) || !count.has_value() ||
       *count > kMaxHolderEntries) {
     return false;
   }
-  const uptr entries = next(env, holder, off::kHolderEntries.off);
+  const uptr entries = env.read_ptr(holder, off::kHolderEntries);
   if (*count && (!entries || !env.mem->is_mapped(entries, *count * sizeof(uptr), platform::MemPerm::Read)))
     return false;
   for (u32 i = 0; i < *count; ++i) {
     const uptr entry = env.read_ptr(entries + i * sizeof(uptr));
-    if (!entry || !env.mem->is_mapped(entry, 8, platform::MemPerm::Read) || !next(env, entry, 0))
+    if (!entry || !env.mem->is_mapped(entry, 8, platform::MemPerm::Read) || !env.read_ptr(entry))
       return false;
   }
   const uptr controller = game::call_game<uptr(uptr)>(env.main_base, env.build->ragdoll_controller, holder);
@@ -130,21 +123,21 @@ bool RagdollFeature::known() const noexcept {
 void RagdollFeature::record(const Held& l) noexcept {
   const auto& env = game::active_env();
   const uptr h = hit_component(env, l.actor);
-  const u32 reaction = u32_at(env, l.controller, off::kRagdollReaction);
-  const bool on_ground = (u32_at(env, l.player, off::kPlayerOnGround) & 1u) != 0;
+  const u32 reaction = env.read_or(l.controller, off::kRagdollReaction);
+  const bool on_ground = (env.read_or(l.player, off::kPlayerOnGround) & 1u) != 0;
   const auto gd = game::active_gamedata();
   const auto m = gd.has_value() ? gd->get_str(game::field::kCurrentMap) : std::nullopt;
   if (m.has_value() && m->view() != map_.view()) {
     platform::log_printf("ragdoll: map %s -> %s: reaction %u, state %u, %s, void-out %u",
                          map_.empty() ? "-" : map_.c_str(), m->c_str(), static_cast<unsigned>(reaction),
-                         static_cast<unsigned>(u32_at(env, l.controller, off::kRagdollState)), ground_text(on_ground),
-                         static_cast<unsigned>(u32_at(env, l.player, off::kPlayerVoidOut)));
+                         static_cast<unsigned>(env.read_or(l.controller, off::kRagdollState)), ground_text(on_ground),
+                         static_cast<unsigned>(env.read_or(l.player, off::kPlayerVoidOut)));
     map_.assign(m->view());
   }
   if (rec_have_ && reaction != rec_reaction_ && !active_ && !forcing_) {
     platform::log_printf("ragdoll: reaction %u -> %u (%s, void-out %u)", static_cast<unsigned>(rec_reaction_),
                          static_cast<unsigned>(reaction), ground_text(on_ground),
-                         static_cast<unsigned>(u32_at(env, l.player, off::kPlayerVoidOut)));
+                         static_cast<unsigned>(env.read_or(l.player, off::kPlayerVoidOut)));
   }
   if (!h || !env.mem->read_bytes(h + kRecFrom, g_store.cur).has_value()) {
     rec_have_ = false;
@@ -152,7 +145,7 @@ void RagdollFeature::record(const Held& l) noexcept {
   }
   if (rec_have_ && !rec_reaction_ && reaction && !active_ && !forcing_) {
     platform::log_printf("ragdoll: a hit started reaction %u (state %u); H %#lx", static_cast<unsigned>(reaction),
-                         static_cast<unsigned>(u32_at(env, l.controller, off::kRagdollState)),
+                         static_cast<unsigned>(env.read_or(l.controller, off::kRagdollState)),
                          static_cast<unsigned long>(h));
     log_hex("before", g_store.prev);
     log_hex("now", g_store.cur);
@@ -191,8 +184,8 @@ bool RagdollFeature::force_hit() noexcept {
   platform::log_printf(
       "ragdoll: forcing a huge hit (H %#lx, level was %u, F0 %u, F4 %u), velocity %s%.2f,%.2f,%.2f",
       static_cast<unsigned long>(h), static_cast<unsigned>(forced_old_),
-      static_cast<unsigned>(u32_at(env, h, off::kBaseHitF0)),
-      static_cast<unsigned>(u32_at(env, h, off::kBaseHitF4)), have_pre_ ? "" : "(unknown) ",
+      static_cast<unsigned>(env.read_or(h, off::kBaseHitF0)),
+      static_cast<unsigned>(env.read_or(h, off::kBaseHitF4)), have_pre_ ? "" : "(unknown) ",
       static_cast<double>(pre_velocity_.x), static_cast<double>(pre_velocity_.y),
       static_cast<double>(pre_velocity_.z));
   return true;
@@ -273,7 +266,7 @@ void RagdollFeature::carry_momentum(const Held& l, u32 reaction) noexcept {
     const Vec3 vv = v.value_or(Vec3{});
     platform::log_printf("ragdoll: f%d reaction %u state %u vel %s%.2f,%.2f,%.2f bone0 vy %s%.2f drawn y %s%.3f%s",
                          kTraceFrames - trace_ - 1, static_cast<unsigned>(reaction),
-                         static_cast<unsigned>(u32_at(env, l.controller, off::kRagdollState)), v ? "" : "? ",
+                         static_cast<unsigned>(env.read_or(l.controller, off::kRagdollState)), v ? "" : "? ",
                          static_cast<double>(vv.x), static_cast<double>(vv.y), static_cast<double>(vv.z),
                          bone ? "" : "? ", static_cast<double>(bone.value_or(Vec3{}).y), drawn ? "" : "? ",
                          static_cast<double>(drawn.value_or(Vec3{}).y), did.data());
@@ -300,7 +293,7 @@ void RagdollFeature::on_frame(bool menu_open) noexcept {
       held_ = {};
       return;
     }
-    const u32 reaction = u32_at(env, l.controller, off::kRagdollReaction);
+    const u32 reaction = env.read_or(l.controller, off::kRagdollReaction);
     if (!reaction) {  // not taken yet: still the velocity from before it
       if (const auto v = game::cct_velocity(l.actor); v.has_value()) {
         pre_velocity_ = *v;
@@ -310,13 +303,13 @@ void RagdollFeature::on_frame(bool menu_open) noexcept {
     if (reaction) {  // the game took it
       platform::log_printf("ragdoll: the game took the hit after %d frames (reaction %u, state %u)",
                            kForceFrames - forcing_ + 1, static_cast<unsigned>(reaction),
-                           static_cast<unsigned>(u32_at(env, l.controller, off::kRagdollState)));
+                           static_cast<unsigned>(env.read_or(l.controller, off::kRagdollState)));
       unforce();
       carry_ = 1;
       trace_ = kTraceFrames;
       last_reaction_ = reaction;
-      last_state_ = u32_at(env, l.controller, off::kRagdollState);
-      last_ground_ = (u32_at(env, l.player, off::kPlayerOnGround) & 1u) != 0;
+      last_state_ = env.read_or(l.controller, off::kRagdollState);
+      last_ground_ = (env.read_or(l.player, off::kPlayerOnGround) & 1u) != 0;
       active_ = true;
     } else if (--forcing_ == 0) {
       have_pre_ = false;
@@ -336,16 +329,16 @@ void RagdollFeature::on_frame(bool menu_open) noexcept {
     held_ = {};
     return;
   }
-  const u32 reaction = u32_at(env, l.controller, off::kRagdollReaction);
-  const u32 state = u32_at(env, l.controller, off::kRagdollState);
+  const u32 reaction = env.read_or(l.controller, off::kRagdollReaction);
+  const u32 state = env.read_or(l.controller, off::kRagdollState);
   carry_momentum(l, reaction);
   if (reaction != last_reaction_ || state != last_state_) {
     platform::log_printf("ragdoll: reaction %u, state %u (%s, void-out %u)", static_cast<unsigned>(reaction),
                          static_cast<unsigned>(state),
-                         ground_text((u32_at(env, l.player, off::kPlayerOnGround) & 1u) != 0),
-                         static_cast<unsigned>(u32_at(env, l.player, off::kPlayerVoidOut)));
+                         ground_text((env.read_or(l.player, off::kPlayerOnGround) & 1u) != 0),
+                         static_cast<unsigned>(env.read_or(l.player, off::kPlayerVoidOut)));
   }
-  const bool ground = (u32_at(env, l.player, off::kPlayerOnGround) & 1u) != 0;
+  const bool ground = (env.read_or(l.player, off::kPlayerOnGround) & 1u) != 0;
   if (ground != last_ground_)
     platform::log_printf("ragdoll: %s", ground_text(ground));
   last_ground_ = ground;

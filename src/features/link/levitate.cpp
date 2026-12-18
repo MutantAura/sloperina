@@ -180,10 +180,12 @@ void LevitateFeature::write_record(uptr addr, f64 x, f64 y, f64 z, f32 vx, f32 v
   std::array<u8, kMotionSize> motion = kCapturedMotion;
   const std::array<f32, 3> velocity = {vz, vx, vy};
   const f32 no_turn = 0.0f;
-  const auto field = [&](u32 rec_off) { return motion.data() + (rec_off - off::kMotionRecPosSize); };
-  std::memcpy(field(off::kMotionRecRequestedVel), velocity.data(), sizeof(velocity));
-  std::memcpy(field(off::kMotionRecTurn), &no_turn, sizeof(no_turn));
-  std::memcpy(field(off::kMotionRecCollidedVel), velocity.data(), sizeof(velocity));
+  const auto put = [&]<typename T>(game::Field<T> f, const T& v) {
+    store_le(motion.data() + (f.off - off::kMotionRecPosSize), v);
+  };
+  put(off::kMotionRecRequestedVel, velocity);
+  put(off::kMotionRecTurn, no_turn);
+  put(off::kMotionRecCollidedVel, velocity);
   std::memcpy(reinterpret_cast<void*>(addr + off::kMotionRecPosSize), motion.data(), sizeof(motion));
 }
 

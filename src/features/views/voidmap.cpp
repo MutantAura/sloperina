@@ -244,9 +244,10 @@ Field level_field(uptr chunk, int level, int field, u32 width) noexcept {
     return f;
   f.bits = *bits;
   const u32 fi = *format < off::kVoxelFormatCount ? *format : 0u;
-  if (!g.format_ok[fi] || g.formats[fi][off::kVoxelFormatPresent + field] != 1)
+  const u8* const fmt = g.formats[fi].data();
+  if (!g.format_ok[fi] || game::load(fmt, off::kVoxelFormatPresent[static_cast<u32>(field)]) != 1)
     return f;
-  f.first = load_le<decltype(f.first)>(&g.formats[fi][off::kVoxelFormatBit + static_cast<u32>(field) * 4u]);
+  f.first = game::load(fmt, off::kVoxelFormatBit[static_cast<u32>(field)]);
   f.data = game::read_ptr(g.mem, records, off::kGroundRecordsData);
   f.present = f.data && f.first >= 0 && static_cast<u32>(f.first) + width <= f.bits;
   return f;

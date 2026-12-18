@@ -235,12 +235,7 @@ struct GameEnv {
       return std::nullopt;
     return follow(main_base + global_off, offs);
   }
-  // The T at last bytes into the object follow(base, offs) reaches.
-  template <typename T>
-  std::optional<T> read_at(uptr base, std::initializer_list<u32> offs, u32 last) const noexcept {
-    const auto p = follow(base, offs);
-    return p ? read_opt<T>(*p + last) : std::nullopt;
-  }
+  // The field `last` of the object follow(base, offs) reaches.
   template <typename T>
   std::optional<T> read_at(uptr base, std::initializer_list<Field<uptr>> offs, Field<T> last) const noexcept {
     const auto p = follow(base, offs);

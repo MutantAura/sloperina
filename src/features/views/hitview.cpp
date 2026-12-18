@@ -382,13 +382,13 @@ u8 part_of_body(const game::GameEnv& env, int world, uptr owner, uptr actor, boo
 
 void consider(const game::GameEnv& env, const HitViewFeature& f, int world, uptr body,
               const u8* b, Vec3 link_pos, uptr link) noexcept {
-  if (!load_le<Vec3>(b + off::kHknpBodyAabbMax).bounded(game::kPlausibleCoord))
+  if (!game::load(b, off::kHknpBodyAabbMax).bounded(game::kPlausibleCoord))
     return;
-  const uptr owner = load_le<uptr>(b + off::kHknpBodyOwner.off);
-  const uptr shape = load_le<uptr>(b + off::kHknpBodyShape.off);
+  const uptr owner = game::load(b, off::kHknpBodyOwner);
+  const uptr shape = game::load(b, off::kHknpBodyShape);
   if (!game::plausible_heap_ptr(owner) || !game::plausible_heap_ptr(shape))
     return;
-  const Vec3 p = load_le<Vec3>(b + off::kHknpBodyPos);
+  const Vec3 p = game::load(b, off::kHknpBodyPos);
   if (!p.bounded(game::kPlausibleCoord))
     return;
   const f32 to_link = dist(p, link_pos), to_cam = dist(p, g.cam.pos);
@@ -572,13 +572,12 @@ Vec3 to_world(const std::array<f32, 16>& m, Vec3 l) noexcept {
           m[2] * l.x + m[6] * l.y + m[10] * l.z + m[14]};
 }
 
-// A shape's (offset, count) pair at `field`: where its array starts in the shape and how many, if
-// it lies inside the shape.
-bool rel_array(std::span<const u8> shape, u32 field, u32 item, u32& start, u32& count) noexcept {
-  const u32 offset = load_le<u32>(&shape[field]), n = load_le<u32>(&shape[field + 4]);
-  if (!n || static_cast<u64>(field) + offset + static_cast<u64>(n) * item > shape.size())
+// Where the shape's array at `rel` starts in the shape and how many items it holds, if it lies inside the shape.
+bool rel_array(std::span<const u8> shape, game::Field<off::ShapeArray> rel, u32 item, u32& start, u32& count) noexcept {
+  const auto [offset, n] = game::load(shape.data(), rel);
+  if (!n || static_cast<u64>(rel.off) + offset + static_cast<u64>(n) * item > shape.size())
     return false;
-  start = field + offset;
+  start = rel.off + offset;
   count = n;
   return true;
 }
@@ -600,10 +599,11 @@ void polytope(const Found& f, std::span<const u8> shape, std::span<const Vec3> l
   const Vec3 middle = to_world(f.m, centre);
 
   u32 face_at = 0, index_at = 0, n_faces = 0, n_indices = 0;
-  bool ok = rel_array(shape, off::kShapeFaces, 4, face_at, n_faces) &&
+  bool ok = rel_array(shape, off::kShapeFaces, off::kShapeFaceSize, face_at, n_faces) &&
             rel_array(shape, off::kShapeIndices, 1, index_at, n_indices) && n_faces <= kMaxFaces;
   for (u32 fi = 0; ok && fi < n_faces; ++fi) {
-    const u32 first = load_le<u16>(&shape[face_at + fi * 4]), count = shape[face_at + fi * 4 + 2];
+    const u8* const face = shape.data() + face_at + fi * off::kShapeFaceSize;
+    const u32 first = game::load(face, off::kShapeFaceFirst), count = game::load(face, off::kShapeFaceCount);
     if (count < 3 || first + count > n_indices)
       ok = false;
     for (u32 j = 0; ok && j < count; ++j)
@@ -642,7 +642,8 @@ void polytope(const Found& f, std::span<const u8> shape, std::span<const Vec3> l
   }
 
   for (u32 fi = 0; fi < n_faces; ++fi) {
-    const u32 first = load_le<u16>(&shape[face_at + fi * 4]), count = shape[face_at + fi * 4 + 2];
+    const u8* const face = shape.data() + face_at + fi * off::kShapeFaceSize;
+    const u32 first = game::load(face, off::kShapeFaceFirst), count = game::load(face, off::kShapeFaceCount);
     const auto idx = shape.subspan(index_at + first, count);
     for (u32 j = 0; j < count; ++j) {
       const u8 i0 = idx[j], i1 = idx[(j + 1) % count];
@@ -661,14 +662,14 @@ void draw(const game::GameEnv& env, const HitViewFeature& hv, const Found& f) no
     return;
   const std::span<const u8> shape{g.shape.data(), size};
   u32 points = 0, n = 0;
-  if (!rel_array(shape, off::kShapePoints, 12, points, n) || n > kMaxPoints)
+  if (!rel_array(shape, off::kShapePoints, off::kShapePointSize, points, n) || n > kMaxPoints)
     return;
-  const f32 r = load_le<f32>(&shape[off::kShapeRadius.off]);
+  const f32 r = game::load(shape.data(), off::kShapeRadius);
   if (!(r >= 0 && r <= 20))
     return;
   std::array<Vec3, kMaxPoints> local{};
   for (u32 i = 0; i < n; ++i) {
-    const Vec3 l = load_le<Vec3>(&shape[points + i * 12]);
+    const Vec3 l = load_le<Vec3>(&shape[points + i * off::kShapePointSize]);
     for (const f32 v : {l.x, l.y, l.z})
       if (!(v >= -50 && v <= 50))
         return;
@@ -818,8 +819,8 @@ void report(const game::GameEnv& env, usize n_lines, usize n_faces) noexcept {
     FixedString<72> nm(name.empty() ? std::string_view{"(no actor)"} : name);
     const u64 layer = layer_obj ? env.read_or(layer_obj, off::kPhiveLayerId) : 0;
     const u64 mask = owner ? env.read_or(owner, off::kPhiveBodyHitMask) : 0;
-    const Vec3 pos = env.read_or<Vec3>(f.body + off::kHknpBodyPos);
-    const u32 points = env.read_or<u32>(f.shape + off::kShapePoints + 4);
+    const Vec3 pos = env.read_or(f.body, off::kHknpBodyPos);
+    const u32 points = env.read_or(f.shape, off::kShapePoints).count;
     const f32 r = env.read_or(f.shape, off::kShapeRadius, -1.0f);
     platform::log_printf("hitboxes: %s %s layer %#llx mask %#llx at %.2f %.2f %.2f, %u points r %.2f, body %#lx owner %#lx",
                          f.kind == kAttack ? "attack" : "invincible", nm.c_str(),
@@ -894,7 +895,7 @@ u8 HitViewFeature::parts_of(uptr actor) noexcept {
           continue;
         for (u32 i = 0; i < off::kHknpBodiesPerBlock && bi * off::kHknpBodiesPerBlock + i < capacity; ++i) {
           const u8* b = g.block.data() + i * off::kHknpBodySize;
-          const uptr owner = load_le<uptr>(b + off::kHknpBodyOwner.off);
+          const uptr owner = game::load(b, off::kHknpBodyOwner);
           if (!game::plausible_heap_ptr(owner))
             continue;
           const uptr al = rd_ptr(env, owner, off::kPhiveBodyActorRef), lo = rd_ptr(env, owner, off::kPhiveBodyLayer);
@@ -909,7 +910,7 @@ u8 HitViewFeature::parts_of(uptr actor) noexcept {
                              (env.read_or(lo, off::kPhiveLayerId) & kLayerMask) == kSensorPlayerAttack;
           if (whose != actor && !(number && n == number) && !sword)
             continue;
-          g.parts |= part_of_body(env, w, owner, actor, is_link, load_le<uptr>(b + off::kHknpBodyShape.off));
+          g.parts |= part_of_body(env, w, owner, actor, is_link, game::load(b, off::kHknpBodyShape));
         }
       }
     }
@@ -1108,7 +1109,7 @@ static usize list_bodies(std::string_view name, StringSink& out) noexcept {
                       list_room(out, kBodyLineRoom);
            ++i) {
         const u8* b = g.block.data() + i * off::kHknpBodySize;
-        const uptr owner = load_le<uptr>(b + off::kHknpBodyOwner.off);
+        const uptr owner = game::load(b, off::kHknpBodyOwner);
         if (!game::plausible_heap_ptr(owner))
           continue;
         const uptr al = rd_ptr(env, owner, off::kPhiveBodyActorRef);
@@ -1123,8 +1124,8 @@ static usize list_bodies(std::string_view name, StringSink& out) noexcept {
         } else if (actor_nm.empty() || !actor_nm.contains(name)) {
           continue;
         }
-        const uptr shape = load_le<uptr>(b + off::kHknpBodyShape.off);
-        const u32 pts = game::plausible_heap_ptr(shape) ? env.read_or<u32>(shape + off::kShapePoints + 4) : 0;
+        const uptr shape = game::load(b, off::kHknpBodyShape);
+        const u32 pts = game::plausible_heap_ptr(shape) ? env.read_or(shape, off::kShapePoints).count : 0;
         const f32 r = game::plausible_heap_ptr(shape) ? env.read_or(shape, off::kShapeRadius, -1.0f) : -1.0f;
         out.cat("hitlist: w", w, ' ', actor_nm.empty() ? std::string_view{"(no actor)"} : actor_nm, " owner ");
         alt_hex(out, owner);
@@ -1136,10 +1137,10 @@ static usize list_bodies(std::string_view name, StringSink& out) noexcept {
         alt_hex(out, env.read_or(owner, off::kPhiveBodyHitMask));
         out.cat(" contacts ", rd_ptr(env, owner, off::kPhiveBodyContacts) != 0 ? 1 : 0, " on ");
         out.cat(switched_on(env, owner) ? 1 : 0, " world ");
-        out.cat(is_bounded(load_le<f32>(b + off::kHknpBodyAabbMax), 1e7f) ? 1 : 0, ", ");
-        out.cat(pts, " points r ", Fixed{r, 2}, " at ", Fixed{load_le<f32>(b + off::kHknpBodyPos), 2}, ' ');
-        out.cat(Fixed{load_le<f32>(b + off::kHknpBodyPos + 4), 2}, ' ');
-        out.cat(Fixed{load_le<f32>(b + off::kHknpBodyPos + 8), 2}, '\n');
+        out.cat(is_bounded(game::load(b, off::kHknpBodyAabbMax).x, 1e7f) ? 1 : 0, ", ");
+        out.cat(pts, " points r ", Fixed{r, 2}, " at ", Fixed{game::load(b, off::kHknpBodyPos).x, 2}, ' ');
+        out.cat(Fixed{game::load(b, off::kHknpBodyPos).y, 2}, ' ');
+        out.cat(Fixed{game::load(b, off::kHknpBodyPos).z, 2}, '\n');
         ++n;
       }
     }
@@ -1162,7 +1163,7 @@ static usize list_found(StringSink& out) noexcept {
     std::array<char, 72> buf{};
     const std::string_view name = actor ? actor_name(env, actor, buf) : std::string_view{};
     const u32 state = actor ? env.read_or(actor, off::kActorState) : 0;
-    const Vec3 p = env.read_or<Vec3>(f.body + off::kHknpBodyPos);
+    const Vec3 p = env.read_or(f.body, off::kHknpBodyPos);
     out.cat("hitlist: ", kKindNames[f.kind], ' ', name.empty() ? std::string_view{"-"} : name, " state ");
     out.cat(state, " layer ");
     alt_hex(out, lo ? env.read_or(lo, off::kPhiveLayerId) : 0);

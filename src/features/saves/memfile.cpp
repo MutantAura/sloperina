@@ -289,9 +289,9 @@ std::optional<KindTable> kind_type(const game::GameData& gd, SessionKind k) noex
     kt.stride = game::GameData::layout(game::GdKind::String64).stride;
   } else if (k == SessionKind::Uint || k == SessionKind::Vec3) {
     const bool u = k == SessionKind::Uint;
-    t = gd.read_type_at(u ? off::kGdUintType : off::kGdVec3Type);
+    t = gd.read_type_at(u ? off::kGdUintType.off : off::kGdVec3Type.off);
     kt.stride = u ? off::kGdUintStride : off::kGdVec3Stride;
-    kt.value_off = u ? off::kGdUintValue : off::kGdVec3Value;
+    kt.value_off = u ? off::kGdUintValue.off : off::kGdVec3Value.off;
     if (t && !gd.lookup_index(*t, u ? kGdUintKnown : kGdVec3Known))
       t.reset();
   } else {
@@ -371,7 +371,7 @@ Cap capture_session(MemfileSlot& st) noexcept {
     }
     for (u32 s_i = 0; s_i < kt->t.table_size; s_i++) {
       const u32 hash = mem().read<u32>(kt->t.table + off::kGdKeySize * s_i).value_or(0);
-      const u32 idx = mem().read<u32>(kt->t.table + off::kGdKeySize * s_i + off::kGdKeyIndex).value_or(~0u);
+      const u32 idx = game::read_or(&mem(), kt->t.table + off::kGdKeySize * s_i, off::kGdKeyIndex, ~0u);
       if (!hash || idx >= kt->t.count ||
           game::read_or(&mem(), kt->t.objects + static_cast<usize>(idx) * kt->stride, off::kGdFieldSaveFile) !=
               -1 ||
@@ -613,7 +613,7 @@ uptr find_autosave_mgr() noexcept {
   if (!env.build->vt_autosave)
     return 0;
   const uptr m = scene_component(off::kSceneAutoSave);
-  if (!m || (m & 7u) || !mapped(m, off::kAutoSaveSlotA + kSavePosSlotBytes, true))
+  if (!m || (m & 7u) || !mapped(m, off::kAutoSaveSlotA.off + kSavePosSlotBytes, true))
     return 0;
   return ptr(m) == env.main_base + env.build->vt_autosave ? m : 0;
 }

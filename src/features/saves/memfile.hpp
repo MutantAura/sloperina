@@ -69,7 +69,7 @@ inline constexpr usize kMemfileBbPoolMax = 128u << 10;
 inline constexpr usize kHeldNameLen = 64;
 inline constexpr usize kHeldBbMax = 4096;
 
-inline constexpr usize kCameraBytes = game::off::kCamStateEnd - game::off::kCamStateBegin;
+inline constexpr usize kCameraBytes = game::off::kCamStateEnd - game::off::kCamStateBegin.off;
 inline constexpr usize kCameraCompHead = 0x2F0u;
 inline constexpr usize kCameraTurnBytes = 0x60u;
 inline constexpr usize kCameraActionsMax = 16;

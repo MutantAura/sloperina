@@ -26,7 +26,7 @@ namespace off = game::off;
 
 // A blackboard's typed tables (a controller's or an actor's own).
 struct BbTableDesc {
-  u16 table;
+  game::Field<game::Bytes> table;
   u16 elem_size;
   bool is_float;
 };
@@ -88,16 +88,13 @@ uptr ptr(uptr a) noexcept {
     return 0;
   return mem().read_ptr(a).value_or(0);
 }
-bool rd32(uptr a, u32& out) noexcept {
+// The u32 at `base + f` (4-aligned and readable).
+std::optional<u32> rd32(uptr base, game::Field<u32> f) noexcept {
+  const uptr a = base + f;
   if ((a & 3u) || !mapped(a, 4))
-    return false;
-  auto v = mem().read<u32>(a);
-  if (!v)
-    return false;
-  out = *v;
-  return true;
+    return std::nullopt;
+  return game::read_opt<u32>(&mem(), a);
 }
-bool rd32(uptr base, game::Field<u32> f, u32& out) noexcept { return rd32(base + f, out); }
 template <typename T>
 T rd(uptr a) noexcept {
   return mem().read<T>(a).value_or(T{});
@@ -199,8 +196,8 @@ uptr actor_ai_blackboard(uptr actor) noexcept {
   if (!aligned_ok(ai_comp) || !mapped(ai_comp + off::kAiCompCtrlSet, 8))
     return 0;
   const uptr ctrl_set = ptr(ai_comp, off::kAiCompCtrlSet);
-  u32 set_cnt = 0;
-  if (!aligned_ok(ctrl_set) || !rd32(ctrl_set, set_cnt) || !set_cnt || set_cnt > 32u)
+  const u32 set_cnt = aligned_ok(ctrl_set) ? rd32(ctrl_set, off::kAiSetCount).value_or(0) : 0u;
+  if (!set_cnt || set_cnt > 32u)
     return 0;
   const uptr set_arr = ptr(ctrl_set, off::kAiSetEntries);
   if (!aligned_ok(set_arr) || !mapped(set_arr, static_cast<usize>(set_cnt) * 8u))
@@ -241,9 +238,8 @@ bool bb_find_named(uptr bb, usize table_idx, const char* name, uptr& val_addr, b
     return false;
   const uptr table = bb + kBbTables[table_idx].table;
   const u16 esz = kBbTables[table_idx].elem_size;
-  u32 n_names = 0, n_vals = 0;
-  if (!rd32(table, off::kBbNameCount, n_names) || !rd32(table, off::kBbValueCount, n_vals) || !n_names ||
-      n_names > kBbTableMax || n_vals < n_names)
+  const u32 n_names = rd32(table, off::kBbNameCount).value_or(0), n_vals = rd32(table, off::kBbValueCount).value_or(0);
+  if (!n_names || n_names > kBbTableMax || n_vals < n_names)
     return false;
   const uptr names = ptr(table, off::kBbNames);
   const uptr vals = ptr(table, off::kBbValues);
@@ -418,24 +414,21 @@ int bsa_request_verb(uptr bsa, u32 verb, u32 slot, u16 flags) noexcept {
   if (!bsa || !game::active_env().valid() || !build().bsa_set_action_verb)
     return -1;
   // Clear slot->flags bit 1 ("already requested this frame") so a late request isn't dropped.
-  if (slot <= 4u && mapped(bsa + off::kBsaActionSlots + static_cast<usize>(slot) * 8u, 8)) {
-    const uptr slot_obj = ptr(bsa + off::kBsaActionSlots + static_cast<usize>(slot) * 8u);
+  if (slot <= 4u && mapped(bsa + off::kBsaActionSlots[slot], 8)) {
+    const uptr slot_obj = ptr(bsa, off::kBsaActionSlots[slot]);
     if (aligned_ok(slot_obj) && mapped(slot_obj + off::kActionFlags, 1, true))
       wr(slot_obj, off::kActionFlags, static_cast<u8>(rd(slot_obj, off::kActionFlags) & ~2u));
   }
   alignas(8) std::array<u8, off::kVerbReqSize> req{};
-  const auto put32 = [&](usize off, u32 v) noexcept { store_le(req.data() + off, v); };
-  put32(0x00, 0x7FC00000u);
-  put32(0x0C, 0x7FC00000u);
-  put32(0x18, 0x7FC00000u);
-  put32(0x24, 4u);
-  put32(0x28, 0x11Au);
-  put32(0x2C, 0x7FC00000u);
-  put32(0x30, 0x7FC00000u);
-  put32(0x34, 0x10u);
-  put32(off::kVerbReqSlot, slot);
-  put32(off::kVerbReqVerb, verb);
-  store_le(req.data() + off::kVerbReqFlags, flags);
+  constexpr f32 kNan = std::bit_cast<f32>(0x7FC00000u);
+  for (const auto f : {off::kVerbReqNan0, off::kVerbReqNan1, off::kVerbReqNan2, off::kVerbReqNan3, off::kVerbReqNan4})
+    game::store(req.data(), f, kNan);
+  game::store(req.data(), off::kVerbReqWord24, 4u);
+  game::store(req.data(), off::kVerbReqWord28, 0x11Au);
+  game::store(req.data(), off::kVerbReqWord34, 0x10u);
+  game::store(req.data(), off::kVerbReqSlot, slot);
+  game::store(req.data(), off::kVerbReqVerb, verb);
+  game::store(req.data(), off::kVerbReqFlags, flags);
   return call_bsa_set_verb(bsa, req.data());
 }
 
@@ -449,8 +442,8 @@ uptr cucco_drown_unit(uptr actor, uptr* ctrl_out) noexcept {
   const uptr ctrl = aligned_ok(holder) && mapped(holder, 0x88u) ? ptr(holder, off::kBsaHolderCtrl) : 0;
   if (!aligned_ok(ctrl) || !mapped(ctrl, 0x200u) || ptr(ctrl, off::kAiCtrlActor) != actor)
     return 0;
-  u32 n_defs = 0;
-  if (!rd32(ctrl, off::kAiCtrlDefCount, n_defs) || !n_defs || n_defs > off::kAiCtrlDefsMax)
+  const u32 n_defs = rd32(ctrl, off::kAiCtrlDefCount).value_or(0);
+  if (!n_defs || n_defs > off::kAiCtrlDefsMax)
     return 0;
   const uptr defs = ptr(ctrl, off::kAiCtrlDefs);
   if (!aligned_ok(defs) || !mapped(defs, static_cast<usize>(n_defs) * 8u))
@@ -474,8 +467,8 @@ uptr cucco_drown_unit(uptr actor, uptr* ctrl_out) noexcept {
   }
   if (!def)
     return 0;
-  u32 n_units = 0;
-  if (!rd32(ctrl, off::kAiCtrlUnitCount, n_units) || !n_units || n_units > 64u)
+  const u32 n_units = rd32(ctrl, off::kAiCtrlUnitCount).value_or(0);
+  if (!n_units || n_units > 64u)
     return 0;
   const uptr units = ptr(ctrl, off::kAiCtrlUnits);
   if (!aligned_ok(units) || !mapped(units, static_cast<usize>(n_units) * off::kAiSlotSize))
@@ -495,8 +488,8 @@ uptr unit_counter_node(uptr unit, u16 idx) noexcept {
   if (!unit || !game::active_env().valid())
     return 0;
   const uptr vt = main_base() + build().vt_frame_counter_node;
-  u32 n_nodes = 0;
-  if (rd32(unit, off::kAiUnitIndexCount, n_nodes) && idx < n_nodes && n_nodes <= 512u) {
+  const u32 n_nodes = rd32(unit, off::kAiUnitIndexCount).value_or(0);
+  if (idx < n_nodes && n_nodes <= 512u) {
     const uptr arr = ptr(unit, off::kAiUnitIndex);
     if (aligned_ok(arr) && mapped(arr + static_cast<usize>(idx) * 8u, 8)) {
       const uptr node = ptr(arr + static_cast<usize>(idx) * 8u);
@@ -524,8 +517,8 @@ bool unit_node_counting(uptr unit, uptr node, u16 idx) noexcept {
   if (!unit || !node || !mapped(node, 0x60u))
     return false;
   // The unit's active bitmap: slot 7 (enter) clears bit idx, slot 9 (leave) sets bit idx.
-  u32 bits = 0;
-  if (rd32(unit, off::kAiUnitActiveBits, bits) && idx < bits && bits <= 512u) {
+  const u32 bits = rd32(unit, off::kAiUnitActiveBits).value_or(0);
+  if (idx < bits && bits <= 512u) {
     const uptr bmp = ptr(unit, off::kAiUnitActive);
     const uptr word_at = bmp + static_cast<usize>(idx >> 5) * 4u;
     if (bmp && !(bmp & 3u) && mapped(word_at, 4)) {
@@ -663,8 +656,7 @@ bool capture_cucco_state(uptr actor, u64 instance_id, u32 name_hash, MemfileCucc
         kCuccoNodeSink, kCuccoNodeFadeIn, kCuccoNodeLand, kCuccoNodeJump, kCuccoNodeLook, kCuccoNodeInWater,
     };
     const uptr bsa = actor_bsa_comp(actor);
-    u32 cur_verb = 0;
-    const bool in_drown = bsa && rd32(bsa, off::kBsaCurVerb, cur_verb) && cur_verb == kActionVerbDrown;
+    const bool in_drown = bsa && rd32(bsa, off::kBsaCurVerb) == kActionVerbDrown;
     for (const u16 idx : kOrder) {
       const uptr n = unit_counter_node(unit, idx);
       if (n && unit_node_counting(unit, n, idx)) {
@@ -775,8 +767,7 @@ f32 actor_model_alpha(uptr actor) noexcept {
 
 u32 actor_cur_verb(uptr actor) noexcept {
   const uptr bsa = actor_bsa_comp(actor);
-  u32 v = 0;
-  return bsa && rd32(bsa, off::kBsaCurVerb, v) ? v : 0u;
+  return bsa ? rd32(bsa, off::kBsaCurVerb).value_or(0) : 0u;
 }
 
 void watch_nearby_cucco(uptr actor, const MemfileSlot& st) noexcept {
@@ -832,7 +823,7 @@ void cucco_prep_drown_enter(uptr actor, const MemfileCucco& c) noexcept {
 u32 bsa_slot0_verb(uptr bsa) noexcept {
   if (!bsa || !mapped(bsa + off::kBsaActionSlots, 8))
     return 0;
-  const uptr slot0 = ptr(bsa + off::kBsaActionSlots);
+  const uptr slot0 = ptr(bsa, off::kBsaActionSlots);
   if (!aligned_ok(slot0) || !mapped(slot0, 0x50u))
     return 0;
   const u32 v28 = rd(slot0, off::kActionVerb);
@@ -871,8 +862,8 @@ bool ai_wrapper_has_name(uptr wrapper, const char* needle) noexcept {
   const uptr file = aligned_ok(def) && mapped(def, 0x18u) ? ptr(def, off::kAiDefFile) : 0;
   if (aib_file_has_name(file, needle))
     return true;
-  u32 n_defs = 0;
-  if (rd32(wrapper, off::kAiCtrlDefCount, n_defs) && n_defs && n_defs <= off::kAiCtrlDefsMax) {
+  const u32 n_defs = rd32(wrapper, off::kAiCtrlDefCount).value_or(0);
+  if (n_defs && n_defs <= off::kAiCtrlDefsMax) {
     const uptr defs = ptr(wrapper, off::kAiCtrlDefs);
     if (aligned_ok(defs) && mapped(defs, static_cast<usize>(n_defs) * 8u)) {
       for (u32 i = 0; i < n_defs; ++i) {
@@ -950,7 +941,7 @@ int cucco_trigger_drown_interrupt(uptr actor, uptr bsa, const MemfileCucco& c, i
       if (armed) {
         // Clear slot0's "already requested this frame" so the interrupt's enter isn't rejected.
         if (mapped(bsa + off::kBsaActionSlots, 8)) {
-          const uptr slot0 = ptr(bsa + off::kBsaActionSlots);
+          const uptr slot0 = ptr(bsa, off::kBsaActionSlots);
           if (aligned_ok(slot0) && mapped(slot0 + off::kActionFlags, 1, true))
             wr(slot0, off::kActionFlags, static_cast<u8>(rd(slot0, off::kActionFlags) & ~2u));
         }
@@ -971,7 +962,7 @@ int cucco_trigger_drown_interrupt(uptr actor, uptr bsa, const MemfileCucco& c, i
 
         f32 dt0 = 1.0f / 60.0f, dt1 = 1.0f / 60.0f;
         if (mapped(bsa + off::kBsaDt, 8)) {
-          const f32 a = rd<f32>(bsa + off::kBsaDt), b = rd<f32>(bsa + off::kBsaDt + 4u);
+          const auto [a, b] = rd(bsa, off::kBsaDt);
           if (a == a && a > 0.0f && a < 10.0f)
             dt0 = a;
           if (b == b && b > 0.0f && b < 10.0f)
@@ -1024,8 +1015,8 @@ void queue_drown_job(uptr actor, const MemfileCucco& c, i32 delay) noexcept {
     cucco_prep_drown_enter(actor, c);
     if (delay <= 0 && mapped(actor + off::kActorState, 4) && actor_state(actor) == 4u) {
       const uptr bsa = actor_bsa_comp(actor);
-      u32 cur_verb = 0;
-      if (bsa && (!rd32(bsa, off::kBsaCurVerb, cur_verb) || cur_verb != kActionVerbDrown)) {
+      const u32 cur_verb = bsa ? rd32(bsa, off::kBsaCurVerb).value_or(0) : 0u;
+      if (bsa && cur_verb != kActionVerbDrown) {
         int via = 0;
         const int rc = cucco_trigger_drown_interrupt(actor, bsa, c, &via);
         j.logged_req = true;
@@ -1078,8 +1069,8 @@ void step_drown_job(DrownJob& j) noexcept {
   if (!unit || !ctrl)
     return;
   const uptr bsa = actor_bsa_comp(j.actor);
-  u32 cur_verb = 0;
-  const bool in_drown = bsa && rd32(bsa, off::kBsaCurVerb, cur_verb) && cur_verb == kActionVerbDrown;
+  const u32 cur_verb = bsa ? rd32(bsa, off::kBsaCurVerb).value_or(0) : 0u;
+  const bool in_drown = cur_verb == kActionVerbDrown;
   if (!in_drown) {
     cucco_prep_drown_enter(j.actor, j.cucco);
     // InterruptSeq may have switched slot0 last frame: give the current verb a tick to confirm it.
@@ -1248,7 +1239,7 @@ void walk_actor_tree(Fn&& fn) noexcept {
     if (node)
       return;
     node = stack[static_cast<usize>(--depth)];
-    for (uptr entry = node - off::kActorEntryNode; entry && visits < kTreeMaxVisits;
+    for (uptr entry = node - off::kActorEntryNode.off; entry && visits < kTreeMaxVisits;
          entry = ptr(entry, off::kActorEntryNextDup)) {
       visits++;
       if ((entry & 7u) || !mapped(entry, off::kActorEntrySize))
@@ -1274,7 +1265,7 @@ uptr camera_actor() noexcept {
     if (!aligned_ok(comps) || !mapped(comps + off::kPlayerCameraComponent, 8))
       return false;
     const uptr camera_c = ptr(comps, off::kPlayerCameraComponent);
-    const usize state_span = off::kPlayerCameraState + off::kCamStateEnd;
+    const usize state_span = off::kPlayerCameraState.off + off::kCamStateEnd;
     const usize need = state_span > kCameraCompHead ? state_span : kCameraCompHead;
     if (!aligned_ok(camera_c) || !mapped(camera_c, need, true))
       return false;
@@ -1571,8 +1562,8 @@ uptr actor_liftable_comp(uptr actor) noexcept {
 uptr lifter_held_actor(uptr lifter) noexcept {
   if (!lifter)
     return 0;
-  u32 st = 0;
-  if (!rd32(lifter, off::kLifterState, st) || (st & ~1u) != 2u)
+  const u32 st = rd32(lifter, off::kLifterState).value_or(0);
+  if ((st & ~1u) != 2u)
     return 0;
   const uptr target = memfile_handle_actor(mem(), lifter + off::kLifterTargetLink);
   if (!aligned_ok(target) || !mapped(target, off::kActorPreActor.end()))
@@ -1663,8 +1654,7 @@ bool bind_held_actor(uptr link, uptr target) noexcept {
     if (const uptr link_bsa = actor_bsa_comp(link))
       bsa_rc = bsa_request_verb(link_bsa, kActionVerbLift, 1u, 0x101u);
   }
-  u32 lst_after = 0;
-  (void)rd32(lifter, off::kLifterState, lst_after);
+  const u32 lst_after = rd32(lifter, off::kLifterState).value_or(0);
   platform::log_printf("memfiles: bind_held_actor target=%#lx force_lift=%d state=%u bsa_lift_rc=%d",
                        static_cast<unsigned long>(target), ok ? 1 : 0, static_cast<unsigned>(lst_after), bsa_rc);
   if (b.event_req_sub_dtor) {
@@ -1691,8 +1681,8 @@ bool capture_bb_blob(uptr bb, std::span<u8> dst, u32& len_out) noexcept {
   u32 total = static_cast<u32>(kBbTablesN * sizeof(u16));
   bool any = false;
   for (usize t = 0; t < kBbTablesN; ++t) {
-    u32 cnt = 0;
-    if (!rd32(bb + kBbTables[t].table, off::kBbValueCount, cnt) || !cnt || cnt > kBbTableMax)
+    const u32 cnt = rd32(bb + kBbTables[t].table, off::kBbValueCount).value_or(0);
+    if (!cnt || cnt > kBbTableMax)
       continue;
     const uptr p = ptr(bb + kBbTables[t].table, off::kBbValues);
     const usize bytes = static_cast<usize>(cnt) * kBbTables[t].elem_size;
@@ -1733,8 +1723,7 @@ bool restore_bb_blob(uptr bb, std::span<const u8> src) noexcept {
       continue;
     if (at + bytes > src.size())
       break;
-    u32 live_cnt = 0;
-    if (rd32(bb + kBbTables[t].table, off::kBbValueCount, live_cnt) && live_cnt == counts[t]) {
+    if (rd32(bb + kBbTables[t].table, off::kBbValueCount) == counts[t]) {
       const uptr dst = ptr(bb + kBbTables[t].table, off::kBbValues);
       if (dst && mapped(dst, bytes, true)) {
         if (kBbTables[t].is_float) {
@@ -2005,8 +1994,7 @@ bool step_held_restore(const MemfileSlot& st, usize slot_idx, i32 phase_frames) 
   }
 
   const uptr lifter = link_lifter_comp(link);
-  u32 lst = 0;
-  if (lifter && rd32(lifter, off::kLifterState, lst) && lst != 0u) {
+  if (lifter && rd32(lifter, off::kLifterState).value_or(0) != 0u) {
     drop_link_held_actor();
     if (phase_frames <= kHeldSpawnTimeout)
       return false;
@@ -2044,9 +2032,7 @@ bool step_held_restore(const MemfileSlot& st, usize slot_idx, i32 phase_frames) 
       queue_drown_job(target, h.cucco, 0);
     g_post.held_watch_actor = target;
     g_post.held_watch_frames = kHeldWatchFrames;
-    g_post.held_watch_lstate = 3u;
-    if (lifter)
-      (void)rd32(lifter, off::kLifterState, g_post.held_watch_lstate);
+    g_post.held_watch_lstate = lifter ? rd32(lifter, off::kLifterState).value_or(3u) : 3u;
     g_post.held_watch_astate = tstate;
     g_post.held_watch_verb = actor_cur_verb(target);
   } else if ((h.flags & kHeldFCucco) && (h.cucco.flags & kCuccoFDrown)) {
@@ -2063,8 +2049,7 @@ void drop_link_held_actor() noexcept {
   if (!env.valid() || !env.build->lifter_drop)
     return;
   const uptr lifter = link_lifter_comp(link_actor_now());
-  u32 lst = 0;
-  if (lifter && rd32(lifter, off::kLifterState, lst) && (lst & ~1u) == 2u) {
+  if (lifter && (rd32(lifter, off::kLifterState).value_or(0) & ~1u) == 2u) {
     if (g_hooks && g_hooks->lifter_drop)
       (void)g_hooks->lifter_drop(lifter, 0, 1.0f, 0.0f);
     else
@@ -2136,9 +2121,7 @@ void step_post_load_jobs() noexcept {
     const i32 f = kHeldWatchFrames - g_post.held_watch_frames;
     const uptr w = g_post.held_watch_actor;
     const uptr lifter = link_lifter_comp(link);
-    u32 lst = 99u;
-    if (lifter)
-      (void)rd32(lifter, off::kLifterState, lst);
+    const u32 lst = lifter ? rd32(lifter, off::kLifterState).value_or(99u) : 99u;
     const bool is_mapped = mapped(w, off::kActorPreActor.end());
     const u32 ast = is_mapped ? actor_state(w) : 99u;
     const u32 verb = is_mapped ? actor_cur_verb(w) : 0u;

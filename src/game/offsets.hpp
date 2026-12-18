@@ -4,6 +4,7 @@
 #include <concepts>
 #include <type_traits>
 
+#include "core/binary.hpp"
 #include "core/math.hpp"
 #include "core/types.hpp"
 
@@ -18,6 +19,8 @@ struct Field {
 
   // The offset just past the value.
   constexpr u32 end() const noexcept { return off + static_cast<u32>(sizeof(T)); }
+  // The item `i` places on, in an array of T that starts at this field.
+  constexpr Field operator[](u32 i) const noexcept { return {off + i * static_cast<u32>(sizeof(T))}; }
   friend constexpr uptr operator+(uptr base, Field f) noexcept { return base + f.off; }
 };
 
@@ -28,6 +31,22 @@ concept FieldValue =
     std::same_as<std::remove_cvref_t<V>, T> ||
     (std::is_arithmetic_v<T> && std::is_arithmetic_v<std::remove_cvref_t<V>> &&
      std::is_floating_point_v<T> == std::is_floating_point_v<std::remove_cvref_t<V>>);
+
+// The type of a field holding no single value: an inline sub-object, the start of an array or a
+// byte range. It is incomplete, so a Field<Bytes> is an offset only: nothing reads or writes it.
+struct Bytes;
+
+// The field's value in the object whose bytes start at `obj`: a copy, or memory the caller has
+// checked.
+template <typename T>
+T load(const u8* obj, Field<T> f) noexcept {
+  return load_le<T>(obj + f.off);
+}
+// Stores `v`, as the field's type, in the object whose bytes start at `obj`.
+template <typename T, FieldValue<T> V>
+void store(u8* obj, Field<T> f, const V& v) noexcept {
+  store_le<T>(obj + f.off, static_cast<T>(v));
+}
 
 }  // namespace gz::game
 
@@ -40,7 +59,7 @@ namespace gz::game::off {
 inline constexpr Field<uptr> kActorMgrRoot{0x38};
 inline constexpr Field<uptr> kActorNodeLeft{0x00};
 inline constexpr Field<uptr> kActorNodeRight{0x08};
-inline constexpr u32 kActorEntryNode = 0x08;  // the tree node's place in its entry
+inline constexpr Field<Bytes> kActorEntryNode{0x08};  // the tree node's place in its entry
 inline constexpr Field<uptr> kActorEntryActor{0x28};
 inline constexpr Field<uptr> kActorEntryNextDup{0x38};
 inline constexpr u32 kActorEntrySize = 0x40;
@@ -117,8 +136,8 @@ inline constexpr Field<f32> kBaseFallOrig{0x1898};
 inline constexpr Field<f32> kBaseFallDist{0x189C};
 inline constexpr Field<uptr> kLifeCurrent{0x1C10};  // parameter object
 inline constexpr Field<uptr> kLifeMax{0x1C18};      // parameter object
-inline constexpr u32 kLifeInvRing0 = 0x1C28;
-inline constexpr u32 kLifeInvRing1 = 0x1C60;
+inline constexpr Field<Bytes> kLifeInvRing0{0x1C28};
+inline constexpr Field<Bytes> kLifeInvRing1{0x1C60};
 inline constexpr u32 kLifeReadable = 0x1C78;  // end of the life fields read
 
 // An invincibility ring.
@@ -128,7 +147,7 @@ inline constexpr Field<i32> kRingFirst{0x0C};
 inline constexpr Field<i32> kRingCount{0x10};
 
 // The invincibility timers.
-inline constexpr u32 kTimerSlots = 0x50;
+inline constexpr Field<Bytes> kTimerSlots{0x50};
 inline constexpr u32 kTimerSlotSize = 0x10;
 inline constexpr u32 kTimerSlotCount = 4;
 
@@ -140,14 +159,14 @@ inline constexpr Field<u32> kPlayerOnGround{0x13D0};   // ground flags; bit 0 on
 inline constexpr Field<f32> kPlayerNayruLeft{0x1634};  // frames left
 inline constexpr Field<f32> kPlayerNayruTotal{0x1638};
 inline constexpr Field<f32> kPlayerNayruMark{0x163C};  // -1.0 whenever it's set or reset
-inline constexpr u32 kPlayerRestart = 0x18A4;
+inline constexpr Field<Bytes> kPlayerRestart{0x18A4};
 inline constexpr Field<f32> kPlayerFallOrig{0x18D4};
 inline constexpr Field<f32> kPlayerFallPeak{0x18E0};
 inline constexpr Field<f32> kPlayerJsHeight{0x18E8};
 inline constexpr Field<f32> kPlayerFallDist{0x190C};
 inline constexpr Field<u32> kPlayerVoidOut{0x191C};  // the void-out's kind; 0 = none
 inline constexpr Field<f32> kPlayerForcedRestart{0x1948};  // NaN unless an area sensor forces the point
-inline constexpr u32 kPlayerMagic = 0x1B78;    // inline magic object
+inline constexpr Field<Bytes> kPlayerMagic{0x1B78};    // inline magic object
 inline constexpr Field<i32> kPlayerLockState{0x1C74};  // 2 with a target, 3 without
 
 inline constexpr Field<u64> kMagicHashes{0x38};
@@ -162,7 +181,7 @@ inline constexpr Field<Vec3> kProbeAabbMax{0xEC};  // ground map box
 inline constexpr Field<Vec3> kProbeAabbMin{0xF8};
 inline constexpr Field<Vec3> kProbeAPoint{0x360};
 inline constexpr Field<u8> kProbeAHit{0x37C};
-inline constexpr u32 kProbeCRecords = 0x950;
+inline constexpr Field<Bytes> kProbeCRecords{0x950};
 inline constexpr u32 kProbeCRecBytes = 0x240;
 inline constexpr Field<i32> kProbeCMaxLevel{0xB90};
 inline constexpr Field<Vec3> kProbeCOrigin{0xB94};
@@ -184,7 +203,7 @@ inline constexpr Field<u8> kProbeCfgReady{0x65};
 
 // --- Ground map: [[[main+phive_mgr_ptr]] + kPhiveMgrWorlds] + kPhiveGroundMap ---------------------
 inline constexpr Field<uptr> kPhiveGroundMap{0x170};
-inline constexpr u32 kGroundListHead = 0x10;  // linked list of the loaded areas
+inline constexpr Field<Bytes> kGroundListHead{0x10};  // linked list of the loaded areas
 inline constexpr Field<uptr> kGroundListFirst{0x18};
 inline constexpr Field<i32> kGroundNodeOffset{0x24};  // where the list node sits in an area
 inline constexpr Field<uptr> kGroundNodeNext{0x08};
@@ -192,17 +211,17 @@ inline constexpr Field<uptr> kGroundAreaHolder{0x90};
 inline constexpr Field<i32> kGroundHolderCount{0x28};
 inline constexpr Field<uptr> kGroundHolderChunks{0x30};  // pointers to the chunks
 // A chunk: origin (3 x i32) at +0, then per level a record block and the node words.
-inline constexpr u32 kGroundChunkRecords = 0x28;
+inline constexpr Field<Bytes> kGroundChunkRecords{0x28};
 inline constexpr u32 kGroundRecordsSize = 0x28;
 inline constexpr Field<uptr> kGroundRecordsData{0x10};
 inline constexpr Field<u32> kGroundRecordsBits{0x18};
 inline constexpr Field<u32> kGroundRecordsFormat{0x1C};
-inline constexpr u32 kGroundChunkNodes = 0x168;
+inline constexpr Field<Bytes> kGroundChunkNodes{0x168};
 // Record formats (main + voxel_formats).
 inline constexpr u32 kVoxelFormatSize = 0x74;
 inline constexpr u32 kVoxelFormatCount = 7;  // a format past these reads as format 0
-inline constexpr u32 kVoxelFormatPresent = 0x04;
-inline constexpr u32 kVoxelFormatBit = 0x1C;
+inline constexpr Field<u8> kVoxelFormatPresent{0x04};  // by field
+inline constexpr Field<i32> kVoxelFormatBit{0x1C};     // by field
 
 // --- Physics component --------------------------------------------------------------------------
 inline constexpr Field<uptr> kPhysCtrl{0x20};        // physics controller set
@@ -220,12 +239,13 @@ inline constexpr Field<uptr> kCctWaterInfo{0x38};
 inline constexpr Field<uptr> kCctBodyIdRef{0x78};  // its kBodyIdRefId is the hknp body id
 inline constexpr Field<u64> kBodyIdRefId{0x08};  // bits 0..23 the hknp body index
 inline constexpr Field<uptr> kCctLists{0x58};  // attached bodies: count / entries pairs
-inline constexpr u32 kCctListFirst = 0x10;
-inline constexpr u32 kCctListLast = 0x50;
+inline constexpr Field<Bytes> kCctListFirst{0x10};
+inline constexpr Field<Bytes> kCctListLast{0x50};
 inline constexpr u32 kCctListStride = 0x10;
-inline constexpr u32 kCctListEntries = 0x08;  // after its count
+inline constexpr Field<u32> kCctListCount{0x00};
+inline constexpr Field<uptr> kCctListEntries{0x08};
 inline constexpr Field<uptr> kCctResults{0x48};  // ground results
-inline constexpr u32 kCctResultEntries = 0x40;  // pointers, by kCctResultSlot
+inline constexpr Field<uptr> kCctResultEntries{0x40};  // by kCctResultSlot
 inline constexpr Field<u32> kCctResultSlot{0x58};   // the current one (< 3)
 inline constexpr Field<u32> kCctResultState{0x10};  // 0 on the ground
 inline constexpr u32 kCctVtSetPosition = 0xE8;
@@ -261,7 +281,7 @@ inline constexpr Field<u64> kBodyReqFlags{0x100};
 inline constexpr Field<uptr> kPhiveMgrRaycast{0x18};
 inline constexpr Field<uptr> kPhiveRaycastReady{0x48};
 inline constexpr Field<uptr> kPhiveMgrWorlds{0xC0};
-inline constexpr u32 kPhiveWorldsWrap = 0xC8;  // + 8 * world index
+inline constexpr Field<uptr> kPhiveWorldsWrap{0xC8};  // by world index
 inline constexpr Field<uptr> kPhiveWrapWorld{0xE0};
 
 inline constexpr Field<uptr> kHknpWorldBodies{0x48};    // block pointers
@@ -273,29 +293,41 @@ inline constexpr u32 kHknpBodySize = 0xC0;
 inline constexpr u32 kHknpMotionsPerBlock = 64;
 inline constexpr u32 kHknpMotionSize = 0x80;
 
-inline constexpr u32 kHknpBodyPos = 0x30;
+inline constexpr Field<Vec3> kHknpBodyPos{0x30};
 inline constexpr Field<u32> kHknpBodyFlags{0x50};
-inline constexpr u32 kHknpBodyAabbMax = 0x60;  // FLT_MAX while out of the world
+inline constexpr Field<Vec3> kHknpBodyAabbMax{0x60};  // FLT_MAX while out of the world
 inline constexpr Field<uptr> kHknpBodyShape{0x78};
 inline constexpr Field<u32> kHknpBodyMotion{0x80};
 inline constexpr Field<uptr> kHknpBodyOwner{0xB8};  // its phive body
 
-inline constexpr u32 kHknpMotionRecord = 0x10;
+inline constexpr Field<Bytes> kHknpMotionRecord{0x10};
 inline constexpr Field<u32> kHknpMotionBodyId{0x60};
 
 // Motion record: position doubles, then the 48-byte motion state.
 inline constexpr u32 kMotionRecPosSize = 24;
-inline constexpr u32 kMotionRecRequestedVel = 0x24;  // (z, x, y) floats
-inline constexpr u32 kMotionRecTurn = 0x34;
-inline constexpr u32 kMotionRecCollidedVel = 0x3C;  // (z, x, y) floats
+inline constexpr Field<std::array<f32, 3>> kMotionRecRequestedVel{0x24};  // z, x, y
+inline constexpr Field<f32> kMotionRecTurn{0x34};
+inline constexpr Field<std::array<f32, 3>> kMotionRecCollidedVel{0x3C};  // z, x, y
 inline constexpr u32 kMotionRecSize = 0x48;
 
-// hknpConvexShape: arrays at the field's own address plus its value.
+// An array inside a shape: it starts `offset` bytes after this field and holds `count` items.
+struct ShapeArray {
+  u32 offset;
+  u32 count;
+};
+
+// hknpConvexShape.
 inline constexpr Field<u32> kShapeSize{0x08};
-inline constexpr u32 kShapePoints = 0x38;  // 12 bytes each; count at +4
-inline constexpr u32 kShapeFaces = 0x48;
-inline constexpr u32 kShapeIndices = 0x50;
+inline constexpr Field<ShapeArray> kShapePoints{0x38};  // Vec3 each
+inline constexpr Field<ShapeArray> kShapeFaces{0x48};
+inline constexpr Field<ShapeArray> kShapeIndices{0x50};  // u8 point index each
 inline constexpr Field<f32> kShapeRadius{0x68};
+inline constexpr u32 kShapePointSize = 12;
+
+// Shape face: a run of entries in the shape's indices.
+inline constexpr Field<u16> kShapeFaceFirst{0x0};
+inline constexpr Field<u8> kShapeFaceCount{0x2};
+inline constexpr u32 kShapeFaceSize = 4;
 
 // --- Ragdoll controller (ragdoll_controller) ------------------------------------------------------
 inline constexpr Field<uptr> kRagdollList{0x40};
@@ -308,7 +340,8 @@ inline constexpr Field<uptr> kRagdollBoneBody{0x38};
 
 // --- AI: AIComponent, controllers, units, nodes -------------------------------------------------
 inline constexpr Field<uptr> kAiCompCtrlSet{0x28};
-inline constexpr Field<uptr> kAiSetEntries{0x08};  // holder pointers; count at +0
+inline constexpr Field<u32> kAiSetCount{0x00};
+inline constexpr Field<uptr> kAiSetEntries{0x08};  // holder pointers
 inline constexpr Field<uptr> kAiHolderCtrl{0x18};  // a controller holder's controller
 inline constexpr Field<u32> kAiCtrlUnitCount{0x18};
 inline constexpr Field<uptr> kAiCtrlUnits{0x20};   // unit slots, kAiSlotSize each
@@ -347,11 +380,11 @@ inline constexpr Field<uptr> kSeqHolderList{0x08};  // count at +0
 // --- Blackboard ---------------------------------------------------------------------------------
 // A table per type; each: names count, names, values count, values.
 inline constexpr Field<uptr> kBbHolderBb{0x10};
-inline constexpr u32 kBbS32 = 0x98;
-inline constexpr u32 kBbF32 = 0x110;
-inline constexpr u32 kBbBool = 0x188;
-inline constexpr u32 kBbVec3 = 0x200;
-inline constexpr u32 kBbU32 = 0x548;
+inline constexpr Field<Bytes> kBbS32{0x98};
+inline constexpr Field<Bytes> kBbF32{0x110};
+inline constexpr Field<Bytes> kBbBool{0x188};
+inline constexpr Field<Bytes> kBbVec3{0x200};
+inline constexpr Field<Bytes> kBbU32{0x548};
 inline constexpr Field<u32> kBbNameCount{0x00};
 inline constexpr Field<uptr> kBbNames{0x08};
 inline constexpr Field<u32> kBbValueCount{0x10};
@@ -361,12 +394,12 @@ inline constexpr u32 kBbSize = 0x5A0;
 // --- BSA (action) component ---------------------------------------------------------------------
 inline constexpr Field<u32> kBsaFlags{0x24};  // bit 5 guard
 inline constexpr Field<u32> kBsaBrainVerb{0x28};
-inline constexpr u32 kBsaDt = 0x38;  // two f32 frame deltas
+inline constexpr Field<std::array<f32, 2>> kBsaDt{0x38};  // two frame deltas
 inline constexpr Field<u32> kBsaCurVerb{0x54};
 inline constexpr Field<uptr> kBsaActionHolder{0x1B0};
 inline constexpr Field<uptr> kBsaHolderCtrl{0x80};  // the action AI controller
-inline constexpr u32 kBsaActionSlots = 0x1C0;  // action pointers: 0 main, 1 weapon
-inline constexpr u32 kBsaVerbFlags = 0x4B0;  // kBsaVerbFlagsStride per verb
+inline constexpr Field<uptr> kBsaActionSlots{0x1C0};  // actions by slot: 0 main, 1 weapon
+inline constexpr Field<Bytes> kBsaVerbFlags{0x4B0};  // kBsaVerbFlagsStride per verb
 inline constexpr u32 kBsaVerbFlagsStride = 16;
 inline constexpr u32 kBsaVerbFlagsByte = 9;
 inline constexpr u32 kBsaVerbCount = 282;
@@ -376,10 +409,19 @@ inline constexpr Field<u32> kActionVerb{0x28};
 inline constexpr Field<i32> kActionId{0x4C};  // 40 Wait, 1 Walk, 57 Drawn...
 inline constexpr Field<u8> kActionFlags{0x7C};  // bit 1 already requested this frame
 
-// BSAComponent::setActionVerb request.
-inline constexpr u32 kVerbReqSlot = 0x48;
-inline constexpr u32 kVerbReqVerb = 0x4C;
-inline constexpr u32 kVerbReqFlags = 0x50;
+// BSAComponent::setActionVerb request. The game's builder writes NaN to the Nan fields and fixed values to the Word
+// fields.
+inline constexpr Field<f32> kVerbReqNan0{0x00};
+inline constexpr Field<f32> kVerbReqNan1{0x0C};
+inline constexpr Field<f32> kVerbReqNan2{0x18};
+inline constexpr Field<u32> kVerbReqWord24{0x24};  // 4
+inline constexpr Field<u32> kVerbReqWord28{0x28};  // 0x11A
+inline constexpr Field<f32> kVerbReqNan3{0x2C};
+inline constexpr Field<f32> kVerbReqNan4{0x30};
+inline constexpr Field<u32> kVerbReqWord34{0x34};  // 0x10
+inline constexpr Field<u32> kVerbReqSlot{0x48};
+inline constexpr Field<u32> kVerbReqVerb{0x4C};
+inline constexpr Field<u16> kVerbReqFlags{0x50};
 inline constexpr u32 kVerbReqSize = 0x60;
 
 // --- Animation slots: [[[comps+kCompAnim]+kAnimNext]+kAnimNext] ----------------------------------
@@ -394,9 +436,12 @@ inline constexpr Field<uptr> kBoneTableInner{0x08};
 inline constexpr Field<u64> kBoneInnerCap{0x08};
 inline constexpr Field<uptr> kBoneInnerFlags{0x10};
 inline constexpr Field<uptr> kBoneInnerBones{0x28};
+// Bone entry: a u32, the bone in its upper half.
+inline constexpr Field<u16> kBoneEntryBone{0x2};
+inline constexpr u32 kBoneEntrySize = 4;
 
 // --- Lifter -------------------------------------------------------------------------------------
-inline constexpr u32 kLifterTargetLink = 0x1B0;  // ActorLink in the lifter's +0x1A8 holder
+inline constexpr Field<Bytes> kLifterTargetLink{0x1B0};  // ActorLink in the lifter's +0x1A8 holder
 inline constexpr Field<u32> kLifterState{0x2B0};
 
 // --- Model --------------------------------------------------------------------------------------
@@ -414,15 +459,15 @@ inline constexpr Field<u8> kModelFadeActive{0x134};
 inline constexpr Field<u8> kVisFadeFlags{0xB0};
 
 // --- Attention ----------------------------------------------------------------------------------
-inline constexpr u32 kAttentionLockOn = 0x1A60;  // ZL's record (pointing back at kAttentionDoAction with none)
-inline constexpr u32 kAttentionDoAction = 0x1A70;  // the A target's record
+inline constexpr Field<Bytes> kAttentionLockOn{0x1A60};  // ZL's record (pointing back at kAttentionDoAction with none)
+inline constexpr Field<Bytes> kAttentionDoAction{0x1A70};  // the A target's record
 inline constexpr Field<uptr> kAttentionTargetActor{0x08};  // a record's actor
 
-inline constexpr u32 kSenderOff = 0x3C;  // a byte per DoActionType, non-zero when switched off
-inline constexpr u32 kSenderSaved = 0xA8;
+inline constexpr Field<u8> kSenderOff{0x3C};  // by DoActionType, non-zero when switched off
+inline constexpr Field<Bytes> kSenderSaved{0xA8};
 inline constexpr Field<u8> kSenderReserved{0xAC};
 inline constexpr Field<u32> kSenderAction{0xB0};
-inline constexpr u32 kSenderHandle = 0xB8;
+inline constexpr Field<Bytes> kSenderHandle{0xB8};
 
 // --- Parameter table (component kCompParamTable) ------------------------------------------------
 inline constexpr Field<i32> kParamTableCount{0x30};
@@ -433,15 +478,15 @@ inline constexpr Field<uptr> kParamHolderParam{0x150};
 // SecurityGuardParam.
 inline constexpr Field<uptr> kGuardAlertClose{0x58};
 inline constexpr Field<u8> kGuardAlertUseCustomLos{0xFD};
-inline constexpr u32 kGuardCloseDark = 0x38;
-inline constexpr u32 kGuardCloseLight = 0x3C;
+inline constexpr Field<f32> kGuardCloseDark{0x38};
+inline constexpr Field<f32> kGuardCloseLight{0x3C};
 
 // --- Horses -------------------------------------------------------------------------------------
 inline constexpr Field<u32> kHorseMgrOwned{0x80};
 inline constexpr Field<u32> kQuadrupedBits{0x2E8};
 inline constexpr Field<uptr> kRidableLanding{0x78};  // its vtable slot kLandingGetSlot gives the matrix
 inline constexpr u32 kLandingGetSlot = 0x20;
-inline constexpr u32 kLandingMatrix = 0x0C;  // 3 rows of 4 floats; NaN: none yet
+inline constexpr Field<std::array<f32, 12>> kLandingMatrix{0x0C};  // 3 rows of 4; NaN: none yet
 
 // --- Link's AI records (component kCompAiRecords): a hash map --------------------------------------
 inline constexpr Field<uptr> kAiRecBuckets{0x20};
@@ -463,7 +508,7 @@ inline constexpr Field<uptr> kEventMgrEvent{0x68};  // the running event
 inline constexpr Field<u32> kEventMgrFlags{0xB8};
 inline constexpr Field<uptr> kEventMgrEventName{0xC0};
 inline constexpr Field<u32> kEventMgrEventNameCap{0xC8};
-inline constexpr u32 kEventFlows = 0xEB8;  // flow list
+inline constexpr Field<Bytes> kEventFlows{0xEB8};  // flow list
 inline constexpr Field<u8> kEventEndRequested{0xF24};
 inline constexpr isize kFlowCount = -8;  // before the flow array
 inline constexpr Field<uptr> kFlowName{0x08};
@@ -478,18 +523,18 @@ inline constexpr Field<uptr> kEventStateRunning{0x68};  // [main+event_state_ptr
 
 // Event request.
 inline constexpr u32 kEventReqSize = 0x1B20;
-inline constexpr u32 kEventReqParamsCap = 0x00;
-inline constexpr u32 kEventReqParams = 0x08;
-inline constexpr u32 kEventReqNParams = 0x10;
-inline constexpr u32 kEventReqStarterMtx = 0x1918;  // Mat34
-inline constexpr u32 kEventReqSubA = 0x1950;  // the starter actor's ActorLink
-inline constexpr u32 kEventReqSubB = 0x1968;
-inline constexpr u32 kEventReqName = 0x1A90;
+inline constexpr Field<u32> kEventReqParamsCap{0x00};
+inline constexpr Field<uptr> kEventReqParams{0x08};
+inline constexpr Field<u32> kEventReqNParams{0x10};
+inline constexpr Field<Mat34> kEventReqStarterMtx{0x1918};
+inline constexpr Field<Bytes> kEventReqSubA{0x1950};  // the starter actor's ActorLink
+inline constexpr Field<Bytes> kEventReqSubB{0x1968};
+inline constexpr Field<Bytes> kEventReqName{0x1A90};
 inline constexpr u32 kEventParamSize = 0xC8;
-inline constexpr u32 kEventParamType = 0x00;
-inline constexpr u32 kEventParamName = 0x08;
-inline constexpr u32 kEventParamValue = 0x98;
-inline constexpr u32 kGameStringCap = 0x08;  // u32 after the char*
+inline constexpr Field<u32> kEventParamType{0x00};
+inline constexpr Field<Bytes> kEventParamName{0x08};
+inline constexpr Field<Bytes> kEventParamValue{0x98};
+inline constexpr Field<u32> kGameStringCap{0x08};  // after the char*
 
 // --- UI -----------------------------------------------------------------------------------------
 inline constexpr Field<u32> kUiMgrScreenCount{0x08};
@@ -498,7 +543,7 @@ inline constexpr Field<uptr> kUiScreenName{0x178};  // name string pointer
 inline constexpr Field<u32> kUiScreenPhase{0x1A4};
 inline constexpr u32 kUiRefreshSlot = 0x310;  // vtable
 inline constexpr Field<uptr> kHudDpadWidget{0x330};
-inline constexpr u32 kLoadListList = 0x2B0;  // the Load list screen's list (0: not built)
+inline constexpr Field<uptr> kLoadListList{0x2B0};  // the Load list screen's list (0: not built)
 // Message window (UI screen "MessageDialog_00") fields (FINDINGS 9.48).
 inline constexpr Field<u32> kMsgDlgState{0x2F8};    // 12 closed, 2 typing, 3 waiting, 6 turning, 5/4 choice
 inline constexpr Field<u32> kMsgDlgCursor{0x1AC};   // choice cursor in the low byte
@@ -519,13 +564,13 @@ inline constexpr u32 kCameraVtMatrixA = 4;  // vtable entry indices: the view ma
 inline constexpr u32 kCameraVtMatrixB = 11;
 
 // The player camera holder's actor handle, and the camera component.
-inline constexpr u32 kCameraHolderHandle = 0x38;
+inline constexpr Field<Bytes> kCameraHolderHandle{0x38};
 inline constexpr Field<uptr> kCameraFollowed{0x38};  // the actor it follows
-inline constexpr u32 kPlayerCameraState = 0x5B8;  // camera state block
-inline constexpr u32 kCamStateBegin = 0x450;      // views: kCamStateViews of kCamStateViewSize
+inline constexpr Field<Bytes> kPlayerCameraState{0x5B8};  // camera state block
+inline constexpr Field<Bytes> kCamStateBegin{0x450};      // views: kCamStateViews of kCamStateViewSize
 inline constexpr u32 kCamStateViewSize = 0x28;
 inline constexpr u32 kCamStateViews = 5;
-inline constexpr u32 kCamStateTurn = 0x7F0;
+inline constexpr Field<Bytes> kCamStateTurn{0x7F0};
 inline constexpr u32 kCamStateEnd = 0x914;
 inline constexpr Field<uptr> kCameraActionState{0x20};  // a camera action node's state
 
@@ -534,29 +579,29 @@ inline constexpr Field<Vec3> kDispPosition{0x29C};  // Link's drawn position
 
 // --- GameData manager ---------------------------------------------------------------------------
 // Type tables: per type its table in the manager, an object's stride and its value.
-inline constexpr u32 kGdBoolType = 0x08;
+inline constexpr Field<Bytes> kGdBoolType{0x08};
 inline constexpr u32 kGdBoolStride = 0x18;
-inline constexpr u32 kGdBoolValue = 0x16;
-inline constexpr u32 kGdIntType = 0xC8;
+inline constexpr Field<bool> kGdBoolValue{0x16};
+inline constexpr Field<Bytes> kGdIntType{0xC8};
 inline constexpr u32 kGdIntStride = 0x28;
-inline constexpr u32 kGdIntValue = 0x1C;
-inline constexpr u32 kGdFloatType = 0x188;
+inline constexpr Field<i32> kGdIntValue{0x1C};
+inline constexpr Field<Bytes> kGdFloatType{0x188};
 inline constexpr u32 kGdFloatStride = 0x28;
-inline constexpr u32 kGdFloatValue = 0x1C;
-inline constexpr u32 kGdEnumType = 0x248;
+inline constexpr Field<f32> kGdFloatValue{0x1C};
+inline constexpr Field<Bytes> kGdEnumType{0x248};
 inline constexpr u32 kGdEnumStride = 0x38;
-inline constexpr u32 kGdEnumValue = 0x1C;
-inline constexpr u32 kGdVec3Type = 0x3C8;
+inline constexpr Field<u32> kGdEnumValue{0x1C};
+inline constexpr Field<Bytes> kGdVec3Type{0x3C8};
 inline constexpr u32 kGdVec3Stride = 0x40;
-inline constexpr u32 kGdVec3Value = 0x24;
-inline constexpr u32 kGdStringType = 0x608;
+inline constexpr Field<Vec3> kGdVec3Value{0x24};
+inline constexpr Field<Bytes> kGdStringType{0x608};
 inline constexpr u32 kGdStringStride = 0x108;
-inline constexpr u32 kGdStringValue = 0x68;
-inline constexpr u32 kGdUintType = 0x788;
+inline constexpr Field<Bytes> kGdStringValue{0x68};
+inline constexpr Field<Bytes> kGdUintType{0x788};
 inline constexpr u32 kGdUintStride = 0x28;
-inline constexpr u32 kGdUintValue = 0x1C;
+inline constexpr Field<u32> kGdUintValue{0x1C};
 // Hash table of a type: (hash, object index) u32 pairs.
-inline constexpr u32 kGdKeyIndex = 0x04;
+inline constexpr Field<u32> kGdKeyIndex{0x04};
 inline constexpr u32 kGdKeySize = 0x08;
 inline constexpr Field<u32> kGdFieldResetBits{0x08};
 inline constexpr Field<i32> kGdFieldSaveFile{0x10};  // -1 not saved
@@ -585,13 +630,13 @@ inline constexpr u32 kSceneTimer = 19;
 inline constexpr u32 kSceneWarpMgr = 22;
 
 // AutoSaveMgr: slot A wins when valid; slot B is handed Link's restart point.
-inline constexpr u32 kAutoSaveSlotB = 0x178;
-inline constexpr u32 kAutoSaveSlotA = 0x198;
+inline constexpr Field<Bytes> kAutoSaveSlotB{0x178};
+inline constexpr Field<Bytes> kAutoSaveSlotA{0x198};
 inline constexpr u32 kAutoSaveSlotSize = 0x14;
 inline constexpr Field<f32> kAutoSaveSlotYaw{0x00};
 inline constexpr Field<Vec3> kAutoSaveSlotPos{0x04};
 inline constexpr Field<u8> kAutoSaveSlotValid{0x10};
-inline constexpr u32 kAutoSaveLinkState = 0x1DC;  // char[]
+inline constexpr Field<Bytes> kAutoSaveLinkState{0x1DC};  // char[]
 
 inline constexpr Field<u32> kSafetyFlags{0x50};
 inline constexpr Field<u32> kSafetyNameHash{0x54};
@@ -602,11 +647,11 @@ inline constexpr Field<uptr> kWmClock{0x578};
 inline constexpr u32 kClockGetTimeSlot = 0x30;
 
 // --- Pause manager ------------------------------------------------------------------------------
-inline constexpr u32 kPauseMgrMasks = 0x30;  // 3 x u32
+inline constexpr Field<std::array<u32, 3>> kPauseMgrMasks{0x30};
 inline constexpr u32 kPauseTypeSize = 0x20;
-inline constexpr u32 kPauseTypeId = 0x08;
-inline constexpr u32 kPauseTypeMasks = 0x0C;  // 3 x u32
-inline constexpr u32 kPauseTypeCount = 0x1C;
+inline constexpr Field<u32> kPauseTypeId{0x08};
+inline constexpr Field<std::array<u32, 3>> kPauseTypeMasks{0x0C};
+inline constexpr Field<u32> kPauseTypeCount{0x1C};
 
 // --- ChallengeMgr (quests) ----------------------------------------------------------------------
 inline constexpr Field<u8> kQuestMgrReady{0x70};
@@ -630,17 +675,17 @@ inline constexpr u32 kAalGroupVtSetMute = 0x68;
 
 // --- Save captions: [main+caption_mgr_ptr] --------------------------------------------------------
 inline constexpr u32 kCapSize = 0x98;
-inline constexpr u32 kCapListN0 = 0x08;  // s32: the entries of the normal slots (slot_00..05)
-inline constexpr u32 kCapList0 = 0x10;   // Entry *[]
-inline constexpr u32 kCapListN1 = 0x48;  // the Master Quest ones (slot_06..11)
-inline constexpr u32 kCapList1 = 0x50;
-inline constexpr u32 kCapEntryState = 0x00; // u8
-inline constexpr u32 kCapEntrySlot = 0x04;  // s32: an entry's slot in its list (0..5)
+inline constexpr Field<i32> kCapListN0{0x08};  // the entries of the normal slots (slot_00..05)
+inline constexpr Field<uptr> kCapList0{0x10};   // Entry *[]
+inline constexpr Field<i32> kCapListN1{0x48};  // the Master Quest ones (slot_06..11)
+inline constexpr Field<uptr> kCapList1{0x50};
+inline constexpr Field<u8> kCapEntryState{0x00};
+inline constexpr Field<i32> kCapEntrySlot{0x04};  // an entry's slot in its list (0..5)
 inline constexpr u32 kCapEntrySize = 0x5A0;
-inline constexpr u32 kCapLatest = 0x88;   // s32: the latest save's slot; -1: the newest caption's
-inline constexpr u32 kCapState = 0x8C;    // u8: 0 empty, 1 reading, 2 sorting, 3 busy, 4 loaded
-inline constexpr u32 kCapRequest = 0x8D;  // u8: bit 0, a load is asked for
-inline constexpr u32 kCapExists = 0x8E;   // u8: a save is in the normal list
-inline constexpr u32 kCapMqMode = 0x91;   // which six slots the menus show
+inline constexpr Field<i32> kCapLatest{0x88};   // the latest save's slot; -1: the newest caption's
+inline constexpr Field<u8> kCapState{0x8C};    // 0 empty, 1 reading, 2 sorting, 3 busy, 4 loaded
+inline constexpr Field<u8> kCapRequest{0x8D};  // bit 0, a load is asked for
+inline constexpr Field<u8> kCapExists{0x8E};   // a save is in the normal list
+inline constexpr Field<u8> kCapMqMode{0x91};   // which six slots the menus show
 
 }  // namespace gz::game::off

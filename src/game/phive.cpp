@@ -119,18 +119,18 @@ bool resolve_cct(CctHandles& out) noexcept {
   const uptr lists = env.read_ptr(prop, off::kCctLists);
   if (!lists || !writable(env, lists, 0x60))
     return false;
-  for (u32 at = off::kCctListFirst; at <= off::kCctListLast; at += off::kCctListStride) {
-    auto count = env.read_opt<u32>(lists + at);
+  for (u32 at = off::kCctListFirst.off; at <= off::kCctListLast.off; at += off::kCctListStride) {
+    auto count = env.read_opt(lists + at, off::kCctListCount);
     if (!count.has_value() || *count > 128u)
       return false;
     if (*count == 0)
       continue;
-    const uptr entries = env.read_ptr(lists + at + off::kCctListEntries);
+    const uptr entries = env.read_ptr(lists + at, off::kCctListEntries);
     if (!entries ||
         !env.mem->is_mapped(entries, static_cast<usize>(*count) * sizeof(uptr), platform::MemPerm::Read)) {
       return false;
     }
-    const usize elem_sz = (at == off::kCctListFirst) ? 0x320u : 0x38u;
+    const usize elem_sz = (at == off::kCctListFirst.off) ? 0x320u : 0x38u;
     for (u32 i = 0; i < *count; ++i) {
       const uptr ep = env.read_ptr(entries + i * sizeof(uptr));
       if (!ep || !writable(env, ep, elem_sz))
@@ -169,8 +169,8 @@ BodyList attached_bodies(const GameEnv& env, uptr prop) noexcept {
   const uptr lists = env.read_ptr(prop, off::kCctLists);
   if (!lists)
     return out;
-  auto count = env.read_opt<u32>(lists + off::kCctListFirst);
-  const uptr entries = env.read_ptr(lists + off::kCctListFirst + off::kCctListEntries);
+  auto count = env.read_opt(lists + off::kCctListFirst, off::kCctListCount);
+  const uptr entries = env.read_ptr(lists + off::kCctListFirst, off::kCctListEntries);
   if (!count.has_value() || !entries)
     return out;
   for (u32 i = 0; i < *count && !out.full(); ++i) {
@@ -241,7 +241,7 @@ uptr phive_world_ptr(u32 world_idx) noexcept {
   const auto& env = active_env();
   if (!env || world_idx > 1u)
     return 0;
-  const u32 slot = off::kPhiveWorldsWrap + world_idx * static_cast<u32>(sizeof(uptr));
+  const u32 slot = off::kPhiveWorldsWrap[world_idx].off;
   return env.follow_main(env.build->phive_mgr_ptr, {0, 0, off::kPhiveMgrWorlds.off, slot, off::kPhiveWrapWorld.off})
       .value_or(0);
 }
@@ -402,7 +402,7 @@ std::optional<bool> cct_on_ground(uptr expected_actor) noexcept {
   auto slot = env.read_opt(results, off::kCctResultSlot);
   if (!slot.has_value() || *slot >= 3u)
     return std::nullopt;
-  auto state = env.read_at<u32>(results, {off::kCctResultEntries + *slot * 8u}, off::kCctResultState.off);
+  auto state = env.read_at(results, {off::kCctResultEntries[*slot]}, off::kCctResultState);
   if (!state.has_value())
     return std::nullopt;
   return *state == 0u;

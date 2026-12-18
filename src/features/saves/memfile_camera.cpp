@@ -27,7 +27,7 @@ constexpr uptr kMainVtableMax = 0x6000000u;
 constexpr auto kCameraViews = [] {
   std::array<u32, off::kCamStateViews> v{};
   for (u32 i = 0; i < v.size(); ++i)
-    v[i] = off::kCamStateBegin + i * off::kCamStateViewSize;
+    v[i] = off::kCamStateBegin.off + i * off::kCamStateViewSize;
   return v;
 }();
 struct Range {
@@ -73,7 +73,7 @@ uptr camera_component(uptr actor, const char*& why) noexcept {
     return 0;
   }
   const uptr camera_c = ptr(comps, off::kPlayerCameraComponent);
-  const usize state_span = off::kPlayerCameraState + off::kCamStateEnd;
+  const usize state_span = off::kPlayerCameraState.off + off::kCamStateEnd;
   const usize need = std::max(state_span, kCameraCompHead);
   if (!camera_c || (camera_c & 7u) || !mapped(camera_c, need, true)) {
     why = "no camera component";
@@ -170,7 +170,7 @@ i32 camera_find_actions_direct(uptr actor, uptr state, std::array<uptr, kCameraA
   const uptr comps = ptr(actor, off::kActorComponents);
   const uptr ai_comp = comps && !(comps & 7u) ? ptr(comps, off::kCompAi) : 0;
   const uptr ctrl_set = ai_comp && !(ai_comp & 7u) ? ptr(ai_comp, off::kAiCompCtrlSet) : 0;
-  const u32 set_cnt = ctrl_set && !(ctrl_set & 7u) ? mem().read<u32>(ctrl_set).value_or(0) : 0;
+  const u32 set_cnt = ctrl_set && !(ctrl_set & 7u) ? game::read_or(&mem(), ctrl_set, off::kAiSetCount) : 0u;
   if (!set_cnt || set_cnt > 32)
     return 0;
   const uptr set_arr = ptr(ctrl_set, off::kAiSetEntries);
@@ -295,7 +295,7 @@ bool memfile_camera_put(const MemfileSlot& st) noexcept {
     return false;
   const uptr state = camera_c + off::kPlayerCameraState;
   for (const auto& r : kCameraOrbit)
-    (void)mem().write_bytes(state + r.offset, {st.camera.data() + r.offset - off::kCamStateBegin, r.size});
+    (void)mem().write_bytes(state + r.offset, {st.camera.data() + r.offset - off::kCamStateBegin.off, r.size});
   for (const u32 v : kCameraViews)
     (void)mem().write_bytes(state + v, {st.camera.data(), off::kCamStateViewSize});
   if (env.build->player_camera_snap)

@@ -510,7 +510,7 @@ uptr blackboard_vec3_at(const game::GameEnv& env, uptr actor, std::string_view n
   const uptr first = game::aligned_ptr(comps) ? env.read_ptr(comps, off::kCompBlackboard) : 0;
   const uptr bb =
       game::aligned_ptr(first) && mapped(env, first, 0x18) ? env.read_ptr(first, off::kBbHolderBb) : 0;
-  if (!game::aligned_ptr(bb) || !mapped(env, bb, off::kBbVec3 + off::kBbValues + 8))
+  if (!game::aligned_ptr(bb) || !mapped(env, bb, off::kBbVec3.off + off::kBbValues.end()))
     return 0;
   const u32 n = env.read_or(bb + off::kBbVec3, off::kBbNameCount);
   if (!n || n > 64)
@@ -552,11 +552,10 @@ bool last_landing(const game::GameEnv& env, uptr actor, Vec3& out) noexcept {
   const uptr get = vt >= 0x1000u && mapped(env, vt, 0x28) ? env.read_ptr(vt + off::kLandingGetSlot) : 0;
   if (get < 0x1000u || env.read_or<u32>(get) != 0x91003000u || env.read_or<u32>(get + 4) != 0xD65F03C0u)
     return false;
-  std::array<f32, 12> m{};
-  if (!env.mem->read_bytes(land + off::kLandingMatrix, bytes_of(m)))
+  const auto matrix = env.read_opt(land, off::kLandingMatrix);
+  if (!matrix || !((*matrix)[0] == (*matrix)[0]))
     return false;
-  if (!(m[0] == m[0]))
-    return false;
+  const auto& m = *matrix;
   out = {m[3], m[7], m[11]};
   return out.bounded(game::kPlausibleCoord);
 }

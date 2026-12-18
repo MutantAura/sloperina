@@ -27,7 +27,7 @@ FixedString<72> g_arrival_buf{};
 
 void set_game_string(u8* field, std::string_view src) noexcept {
   char* dst = *reinterpret_cast<char**>(field);
-  const u32 cap = *reinterpret_cast<const u32*>(field + off::kGameStringCap);
+  const u32 cap = load(field, off::kGameStringCap);
   if (!dst || cap == 0)
     return;
   const usize n = src.size() < cap - 1 ? src.size() : cap - 1;
@@ -37,19 +37,20 @@ void set_game_string(u8* field, std::string_view src) noexcept {
 }
 
 bool add_param(std::string_view name, u32 type, const void* value) noexcept {
-  auto* count = reinterpret_cast<u32*>(g_request.data() + off::kEventReqNParams);
-  const u32 cap = *reinterpret_cast<const u32*>(g_request.data() + off::kEventReqParamsCap);
-  u8* arr = *reinterpret_cast<u8**>(g_request.data() + off::kEventReqParams);
-  if (!arr || *count >= cap)
+  u8* const req = g_request.data();
+  const u32 count = load(req, off::kEventReqNParams);
+  const u32 cap = load(req, off::kEventReqParamsCap);
+  u8* arr = reinterpret_cast<u8*>(load(req, off::kEventReqParams));
+  if (!arr || count >= cap)
     return false;
-  u8* entry = arr + static_cast<usize>(*count) * off::kEventParamSize;
-  set_game_string(entry + off::kEventParamName, name);
-  *reinterpret_cast<u32*>(entry + off::kEventParamType) = type;
+  u8* entry = arr + static_cast<usize>(count) * off::kEventParamSize;
+  set_game_string(entry + off::kEventParamName.off, name);
+  store(entry, off::kEventParamType, type);
   if (type == kEventParamBool)
-    *reinterpret_cast<u8*>(entry + off::kEventParamValue) = *static_cast<const bool*>(value) ? 1u : 0u;
+    *reinterpret_cast<u8*>(entry + off::kEventParamValue.off) = *static_cast<const bool*>(value) ? 1u : 0u;
   else
-    *reinterpret_cast<const void**>(entry + off::kEventParamValue) = value;
-  ++(*count);
+    *reinterpret_cast<const void**>(entry + off::kEventParamValue.off) = value;
+  store(req, off::kEventReqNParams, count + 1);
   return true;
 }
 
@@ -85,14 +86,14 @@ bool submit_event_request(std::string_view event_name, SetupFn&& setup) noexcept
   call_game<void(void*)>(env.main_base, env.build->event_req_ctor, g_request.data());
   ScopeExit destroy_req([&]() noexcept {
     const uptr base_vt = env.main_base + env.build->event_req_sub_vt + kVtableFirstEntry;
-    *reinterpret_cast<uptr*>(g_request.data() + off::kEventReqSubB) = base_vt;
+    *reinterpret_cast<uptr*>(g_request.data() + off::kEventReqSubB.off) = base_vt;
     call_game<void(void*)>(env.main_base, env.build->event_req_sub_dtor,
-                           g_request.data() + off::kEventReqSubB);
-    *reinterpret_cast<uptr*>(g_request.data() + off::kEventReqSubA) = base_vt;
+                           g_request.data() + off::kEventReqSubB.off);
+    *reinterpret_cast<uptr*>(g_request.data() + off::kEventReqSubA.off) = base_vt;
     call_game<void(void*)>(env.main_base, env.build->event_req_sub_dtor,
-                           g_request.data() + off::kEventReqSubA);
+                           g_request.data() + off::kEventReqSubA.off);
   });
-  set_game_string(g_request.data() + off::kEventReqName, event_name);
+  set_game_string(g_request.data() + off::kEventReqName.off, event_name);
 
   if (!setup(env))
     return false;
@@ -286,14 +287,13 @@ bool request_event_from(std::string_view event_name, const Mat34& starter_mtx,
   if (!env)
     return false;
   return submit_event_request(event_name, [&](const GameEnv& e) noexcept {
-    u8* starter = g_request.data() + off::kEventReqStarterMtx;
-    store_le(starter, starter_mtx.m);
+    store(g_request.data(), off::kEventReqStarterMtx, starter_mtx);
     if (starter_actor != 0) {
       if (const uptr entry = e.read_ptr(starter_actor, off::kActorHandleEntry)) {
         if (auto id = e.read_opt(entry, off::kHandleEntryId); id.has_value()) {
-          u8* link = g_request.data() + off::kEventReqSubA;
-          store_le(link + off::kHandleEntry.off, entry);
-          store_le(link + off::kHandleId.off, *id);
+          u8* link = g_request.data() + off::kEventReqSubA.off;
+          store(link, off::kHandleEntry, entry);
+          store(link, off::kHandleId, *id);
         }
       }
     }

@@ -73,7 +73,7 @@ std::optional<LinkFacing> link_facing() noexcept {
   const uptr actor_addr = link_actor();
   if (!actor_addr || !env)
     return std::nullopt;
-  auto fz = env.read_opt<f32>(actor_addr + off::kActorRot.off);
+  auto fz = env.read_opt<f32>(actor_addr + off::kActorRot);
   auto fx = env.read_opt(actor_addr, off::kActorFacingX);
   if (!fz.has_value() || !fx.has_value())
     return std::nullopt;
@@ -136,7 +136,7 @@ LinkState read_link_state() noexcept {
     return s;
   if (const auto main = env.follow(*actions, {off::kBsaActionSlots}))
     s.action = env.read_or(*main, off::kActionId, -1);
-  if (const auto weapon = env.follow(*actions, {off::kBsaActionSlots + 8u}))
+  if (const auto weapon = env.follow(*actions, {off::kBsaActionSlots[1]}))
     s.weapon = env.read_or(*weapon, off::kActionId, -1);
   return s;
 }

@@ -23,7 +23,6 @@ constexpr u64 kMinCapacity = 2;
 constexpr u64 kMaxCapacity = 64;
 constexpr u8 kFlagIn = 0x80;
 constexpr u8 kFlagOut = 0x83;
-constexpr u32 kBoneHalf = 2;  // the bone is the u16 at +2 of each u32 entry
 constexpr u16 kFaceRoot = 0x6B;
 constexpr u16 kSpine2Child = 0x0B;
 constexpr u16 kSpine2Adult = 0x06;
@@ -45,17 +44,18 @@ std::optional<Face> face_table(const game::GameEnv& env, uptr t, u16 spine_2) no
   const uptr flags = env.read_ptr(inner, off::kBoneInnerFlags);
   const uptr bones = env.read_ptr(inner, off::kBoneInnerBones);
   if (!flags || !bones || (bones & 3u) != 0 || !mem.is_mapped(flags, 2, platform::MemPerm::Read) ||
-      !mem.is_mapped(bones, 2 * 4, platform::MemPerm::ReadWrite)) {
+      !mem.is_mapped(bones, 2 * off::kBoneEntrySize, platform::MemPerm::ReadWrite)) {
     return std::nullopt;
   }
   if (env.read_or<u8>(flags) != kFlagOut || env.read_or<u8>(flags + 1) != kFlagIn ||
-      env.read_or<u16>(bones + kBoneHalf, 1) != 0) {
+      env.read_or(bones, off::kBoneEntryBone, 1) != 0) {
     return std::nullopt;
   }
-  const u16 b1 = env.read_or<u16>(bones + 4 + kBoneHalf);
+  const uptr entry1 = bones + off::kBoneEntrySize;
+  const u16 b1 = env.read_or(entry1, off::kBoneEntryBone);
   if (b1 != kFaceRoot && b1 != spine_2)
     return std::nullopt;
-  return Face{bones + 4 + kBoneHalf, b1 == spine_2};
+  return Face{entry1 + off::kBoneEntryBone, b1 == spine_2};
 }
 
 }  // namespace

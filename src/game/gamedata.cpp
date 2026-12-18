@@ -24,12 +24,12 @@ struct TypeLayout {
 
 constexpr TypeLayout layout_for(GdKind k) noexcept {
   switch (k) {
-    case GdKind::Int: return {off::kGdIntType, off::kGdIntStride, off::kGdIntValue};
-    case GdKind::Bool: return {off::kGdBoolType, off::kGdBoolStride, off::kGdBoolValue};
-    case GdKind::Float: return {off::kGdFloatType, off::kGdFloatStride, off::kGdFloatValue};
-    case GdKind::Enum: return {off::kGdEnumType, off::kGdEnumStride, off::kGdEnumValue};
-    case GdKind::String64: return {off::kGdStringType, off::kGdStringStride, off::kGdStringValue};
-    case GdKind::Vec3: return {off::kGdVec3Type, off::kGdVec3Stride, off::kGdVec3Value};
+    case GdKind::Int: return {off::kGdIntType.off, off::kGdIntStride, off::kGdIntValue.off};
+    case GdKind::Bool: return {off::kGdBoolType.off, off::kGdBoolStride, off::kGdBoolValue.off};
+    case GdKind::Float: return {off::kGdFloatType.off, off::kGdFloatStride, off::kGdFloatValue.off};
+    case GdKind::Enum: return {off::kGdEnumType.off, off::kGdEnumStride, off::kGdEnumValue.off};
+    case GdKind::String64: return {off::kGdStringType.off, off::kGdStringStride, off::kGdStringValue.off};
+    case GdKind::Vec3: return {off::kGdVec3Type.off, off::kGdVec3Stride, off::kGdVec3Value.off};
   }
   return {0, 0, 0};
 }

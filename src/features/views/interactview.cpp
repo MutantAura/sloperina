@@ -172,10 +172,10 @@ bool action_off(uptr actor, const char* action) noexcept {
   const uptr sender = read_ptr(read_ptr(actor, off::kActorComponents), off::kCompSender);
   if (!sender)
     return false;
-  return mem()->read<u8>(sender + off::kSenderOff + static_cast<u32>(type)).value_or(0) != 0;
+  return game::read_or(mem(), sender, off::kSenderOff[static_cast<u32>(type)]) != 0;
 }
 
-uptr attention_actor(u32 slot) noexcept {
+uptr attention_actor(game::Field<game::Bytes> slot) noexcept {
   const uptr comps = read_ptr(game::link_actor(), off::kActorComponents);
   const uptr attention = comps ? read_ptr(comps, off::kCompAttention) : 0;
   const uptr record = attention ? read_ptr(attention + slot) : 0;

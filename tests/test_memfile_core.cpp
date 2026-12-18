@@ -296,14 +296,14 @@ struct TypeAt {
   u32* table;
   u32 table_size;
 };
-const TypeAt T_INT{game::off::kGdIntType, 0x28, 0x1C, &obj_int[0][0], tbl_int, 8};
-const TypeAt T_BOOL{game::off::kGdBoolType, 0x18, 0x16, &obj_bool[0][0], tbl_bool, 16};
-const TypeAt T_FLOAT{game::off::kGdFloatType, 0x28, 0x1C, &obj_float[0][0], tbl_float, 4};
-const TypeAt T_ENUM{game::off::kGdEnumType, 0x38, 0x1C, &obj_enum[0][0], tbl_enum, 4};
-const TypeAt T_STR{game::off::kGdStringType, game::off::kGdStringStride, game::off::kGdStringValue, &obj_str[0][0],
-                   tbl_str, 8};
+const TypeAt T_INT{game::off::kGdIntType.off, 0x28, 0x1C, &obj_int[0][0], tbl_int, 8};
+const TypeAt T_BOOL{game::off::kGdBoolType.off, 0x18, 0x16, &obj_bool[0][0], tbl_bool, 16};
+const TypeAt T_FLOAT{game::off::kGdFloatType.off, 0x28, 0x1C, &obj_float[0][0], tbl_float, 4};
+const TypeAt T_ENUM{game::off::kGdEnumType.off, 0x38, 0x1C, &obj_enum[0][0], tbl_enum, 4};
+const TypeAt T_STR{game::off::kGdStringType.off, game::off::kGdStringStride, game::off::kGdStringValue.off,
+                   &obj_str[0][0], tbl_str, 8};
 const TypeAt T_UINT{GD_UINT_TYPE, GD_UINT_STRIDE, GD_UINT_VALUE, &obj_uint[0][0], tbl_uint, 4};
-const TypeAt T_VEC3{game::off::kGdVec3Type, game::off::kGdVec3Stride, game::off::kGdVec3Value, &obj_vec3[0][0],
+const TypeAt T_VEC3{game::off::kGdVec3Type.off, game::off::kGdVec3Stride, game::off::kGdVec3Value.off, &obj_vec3[0][0],
                     tbl_vec3, 4};
 
 void set_type(const TypeAt& t, uptr vtable, u32 count) {
@@ -612,8 +612,8 @@ void init_env() {
   add_entry(T_FLOAT, 0, 0x22222222u, 0);
   add_entry(T_ENUM, 0, 0x33333333u, 0);
   for (u32 i = 0; i < 6; i++) {
-    put_ptr(obj_str[i] + game::off::kGdStringValue, str_bufs[i]);
-    put<u32>(obj_str[i] + game::off::kGdStringValue + sizeof(uptr), 64);
+    put_ptr(obj_str[i] + game::off::kGdStringValue.off, str_bufs[i]);
+    put<u32>(obj_str[i] + game::off::kGdStringValue.off + sizeof(uptr), 64);
   }
   add_entry(T_STR, 0, GD_STR_MAP, 0);
   add_entry(T_STR, 1, GD_STR_SPAWN, 0);

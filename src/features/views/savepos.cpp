@@ -33,7 +33,8 @@ namespace {
 
 enum Slot : usize { kSlotA, kSlotB, kSlots };
 
-constexpr std::array<u32, kSlots> kSlotOffset = {game::off::kAutoSaveSlotA, game::off::kAutoSaveSlotB};
+constexpr std::array<game::Field<game::Bytes>, kSlots> kSlotOffset = {game::off::kAutoSaveSlotA,
+                                                                      game::off::kAutoSaveSlotB};
 
 constexpr f32 kLineW = 2.4f;
 constexpr f32 kRingR = 0.4f;
@@ -109,7 +110,7 @@ uptr autosave_mgr(const game::GameEnv& env) noexcept {
 bool read_slots(const game::GameEnv& env, std::array<SlotPos, kSlots>& slots) noexcept {
   const uptr mgr = autosave_mgr(env);
   if (!mgr || !env.mem->is_mapped(mgr + kSlotOffset[kSlotB],
-                                  kSlotOffset[kSlotA] + game::off::kAutoSaveSlotSize - kSlotOffset[kSlotB],
+                                  kSlotOffset[kSlotA].off + game::off::kAutoSaveSlotSize - kSlotOffset[kSlotB].off,
                                   platform::MemPerm::Read))
     return false;
   for (usize s = 0; s < kSlots; ++s) {
@@ -221,7 +222,7 @@ void load_marker(render::Overlay3D& ov, const Search& s, u32 rgb) noexcept {
 // Link's state id (his main action's verb, or its id when the verb is 0x11A), or -1.
 int link_state(const game::GameEnv& env, uptr components) noexcept {
   const uptr holder = env.read_ptr(components, game::off::kCompBsa);
-  const uptr state = holder ? env.read_ptr(holder + game::off::kBsaActionSlots) : 0;
+  const uptr state = holder ? env.read_ptr(holder, game::off::kBsaActionSlots) : 0;
   auto id = state ? env.read_opt(state, game::off::kActionVerb) : std::nullopt;
   if (id && *id == 0x11Au)
     return env.read_or(state, game::off::kActionId, -1);

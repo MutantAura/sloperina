@@ -23,6 +23,16 @@ struct PauseTable {
   platform::GamePtr<void> entries;
 };
 
+// The field of the table entry at `base`.
+template <typename T>
+std::optional<T> entry_read(platform::GamePtr<void> entries, u32 base, Field<T> f) noexcept {
+  return to_optional(entries.read_at<T>(base + f.off));
+}
+template <typename T>
+platform::GamePtr<T> entry_ptr(platform::GamePtr<void> entries, u32 base, Field<T> f) noexcept {
+  return entries.at_offset<T>(base + f.off);
+}
+
 std::optional<PauseTable> locate_table() noexcept {
   const auto& env = active_env();
   if (!env)
@@ -49,7 +59,7 @@ std::optional<PauseTable> locate_table() noexcept {
   bool saw_game = false;
   u32 prev_id = 0;
   for (usize i = 0; i < kNumPauseTypes; ++i) {
-    auto id = entries.read_at<u32>(static_cast<u32>(i) * off::kPauseTypeSize + off::kPauseTypeId);
+    auto id = entry_read(entries, static_cast<u32>(i) * off::kPauseTypeSize, off::kPauseTypeId);
     if (!id.has_value())
       return std::nullopt;
     if (i > 0 && *id <= prev_id)
@@ -68,22 +78,21 @@ void recompute_masks(const PauseTable& pt) noexcept {
   std::array<u32, 3> combined{0, 0, 0};
   for (usize i = 0; i < kNumPauseTypes; ++i) {
     const u32 base = static_cast<u32>(i) * off::kPauseTypeSize;
-    auto cnt = pt.entries.read_at<u32>(base + off::kPauseTypeCount);
+    auto cnt = entry_read(pt.entries, base, off::kPauseTypeCount);
     if (!cnt.has_value() || (*cnt & ~kCountFlag) == 0)
       continue;
-    for (u32 k = 0; k < 3; ++k) {
-      if (auto m = pt.entries.read_at<u32>(base + off::kPauseTypeMasks + k * 4u); m.has_value())
-        combined[k] |= *m;
-    }
+    if (const auto m = entry_read(pt.entries, base, off::kPauseTypeMasks))
+      for (u32 k = 0; k < 3; ++k)
+        combined[k] |= (*m)[k];
   }
   for (u32 k = 0; k < 3; ++k)
-    (void)pt.mgr.at_offset<u32>(off::kPauseMgrMasks + k * 4u).write(combined[k]);
+    (void)pt.mgr.at_offset<u32>(off::kPauseMgrMasks.off + k * 4u).write(combined[k]);
 }
 
 std::optional<u32> find_entry_offset(const PauseTable& pt, u32 id) noexcept {
   for (usize i = 0; i < kNumPauseTypes; ++i) {
     const u32 base = static_cast<u32>(i) * off::kPauseTypeSize;
-    auto cur = pt.entries.read_at<u32>(base + off::kPauseTypeId);
+    auto cur = entry_read(pt.entries, base, off::kPauseTypeId);
     if (cur.has_value() && *cur == id)
       return base;
   }
@@ -123,7 +132,7 @@ std::optional<i32> pause_count(u32 id) noexcept {
   auto e = locate_entry(id);
   if (!e.has_value())
     return std::nullopt;
-  auto raw = e->table.entries.read_at<u32>(e->off + off::kPauseTypeCount);
+  auto raw = entry_read(e->table.entries, e->off, off::kPauseTypeCount);
   if (!raw.has_value())
     return std::nullopt;
   return static_cast<i32>(*raw & ~kCountFlag);
@@ -133,7 +142,7 @@ bool pause_add(u32 id, i32 delta) noexcept {
   auto e = locate_entry(id);
   if (!e.has_value())
     return false;
-  auto p = e->table.entries.at_offset<u32>(e->off + off::kPauseTypeCount);
+  auto p = entry_ptr(e->table.entries, e->off, off::kPauseTypeCount);
   const auto add_to = [delta](u32 was) noexcept {
     const i32 to = static_cast<i32>(was & ~kCountFlag) + delta;
     return (was & kCountFlag) | static_cast<u32>(std::max(to, 0));
@@ -161,7 +170,7 @@ bool pause_set_masks(u32 id, std::array<u32, 3> masks, std::array<u32, 3>* prev_
   if (!e.has_value())
     return false;
   for (u32 k = 0; k < 3; ++k) {
-    auto mp = e->table.entries.at_offset<u32>(e->off + off::kPauseTypeMasks + k * 4u);
+    auto mp = entry_ptr(e->table.entries, e->off, off::kPauseTypeMasks).at_offset<u32>(k * 4u);
     if (prev_out) {
       auto old = mp.read();
       if (!old.has_value())
@@ -182,15 +191,11 @@ bool pause_freeze(bool on) noexcept {
   if (!e.has_value())
     return false;
   if (on) {
-    std::array<u32, 3> own{};
-    for (u32 k = 0; k < 3; ++k) {
-      auto m = e->table.entries.read_at<u32>(e->off + off::kPauseTypeMasks + k * 4u);
-      if (!m.has_value())
-        return false;
-      own[k] = *m;
-    }
-    g_saved_freeze_masks = own;
-    const std::array<u32, 3> with{own[0], own[1], own[2] | kFreezeViewBit};
+    const auto own = entry_read(e->table.entries, e->off, off::kPauseTypeMasks);
+    if (!own)
+      return false;
+    g_saved_freeze_masks = *own;
+    const std::array<u32, 3> with{(*own)[0], (*own)[1], (*own)[2] | kFreezeViewBit};
     if (!pause_set_masks(kPauseDebug, with, nullptr))
       return false;
     if (!pause_add(kPauseDebug, 1))
@@ -217,13 +222,11 @@ void pause_list(StringSink& out) noexcept {
       if (auto tmp = env.read_cstr<48>(*name_addr); tmp.has_value() && !tmp->empty())
         name = *tmp;
     }
-    const u32 id = pt->entries.read_at<u32>(base + off::kPauseTypeId).value_or(0u);
-    const u32 m0 = pt->entries.read_at<u32>(base + off::kPauseTypeMasks).value_or(0u);
-    const u32 m1 = pt->entries.read_at<u32>(base + off::kPauseTypeMasks + 4u).value_or(0u);
-    const u32 m2 = pt->entries.read_at<u32>(base + off::kPauseTypeMasks + 8u).value_or(0u);
-    const u32 cnt = pt->entries.read_at<u32>(base + off::kPauseTypeCount).value_or(0u) & ~kCountFlag;
+    const u32 id = entry_read(pt->entries, base, off::kPauseTypeId).value_or(0u);
+    const auto m = entry_read(pt->entries, base, off::kPauseTypeMasks).value_or(std::array<u32, 3>{});
+    const u32 cnt = entry_read(pt->entries, base, off::kPauseTypeCount).value_or(0u) & ~kCountFlag;
 
-    out.cat(name.view(), " 0x", Hex{id}, " masks ", Hex{m0, 8}, ' ', Hex{m1, 8}, ' ', Hex{m2, 8});
+    out.cat(name.view(), " 0x", Hex{id}, " masks ", Hex{m[0], 8}, ' ', Hex{m[1], 8}, ' ', Hex{m[2], 8});
     out.cat(" count ", cnt, '\n');
   }
 }

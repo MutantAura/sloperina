@@ -6,11 +6,13 @@
 
 #include "fakes/fake_fs.hpp"
 #include "features/saves/savebackup.hpp"
+#include "game/offsets.hpp"
 #include "platform/input.hpp"
 
 using namespace gz;
 using namespace gz::features;
 using namespace gz::features::caption_abi;
+using namespace gz::game::off;
 
 namespace {
 

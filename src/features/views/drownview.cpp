@@ -506,18 +506,17 @@ bool home_of(const game::GameEnv& env, uptr actor, Vec3& out) noexcept {
 
 // Where a Vec3f of the actor's blackboard is kept, by name ("WarpPos"), or 0.
 uptr blackboard_vec3_at(const game::GameEnv& env, uptr actor, std::string_view name) noexcept {
-  constexpr u32 kTable = off::kBbVec3;
   const uptr comps = env.read_ptr(actor + off::kActorComponents);
   const uptr first = game::aligned_ptr(comps) ? env.read_ptr(comps + off::kCompBlackboard) : 0;
   const uptr bb =
       game::aligned_ptr(first) && mapped(env, first, 0x18) ? env.read_ptr(first + off::kBbHolderBb) : 0;
-  if (!game::aligned_ptr(bb) || !mapped(env, bb, kTable + off::kBbValues + 8))
+  if (!game::aligned_ptr(bb) || !mapped(env, bb, off::kBbVec3 + off::kBbValues + 8))
     return 0;
-  const u32 n = env.read_or<u32>(bb + kTable + off::kBbNameCount);
+  const u32 n = env.read_or<u32>(bb + off::kBbVec3 + off::kBbNameCount);
   if (!n || n > 64)
     return 0;
-  const uptr names = env.read_ptr(bb + kTable + off::kBbNames);
-  const uptr values = env.read_ptr(bb + kTable + off::kBbValues);
+  const uptr names = env.read_ptr(bb + off::kBbVec3 + off::kBbNames);
+  const uptr values = env.read_ptr(bb + off::kBbVec3 + off::kBbValues);
   if (!game::aligned_ptr(names) || values < 0x1000u || !mapped(env, names, n * 8u) || !mapped(env, values, n * 12u))
     return 0;
   for (u32 i = 0; i < n; ++i) {

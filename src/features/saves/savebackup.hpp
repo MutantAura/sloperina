@@ -5,7 +5,6 @@
 #include "app/feature.hpp"
 #include "core/string.hpp"
 #include "core/types.hpp"
-#include "game/offsets.hpp"
 
 namespace gz::platform {
 class IFileSystem;
@@ -13,22 +12,8 @@ class IFileSystem;
 
 namespace gz::features {
 
-// Caption manager layout (game/offsets.hpp) and values (shared with host unit tests).
+// Caption manager values (shared with host unit tests); its layout is in game/offsets.hpp.
 namespace caption_abi {
-using game::off::kCapEntrySize;
-using game::off::kCapEntrySlot;
-using game::off::kCapEntryState;
-using game::off::kCapExists;
-using game::off::kCapLatest;
-using game::off::kCapList0;
-using game::off::kCapList1;
-using game::off::kCapListN0;
-using game::off::kCapListN1;
-using game::off::kCapMqMode;
-using game::off::kCapRequest;
-using game::off::kCapSize;
-using game::off::kCapState;
-using game::off::kLoadListList;
 inline constexpr u8 kCapEntryDone = 5;  // kCapEntryState: read, its picture made
 inline constexpr u8 kCapLoaded = 4;
 // From when the reading starts: 30 s of the game's frames at 60 a second.

@@ -12,8 +12,8 @@ uptr world_manager() noexcept {
 }
 
 uptr world_clock() noexcept {
-  const auto clock = active_env().ptr(world_manager()).follow(off::kWmClock);
-  return clock ? clock->addr() : 0;
+  const auto& env = active_env();
+  return env.read_ptr(world_manager(), off::kWmClock);
 }
 
 std::optional<u32> world_time_seconds() noexcept {

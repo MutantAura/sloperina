@@ -595,8 +595,8 @@ bool take_copy() noexcept {
       if (!hash || g.fields.full() || !watched(hash, status))
         continue;
       const uptr object = type->objects + static_cast<usize>(index) * lay.stride;
-      const u32 reset_bits = env.mem->read<u32>(object + game::off::kGdFieldResetBits).value_or(1);
-      const i32 save_file = env.mem->read<i32>(object + game::off::kGdFieldSaveFile).value_or(-1);
+      const u32 reset_bits = env.read_or(object, game::off::kGdFieldResetBits, 1);
+      const i32 save_file = env.read_or(object, game::off::kGdFieldSaveFile, -1);
       if (save_file != 0 || (reset_bits & 1u))
         continue;
       Tracked& f = *g.fields.emplace_back();

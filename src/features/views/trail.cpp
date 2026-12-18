@@ -190,10 +190,10 @@ uptr find_cucco_body(const game::GameEnv& env, uptr actor) noexcept {
   int shown = 0;
   for (u32 w = 0; w < 2; ++w) {
     const uptr world = game::phive_world_ptr(w);
-    const u32 capacity = world ? env.mem->read<u32>(world + off::kHknpWorldBodyCap).value_or(0) : 0;
+    const u32 capacity = world ? env.read_or(world, off::kHknpWorldBodyCap) : 0;
     if (!capacity || capacity > kMaxBodies)
       continue;
-    const uptr blocks = env.read_ptr(world + off::kHknpWorldBodies);
+    const uptr blocks = env.read_ptr(world, off::kHknpWorldBodies);
     const u32 n_blocks = (capacity + off::kHknpBodiesPerBlock - 1) / off::kHknpBodiesPerBlock;
     if (!blocks || !env.mem->is_mapped(blocks, n_blocks * 8u, MemPerm::Read))
       continue;
@@ -203,14 +203,14 @@ uptr find_cucco_body(const game::GameEnv& env, uptr actor) noexcept {
         continue;
       for (u32 i = 0; i < off::kHknpBodiesPerBlock && b * off::kHknpBodiesPerBlock + i < capacity; ++i) {
         const u8* body = g_block.data() + i * off::kHknpBodySize;
-        const uptr owner = load_le<uptr>(body + off::kHknpBodyOwner);
-        if (!owner || env.read_ptr(env.read_ptr(owner + off::kPhiveBodyActorRef) + off::kActorRefActor) != actor)
+        const uptr owner = load_le<uptr>(body + off::kHknpBodyOwner.off);
+        if (!owner || env.read_ptr(env.read_ptr(owner, off::kPhiveBodyActorRef), off::kActorRefActor) != actor)
           continue;
         const auto p = load_le<std::array<f32, 3>>(body + off::kHknpBodyPos);
         if (shown++ < 8)
           platform::log_printf("trail: cucco body %#lx world %u motion %u at (%.3f, %.3f, %.3f)",
                                static_cast<unsigned long>(block + i * off::kHknpBodySize), w,
-                               static_cast<unsigned>(load_le<u32>(body + off::kHknpBodyMotion)),
+                               static_cast<unsigned>(load_le<u32>(body + off::kHknpBodyMotion.off)),
                                static_cast<double>(p[0]), static_cast<double>(p[1]),
                                static_cast<double>(p[2]));
         if (w == 0 && !found)

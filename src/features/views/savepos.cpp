@@ -1,6 +1,7 @@
 #include "features/views/savepos.hpp"
 
 #include <array>
+#include <bit>
 #include <cmath>
 #include <optional>
 
@@ -113,9 +114,9 @@ bool read_slots(const game::GameEnv& env, std::array<SlotPos, kSlots>& slots) no
     return false;
   for (usize s = 0; s < kSlots; ++s) {
     const uptr at = mgr + kSlotOffset[s];
-    slots[s].yaw = env.read_or<f32>(at + game::off::kAutoSaveSlotYaw);
-    slots[s].pos = env.read_or<Vec3>(at + game::off::kAutoSaveSlotPos);
-    slots[s].valid = env.read_or<u8>(at + game::off::kAutoSaveSlotValid) != 0;
+    slots[s].yaw = env.read_or(at, game::off::kAutoSaveSlotYaw);
+    slots[s].pos = env.read_or(at, game::off::kAutoSaveSlotPos);
+    slots[s].valid = env.read_or(at, game::off::kAutoSaveSlotValid) != 0;
   }
   return true;
 }
@@ -194,7 +195,7 @@ void run_search(const game::GameEnv& env, Search& s, uptr actor, Vec3 from, bool
 // every kSearchRefresh frames).
 void update_search(const game::GameEnv& env, Search& s, Vec3 from) noexcept {
   const uptr actor = game::link_actor();
-  const auto link = actor ? env.read_opt<Vec3>(actor + game::off::kActorPos) : std::nullopt;
+  const auto link = actor ? env.read_opt(actor, game::off::kActorPos) : std::nullopt;
   if (!link) {
     s.done = false;
     return;
@@ -219,22 +220,22 @@ void load_marker(render::Overlay3D& ov, const Search& s, u32 rgb) noexcept {
 
 // Link's state id (his main action's verb, or its id when the verb is 0x11A), or -1.
 int link_state(const game::GameEnv& env, uptr components) noexcept {
-  const uptr holder = env.read_ptr(components + game::off::kCompBsa);
+  const uptr holder = env.read_ptr(components, game::off::kCompBsa);
   const uptr state = holder ? env.read_ptr(holder + game::off::kBsaActionSlots) : 0;
-  auto id = state ? env.read_opt<u32>(state + game::off::kActionVerb) : std::nullopt;
+  auto id = state ? env.read_opt(state, game::off::kActionVerb) : std::nullopt;
   if (id && *id == 0x11Au)
-    id = env.read_opt<u32>(state + game::off::kActionId);
+    return env.read_or(state, game::off::kActionId, -1);
   return id ? static_cast<int>(*id) : -1;
 }
 
 bool standing_on_body(const game::GameEnv& env, uptr components) noexcept {
-  const uptr body = env.read_ptr(components + game::off::kCompBody);
-  return body && env.read_or<u32>(body + game::off::kBodyStanding) == 1u;
+  const uptr body = env.read_ptr(components, game::off::kCompBody);
+  return body && env.read_or(body, game::off::kBodyStanding) == 1u;
 }
 
 bool event_running(const game::GameEnv& env) noexcept {
   const uptr events = env.read_ptr(env.main_base + env.build->event_state_ptr);
-  return !events || env.read_ptr(events + game::off::kEventStateRunning) != 0;
+  return !events || env.read_ptr(events, game::off::kEventStateRunning) != 0;
 }
 
 bool state_holds_point(int state) noexcept {
@@ -244,12 +245,12 @@ bool state_holds_point(int state) noexcept {
 
 // The game would move the restart point to Link now but for the ground not being valid.
 bool only_ground_holds_point(const game::GameEnv& env, uptr components, u32 ground,
-                             u32 forced) noexcept {
+                             f32 forced) noexcept {
   if (!(ground & (kGroundNoValidNear | kGroundMarkedNotKept)))
     return false;
   if (!(ground & kGroundStanding) || (ground & kGroundHoldsOtherwise))
     return false;
-  if (forced != kNanBits)
+  if (std::bit_cast<u32>(forced) != kNanBits)
     return false;
   return !event_running(env) && !standing_on_body(env, components) &&
          !state_holds_point(link_state(env, components));
@@ -258,15 +259,15 @@ bool only_ground_holds_point(const game::GameEnv& env, uptr components, u32 grou
 void note_ocarina(const game::GameEnv& env) noexcept {
   g.ocarina_shown = false;
   const uptr actor = game::link_actor();
-  const uptr components = actor ? env.read_ptr(actor + game::off::kActorComponents) : 0;
-  const uptr player = components ? env.read_ptr(components + game::off::kCompPlayer) : 0;
+  const uptr components = actor ? env.read_ptr(actor, game::off::kActorComponents) : 0;
+  const uptr player = components ? env.read_ptr(components, game::off::kCompPlayer) : 0;
   if (!player)
     return;
-  const auto ground = env.read_opt<u32>(player + game::off::kPlayerOnGround);
-  const auto forced = env.read_opt<u32>(player + game::off::kPlayerForcedRestart);
-  const auto pos = env.read_opt<Vec3>(actor + game::off::kActorPos);
-  const auto fx = env.read_opt<f32>(actor + game::off::kActorFacingX);
-  const auto fz = env.read_opt<f32>(actor + game::off::kActorFacingZ);
+  const auto ground = env.read_opt(player, game::off::kPlayerOnGround);
+  const auto forced = env.read_opt(player, game::off::kPlayerForcedRestart);
+  const auto pos = env.read_opt(actor, game::off::kActorPos);
+  const auto fx = env.read_opt(actor, game::off::kActorFacingX);
+  const auto fz = env.read_opt(actor, game::off::kActorFacingZ);
   if (!ground || !forced || !pos || !fx || !fz ||
       !only_ground_holds_point(env, components, *ground, *forced))
     return;

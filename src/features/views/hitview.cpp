@@ -181,6 +181,9 @@ constinit State g{};
 uptr rd_ptr(const game::GameEnv& env, uptr p, u32 off) noexcept {
   return game::plausible_heap_ptr(p) ? env.read_ptr(p + off) : 0;
 }
+uptr rd_ptr(const game::GameEnv& env, uptr p, game::Field<uptr> off) noexcept {
+  return game::plausible_heap_ptr(p) ? env.read_ptr(p, off) : 0;
+}
 
 bool unit(Vec3& v) noexcept {
   const f32 l = v.length();
@@ -233,24 +236,24 @@ bool is_pickup(const game::GameEnv& env, uptr actor) noexcept {
 bool running(const game::GameEnv& env, uptr actor) noexcept {
   if (!actor)
     return true;
-  const u32 state = env.read_or<u32>(actor + off::kActorState);
+  const u32 state = env.read_or(actor, off::kActorState);
   return state >= game::kActorStateRunning && state <= game::kActorStateRunningLast;
 }
 
 // Whether the body is on as the game reads it; a change queued for the physics' next step counts.
 bool switched_on(const game::GameEnv& env, uptr owner) noexcept {
-  const auto state = env.read_opt<u64>(owner + off::kPhiveBodyState);
+  const auto state = env.read_opt(owner, off::kPhiveBodyState);
   if (!state || (*state & kStateRemoved))
     return false;
   const uptr request = rd_ptr(env, owner, off::kPhiveBodyRequest);
-  const u64 flags = request ? env.read_or<u64>(request + off::kBodyReqFlags) : 0;
+  const u64 flags = request ? env.read_or(request, off::kBodyReqFlags) : 0;
   const bool no_hit = (flags & kRequestNoHitPending)
-                          ? (env.read_or<u8>(request + off::kBodyReqNoHit) & 1) != 0
+                          ? (env.read_or(request, off::kBodyReqNoHit) & 1) != 0
                           : (*state & kStateNoHit) != 0;
   if (no_hit)
     return false;
   if (flags & kRequestPending)
-    return env.read_or<u32>(request + off::kBodyReqOn) != 0;
+    return env.read_or(request, off::kBodyReqOn) != 0;
   return !(*state & kStateOff);
 }
 
@@ -276,12 +279,12 @@ u8 own_parts(uptr actor) noexcept {
 int classify(const game::GameEnv& env, const HitViewFeature& f, int world, uptr owner, uptr link,
              uptr shape) noexcept {
   const uptr layer_obj = rd_ptr(env, owner, off::kPhiveBodyLayer);
-  const auto layer_bits = layer_obj ? env.read_opt<u64>(layer_obj + off::kPhiveLayerId) : std::nullopt;
-  const auto mask_r = env.read_opt<u64>(owner + off::kPhiveBodyHitMask);
+  const auto layer_bits = layer_obj ? env.read_opt(layer_obj, off::kPhiveLayerId) : std::nullopt;
+  const auto mask_r = env.read_opt(owner, off::kPhiveBodyHitMask);
   if (!layer_bits || !mask_r)
     return -1;
   const int layer = static_cast<int>(*layer_bits & kLayerMask);
-  const u32 number = env.read_or<u32>(layer_obj + off::kPhiveLayerNumber);
+  const u32 number = env.read_or(layer_obj, off::kPhiveLayerNumber);
   const u64 mask = *mask_r;
   const uptr actor_link = rd_ptr(env, owner, off::kPhiveBodyActorRef);
   const uptr actor = actor_link ? rd_ptr(env, actor_link, off::kActorRefActor) : 0;
@@ -311,7 +314,7 @@ int classify(const game::GameEnv& env, const HitViewFeature& f, int world, uptr 
     if (layer == kSensorPlayerAttack)
       return on[kHitAttack] && mask && running(env, actor) ? kAttack : -1;
     if (layer == kSensorChemicalElement) {
-      const f32 r = game::plausible_heap_ptr(shape) ? env.read_or<f32>(shape + off::kShapeRadius) : 0.0f;
+      const f32 r = game::plausible_heap_ptr(shape) ? env.read_or(shape, off::kShapeRadius) : 0.0f;
       return on[kHitAttack] && r >= kBlastMinRadius && is_explosive(env, actor) ? kAttack : -1;
     }
     if (layer == kSensorEnemyAttack || layer == kSensorNpcAttack || layer == kSensorAttackAll)
@@ -346,12 +349,12 @@ int classify(const game::GameEnv& env, const HitViewFeature& f, int world, uptr 
 // on (or the actor running) left aside; bodies taken out of the world for good don't count.
 u8 part_of_body(const game::GameEnv& env, int world, uptr owner, uptr actor, bool links, uptr shape) noexcept {
   const uptr layer_obj = rd_ptr(env, owner, off::kPhiveBodyLayer);
-  const auto layer_bits = layer_obj ? env.read_opt<u64>(layer_obj + off::kPhiveLayerId) : std::nullopt;
-  const auto state = env.read_opt<u64>(owner + off::kPhiveBodyState);
+  const auto layer_bits = layer_obj ? env.read_opt(layer_obj, off::kPhiveLayerId) : std::nullopt;
+  const auto state = env.read_opt(owner, off::kPhiveBodyState);
   if (!layer_bits || !state || (*state & kStateRemoved))
     return 0;
   const int layer = static_cast<int>(*layer_bits & kLayerMask);
-  const u64 mask = env.read_or<u64>(owner + off::kPhiveBodyHitMask);
+  const u64 mask = env.read_or(owner, off::kPhiveBodyHitMask);
   if (world == 1) {
     if (layer != kSensorPlayerAttack && !rd_ptr(env, owner, off::kPhiveBodyContacts))
       return 0;
@@ -361,7 +364,7 @@ u8 part_of_body(const game::GameEnv& env, int world, uptr owner, uptr actor, boo
     if (layer == kSensorPlayerAttack)
       return links ? 1u << kHitAttack : 0;
     if (layer == kSensorChemicalElement) {
-      const f32 r = game::plausible_heap_ptr(shape) ? env.read_or<f32>(shape + off::kShapeRadius) : 0.0f;
+      const f32 r = game::plausible_heap_ptr(shape) ? env.read_or(shape, off::kShapeRadius) : 0.0f;
       return r >= kBlastMinRadius && is_explosive(env, actor) ? 1u << kHitAttack : 0;
     }
     if (layer == kSensorEnemyAttack || layer == kSensorNpcAttack || layer == kSensorAttackAll)
@@ -381,8 +384,8 @@ void consider(const game::GameEnv& env, const HitViewFeature& f, int world, uptr
               const u8* b, Vec3 link_pos, uptr link) noexcept {
   if (!load_le<Vec3>(b + off::kHknpBodyAabbMax).bounded(game::kPlausibleCoord))
     return;
-  const uptr owner = load_le<uptr>(b + off::kHknpBodyOwner);
-  const uptr shape = load_le<uptr>(b + off::kHknpBodyShape);
+  const uptr owner = load_le<uptr>(b + off::kHknpBodyOwner.off);
+  const uptr shape = load_le<uptr>(b + off::kHknpBodyShape.off);
   if (!game::plausible_heap_ptr(owner) || !game::plausible_heap_ptr(shape))
     return;
   const Vec3 p = load_le<Vec3>(b + off::kHknpBodyPos);
@@ -429,7 +432,7 @@ void walk(const game::GameEnv& env, const HitViewFeature& f, Vec3 link_pos, uptr
     const uptr world = game::phive_world_ptr(static_cast<u32>(w));
     if (!world)
       continue;
-    const u32 capacity = env.read_or<u32>(world + off::kHknpWorldBodyCap);
+    const u32 capacity = env.read_or(world, off::kHknpWorldBodyCap);
     if (!capacity || capacity > kMaxBodies)
       continue;
     const uptr blocks = rd_ptr(env, world, off::kHknpWorldBodies);
@@ -652,7 +655,7 @@ void polytope(const Found& f, std::span<const u8> shape, std::span<const Vec3> l
 }
 
 void draw(const game::GameEnv& env, const HitViewFeature& hv, const Found& f) noexcept {
-  const u32 size = env.read_or<u32>(f.shape + off::kShapeSize);
+  const u32 size = env.read_or(f.shape, off::kShapeSize);
   if (size < kShapeMinSize || size > kShapeMaxSize ||
       !env.mem->read_bytes(f.shape, {g.shape.data(), size}).has_value())
     return;
@@ -660,7 +663,7 @@ void draw(const game::GameEnv& env, const HitViewFeature& hv, const Found& f) no
   u32 points = 0, n = 0;
   if (!rel_array(shape, off::kShapePoints, 12, points, n) || n > kMaxPoints)
     return;
-  const f32 r = load_le<f32>(&shape[off::kShapeRadius]);
+  const f32 r = load_le<f32>(&shape[off::kShapeRadius.off]);
   if (!(r >= 0 && r <= 20))
     return;
   std::array<Vec3, kMaxPoints> local{};
@@ -702,14 +705,14 @@ bool guard_held(const game::GameEnv& env, uptr actor) noexcept {
   const uptr ctl = rd_ptr(env, a1, off::kAnimNext);
   if (!ctl)
     return false;
-  const u32 n = env.read_or<u32>(ctl + off::kAnimSlotCount);
+  const u32 n = env.read_or(ctl, off::kAnimSlotCount);
   const uptr slots = rd_ptr(env, ctl, off::kAnimSlots);
   if (!slots || n > kAsMaxSlots)
     return false;
   for (u32 k = 0; k < n; ++k) {
     const uptr e = env.read_ptr(slots + k * off::kAnimSlotSize);
     const uptr h = game::plausible_heap_ptr(e) ? rd_ptr(env, e, off::kAnimSlotHold) : 0;
-    if (h && (env.read_or<u32>(h + off::kAnimHoldFlags) & kGuardHold))
+    if (h && (env.read_or(h, off::kAnimHoldFlags) & kGuardHold))
       return true;
   }
   return false;
@@ -760,8 +763,8 @@ void guards(const game::GameEnv& env, const HitViewFeature& f, Vec3 link_pos, up
     const uptr a = one.ptr;
     if (a == link || !running(env, a) || !guard_held(env, a))
       continue;
-    const auto fx = env.read_opt<f32>(a + off::kActorFacingX);
-    const auto fz = env.read_opt<f32>(a + off::kActorFacingZ);
+    const auto fx = env.read_opt(a, off::kActorFacingX);
+    const auto fz = env.read_opt(a, off::kActorFacingZ);
     if (!fx || !fz)
       continue;
     const f32 len = fast_sqrtf(*fx * *fx + *fz * *fz);
@@ -813,11 +816,11 @@ void report(const game::GameEnv& env, usize n_lines, usize n_faces) noexcept {
     std::array<char, 72> buf{};
     const std::string_view name = actor ? actor_name(env, actor, buf) : std::string_view{};
     FixedString<72> nm(name.empty() ? std::string_view{"(no actor)"} : name);
-    const u64 layer = layer_obj ? env.read_or<u64>(layer_obj + off::kPhiveLayerId) : 0;
-    const u64 mask = owner ? env.read_or<u64>(owner + off::kPhiveBodyHitMask) : 0;
+    const u64 layer = layer_obj ? env.read_or(layer_obj, off::kPhiveLayerId) : 0;
+    const u64 mask = owner ? env.read_or(owner, off::kPhiveBodyHitMask) : 0;
     const Vec3 pos = env.read_or<Vec3>(f.body + off::kHknpBodyPos);
     const u32 points = env.read_or<u32>(f.shape + off::kShapePoints + 4);
-    const f32 r = env.read_or<f32>(f.shape + off::kShapeRadius, -1.0f);
+    const f32 r = env.read_or(f.shape, off::kShapeRadius, -1.0f);
     platform::log_printf("hitboxes: %s %s layer %#llx mask %#llx at %.2f %.2f %.2f, %u points r %.2f, body %#lx owner %#lx",
                          f.kind == kAttack ? "attack" : "invincible", nm.c_str(),
                          static_cast<unsigned long long>(layer), static_cast<unsigned long long>(mask),
@@ -878,7 +881,7 @@ u8 HitViewFeature::parts_of(uptr actor) noexcept {
   for (int pass = 0; pass < 2; ++pass) {
     for (int w = 0; w < 2; ++w) {
       const uptr world = game::phive_world_ptr(static_cast<u32>(w));
-      const u32 capacity = world ? env.read_or<u32>(world + off::kHknpWorldBodyCap) : 0;
+      const u32 capacity = world ? env.read_or(world, off::kHknpWorldBodyCap) : 0;
       if (!capacity || capacity > kMaxBodies)
         continue;
       const uptr blocks = rd_ptr(env, world, off::kHknpWorldBodies);
@@ -891,22 +894,22 @@ u8 HitViewFeature::parts_of(uptr actor) noexcept {
           continue;
         for (u32 i = 0; i < off::kHknpBodiesPerBlock && bi * off::kHknpBodiesPerBlock + i < capacity; ++i) {
           const u8* b = g.block.data() + i * off::kHknpBodySize;
-          const uptr owner = load_le<uptr>(b + off::kHknpBodyOwner);
+          const uptr owner = load_le<uptr>(b + off::kHknpBodyOwner.off);
           if (!game::plausible_heap_ptr(owner))
             continue;
           const uptr al = rd_ptr(env, owner, off::kPhiveBodyActorRef), lo = rd_ptr(env, owner, off::kPhiveBodyLayer);
           const uptr whose = al ? rd_ptr(env, al, off::kActorRefActor) : 0;
-          const u32 n = lo ? env.read_or<u32>(lo + off::kPhiveLayerNumber) : 0;
+          const u32 n = lo ? env.read_or(lo, off::kPhiveLayerNumber) : 0;
           if (pass == 0) {
             if (whose == actor && n && !number)
               number = n;
             continue;
           }
           const bool sword = is_link && w == 1 && lo &&
-                             (env.read_or<u8>(lo + off::kPhiveLayerId) & kLayerMask) == kSensorPlayerAttack;
+                             (env.read_or(lo, off::kPhiveLayerId) & kLayerMask) == kSensorPlayerAttack;
           if (whose != actor && !(number && n == number) && !sword)
             continue;
-          g.parts |= part_of_body(env, w, owner, actor, is_link, load_le<uptr>(b + off::kHknpBodyShape));
+          g.parts |= part_of_body(env, w, owner, actor, is_link, load_le<uptr>(b + off::kHknpBodyShape.off));
         }
       }
     }
@@ -1090,7 +1093,7 @@ static usize list_bodies(std::string_view name, StringSink& out) noexcept {
   usize n = 0;
   for (u32 w = 0; w < 2; ++w) {
     const uptr world = game::phive_world_ptr(w);
-    const auto capacity = world ? env.read_opt<u32>(world + off::kHknpWorldBodyCap) : std::nullopt;
+    const auto capacity = world ? env.read_opt(world, off::kHknpWorldBodyCap) : std::nullopt;
     if (!capacity || *capacity > kMaxBodies)
       continue;
     const uptr blocks = rd_ptr(env, world, off::kHknpWorldBodies);
@@ -1105,7 +1108,7 @@ static usize list_bodies(std::string_view name, StringSink& out) noexcept {
                       list_room(out, kBodyLineRoom);
            ++i) {
         const u8* b = g.block.data() + i * off::kHknpBodySize;
-        const uptr owner = load_le<uptr>(b + off::kHknpBodyOwner);
+        const uptr owner = load_le<uptr>(b + off::kHknpBodyOwner.off);
         if (!game::plausible_heap_ptr(owner))
           continue;
         const uptr al = rd_ptr(env, owner, off::kPhiveBodyActorRef);
@@ -1114,23 +1117,23 @@ static usize list_bodies(std::string_view name, StringSink& out) noexcept {
         std::array<char, 72> buf{};
         const std::string_view actor_nm = actor ? actor_name(env, actor, buf) : std::string_view{};
         if (by_number) {
-          const auto number = lo ? env.read_opt<u32>(lo + off::kPhiveLayerNumber) : std::nullopt;
+          const auto number = lo ? env.read_opt(lo, off::kPhiveLayerNumber) : std::nullopt;
           if (!number || *number != want)
             continue;
         } else if (actor_nm.empty() || !actor_nm.contains(name)) {
           continue;
         }
-        const uptr shape = load_le<uptr>(b + off::kHknpBodyShape);
+        const uptr shape = load_le<uptr>(b + off::kHknpBodyShape.off);
         const u32 pts = game::plausible_heap_ptr(shape) ? env.read_or<u32>(shape + off::kShapePoints + 4) : 0;
-        const f32 r = game::plausible_heap_ptr(shape) ? env.read_or<f32>(shape + off::kShapeRadius, -1.0f) : -1.0f;
+        const f32 r = game::plausible_heap_ptr(shape) ? env.read_or(shape, off::kShapeRadius, -1.0f) : -1.0f;
         out.cat("hitlist: w", w, ' ', actor_nm.empty() ? std::string_view{"(no actor)"} : actor_nm, " owner ");
         alt_hex(out, owner);
         out.cat(" state ");
-        alt_hex(out, rd_ptr(env, owner, off::kPhiveBodyState));
+        alt_hex(out, env.read_or(owner, off::kPhiveBodyState));
         out.cat(" layer ");
-        alt_hex(out, lo ? rd_ptr(env, lo, off::kPhiveLayerId) : 0);
+        alt_hex(out, lo ? env.read_or(lo, off::kPhiveLayerId) : 0);
         out.cat(" mask ");
-        alt_hex(out, rd_ptr(env, owner, off::kPhiveBodyHitMask));
+        alt_hex(out, env.read_or(owner, off::kPhiveBodyHitMask));
         out.cat(" contacts ", rd_ptr(env, owner, off::kPhiveBodyContacts) != 0 ? 1 : 0, " on ");
         out.cat(switched_on(env, owner) ? 1 : 0, " world ");
         out.cat(is_bounded(load_le<f32>(b + off::kHknpBodyAabbMax), 1e7f) ? 1 : 0, ", ");
@@ -1158,13 +1161,13 @@ static usize list_found(StringSink& out) noexcept {
     const uptr actor = al ? rd_ptr(env, al, off::kActorRefActor) : 0;
     std::array<char, 72> buf{};
     const std::string_view name = actor ? actor_name(env, actor, buf) : std::string_view{};
-    const u32 state = actor ? env.read_or<u32>(actor + off::kActorState) : 0;
+    const u32 state = actor ? env.read_or(actor, off::kActorState) : 0;
     const Vec3 p = env.read_or<Vec3>(f.body + off::kHknpBodyPos);
     out.cat("hitlist: ", kKindNames[f.kind], ' ', name.empty() ? std::string_view{"-"} : name, " state ");
     out.cat(state, " layer ");
-    alt_hex(out, lo ? rd_ptr(env, lo, off::kPhiveLayerId) : 0);
+    alt_hex(out, lo ? env.read_or(lo, off::kPhiveLayerId) : 0);
     out.cat(" flags ");
-    alt_hex(out, env.read_or<u32>(f.body + off::kHknpBodyFlags));
+    alt_hex(out, env.read_or(f.body, off::kHknpBodyFlags));
     out.cat(" owner ");
     alt_hex(out, owner);
     out.cat(' ', Fixed{f.distance, 1}, " m at ", Fixed{p.x, 2}, ' ', Fixed{p.y, 2}, ' ', Fixed{p.z, 2}, '\n');

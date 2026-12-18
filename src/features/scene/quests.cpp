@@ -108,21 +108,21 @@ bool QuestsFeature::sync_on_load() noexcept {
   const auto env = game::active_env();
   const uptr mgr = challenge_mgr();
   if (!env.mem || !mgr ||
-      !env.mem->is_mapped(mgr, game::off::kQuestMgrNoResync + 1, platform::MemPerm::ReadWrite)) {
+      !env.mem->is_mapped(mgr, game::off::kQuestMgrNoResync.end(), platform::MemPerm::ReadWrite)) {
     return false;
   }
-  auto ready = env.mem->read<u8>(mgr + game::off::kQuestMgrReady);
+  auto ready = env.read_opt(mgr, game::off::kQuestMgrReady);
   if (!ready.has_value() || *ready != 1u)
     return false;
   if (env.build->challenge_select_saved) {
     std::array<u64, 8> node{};
     game::call_game<void(void*)>(env.main_base, env.build->challenge_select_saved, node.data());
   }
-  (void)env.mem->write<u8>(mgr + game::off::kQuestMgrSaveLoading, 1u);
-  auto no_resync = env.mem->read<u8>(mgr + game::off::kQuestMgrNoResync);
+  env.write(mgr, game::off::kQuestMgrSaveLoading, 1u);
+  auto no_resync = env.read_opt(mgr, game::off::kQuestMgrNoResync);
   if (!no_resync.has_value() || (*no_resync & 1u) != 0)
     return false;
-  (void)env.mem->write<u8>(mgr + game::off::kQuestMgrResync, 1u);
+  env.write(mgr, game::off::kQuestMgrResync, 1u);
   return true;
 }
 

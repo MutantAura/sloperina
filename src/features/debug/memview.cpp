@@ -62,10 +62,10 @@ uptr at_status() noexcept {
   const uptr link = game::link_actor();
   if (!env.valid() || !link)
     return 0;
-  const auto state = env.mem->read_ptr(link + game::off::kActorStatus);
+  const auto state = env.read_opt(link, game::off::kActorStatus);
   if (!state || !*state)
     return 0;
-  const auto params = env.mem->read_ptr(*state + game::off::kStatusLife);
+  const auto params = env.read_opt(*state, game::off::kStatusLife);
   return params ? *params : 0;
 }
 

@@ -45,10 +45,10 @@ constexpr std::array<u32, 3> kBgmGroupCrcs = {{
 }};
 
 uptr find_bgm_group(platform::IMemory& mem, uptr group_mgr, u32 crc) noexcept {
-  auto count = mem.read<u32>(group_mgr + game::off::kAalGroupMgrTableCount);
+  auto count = game::read_opt(&mem, group_mgr, game::off::kAalGroupMgrTableCount);
   if (!count || *count == 0 || *count > 512)
     return 0;
-  const uptr entries = game::read_ptr(&mem, group_mgr + game::off::kAalGroupMgrTableEntries);
+  const uptr entries = game::read_ptr(&mem, group_mgr, game::off::kAalGroupMgrTableEntries);
   if (!game::aligned_ptr(entries) ||
       !mem.is_mapped(entries, static_cast<usize>(*count) * game::off::kAalGroupEntrySize, platform::MemPerm::Read))
     return 0;
@@ -62,7 +62,7 @@ uptr find_bgm_group(platform::IMemory& mem, uptr group_mgr, u32 crc) noexcept {
     if (!h)
       return 0;
     if (*h == crc)
-      return mem.read_ptr(e + game::off::kAalGroupEntryGroup).value_or(0);
+      return game::read_ptr(&mem, e, game::off::kAalGroupEntryGroup);
     if (*h < crc)
       lo = mid + 1u;
     else
@@ -91,12 +91,12 @@ void CheatsFeature::apply_bgm_mute() noexcept {
   const uptr aal_sys = env.read_ptr(env.main_base + env.build->aal_system_ptr);
   if (aal_sys < 0x1000u)
     return;
-  const uptr group_mgr = env.read_ptr(aal_sys + game::off::kAalSysGroupMgr);
+  const uptr group_mgr = env.read_ptr(aal_sys, game::off::kAalSysGroupMgr);
   if (!game::aligned_ptr(group_mgr) ||
       !mem.is_mapped(group_mgr, game::off::kAalGroupMgrSize, platform::MemPerm::Read)) {
     return;
   }
-  auto ready = mem.read<u8>(group_mgr + game::off::kAalGroupMgrReady);
+  auto ready = game::read_opt(&mem, group_mgr, game::off::kAalGroupMgrReady);
   if (!ready || *ready != 1)
     return;
 

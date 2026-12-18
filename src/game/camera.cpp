@@ -27,15 +27,14 @@ void write_pose_to_cam(uptr cam, const CameraPose& p) noexcept {
   const auto& env = active_env();
   if (!env)
     return;
-  auto cp = env.ptr(cam);
-  (void)cp.at_offset<std::array<f64, 3>>(off::kCameraEyeD).write(p.eye);
-  (void)cp.at_offset<std::array<f64, 3>>(off::kCameraAtD).write(p.at);
+  env.write(cam, off::kCameraEyeD, p.eye);
+  env.write(cam, off::kCameraAtD, p.at);
   const auto to_f32 = [](const std::array<f64, 3>& v) noexcept {
     return Vec3{static_cast<f32>(v[0]), static_cast<f32>(v[1]), static_cast<f32>(v[2])};
   };
-  (void)cp.at_offset<Vec3>(off::kCameraEye).write(to_f32(p.eye));
-  (void)cp.at_offset<Vec3>(off::kCameraAt).write(to_f32(p.at));
-  (void)cp.at_offset<Vec3>(off::kCameraUp).write(p.up);
+  env.write(cam, off::kCameraEye, to_f32(p.eye));
+  env.write(cam, off::kCameraAt, to_f32(p.at));
+  env.write(cam, off::kCameraUp, p.up);
 }
 
 }  // namespace
@@ -44,7 +43,7 @@ uptr active_camera() noexcept {
   const auto& env = active_env();
   if (!env || !env.build->camera_ptr)
     return 0;
-  return env.follow_main(env.build->camera_ptr, {0, off::kCameraMgrCamera}).value_or(0);
+  return env.follow_main(env.build->camera_ptr, {0, off::kCameraMgrCamera.off}).value_or(0);
 }
 
 std::optional<Mat44> camera_view_proj() noexcept {
@@ -52,15 +51,14 @@ std::optional<Mat44> camera_view_proj() noexcept {
   const uptr cam = active_camera();
   if (!cam || !env)
     return std::nullopt;
-  if (!env.mem->is_mapped(cam + off::kCameraEye, off::kCameraAspect - off::kCameraEye + 4u,
+  if (!env.mem->is_mapped(cam + off::kCameraEye, off::kCameraAspect.end() - off::kCameraEye.off,
                           platform::MemPerm::Read)) {
     return std::nullopt;
   }
-  auto cp = env.ptr(cam);
-  auto pos = cp.read_at<Vec3>(off::kCameraEye);
-  auto look = cp.read_at<Vec3>(off::kCameraAt);
-  auto fov = cp.read_at<f32>(off::kCameraFovY);
-  auto aspect = cp.read_at<f32>(off::kCameraAspect);
+  auto pos = env.read_opt(cam, off::kCameraEye);
+  auto look = env.read_opt(cam, off::kCameraAt);
+  auto fov = env.read_opt(cam, off::kCameraFovY);
+  auto aspect = env.read_opt(cam, off::kCameraAspect);
   if (!pos.has_value() || !look.has_value() || !fov.has_value() || !aspect.has_value())
     return std::nullopt;
   if (!(*fov > 0.1f && *fov < 3.0f) || !(*aspect > 0.5f && *aspect < 4.0f))
@@ -85,8 +83,8 @@ std::optional<Mat44> camera_view_proj() noexcept {
   if (!(tan_x > 1e-4f) || !(tan_y > 1e-4f))
     return std::nullopt;
 
-  const f32 near_raw = cp.read_at<f32>(off::kCameraNear).value_or(kDefaultNear);
-  const f32 far_raw = cp.read_at<f32>(off::kCameraFar).value_or(kDefaultFar);
+  const f32 near_raw = env.read_or(cam, off::kCameraNear, kDefaultNear);
+  const f32 far_raw = env.read_or(cam, off::kCameraFar, kDefaultFar);
   const bool sane =
       near_raw > 0.001f && near_raw < 10.0f && far_raw > near_raw * 10.0f && far_raw < 1e7f;
   const f32 near_p = sane ? near_raw : kDefaultNear;
@@ -119,10 +117,9 @@ std::optional<CameraPose> CameraSteer::read_pose(uptr cam) noexcept {
   const auto& env = active_env();
   if (!cam || !env)
     return std::nullopt;
-  auto cp = env.ptr(cam);
-  auto eye = cp.read_at<std::array<f64, 3>>(off::kCameraEyeD);
-  auto at = cp.read_at<std::array<f64, 3>>(off::kCameraAtD);
-  auto up = cp.read_at<Vec3>(off::kCameraUp);
+  auto eye = env.read_opt(cam, off::kCameraEyeD);
+  auto at = env.read_opt(cam, off::kCameraAtD);
+  auto up = env.read_opt(cam, off::kCameraUp);
   if (!eye.has_value() || !at.has_value() || !up.has_value())
     return std::nullopt;
   return CameraPose{*eye, *at, *up};

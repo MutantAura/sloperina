@@ -50,6 +50,7 @@ constinit i32 g_put_action_count = 0;
 platform::IMemory& mem() noexcept { return *game::active_env().mem; }
 
 uptr ptr(uptr addr) noexcept { return mem().read_ptr(addr).value_or(0); }
+uptr ptr(uptr base, game::Field<uptr> f) noexcept { return ptr(base + f); }
 
 bool mapped(uptr addr, usize n, bool write = false) noexcept {
   return mem().is_mapped(addr, n, write ? platform::MemPerms{MemPerm::ReadWrite} : MemPerm::Read);
@@ -66,12 +67,12 @@ uptr camera_component(uptr actor, const char*& why) noexcept {
     why = "no actor";
     return 0;
   }
-  const uptr comps = ptr(actor + off::kActorComponents);
+  const uptr comps = ptr(actor, off::kActorComponents);
   if (!comps || (comps & 7u) || !mapped(comps + off::kPlayerCameraComponent, 8)) {
     why = "no components";
     return 0;
   }
-  const uptr camera_c = ptr(comps + off::kPlayerCameraComponent);
+  const uptr camera_c = ptr(comps, off::kPlayerCameraComponent);
   const usize state_span = off::kPlayerCameraState + off::kCamStateEnd;
   const usize need = std::max(state_span, kCameraCompHead);
   if (!camera_c || (camera_c & 7u) || !mapped(camera_c, need, true)) {
@@ -151,7 +152,7 @@ void copy_plain_floats(uptr dst, const u8* src, u32 begin, u32 end) noexcept {
 
 bool is_action(uptr p, uptr state) noexcept {
   const auto& env = game::active_env();
-  if (!p || (p & 7u) || !mapped(p, kActionBytes, true) || ptr(p + off::kCameraActionState) != state)
+  if (!p || (p & 7u) || !mapped(p, kActionBytes, true) || ptr(p, off::kCameraActionState) != state)
     return false;
   const uptr vt = ptr(p);
   return vt >= env.main_base && vt - env.main_base < kMainVtableMax;
@@ -166,34 +167,34 @@ void add_action_unique(std::array<uptr, kCameraActionsMax>& out, i32& n, uptr no
 // AIComponent -> AIControllerSet -> each entry's controller (whose actor is this one) -> its units
 // (each pointing back at the controller) -> their nodes (whose value is the state).
 i32 camera_find_actions_direct(uptr actor, uptr state, std::array<uptr, kCameraActionsMax>& out) noexcept {
-  const uptr comps = ptr(actor + off::kActorComponents);
-  const uptr ai_comp = comps && !(comps & 7u) ? ptr(comps + off::kCompAi) : 0;
-  const uptr ctrl_set = ai_comp && !(ai_comp & 7u) ? ptr(ai_comp + off::kAiCompCtrlSet) : 0;
+  const uptr comps = ptr(actor, off::kActorComponents);
+  const uptr ai_comp = comps && !(comps & 7u) ? ptr(comps, off::kCompAi) : 0;
+  const uptr ctrl_set = ai_comp && !(ai_comp & 7u) ? ptr(ai_comp, off::kAiCompCtrlSet) : 0;
   const u32 set_cnt = ctrl_set && !(ctrl_set & 7u) ? mem().read<u32>(ctrl_set).value_or(0) : 0;
   if (!set_cnt || set_cnt > 32)
     return 0;
-  const uptr set_arr = ptr(ctrl_set + off::kAiSetEntries);
+  const uptr set_arr = ptr(ctrl_set, off::kAiSetEntries);
   if (!set_arr || (set_arr & 7u) || !mapped(set_arr, static_cast<usize>(set_cnt) * 8))
     return 0;
 
   i32 n = 0;
   for (u32 i = 0; i < set_cnt && n < static_cast<i32>(kCameraActionsMax); i++) {
     const uptr entry = ptr(set_arr + static_cast<usize>(i) * 8);
-    const uptr ctrl_base = entry && !(entry & 7u) ? ptr(entry + off::kAiHolderCtrl) : 0;
+    const uptr ctrl_base = entry && !(entry & 7u) ? ptr(entry, off::kAiHolderCtrl) : 0;
     if (!ctrl_base || (ctrl_base & 7u) || !mapped(ctrl_base, 0x1F8) ||
-        ptr(ctrl_base + off::kAiCtrlActor) != actor)
+        ptr(ctrl_base, off::kAiCtrlActor) != actor)
       continue;
-    const u32 unit_cnt = mem().read<u32>(ctrl_base + off::kAiCtrlUnitCount).value_or(0);
-    const uptr unit_slots = ptr(ctrl_base + off::kAiCtrlUnits);
+    const u32 unit_cnt = game::read_or(&mem(), ctrl_base, off::kAiCtrlUnitCount);
+    const uptr unit_slots = ptr(ctrl_base, off::kAiCtrlUnits);
     if (!unit_cnt || unit_cnt > 64 || !unit_slots || (unit_slots & 7u) ||
         !mapped(unit_slots, static_cast<usize>(unit_cnt) * off::kAiSlotSize))
       continue;
     for (u32 j = 0; j < unit_cnt && n < static_cast<i32>(kCameraActionsMax); j++) {
       const uptr unit = ptr(unit_slots + static_cast<usize>(j) * off::kAiSlotSize);
-      if (!unit || (unit & 7u) || !mapped(unit, 0x40) || ptr(unit + off::kAiUnitCtrl) != ctrl_base)
+      if (!unit || (unit & 7u) || !mapped(unit, 0x40) || ptr(unit, off::kAiUnitCtrl) != ctrl_base)
         continue;
-      const u32 node_cnt = mem().read<u32>(unit + off::kAiUnitNodeCount).value_or(0);
-      const uptr node_slots = ptr(unit + off::kAiUnitNodes);
+      const u32 node_cnt = game::read_or(&mem(), unit, off::kAiUnitNodeCount);
+      const uptr node_slots = ptr(unit, off::kAiUnitNodes);
       if (!node_cnt || node_cnt > 1024 || !node_slots || (node_slots & 7u) ||
           !mapped(node_slots, static_cast<usize>(node_cnt) * off::kAiSlotSize))
         continue;
@@ -219,11 +220,11 @@ i32 camera_find_actions_scan(uptr camera_c, uptr state, std::array<uptr, kCamera
   if (camera_c <= ~uptr{0} - kActionWindow && hi > camera_c + kActionWindow)
     hi = camera_c + kActionWindow;
   lo = (lo + 7u) & ~uptr{7u};
-  if (hi < lo + off::kCameraActionState + 8u)
+  if (hi < lo + off::kCameraActionState.end())
     return 0;
   i32 n = 0;
   for (uptr w = lo + off::kCameraActionState; w + 8u <= hi && n < static_cast<i32>(kCameraActionsMax); w += 8u) {
-    const uptr q = w - off::kCameraActionState;
+    const uptr q = w - off::kCameraActionState.off;
     if (mem().read<u64>(w).value_or(0) == state && q + kActionBytes <= hi && is_action(q, state))
       out[static_cast<usize>(n++)] = q;
   }
@@ -256,7 +257,7 @@ void camera_take_actions(MemfileSlot& st) noexcept {
   for (i32 i = 0; i < st.camera_actions; i++) {
     const usize k = static_cast<usize>(i);
     st.action_vtable[k] = static_cast<u32>(ptr(a[k]) - env.main_base);
-    st.action_node_idx[k] = mem().read<u16>(a[k] + off::kAiNodeIndex).value_or(0);
+    st.action_node_idx[k] = game::read_or(&mem(), a[k], off::kAiNodeIndex);
     (void)mem().read_bytes(a[k], st.action[k]);
   }
 }
@@ -264,14 +265,14 @@ void camera_take_actions(MemfileSlot& st) noexcept {
 }  // namespace
 
 uptr memfile_handle_actor(platform::IMemory& m, uptr handle) noexcept {
-  if (!m.is_mapped(handle, off::kHandleSize, MemPerm::Read) || m.read<i32>(handle + off::kHandleId).value_or(-1) == -1)
+  if (!m.is_mapped(handle, off::kHandleSize, MemPerm::Read) || game::read_or(&m, handle, off::kHandleId, ~0u) == ~0u)
     return 0;
-  const uptr entry = m.read_ptr(handle + off::kHandleEntry).value_or(0);
-  if (!entry || (entry & 7u) || !m.is_mapped(entry, off::kHandleEntryId + 4u, MemPerm::Read) ||
-      m.read<u32>(entry + off::kHandleEntryId).value_or(0) != m.read<u32>(handle + off::kHandleId).value_or(1)) {
+  const uptr entry = game::read_ptr(&m, handle, off::kHandleEntry);
+  if (!entry || (entry & 7u) || !m.is_mapped(entry, off::kHandleEntryId.end(), MemPerm::Read) ||
+      game::read_or(&m, entry, off::kHandleEntryId) != game::read_or(&m, handle, off::kHandleId, 1)) {
     return 0;
   }
-  return m.read_ptr(entry + off::kHandleEntryActor).value_or(0);
+  return game::read_ptr(&m, entry, off::kHandleEntryActor);
 }
 
 void memfile_camera_log_why(bool on) noexcept { g_log_why = on; }
@@ -328,7 +329,7 @@ void memfile_camera_put_actions(const MemfileSlot& st, bool find) noexcept {
   for (i32 i = 0; i < n; i++) {
     const uptr node = a[static_cast<usize>(i)];
     const u32 vt = static_cast<u32>(ptr(node) - env.main_base);
-    const u16 node_idx = mem().read<u16>(node + off::kAiNodeIndex).value_or(0);
+    const u16 node_idx = game::read_or(&mem(), node, off::kAiNodeIndex);
     i32 match = -1;
     for (i32 k = 0; k < st.camera_actions && k < static_cast<i32>(kCameraActionsMax); k++) {
       const usize kk = static_cast<usize>(k);
@@ -359,7 +360,7 @@ bool memfile_camera_arrive() noexcept {
   const uptr camera_c = camera_c_now();
   if (!camera_c || !env.build->player_camera_arrive || !mapped(camera_c + off::kCameraFollowed, 8))
     return false;
-  const uptr followed = ptr(camera_c + off::kCameraFollowed);
+  const uptr followed = ptr(camera_c, off::kCameraFollowed);
   if (!followed || (followed & 7u) || !mapped(followed, 0xC8))
     return false;
   game::call_game<void(uptr)>(env.main_base, env.build->player_camera_arrive, camera_c);

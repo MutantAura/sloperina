@@ -109,9 +109,8 @@ std::optional<SafetyState> read_safety_state(platform::IMemory& mem, uptr main_b
   const uptr mgr_addr = find_safety_mgr(mem, main_base, build);
   if (!mgr_addr)
     return std::nullopt;
-  const platform::GamePtr<void> mgr(&mem, mgr_addr);
-  auto packed = mgr.read_at<u32>(off::kSafetyFlags);
-  auto hash = mgr.read_at<u32>(off::kSafetyNameHash);
+  auto packed = read_opt(&mem, mgr_addr, off::kSafetyFlags);
+  auto hash = read_opt(&mem, mgr_addr, off::kSafetyNameHash);
   if (!packed.has_value() || !hash.has_value())
     return std::nullopt;
   return SafetyState{

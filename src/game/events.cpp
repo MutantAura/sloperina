@@ -58,9 +58,9 @@ constexpr u32 kMgrBusy = 1u << 14;
 // What the manager's acceptance (1.1.1 main+0xD7A9D0) refuses on: its flags' bit 0, the running event's
 // name other than the request's, or any running event for a request that isn't a sub-event.
 void log_refusal(const GameEnv& env, uptr manager) noexcept {
-  const u32 flags = env.read_or<u32>(manager + off::kEventMgrFlags);
-  const uptr name = env.read_or<uptr>(manager + off::kEventMgrEventName);
-  const u32 cap = env.read_or<u32>(manager + off::kEventMgrEventNameCap);
+  const u32 flags = env.read_or(manager, off::kEventMgrFlags);
+  const uptr name = env.read_or(manager, off::kEventMgrEventName);
+  const u32 cap = env.read_or(manager, off::kEventMgrEventNameCap);
   FixedString<64> pending("?");
   if (name && cap) {
     if (const auto text = env.read_cstr<64>(name)) {
@@ -69,7 +69,7 @@ void log_refusal(const GameEnv& env, uptr manager) noexcept {
   }
   platform::log_printf("event request refused with manager flags %x, running event \"%s\", event running %d",
                        static_cast<unsigned>(flags), pending.c_str(),
-                       env.read_or<uptr>(manager + off::kEventMgrEvent) != 0 ? 1 : 0);
+                       env.read_or(manager, off::kEventMgrEvent) != 0 ? 1 : 0);
 }
 
 template <typename SetupFn>
@@ -133,23 +133,23 @@ std::optional<FlowTable> read_flow_table(const GameEnv& env, bool need_current =
   if (!mgr)
     return std::nullopt;
   auto& mem = *env.mem;
-  auto ev = mem.read_ptr(mgr + off::kEventMgrEvent);
-  if (!ev.has_value() || *ev < 0x1000u)
+  const uptr ev = game::read_ptr(&mem, mgr, off::kEventMgrEvent);
+  if (ev < 0x1000u)
     return std::nullopt;
-  const uptr flows_at = *ev + off::kEventFlows;
+  const uptr flows_at = ev + off::kEventFlows;
   auto flows = mem.read_ptr(flows_at);
   auto count = mem.read<i32>(static_cast<uptr>(static_cast<isize>(flows_at) + off::kFlowCount));
-  auto cur = mem.read<u32>(flows_at + off::kFlowIndex);
+  auto cur = game::read_opt(&mem, flows_at, off::kFlowIndex);
   if (!flows || *flows < 0x1000u || !count || *count < 1 || *count > 64 || !cur ||
       (need_current && *cur >= static_cast<u32>(*count))) {
     return std::nullopt;
   }
-  return FlowTable{*ev, *flows, *count, *cur};
+  return FlowTable{ev, *flows, *count, *cur};
 }
 
 // The flow's name, "?" when it has none.
 FixedString<64> flow_name(const GameEnv& env, uptr flow) noexcept {
-  const uptr name = env.mem->read_ptr(flow + off::kFlowName).value_or(0);
+  const uptr name = env.read_ptr(flow, off::kFlowName);
   auto text = name ? env.read_cstr<64>(name).value_or(FixedString<64>{}) : FixedString<64>{};
   if (text.empty())
     text.assign("?");
@@ -161,20 +161,20 @@ FixedString<64> flow_name(const GameEnv& env, uptr flow) noexcept {
 EventSkip skip_timeline(const GameEnv& env, uptr flow, const FlowTable& table, u32 i,
                         bool log) noexcept {
   auto& mem = *env.mem;
-  auto flags = mem.read<u64>(flow + off::kFlowFlags);
-  auto player = mem.read_ptr(flow + off::kFlowPlayer);
-  if (!flags || !player || *player < 0x1000u)
+  auto flags = game::read_opt(&mem, flow, off::kFlowFlags);
+  const uptr player = game::read_ptr(&mem, flow, off::kFlowPlayer);
+  if (!flags || player < 0x1000u)
     return EventSkip::None;
-  const uptr vt = mem.read_ptr(*player).value_or(0);
+  const uptr vt = mem.read_ptr(player).value_or(0);
   const uptr fn = vt >= 0x1000u ? mem.read_ptr(vt + off::kFlowPlayerVtSkip).value_or(0) : 0;
-  const auto state = mem.read<u32>(*player + off::kFlowPlayerState);
-  auto requests = mem.read<u32>(*player + off::kFlowPlayerRequests);
+  const auto state = game::read_opt(&mem, player, off::kFlowPlayerState);
+  auto requests = game::read_opt(&mem, player, off::kFlowPlayerRequests);
   if (fn < 0x1000u || !state || !requests)
     return EventSkip::None;
   const bool timeline = (*flags & kFlowTimeline) != 0;
   if (timeline) {
-    reinterpret_cast<void (*)(uptr)>(fn)(*player);
-    requests = mem.read<u32>(*player + off::kFlowPlayerRequests).value_or(*requests);
+    reinterpret_cast<void (*)(uptr)>(fn)(player);
+    requests = game::read_or(&mem, player, off::kFlowPlayerRequests, *requests);
   }
   if (log)
     platform::log_printf(
@@ -195,8 +195,8 @@ bool event_active_or_busy() noexcept {
   const uptr mgr = event_manager(env);
   if (!mgr)
     return false;
-  return env.mem->read_ptr(mgr + off::kEventMgrEvent).value_or(0) != 0 ||
-         (env.mem->read<u32>(mgr + off::kEventMgrFlags).value_or(0) & kMgrBusy) != 0;
+  return env.read_ptr(mgr, off::kEventMgrEvent) != 0 ||
+         (env.read_or(mgr, off::kEventMgrFlags) & kMgrBusy) != 0;
 }
 
 FixedString<64> current_event_flow_name() noexcept {
@@ -205,10 +205,10 @@ FixedString<64> current_event_flow_name() noexcept {
   const uptr flow = table ? table->flow(*env.mem, table->cur) : 0;
   if (!flow)
     return {};
-  const auto name = env.mem->read_ptr(flow + off::kFlowName);
-  if (!name || *name == 0)
+  const uptr name = env.read_ptr(flow, off::kFlowName);
+  if (!name)
     return {};
-  auto text = env.read_cstr<64>(*name).value_or(FixedString<64>{});
+  auto text = env.read_cstr<64>(name).value_or(FixedString<64>{});
   if (text.empty())
     text.assign("?");
   return text;
@@ -235,10 +235,10 @@ bool end_current_event() noexcept {
   const uptr cur = table->flow(mem, table->cur);
   if (!cur)
     return false;
-  const auto flags = mem.read<u64>(cur + off::kFlowFlags);
-  if (!flags.has_value() || !mem.write<u64>(cur + off::kFlowFlags, *flags | kFlowStop).has_value())
+  const auto flags = game::read_opt(&mem, cur, off::kFlowFlags);
+  if (!flags.has_value() || !game::write(&mem, cur, off::kFlowFlags, *flags | kFlowStop))
     return false;
-  return mem.write<u8>(table->ev + off::kEventEndRequested, 1u).has_value();
+  return game::write(&mem, table->ev, off::kEventEndRequested, 1u);
 }
 
 EventSkip skip_current_event() noexcept {
@@ -255,7 +255,7 @@ std::optional<bool> read_event_running() noexcept {
   const auto mgr = env.follow_main(env.build->event_mgr_ptr, {0, 0});
   if (!mgr)
     return std::nullopt;
-  return env.read_opt<uptr>(*mgr + off::kEventMgrEvent).transform([](uptr event) { return event != 0; });
+  return env.read_opt(*mgr, off::kEventMgrEvent).transform([](uptr event) { return event != 0; });
 }
 
 bool request_banc_change(std::string_view map_name, std::string_view spawn_name,
@@ -289,12 +289,11 @@ bool request_event_from(std::string_view event_name, const Mat34& starter_mtx,
     u8* starter = g_request.data() + off::kEventReqStarterMtx;
     store_le(starter, starter_mtx.m);
     if (starter_actor != 0) {
-      auto entry = e.ptr(starter_actor).follow(off::kActorHandleEntry);
-      if (entry.has_value()) {
-        if (auto id = entry->read_at<u32>(off::kHandleEntryId); id.has_value()) {
+      if (const uptr entry = e.read_ptr(starter_actor, off::kActorHandleEntry)) {
+        if (auto id = e.read_opt(entry, off::kHandleEntryId); id.has_value()) {
           u8* link = g_request.data() + off::kEventReqSubA;
-          store_le(link + off::kHandleEntry, entry->addr());
-          store_le(link + off::kHandleId, *id);
+          store_le(link + off::kHandleEntry.off, entry);
+          store_le(link + off::kHandleId.off, *id);
         }
       }
     }

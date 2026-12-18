@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
@@ -117,7 +118,7 @@ constexpr usize kSessionStrsMax = 128;
 constexpr f32 kNayruEps = 1.19e-7f;  // the barrier is on while its frames left are above this
 
 constexpr f32 kProbeDefaultDy = 0.585f;
-constexpr u32 kProbeFltMax = 0x7F7FFFFFu;
+constexpr f32 kProbeFltMax = std::bit_cast<f32>(0x7F7FFFFFu);  // FLT_MAX
 constexpr u32 kPlayerGndFar = 0x2000000u;
 
 // --- Main.module's ResetGimmick transition (FINDINGS 9.19) ---------------------------------------
@@ -149,6 +150,7 @@ constinit std::array<SessionStr, kSessionStrsMax> g_cap_strs{};
 platform::IMemory& mem() noexcept { return *game::active_env().mem; }
 
 uptr ptr(uptr addr) noexcept { return mem().read_ptr(addr).value_or(0); }
+uptr ptr(uptr base, game::Field<uptr> f) noexcept { return ptr(base + f); }
 
 bool mapped(uptr addr, usize n, bool write = false) noexcept {
   return mem().is_mapped(addr, n, write ? platform::MemPerms{MemPerm::ReadWrite} : MemPerm::Read);
@@ -223,11 +225,11 @@ uptr gd_file0_desc(uptr* mgr_out, u32* buf_size_out) noexcept {
   const uptr mgr = gd ? gd->manager() : 0;
   if (!mgr || !mapped(mgr + off::kGdMgrFileCount, 0x58))
     return 0;
-  const u32 count = mem().read<u32>(mgr + off::kGdMgrFileCount).value_or(0);
-  const uptr files = ptr(mgr + off::kGdMgrFiles);
+  const u32 count = game::read_or(&mem(), mgr, off::kGdMgrFileCount);
+  const uptr files = ptr(mgr, off::kGdMgrFiles);
   if (!count || !files || (files & 7u) || !mapped(files, off::kGdDescSize, true))
     return 0;
-  const u32 buf_size = mem().read<u32>(files + off::kGdDescBufSize).value_or(0);
+  const u32 buf_size = game::read_or(&mem(), files, off::kGdDescBufSize);
   if (buf_size < 64u || buf_size > kGdMaxSaveBuf)
     return 0;
   if (mgr_out)
@@ -237,7 +239,7 @@ uptr gd_file0_desc(uptr* mgr_out, u32* buf_size_out) noexcept {
   return files;
 }
 
-u8 desc_u8(uptr desc0, u32 off) noexcept { return mem().read<u8>(desc0 + off).value_or(0); }
+u8 desc_u8(uptr desc0, game::Field<u8> off) noexcept { return game::read_or(&mem(), desc0, off); }
 
 // --- WorldMgr & NaviMgr --------------------------------------------------------------------------
 
@@ -371,7 +373,7 @@ Cap capture_session(MemfileSlot& st) noexcept {
       const u32 hash = mem().read<u32>(kt->t.table + off::kGdKeySize * s_i).value_or(0);
       const u32 idx = mem().read<u32>(kt->t.table + off::kGdKeySize * s_i + off::kGdKeyIndex).value_or(~0u);
       if (!hash || idx >= kt->t.count ||
-          mem().read<i32>(kt->t.objects + static_cast<usize>(idx) * kt->stride + off::kGdFieldSaveFile).value_or(0) !=
+          game::read_or(&mem(), kt->t.objects + static_cast<usize>(idx) * kt->stride, off::kGdFieldSaveFile) !=
               -1 ||
           !find_memfile_field(hash)) {
         continue;
@@ -530,8 +532,8 @@ void clear_boot_event() noexcept {
 // copies it over the GameData mirror the deserializer just restored: so it's put back here.
 uptr player_component() noexcept {
   const uptr link = link_actor();
-  const uptr comps = link ? ptr(link + off::kActorComponents) : 0;
-  const uptr c = comps ? ptr(comps + off::kCompPlayer) : 0;
+  const uptr comps = link ? ptr(link, off::kActorComponents) : 0;
+  const uptr c = comps ? ptr(comps, off::kCompPlayer) : 0;
   return c && mapped(c + off::kPlayerNayruLeft, 12, true) ? c : 0;
 }
 
@@ -539,8 +541,8 @@ bool nayru_get(f32& left, f32& total) noexcept {
   const uptr c = player_component();
   if (!c)
     return false;
-  left = mem().read<f32>(c + off::kPlayerNayruLeft).value_or(0);
-  total = mem().read<f32>(c + off::kPlayerNayruTotal).value_or(0);
+  left = game::read_or(&mem(), c, off::kPlayerNayruLeft);
+  total = game::read_or(&mem(), c, off::kPlayerNayruTotal);
   if (!(left > kNayruEps))
     left = total = 0;
   return true;
@@ -551,22 +553,22 @@ void restore_nayru(const MemfileSlot& st, usize slot_idx) noexcept {
   const uptr c = st.have_nayru ? player_component() : 0;
   if (!c)
     return;
-  const bool on = mem().read<f32>(c + off::kPlayerNayruLeft).value_or(0) > kNayruEps;
+  const bool on = game::read_or(&mem(), c, off::kPlayerNayruLeft) > kNayruEps;
   if (st.nayru_left > kNayruEps) {
     if (!on)
       platform::log_printf("memfile %d load: Nayru's Love on, %d frames left", static_cast<int>(slot_idx + 1),
                            static_cast<int>(st.nayru_left));
-    (void)mem().write<f32>(c + off::kPlayerNayruLeft, st.nayru_left);
-    (void)mem().write<f32>(c + off::kPlayerNayruTotal, st.nayru_total);
-    (void)mem().write<f32>(c + off::kPlayerNayruMark, -1.0f);
+    (void)game::write(&mem(), c, off::kPlayerNayruLeft, st.nayru_left);
+    (void)game::write(&mem(), c, off::kPlayerNayruTotal, st.nayru_total);
+    (void)game::write(&mem(), c, off::kPlayerNayruMark, -1.0f);
   } else if (on) {
     platform::log_printf("memfile %d load: Nayru's Love off", static_cast<int>(slot_idx + 1));
     if (env.build->player_nayru_reset) {
       game::call_game<void(uptr)>(env.main_base, env.build->player_nayru_reset, c);
     } else {
-      (void)mem().write<f32>(c + off::kPlayerNayruLeft, 0.0f);
-      (void)mem().write<f32>(c + off::kPlayerNayruTotal, 0.0f);
-      (void)mem().write<f32>(c + off::kPlayerNayruMark, -1.0f);
+      (void)game::write(&mem(), c, off::kPlayerNayruLeft, 0.0f);
+      (void)game::write(&mem(), c, off::kPlayerNayruTotal, 0.0f);
+      (void)game::write(&mem(), c, off::kPlayerNayruMark, -1.0f);
     }
   }
 }
@@ -618,12 +620,12 @@ uptr find_autosave_mgr() noexcept {
 
 bool player_and_base_components(uptr& player_out, uptr& base_out) noexcept {
   const uptr link = link_actor();
-  const uptr comps = link ? ptr(link + off::kActorComponents) : 0;
-  const uptr player = comps ? ptr(comps + off::kCompPlayer) : 0;
-  const uptr base = comps ? ptr(comps + off::kCompBase) : 0;
+  const uptr comps = link ? ptr(link, off::kActorComponents) : 0;
+  const uptr player = comps ? ptr(comps, off::kCompPlayer) : 0;
+  const uptr base = comps ? ptr(comps, off::kCompBase) : 0;
   if (!player || !base || (player & 7u) || (base & 7u) || !mapped(player, 0x1914, true) ||
-      !mapped(base, 0x18A4, true) || ptr(player + off::kComponentActor) != link ||
-      ptr(base + off::kBaseActor) != link) {
+      !mapped(base, 0x18A4, true) || ptr(player, off::kComponentActor) != link ||
+      ptr(base, off::kBaseActor) != link) {
     return false;
   }
   player_out = player;
@@ -633,8 +635,8 @@ bool player_and_base_components(uptr& player_out, uptr& base_out) noexcept {
 
 uptr probe_component() noexcept {
   const uptr link = link_actor();
-  const uptr comps = link ? ptr(link + off::kActorComponents) : 0;
-  const uptr probe = comps ? ptr(comps + off::kCompProbe) : 0;
+  const uptr comps = link ? ptr(link, off::kActorComponents) : 0;
+  const uptr probe = comps ? ptr(comps, off::kCompProbe) : 0;
   return probe && !(probe & 7u) && mapped(probe, off::kProbeMapSize, true) ? probe : 0;
 }
 
@@ -649,27 +651,28 @@ bool near_saved_pos(const MemfileSlot& st) noexcept {
 void clear_far_flag() noexcept {
   uptr player = 0, base = 0;
   if (player_and_base_components(player, base)) {
-    if (const auto f = mem().read<u32>(player + off::kPlayerOnGround))
-      (void)mem().write<u32>(player + off::kPlayerOnGround, *f & ~kPlayerGndFar);
+    if (const auto f = game::read_opt(&mem(), player, off::kPlayerOnGround))
+      (void)game::write(&mem(), player, off::kPlayerOnGround, *f & ~kPlayerGndFar);
   }
 }
 
 void probe_reset_records(uptr probe) noexcept {
   static constexpr std::array<u8, off::kProbeCRecBytes> kZero{};
   (void)mem().write_bytes(probe + off::kProbeCRecords, kZero);
-  (void)mem().write<i32>(probe + off::kProbeCMaxLevel, -1);
+  game::active_env().write(probe, off::kProbeCMaxLevel, -1);
 }
 
 // Clears Probe C's held anchor: with has_point 0 the game runs all 64 rays on its next tick.
 void clear_void_ring() noexcept {
   if (const uptr probe = probe_component()) {
+    const auto& env = game::active_env();
     probe_reset_records(probe);
-    (void)mem().write<u8>(probe + off::kProbeCHit, 0);
-    (void)mem().write<u32>(probe + off::kProbeCExtraFlg, 0);
-    (void)mem().write<i32>(probe + off::kProbeCExtraCnt, -1);
-    (void)mem().write<u32>(probe + off::kProbeCDist3, kProbeFltMax);
-    (void)mem().write<u32>(probe + off::kProbeCDist2, kProbeFltMax);
-    (void)mem().write<u32>(probe + off::kProbeCPhase, 0);
+    env.write(probe, off::kProbeCHit, 0);
+    env.write(probe, off::kProbeCExtraFlg, 0);
+    env.write(probe, off::kProbeCExtraCnt, -1);
+    env.write(probe, off::kProbeCDist3, kProbeFltMax);
+    env.write(probe, off::kProbeCDist2, kProbeFltMax);
+    env.write(probe, off::kProbeCPhase, 0);
   }
   clear_far_flag();
 }
@@ -684,33 +687,32 @@ void restore_void_ring(const MemfileSlot& st) noexcept {
   const uptr probe = probe_component();
   if (!probe)
     return;
+  const auto& env = game::active_env();
   probe_reset_records(probe);
-  (void)mem().write<u32>(probe + off::kProbeCExtraFlg, 0);
-  (void)mem().write<i32>(probe + off::kProbeCExtraCnt, -1);
+  env.write(probe, off::kProbeCExtraFlg, 0);
+  env.write(probe, off::kProbeCExtraCnt, -1);
   if (st.void_ring_hit && finite_vec3(st.void_ring_point)) {
-    (void)write_pod(mem(), probe + off::kProbeCOrigin, st.void_ring_origin);
-    (void)write_pod(mem(), probe + off::kProbeCPoint, st.void_ring_point);
-    (void)write_pod(mem(), probe + off::kProbeCCell, st.void_ring_cell);
-    (void)mem().write<i32>(probe + off::kProbeCFace, st.void_ring_face);
-    (void)mem().write<u8>(probe + off::kProbeCHit, 1);
-    (void)mem().write<u32>(probe + off::kProbeCPhase, st.void_ring_phase % 10u);
-    std::array<f32, 3> q{};
-    if (!st.have_pos || near_saved_pos(st))
-      (void)read_pod(mem(), probe + off::kProbePos, q);
-    else
-      q = {static_cast<f32>(st.x), static_cast<f32>(st.y) + kProbeDefaultDy, static_cast<f32>(st.z)};
-    const f32 dx = q[0] - st.void_ring_point[0];
-    const f32 dy = q[1] - st.void_ring_point[1];
-    const f32 dz = q[2] - st.void_ring_point[2];
+    env.write(probe, off::kProbeCOrigin, std::bit_cast<Vec3>(st.void_ring_origin));
+    env.write(probe, off::kProbeCPoint, std::bit_cast<Vec3>(st.void_ring_point));
+    env.write(probe, off::kProbeCCell, st.void_ring_cell);
+    env.write(probe, off::kProbeCFace, st.void_ring_face);
+    env.write(probe, off::kProbeCHit, 1);
+    env.write(probe, off::kProbeCPhase, st.void_ring_phase % 10u);
+    const Vec3 q = !st.have_pos || near_saved_pos(st)
+                       ? env.read_or(probe, off::kProbePos)
+                       : Vec3{static_cast<f32>(st.x), static_cast<f32>(st.y) + kProbeDefaultDy, static_cast<f32>(st.z)};
+    const f32 dx = q.x - st.void_ring_point[0];
+    const f32 dy = q.y - st.void_ring_point[1];
+    const f32 dz = q.z - st.void_ring_point[2];
     const f32 d2_sq = dx * dx + dz * dz;
     const f32 d3_sq = d2_sq + dy * dy;
-    (void)mem().write<f32>(probe + off::kProbeCDist3, fast_sqrtf(d3_sq));
-    (void)mem().write<f32>(probe + off::kProbeCDist2, fast_sqrtf(d2_sq));
+    env.write(probe, off::kProbeCDist3, fast_sqrtf(d3_sq));
+    env.write(probe, off::kProbeCDist2, fast_sqrtf(d2_sq));
   } else {
-    (void)mem().write<u8>(probe + off::kProbeCHit, 0);
-    (void)mem().write<u32>(probe + off::kProbeCDist3, kProbeFltMax);
-    (void)mem().write<u32>(probe + off::kProbeCDist2, kProbeFltMax);
-    (void)mem().write<u32>(probe + off::kProbeCPhase, 0);
+    env.write(probe, off::kProbeCHit, 0);
+    env.write(probe, off::kProbeCDist3, kProbeFltMax);
+    env.write(probe, off::kProbeCDist2, kProbeFltMax);
+    env.write(probe, off::kProbeCPhase, 0);
   }
   clear_far_flag();
 }
@@ -797,12 +799,13 @@ void capture_link_extra(MemfileSlot& st) noexcept {
     st.have_rng = (st.rng[0] | st.rng[1] | st.rng[2] | st.rng[3]) != 0;
   }
   if (const uptr probe = probe_component()) {
-    st.void_ring_hit = mem().read<u8>(probe + off::kProbeCHit).value_or(0) & 1u;
-    (void)read_pod(mem(), probe + off::kProbeCPoint, st.void_ring_point);
-    (void)read_pod(mem(), probe + off::kProbeCOrigin, st.void_ring_origin);
-    (void)read_pod(mem(), probe + off::kProbeCCell, st.void_ring_cell);
-    st.void_ring_face = mem().read<i32>(probe + off::kProbeCFace).value_or(0);
-    st.void_ring_phase = mem().read<u32>(probe + off::kProbeCPhase).value_or(0) % 10u;
+    const auto& env = game::active_env();
+    st.void_ring_hit = env.read_or(probe, off::kProbeCHit) & 1u;
+    st.void_ring_point = std::bit_cast<std::array<f32, 3>>(env.read_or(probe, off::kProbeCPoint));
+    st.void_ring_origin = std::bit_cast<std::array<f32, 3>>(env.read_or(probe, off::kProbeCOrigin));
+    st.void_ring_cell = env.read_or(probe, off::kProbeCCell);
+    st.void_ring_face = env.read_or(probe, off::kProbeCFace);
+    st.void_ring_phase = env.read_or(probe, off::kProbeCPhase) % 10u;
     st.have_void_ring =
         !st.void_ring_hit || (finite_vec3(st.void_ring_point) && finite_vec3(st.void_ring_origin));
   }
@@ -813,7 +816,7 @@ bool is_warp_mgr(uptr m, uptr vt) noexcept {
   const auto& env = game::active_env();
   if (!mapped(m, 0xD0, true) || ptr(m) != vt)
     return false;
-  const uptr listener = ptr(m + off::kWarpMgrListener);
+  const uptr listener = ptr(m, off::kWarpMgrListener);
   return listener >= env.main_base && listener < env.main_base + 0x5000000u;
 }
 
@@ -871,20 +874,20 @@ bool patch_main_ainb(uptr f) noexcept {
 // holders, each holder's controller, its AINB definitions, each holding the file's bytes.
 void patch_main_module() noexcept {
   const uptr sequence = scene_component(off::kSceneSequence);
-  const uptr holders = sequence ? ptr(sequence + off::kSeqHolders) : 0;
+  const uptr holders = sequence ? ptr(sequence, off::kSeqHolders) : 0;
   const auto n_holders = holders ? to_optional(mem().read<u32>(holders)) : std::nullopt;
   if (n_holders && *n_holders <= kSeqHoldersMax) {
-    const uptr holder_list = ptr(holders + off::kSeqHolderList);
+    const uptr holder_list = ptr(holders, off::kSeqHolderList);
     for (u32 i = 0; holder_list && i < *n_holders; i++) {
       const uptr holder = ptr(holder_list + i * sizeof(uptr));
-      const uptr ctrl = holder ? ptr(holder + off::kAiHolderCtrl) : 0;
-      const auto n_defs = ctrl ? to_optional(mem().read<u32>(ctrl + off::kAiCtrlDefCount)) : std::nullopt;
+      const uptr ctrl = holder ? ptr(holder, off::kAiHolderCtrl) : 0;
+      const auto n_defs = ctrl ? game::read_opt(&mem(), ctrl, off::kAiCtrlDefCount) : std::nullopt;
       if (!n_defs || *n_defs > off::kAiCtrlDefsMax)
         continue;
-      const uptr defs = ptr(ctrl + off::kAiCtrlDefs);
+      const uptr defs = ptr(ctrl, off::kAiCtrlDefs);
       for (u32 k = 0; defs && k < *n_defs; k++) {
         const uptr def = ptr(defs + k * sizeof(uptr));
-        if (def && patch_main_ainb(ptr(def + off::kAiDefFile)))
+        if (def && patch_main_ainb(ptr(def, off::kAiDefFile)))
           return;
       }
     }
@@ -1050,7 +1053,7 @@ void MemfileFeature::retire_inflight_buf() noexcept {
     return;
   const uptr desc0 = gd_file0_desc(nullptr, nullptr);
   if (!desc0 || !(desc_u8(desc0, off::kGdDescFlags) & kGdFlagSaveWork) ||
-      ptr(desc0 + off::kGdDescSaveBuf) != reinterpret_cast<uptr>(inflight_save_buf_.data())) {
+      ptr(desc0, off::kGdDescSaveBuf) != reinterpret_cast<uptr>(inflight_save_buf_.data())) {
     inflight_save_buf_.reset();
   }
 }
@@ -1070,7 +1073,7 @@ void MemfileFeature::save_fail(std::string_view notice) noexcept {
   auto& staging = store().staging;
   const uptr desc0 = gd_file0_desc(nullptr, nullptr);
   if (staging.save_buf && desc0 && (desc_u8(desc0, off::kGdDescFlags) & kGdFlagSaveWork) &&
-      ptr(desc0 + off::kGdDescSaveBuf) == reinterpret_cast<uptr>(staging.save_buf.data())) {
+      ptr(desc0, off::kGdDescSaveBuf) == reinterpret_cast<uptr>(staging.save_buf.data())) {
     inflight_save_buf_ = std::move(staging.save_buf);
   }
   staging.clear();
@@ -1081,7 +1084,7 @@ void MemfileFeature::save_fail(std::string_view notice) noexcept {
 void MemfileFeature::finish_save(uptr desc0) noexcept {
   auto& staging = store().staging;
   auto& slot = store().slots[load_slot_];
-  const u32 written = mem().read<u32>(desc0 + off::kGdDescWritten).value_or(0);
+  const u32 written = game::read_or(&mem(), desc0, off::kGdDescWritten);
   const u32 magic = load_le<u32>(staging.save_buf.data());
   if (magic != kGdSaveMagic || written < 16u || written > staging.save_buf.size()) {
     save_fail("can't save a memfile: game data not readable");
@@ -1254,8 +1257,8 @@ void MemfileFeature::step_saving(uptr mgr, uptr desc0) noexcept {
     return;
   }
   const u8 flags = desc_u8(desc0, off::kGdDescFlags);
-  const u8 busy = mem().read<u8>(mgr + off::kGdMgrSyncBusy).value_or(1);
-  const i32 active = mem().read<i32>(mgr + off::kGdMgrActiveSaves).value_or(1);
+  const u8 busy = game::read_or(&mem(), mgr, off::kGdMgrSyncBusy, 1);
+  const i32 active = game::read_or(&mem(), mgr, off::kGdMgrActiveSaves, 1);
   if (!(flags & (kGdFlagSaveReq | kGdFlagSaveWork)) && active <= 0 && !busy)
     finish_save(desc0);
   else if (phase_frames_ > kSaveWaitTimeout)

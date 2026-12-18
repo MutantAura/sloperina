@@ -124,23 +124,26 @@ bool readable(const game::GameEnv& env, uptr addr, usize size) noexcept {
 uptr ptr_at(const game::GameEnv& env, uptr addr) noexcept {
   return readable(env, addr, 8) ? env.read_or<uptr>(addr) : 0;
 }
+uptr ptr_at(const game::GameEnv& env, uptr base, game::Field<uptr> f) noexcept {
+  return ptr_at(env, base + f);
+}
 
 // Whether the actor has a SecurityGuardParam of its own (not the getter's shared default).
 bool is_guard(const game::GameEnv& env, uptr actor) noexcept {
-  const uptr components = ptr_at(env, actor + game::off::kActorComponents);
-  const uptr table = ptr_at(env, components + game::off::kCompParamTable);
+  const uptr components = ptr_at(env, actor, game::off::kActorComponents);
+  const uptr table = ptr_at(env, components, game::off::kCompParamTable);
   if (!readable(env, table + game::off::kParamTableEntries, 8))
     return false;
-  const i32 count = env.read_or<i32>(table + game::off::kParamTableCount);
-  const uptr entries = env.read_or<uptr>(table + game::off::kParamTableEntries);
+  const i32 count = env.read_or(table, game::off::kParamTableCount);
+  const uptr entries = env.read_or(table, game::off::kParamTableEntries);
   if (count <= 0 || count > 4096 || !readable(env, entries, static_cast<usize>(count) * 8u))
     return false;
   for (i32 i = 0; i < count; ++i) {
     const uptr e = env.read_or<uptr>(entries + static_cast<uptr>(i) * 8u);
-    if (!readable(env, e, game::off::kParamEntryHolder + 8) || env.read_or<u32>(e) != kHashSecurityGuardParam)
+    if (!readable(env, e, game::off::kParamEntryHolder.end()) || env.read_or<u32>(e) != kHashSecurityGuardParam)
       continue;
-    const uptr holder = env.read_or<uptr>(e + game::off::kParamEntryHolder);
-    return ptr_at(env, holder + game::off::kParamHolderParam) != 0;
+    const uptr holder = env.read_or(e, game::off::kParamEntryHolder);
+    return ptr_at(env, holder, game::off::kParamHolderParam) != 0;
   }
   return false;
 }
@@ -159,7 +162,7 @@ bool read_guard(const game::GameEnv& env, uptr actor, std::string_view name, Gua
   if (!param)
     return false;
   const uptr alert_mode = game::call_game<uptr(uptr)>(env.main_base, env.build->guard_alert_mode, param);
-  const auto pos = env.read_opt<Vec3>(actor + game::off::kActorPos);
+  const auto pos = env.read_opt(actor, game::off::kActorPos);
   if (!pos)
     return false;
   gd = Guard{};
@@ -168,16 +171,16 @@ bool read_guard(const game::GameEnv& env, uptr actor, std::string_view name, Gua
   gd.feet = *pos;
   gd.on_duty = game::call_game<bool(uptr)>(env.main_base, env.build->guard_on_duty, actor);
   gd.dark = game::call_game<bool(uptr)>(env.main_base, env.build->guard_in_dark, actor);
-  gd.custom = readable(env, alert_mode, game::off::kGuardAlertUseCustomLos + 1) &&
-              env.read_or<u8>(alert_mode + game::off::kGuardAlertUseCustomLos) != 0;
-  const uptr close = ptr_at(env, alert_mode + game::off::kGuardAlertClose);
+  gd.custom = readable(env, alert_mode, game::off::kGuardAlertUseCustomLos.end()) &&
+              env.read_or(alert_mode, game::off::kGuardAlertUseCustomLos) != 0;
+  const uptr close = ptr_at(env, alert_mode, game::off::kGuardAlertClose);
   const uptr close_at = close + (gd.dark ? game::off::kGuardCloseDark : game::off::kGuardCloseLight);
   gd.close = close && readable(env, close_at, 4) ? env.read_or<f32>(close_at) : 0.0f;
   if (!(gd.close >= 0.0f && gd.close < 50.0f))
     gd.close = 0.0f;
-  const uptr components = ptr_at(env, actor + game::off::kActorComponents);
-  const uptr bsa = ptr_at(env, components + game::off::kCompBsa);
-  gd.verb = readable(env, bsa + game::off::kBsaBrainVerb, 4) ? env.read_or<u32>(bsa + game::off::kBsaBrainVerb) : 0;
+  const uptr components = ptr_at(env, actor, game::off::kActorComponents);
+  const uptr bsa = ptr_at(env, components, game::off::kCompBsa);
+  gd.verb = readable(env, bsa + game::off::kBsaBrainVerb, 4) ? env.read_or(bsa, game::off::kBsaBrainVerb) : 0;
 
   if (const auto m = game::actor_bone_matrix(actor, "Head")) {
     gd.head_known = true;
@@ -186,7 +189,7 @@ bool read_guard(const game::GameEnv& env, uptr actor, std::string_view name, Gua
       for (usize c = 0; c < 3; ++c)
         gd.rows[r * 3 + c] = (*m)[r * 4 + c];
   } else {
-    gd.rows = env.read_or<std::array<f32, 9>>(actor + game::off::kActorRot);
+    gd.rows = env.read_or(actor, game::off::kActorRot);
     gd.head = {pos->x, pos->y + 1.6f, pos->z};
   }
   // The front: the head's +Y; the body's +Z without a head.

@@ -57,7 +57,7 @@ std::span<const Drop> drops(int test) noexcept {
 bool speeds(f32& vy, f32& vh) noexcept {
   const auto& env = game::active_env();
   const uptr link = game::link_actor();
-  const auto v = link && env ? env.read_opt<Vec3>(link + game::off::kLinkVelocity) : std::nullopt;
+  const auto v = link && env ? env.read_opt(link, game::off::kLinkVelocity) : std::nullopt;
   if (!v)
     return false;
   vy = v->y;

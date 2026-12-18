@@ -261,15 +261,15 @@ bool link_motion(f32& facing_cos, f32& facing_sin, Vec3& velocity) noexcept {
   const auto& env = game::active_env();
   const uptr link = game::link_actor();
   if (!env || !link ||
-      !env.mem->is_mapped(link + off::kActorRot, off::kLinkVelocity + 12 - off::kActorRot,
+      !env.mem->is_mapped(link + off::kActorRot, off::kLinkVelocity.end() - off::kActorRot.off,
                           platform::MemPerm::Read))
     return false;
-  std::array<f32, (off::kLinkVelocity + 12 - off::kActorRot) / 4> f{};
+  std::array<f32, (off::kLinkVelocity.end() - off::kActorRot.off) / 4> f{};
   if (!env.mem->read_bytes(link + off::kActorRot, bytes_of(f)))
     return false;
   facing_cos = f[0];
-  facing_sin = f[(off::kActorFacingX - off::kActorRot) / 4];
-  constexpr usize v = (off::kLinkVelocity - off::kActorRot) / 4;
+  facing_sin = f[(off::kActorFacingX.off - off::kActorRot.off) / 4];
+  constexpr usize v = (off::kLinkVelocity.off - off::kActorRot.off) / 4;
   velocity = {f[v], f[v + 1], f[v + 2]};
   return true;
 }
@@ -278,10 +278,10 @@ bool camera_look(Vec3& pos, Vec3& at) noexcept {
   const auto& env = game::active_env();
   const uptr cam = game::active_camera();
   if (!env || !cam ||
-      !env.mem->is_mapped(cam + off::kCameraEye, off::kCameraAt + 12 - off::kCameraEye, platform::MemPerm::Read))
+      !env.mem->is_mapped(cam + off::kCameraEye, off::kCameraAt.end() - off::kCameraEye.off, platform::MemPerm::Read))
     return false;
-  const auto p = env.read_opt<Vec3>(cam + off::kCameraEye);
-  const auto a = env.read_opt<Vec3>(cam + off::kCameraAt);
+  const auto p = env.read_opt(cam, off::kCameraEye);
+  const auto a = env.read_opt(cam, off::kCameraAt);
   if (!p || !a)
     return false;
   pos = *p;
@@ -503,12 +503,12 @@ std::optional<uptr> WatchesFeature::js_height_address(uptr link_actor,
   // Both pointers resolved afresh, after scene changes too; the additions guarded so a corrupt
   // pointer can't wrap round to another mapping.
   uptr p = link_actor;
-  for (const u32 off : {off::kActorComponents, off::kCompPlayer}) {
-    if (!p || p > std::numeric_limits<uptr>::max() - off || ((p + off) & 7u))
+  for (const game::Field<uptr> f : {off::kActorComponents, off::kCompPlayer}) {
+    if (!p || p > std::numeric_limits<uptr>::max() - f.off || ((p + f.off) & 7u))
       return std::nullopt;
-    p = mem.read<uptr>(p + off).value_or(0);
+    p = mem.read<uptr>(p + f.off).value_or(0);
   }
-  if (!p || p > std::numeric_limits<uptr>::max() - off::kPlayerJsHeight)
+  if (!p || p > std::numeric_limits<uptr>::max() - off::kPlayerJsHeight.off)
     return std::nullopt;
   return p + off::kPlayerJsHeight;
 }

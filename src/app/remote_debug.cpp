@@ -42,6 +42,7 @@ uptr rd_ptr(platform::IMemory& mem, uptr addr) noexcept {
   const uptr p = game::read_ptr(&mem, addr);
   return (p & 7) ? 0 : p;
 }
+uptr rd_ptr(platform::IMemory& mem, uptr base, game::Field<uptr> f) noexcept { return rd_ptr(mem, base + f); }
 
 // "actor <name>": the addresses of the actors with that name (any state), their instance ids and
 // the rails they walk, for findref and a debugger.
@@ -51,8 +52,8 @@ bool run_actor(std::string_view args, StringSink& out) noexcept {
   platform::IMemory* mem = memory();
   for (usize i = 0; i < n; ++i) {
     // The instance id as stored in its PreActor, not-set values included.
-    const uptr pre = mem ? game::read_ptr(mem, g_named[i] + game::off::kActorPreActor) : 0;
-    const u64 instance = pre && !(pre & 7) ? game::read_or<u64>(mem, pre + game::off::kPreActorInstanceId) : 0;
+    const uptr pre = mem ? game::read_ptr(mem, g_named[i], game::off::kActorPreActor) : 0;
+    const u64 instance = pre && !(pre & 7) ? game::read_or(mem, pre, game::off::kPreActorInstanceId) : 0;
     reply_printf(out, true, "actor: %.*s %#lx instance %llu rails %d", pf_len(name), name.data(),
                  static_cast<unsigned long>(g_named[i]), static_cast<unsigned long long>(instance),
                  static_cast<int>(features::guardview_feature().rails_of(g_named[i])));
@@ -66,10 +67,10 @@ bool run_actor(std::string_view args, StringSink& out) noexcept {
 bool run_attention(std::string_view /*args*/, StringSink& out) noexcept {
   platform::IMemory* mem = memory();
   const uptr link = game::link_actor();
-  const uptr comps = mem && link ? rd_ptr(*mem, link + game::off::kActorComponents) : 0;
-  const uptr attention = comps ? rd_ptr(*mem, comps + game::off::kCompAttention) : 0;
+  const uptr comps = mem && link ? game::read_ptr(mem, link, game::off::kActorComponents) : 0;
+  const uptr attention = comps ? game::read_ptr(mem, comps, game::off::kCompAttention) : 0;
   const uptr record = attention ? rd_ptr(*mem, attention + game::off::kAttentionDoAction) : 0;
-  const uptr target = record ? rd_ptr(*mem, record + game::off::kAttentionTargetActor) : 0;
+  const uptr target = record ? rd_ptr(*mem, record, game::off::kAttentionTargetActor) : 0;
   return reply_printf(
       out, true,
       "attention: link %#lx components %#lx attention %#lx slot %#lx record %#lx target %#lx main "
@@ -90,14 +91,14 @@ bool run_findref(std::string_view args, StringSink& out) noexcept {
   if (!value || !link || !mem ||
       !mem->is_mapped(link + game::off::kActorComponents, 8, platform::MemPerm::Read))
     return reply_err(out, "findref: a hex value, with Link there");
-  const uptr components = game::read_ptr(mem, link + game::off::kActorComponents);
+  const uptr components = game::read_ptr(mem, link, game::off::kActorComponents);
   std::array<u64, 4> values{value, 0, 0, 0};
   static constexpr std::array<const char*, 4> kWhat{"actor", "components", "sender", "id"};
   if (!(value & 7) && mem->is_mapped(value + game::off::kActorComponents, 8, platform::MemPerm::Read)) {
-    values[1] = game::read_ptr(mem, value + game::off::kActorComponents);
+    values[1] = game::read_ptr(mem, value, game::off::kActorComponents);
     if (values[1] && mem->is_mapped(values[1] + game::off::kCompSender, 8, platform::MemPerm::Read))
-      values[2] = game::read_ptr(mem, values[1] + game::off::kCompSender);
-    values[3] = game::read_or<u32>(mem, value + game::off::kActorId);
+      values[2] = game::read_ptr(mem, values[1], game::off::kCompSender);
+    values[3] = game::read_or(mem, value, game::off::kActorId);
   }
   i32 found = 0;
   for (u32 k = 0; k < kCompScan && found < kMaxFound; k += 8) {
@@ -313,22 +314,22 @@ bool run_guardbits(std::string_view args, StringSink& out) noexcept {
   const usize n = (mem && !name.empty()) ? game::actors_named(name, g_named) : 0;
   for (usize i = 0; i < n; ++i) {
     const uptr actor = g_named[i];
-    const uptr comps = game::read_ptr(mem, actor + game::off::kActorComponents);
-    const uptr bsa = comps ? game::read_ptr(mem, comps + game::off::kCompBsa) : 0;
-    const u32 flags = bsa ? game::read_or<u32>(mem, bsa + game::off::kBsaFlags) : 0;
-    const f32 rot2 = game::read_or<f32>(mem, actor + game::off::kActorFacingX);
-    const f32 rot8 = game::read_or<f32>(mem, actor + game::off::kActorFacingZ);
+    const uptr comps = game::read_ptr(mem, actor, game::off::kActorComponents);
+    const uptr bsa = comps ? game::read_ptr(mem, comps, game::off::kCompBsa) : 0;
+    const u32 flags = bsa ? game::read_or(mem, bsa, game::off::kBsaFlags) : 0;
+    const f32 rot2 = game::read_or(mem, actor, game::off::kActorFacingX);
+    const f32 rot8 = game::read_or(mem, actor, game::off::kActorFacingZ);
     f64 yaw = std::atan2(rot2, rot8) * 57.29578f;
-    const uptr as = comps ? game::read_ptr(mem, comps + game::off::kCompAnim) : 0;
-    const uptr a1 = as ? game::read_ptr(mem, as + game::off::kAnimNext) : 0;
-    const uptr ctl = a1 ? game::read_ptr(mem, a1 + game::off::kAnimNext) : 0;
-    const u32 n_slots = ctl ? game::read_or<u32>(mem, ctl + game::off::kAnimSlotCount) : 0;
-    const uptr slots = ctl ? game::read_ptr(mem, ctl + game::off::kAnimSlots) : 0;
+    const uptr as = comps ? game::read_ptr(mem, comps, game::off::kCompAnim) : 0;
+    const uptr a1 = as ? game::read_ptr(mem, as, game::off::kAnimNext) : 0;
+    const uptr ctl = a1 ? game::read_ptr(mem, a1, game::off::kAnimNext) : 0;
+    const u32 n_slots = ctl ? game::read_or(mem, ctl, game::off::kAnimSlotCount) : 0;
+    const uptr slots = ctl ? game::read_ptr(mem, ctl, game::off::kAnimSlots) : 0;
     u32 holds = 0;
     for (u32 k = 0; slots && k < n_slots && k < 8; ++k) {
       const uptr e = game::read_ptr(mem, slots + k * game::off::kAnimSlotSize);
-      const uptr h = e ? game::read_ptr(mem, e + game::off::kAnimSlotHold) : 0;
-      if (h && (game::read_or<u32>(mem, h + game::off::kAnimHoldFlags) & kHoldGuard))
+      const uptr h = e ? game::read_ptr(mem, e, game::off::kAnimSlotHold) : 0;
+      if (h && (game::read_or(mem, h, game::off::kAnimHoldFlags) & kHoldGuard))
         holds |= 1u << k;
     }
     game::ActorInfo a{};

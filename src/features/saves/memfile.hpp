@@ -36,6 +36,19 @@ bool write_pod(platform::IMemory& mem, uptr addr, const T& v) noexcept {
   return mem.write_bytes(addr, bytes_of(v)).has_value();
 }
 
+// The same copies at base + field, of a value the field's size (e.g. a std::array for a Vec3 field).
+template <typename T, typename F>
+  requires(sizeof(T) == sizeof(F))
+bool read_pod(platform::IMemory& mem, uptr base, game::Field<F> f, T& out) noexcept {
+  return read_pod(mem, base + f, out);
+}
+
+template <typename T, typename F>
+  requires(sizeof(T) == sizeof(F))
+bool write_pod(platform::IMemory& mem, uptr base, game::Field<F> f, const T& v) noexcept {
+  return write_pod(mem, base + f, v);
+}
+
 // Plausible world-space coordinates (rejects NaN and absurd magnitudes).
 inline bool finite_coord(f32 v) noexcept { return v == v && v > -1e9f && v < 1e9f; }
 

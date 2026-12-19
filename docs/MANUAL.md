@@ -408,7 +408,7 @@ Under the list:
 
 - **📁 (known watches)**: the built-in watches: x, y, z, facing, move angle, speed, y speed, camera angle /
   pitch / distance, input, stick, lag, timer, frame, map, air wall, jump height, safety, safety flags, time of
-  day, door closes, drown timer, fade timer, respawn in, drown state, respawn x / y / z. Each can be in the list once. **door closes** is for the
+  day, door closes, drown timer, fade timer, respawn in, drown state, respawn x / y / z, void phase, voided phase. Each can be in the list once. **door closes** is for the
   door chosen in the actor browser (its **close timer watch**), and **drown state**, **drown timer**, **fade timer**
   **respawn in** and **respawn x** / **y** / **z** for the animal chosen there (its **drown timer watches**): added from here, they show
   **-** until one is. They're not kept for the next start, since that door or animal will be gone by then.
@@ -417,6 +417,11 @@ Under the list:
   **safety** and **safety flags** show the game's safety section, below.
   **time of day** is the game's clock: **24h** as a gossip stone tells it (`21:05`, the default), **12h**
   (`9:05 PM`) or **sec**, the seconds into the day (0 to 86399). **N/A** while there's no clock (not in play).
+  **void phase** is the void check's 10-frame counter (0 to 9), which picks the rays its far ground probe casts
+  that frame; **N/A** while there's no Link. It can be locked (0 to 9), which pins the probe to one set of rays: the
+  one after the locked phase (phase + 1, 0 after 9), as the game counts on before it casts. **voided phase** is the
+  void phase of the frame Link last voided for being too far from the ground (the fence, not a deadly cell), **-**
+  until he has.
 - **+ (custom watch)**: a watch of any memory address. Type the address (D-pad left / right: digit, up / down:
   change it), **L** to add. It starts from your last memory watch, as in gz. One watch per address. Changed your
   mind? **B**, or D-pad left past the first digit to the **x** that takes the folder's place and **L**: no watch is
@@ -668,6 +673,17 @@ drowning, it tries again, up to 3 times. It then stops, with the result in `log.
 test starts where he stands, so put him at the edge facing the water yourself.
 It moves nothing else. Its A presses go through the remote's input, so don't run a remote script's `input` at the same
 time.
+
+**tests > void probe > void probe phase** (**off** unless set; **0** to **9**, or **cycle**) chooses the phase of
+Link's void probe for a trick that moves him far in one frame: a pull, a clip through a wall, a warp. After such a move
+nothing may be under him, so the game falls back on the nearest ground its probe has found, and voids him if that's 8 m
+or more away. That probe fires 6 or 7 of its 64 rays a frame, which ones by a phase counting 0 to 9 (FINDINGS 9.8), so
+whether the rays on the frames after the move find ground decides it. With a phase chosen, it's set every frame until
+Link moves over 4 m in one frame; that move's phase goes to `log.txt` and on screen ("void probe phase 3: Link moved
+12.4 m in a frame"), and the phase is then left to count on. Once he has stood on the ground for half a second it's set
+again. **cycle** takes 0 to 9 in turn, the next after each such move. A position, memfile or scene load moves him that
+far too, and counts the same. The game only counts the phase while its probe has ground remembered; without any it
+starts again from 0.
 
 #### 2.8.1 Heap
 

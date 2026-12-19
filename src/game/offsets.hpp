@@ -70,7 +70,10 @@ inline constexpr Field<uptr> kHandleEntryActor{0x40};
 inline constexpr Field<u32> kHandleEntryId{0x48};  // generation
 inline constexpr Field<uptr> kHandleEntry{0x08};
 inline constexpr Field<u32> kHandleId{0x10};  // -1 for none
+inline constexpr Field<u16> kHandleFlags{0x16};
 inline constexpr u32 kHandleSize = 0x14;
+inline constexpr u32 kHandleFullSize = 0x18;
+inline constexpr u32 kHandleEntrySize = 0x50;
 
 // --- Actor --------------------------------------------------------------------------------------
 inline constexpr Field<uptr> kActorStatus{0x08};  // status object; its kStatusLife is the life component
@@ -114,10 +117,12 @@ inline constexpr Field<uptr> kCompBase{0x2B8};  // life / hit / fall
 inline constexpr Field<uptr> kCompLiftable{0x2C0};
 inline constexpr Field<uptr> kCompLifter{0x2C8};
 inline constexpr Field<uptr> kCompPlayer{0x358};  // restart point, JS height, Nayru, ground flags
+inline constexpr Field<uptr> kCompQueryTable{0x338};
 inline constexpr Field<uptr> kPlayerCameraComponent{0x360};
 inline constexpr Field<uptr> kCompQuadruped{0x388};
 inline constexpr Field<uptr> kCompRidable{0x3A0};
 inline constexpr Field<uptr> kCompBody{0x3A8};  // its kBodyStanding
+inline constexpr Field<uptr> kCompShootable{0x3D0};
 inline constexpr Field<uptr> kCompAiRecords{0x3D8};
 inline constexpr Field<uptr> kCompProbe{0x460};  // ground-map probe
 inline constexpr Field<uptr> kCompAttention{0x578};
@@ -229,6 +234,23 @@ inline constexpr Field<uptr> kPhysCtrlHolder{0x10};  // its controller holder
 inline constexpr Field<uptr> kPhysCtrlHome{0x180};   // its kPhysHomePos is the home position
 inline constexpr Field<Vec3> kPhysHomePos{0x10};
 inline constexpr Field<uptr> kPhysCtrlBody{0x190};   // rigid body
+inline constexpr u32 kPhysCompMinSize = 0x40;
+inline constexpr Field<uptr> kPhysCtrlTable{0xE0};
+inline constexpr Field<u32> kPhysTableCount{0x08};
+inline constexpr Field<uptr> kPhysTableRows{0x10};
+inline constexpr u32 kPhysTableRowSize = 0x18;
+inline constexpr Field<u32> kPhysTableRowKey{0x08};
+inline constexpr u32 kPhiveBodySize = 0x178;
+inline constexpr u32 kBodyReqSize = 0x108;
+
+// Bullet controller.
+inline constexpr u32 kBulletSize = 0x138;
+inline constexpr Field<u32> kBulletEnabledFlags{0x48};
+inline constexpr Field<Bytes> kBulletCurrMotion{0x4C};
+inline constexpr Field<Bytes> kBulletPrevMotion{0x94};
+inline constexpr Field<uptr> kBulletContacts{0xF0};
+inline constexpr u32 kBulletContactsSize = 0xA5;
+inline constexpr Field<u32> kBulletMode{0xF8};
 inline constexpr Field<uptr> kHolderCct{0x08};       // character controller property
 inline constexpr Field<u32> kHolderCount{0x50};
 inline constexpr Field<uptr> kHolderEntries{0x58};
@@ -494,14 +516,63 @@ inline constexpr Field<u32> kAiRecBucketCount{0x2C};
 inline constexpr u32 kAiRecBucketSize = 0x38;  // key at +0
 inline constexpr Field<u32> kAiRecBucketRecordCount{0x08};
 inline constexpr Field<uptr> kAiRecBucketRecords{0x10};
+inline constexpr Field<Bytes> kAiRecBucketTail{0x24};
+inline constexpr u32 kAiRecBucketTailField = 0x04;  // within kAiRecBucketTail
 inline constexpr u32 kAiRecRecordSize = 0xF8;
 
 // The hookshot's record.
+inline constexpr Field<u32> kHookRecMode{0x10};
+inline constexpr Field<Bytes> kHookRecHookLink{0x20};
+inline constexpr Field<Bytes> kHookRecAttachLink{0x38};
+inline constexpr Field<uptr> kHookRecBone{0x50};
+inline constexpr Field<Bytes> kHookRecScalarBlock{0x58};
+inline constexpr u32 kHookRecScalarBlockLen = 0xA0;
+inline constexpr Field<Vec3> kHookRecDir{0x7C};
 inline constexpr Field<Vec3> kHookRecStart{0xA0};   // where the shot started (Link's hand)
 inline constexpr Field<Vec3> kHookRecTarget{0xAC};  // the spot the shot aimed at
+inline constexpr Field<u32> kHookRecPhase{0xBC};
+inline constexpr Field<u32> kHookRecFlagCC{0xCC};
+inline constexpr Field<u32> kHookRecFlagD0{0xD0};
+inline constexpr Field<u32> kHookRecFlagD4{0xD4};
 inline constexpr Field<u8> kHookRecActive{0xD8};    // 1 while a shot runs
+inline constexpr Field<u8> kHookRecFlags{0xD9};
+inline constexpr Field<u8> kHookRecFlagDA{0xDA};
 inline constexpr Field<u8> kHookRecState{0xDE};     // 0 idle, 2 flying out, 3 pulling, 4 coming back
+inline constexpr Field<u8> kHookRecRequest{0xDF};
 inline constexpr Field<u8> kHookRecReady{0xE0};
+inline constexpr Field<u8> kHookRecFlagF4{0xF4};
+
+// --- ShootableComponent (component kCompShootable) ----------------------------------------------
+inline constexpr u32 kShootCompSize = 0x2A4;
+inline constexpr Field<Bytes> kShootCompFlags{0x20};
+inline constexpr Field<u32> kShootCompActiveStateIdx{0x24};
+inline constexpr Field<uptr> kShootCompActiveStatePtr{0x30};
+inline constexpr Field<uptr> kShootCompStates{0x38};  // array of state pointers
+inline constexpr Field<u32> kShootCompType{0xD8};
+inline constexpr Field<Bytes> kShootCompVectorsA{0x100};
+inline constexpr Field<Bytes> kShootCompVectorsB{0x12C};
+inline constexpr Field<Bytes> kShootCompCachedRecord{0x168};
+inline constexpr Field<Bytes> kShootCompTail{0x260};
+inline constexpr Field<Bytes> kShootCompMotion{0x264};
+
+inline constexpr Field<uptr> kShootStateComp{0x48};
+inline constexpr Field<f32> kShootIdleTimer{0x08};
+inline constexpr Field<u8> kShootIdleFlag{0x60};
+inline constexpr Field<f32> kShootReadyTimer{0x10};
+inline constexpr Field<Bytes> kShootFlightHitLink{0xF8};
+
+// --- HitCheck query table (component kCompQueryTable) -------------------------------------------
+inline constexpr Field<uptr> kQueryTableRows{0x20};
+inline constexpr Field<u32> kQueryTableCount{0x2C};
+inline constexpr u32 kQueryRowSize = 0x10;
+inline constexpr Field<uptr> kQueryRowPtr{0x08};
+inline constexpr u32 kQuerySize = 0xDA;
+inline constexpr Field<Vec3> kQueryOrigin{0x4C};
+inline constexpr Field<Vec3> kQueryDirection{0x58};
+inline constexpr Field<u16> kQueryStatus{0x94};
+inline constexpr Field<Bytes> kQueryResult{0xA8};
+inline constexpr u32 kQueryResultSize = 0x32;
+inline constexpr Field<u32> kQueryResultBodyId{0xD0};
 
 // --- Event manager: [[main+event_mgr_ptr]] -------------------------------------------------------
 inline constexpr Field<uptr> kEventMgrEvent{0x68};  // the running event

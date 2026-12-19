@@ -1202,10 +1202,10 @@ void VoidMapFeature::on_overlay(render::Overlay3D& ov) noexcept {
 // The void phase when Link voids far from the ground, whether the map is shown or not.
 void track_voided_phase(const game::GameEnv& env) noexcept {
   const uptr actor = game::link_actor();
-  const uptr parts = actor ? env.read_ptr(actor + game::off::kActorComponents) : 0;
-  const uptr player = game::aligned_ptr(parts) ? env.read_ptr(parts + game::off::kCompPlayer) : 0;
-  const uptr probe = game::aligned_ptr(parts) ? env.read_ptr(parts + game::off::kCompProbe) : 0;
-  const auto flags = game::aligned_ptr(player) ? env.read_opt<u32>(player + kPlayerGroundFlags) : std::nullopt;
+  const uptr parts = actor ? env.read_ptr(actor, game::off::kActorComponents) : 0;
+  const uptr player = game::aligned_ptr(parts) ? env.read_ptr(parts, game::off::kCompPlayer) : 0;
+  const uptr probe = game::aligned_ptr(parts) ? env.read_ptr(parts, game::off::kCompProbe) : 0;
+  const auto flags = game::aligned_ptr(player) ? env.read_opt(player, game::off::kPlayerOnGround) : std::nullopt;
   const auto phase =
       game::aligned_ptr(probe) ? env.read_opt<i32>(probe + game::off::kProbeCPhase) : std::nullopt;
   if (!flags || !phase)

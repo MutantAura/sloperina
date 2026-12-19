@@ -1598,7 +1598,35 @@ and **safety flags** watches read it (`game/safety_mgr.cpp`).
   current, the bomb put in front of Link). The level byte `+0x2D1` alone (2 = medium) isn't enough: the reaction
   also reads the hit's contact records (lists at `+0x210` and `+0x1338`).
 - **The hook** is an actor named `Shootable_Hook` in the actor tree (9.5): state at `+0x2C` (4 or 5 out, 6 put
-  away), position at `+0x31C`.
+  away), position at `+0x31C`, rotation 3x3 at `+0x328`. Both the longshot (`0xAD28A0F2`) and hookshot (`0x9472DF51`)
+  buckets keep their own live `Shootable_Hook` actor simultaneously (weak `ActorLink` at `rec+0x20`; attachment
+  `ActorLink` at `rec+0x38`; bone name `const char*` at `rec+0x50`).
+- **Hookshot internals (1.0.0; disassembled and verified live in Lichii):**
+  - **`ShootableComponent` (`c = [[hook+0x270]+0x3D0]`):** owns `c+0x18 == hook`, type `7` at `c+0xD8`, flags at
+    `c+0x20`, current state index (`0..5`) at `c+0x24`, current state pointer at `c+0x30`, six state objects at
+    `c+0x38[0..5]` (sizes `{0x68, 0x58, 0x110, 0x78, 0x90, 0x68}`: `state[0]` Idle, `state[2]` Flight `vtable
+    main+0x4B0A108` with cached hit `ActorLink` at `+0xF8`, `state[3]` Hooked/Pulling `vtable main+0x4B0A200`), and a
+    mirrored `0xF8`-byte cached record at `c+0x168`.
+  - **`HitCheck` query (`table = [[hook+0x270]+0x338]`):** rows at `[table+0x20]`, count at `[table+0x2C]`, stride
+    `0x10`, key `0x72CE0D7B`, vtable `main+0x4B06970`. `+0x4C` origin `Vec3`, `+0x58` direction `Vec3`, `+0x94` u16
+    status (0 when idle), `+0xA8..0xD9` last result (`+0xD0` u32 body ID, `0xFFFFFFFF` when empty).
+  - **Separate native `Bullet` collision controller (`root = [[[hook+0x270]+0x50]+0x20]`):** table at `[root+0xE0]`
+    (count at `+0x08`, rows at `+0x10`, stride `0x18`), key `0x59F6B911` at `row+0x08`, controller pointer at
+    `row+0x00` (vtable `main+0x4BD2270`), main physics body at `root+0x190`. In the controller: `+0x48` bit 0 =
+    enabled, `+0x4C..0xDB` = 36 floats (current pos/rot3x3/vel/ang_vel at `+0x4C`, previous at `+0x94`), `+0xF0` =
+    live contact set, `+0xF8` = mode (`2`). Native 1.0.0 entry points: enable `main+0x386BA20`, disable
+    `main+0x386BA70`, set pos `main+0x386BB80`, set rot `main+0x386BC60`, set vel `main+0x386BBC0`, set ang vel
+    `main+0x386BCD0`, update `main+0x386C380`; `ActorLink` bind `main+0x2ACC80` (`bool(link, actor, flags)`).
+  - **Live stored state (idle → genuine HSS):** `ShootableComponent` stays in `state[0]` (`c+0x20 = 3`, `c+0x24 = 0`,
+    `c+0x28 = 1`, `c+0x260 = 0x0E`, `c+0x262 = 1`; `state[0]+0x08 = 1.0f`, `state[0]+0x60 = 0`; `state[1]+0x10 = 1.0f`);
+    `rec` holds `+0x10 = 2`, `+0xBC = 2`, `+0xCC/+0xD0/+0xD4 = 1`, `+0xD8 = 0`, `+0xD9 = 0x6A` (bit 5 `0x20` required
+    by `main+0x2FECD14`; `cached_record+0xD9 = 0x2A`), `+0xDA = 1`, `+0xDE = 0`, `+0xDF = 0`, `+0xE0 = 0`, `+0xF4 = 7`.
+    The `Bullet` controller stays enabled (`+0x48 & 1 == 1`) at the stored position with zero velocity while the main
+    body is suppressed (`cct_force_no_hit`, bit 11 at `body+0x70`). Every physics step `BulletController::update`
+    performs a static overlap test at that position and populates `[bullet+0xF0]`. On the next shot, if `Bullet`
+    overlaps a hookshotable collider (producing live contacts), the hook jumps `0 → 3` and pulls Link to that
+    position; if `Bullet` has 0 contacts (e.g. sitting slightly in front of a thin surface), the shot falls through
+    to `0 → 2` (normal flight / fake storage).
 - **What a stored shot does depends on the wall it meets:**
   - **Pull** (state 0 → 3): the hook glides out to the aimed spot and Link is pulled there.
   - **Dink:** the game runs it as a normal shot (0 → 2) and the hook bounces off within a frame or two (the mod

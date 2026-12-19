@@ -5,6 +5,7 @@
 
 #include "app/feature.hpp"
 #include "core/math.hpp"
+#include "game/hookshot.hpp"
 
 namespace gz::features {
 
@@ -32,6 +33,9 @@ class HsStoreFeature final : public app::Feature {
   // The hook out now near Link, else the furthest point the last shot's hook reached this session.
   std::optional<Vec3> hook_pos() const noexcept;
   bool force_available() const noexcept;
+  bool set_storage_available() const noexcept;
+  Result<void, game::HookshotError> set_storage_at(Vec3 pos) noexcept;
+  void sync_storage_state(u32 weapon_key, bool stored) noexcept;
   bool hook_shown() const noexcept { return show_overlay; }
 
   bool show_overlay = false;

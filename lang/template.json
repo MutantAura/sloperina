@@ -927,6 +927,7 @@
     "memfile load: the map didn't reload": "",
     "memfile loaded": "",
     "memfile loaded, but Link couldn't be moved to its position": "",
+    "memfile loaded, but hookshot storage couldn't be restored": "",
     "memfile name": "",
     "memfile not deleted (see the log)": "",
     "memfile output buffer too small": "",

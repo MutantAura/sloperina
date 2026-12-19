@@ -28,6 +28,8 @@ class HsStoreFeature final : public app::Feature {
 
   // -1 no record, 0 no storage, 1 storage (the most of the longshot's and the hookshot's).
   int have() const noexcept;
+  // Whether `weapon_key`'s record holds storage now.
+  bool storage_held(u32 weapon_key) const noexcept;
   // The first weapon record's shot, with `stored` from have(); nullopt while have() < 0.
   std::optional<HookshotState> read_state() const noexcept;
   // The hook out now near Link, else the furthest point the last shot's hook reached this session.
@@ -36,7 +38,6 @@ class HsStoreFeature final : public app::Feature {
   bool set_storage_available() const noexcept;
   Result<void, game::HookshotError> set_storage_at(Vec3 pos) noexcept;
   void sync_storage_state(u32 weapon_key, bool stored) noexcept;
-  bool hook_shown() const noexcept { return show_overlay; }
 
   bool show_overlay = false;
   bool force_storage = false;

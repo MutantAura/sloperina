@@ -2982,3 +2982,36 @@ The timing below is from the unmodified game only; the contact and collision res
   game's own ducking system and resumes seamlessly on unmute. (Note: `Sound::setIgnoreDucking` `main+0x36CEA70` sets
   `[sound+1] |= 1`, which skips both `+0x15C` and `+0x80` for that sound.) `features/link/cheats.cpp` (`Cheat::MuteBgm`) mutes `Bgm`,
   `BgmInsideWorldFolder`, and `DemoBgmDefault` with a 0.05 s fade while leaving fanfares and all SFX audible.
+
+### 9.53 Twinrova's fight: two actors, then one, switched by the stage's Logic (1.0.0 game files; strings only, not checked in game)
+- **Where it lives:** `TwinrovaStage` (`romfs/Banc/DreamWorld/TwinrovaStage_*.bcett.byml.zs`) places no boss actor. Its
+  Logic root `romfs/Logic/TwinrovaStage_8656.logic.root.ainb` runs the prefab module
+  `Enemy_DungeonBoss_Twinrova_Prefab_6165.logic.module.ainb`, which holds the actor instances
+  `Enemy_KotakeKoumeBattleManager_27be`, `Enemy_DungeonBoss_Koume_a27a`, `Enemy_DungeonBoss_Kotake_db41` and
+  `Enemy_DungeonBoss_Twinrova_ed76`, and creates or deletes them by layer: `Cerate_Boss_00` / `Delete_Boss_00` (the
+  sisters), `Cerate_Boss_01` / `Delete_Boss_01` (Twinrova), `Create_WarpPrefab` (the blue warp afterwards).
+- **GameData it reads and writes** (all unsaved, `s = -1`, so memfiles carry them as session fields):
+  `DreamWorld_BossAppear` (r `0x09`), `Enemy_DungeonBoss_TwinrovaChange` (r `0x01`), `SpiritTemple_Boss_IsCombine` and
+  `SpiritTemple_Boss_IsSplit` (r `0x09`), `SpiritTemple_Boss_CombineRetryCount` and `SpiritTemple_Boss_SplitRetryCount`
+  (Int, r `0xA0`). The root reads them with `HoldGameDataGetBoolSimple`; the prefab writes them with
+  `TriggerGameDataSetBoolTrue/False`. `IsBossBattle` (r `0x08`) is also unsaved.
+- **Phase 1:** `Enemy_DungeonBoss_Kotake` and `Enemy_DungeonBoss_Koume` (separate actors) with
+  `Enemy_KotakeKoumeBattleManager`, whose AI root is the native node `ExecuteKotakeKoumeBattleManagerAI`. The manager's
+  blackboard (`BlackboardParamTable/Enemy_KotakeKoumeBattleManager`): S32 `SyncLife` (init 12, the shared life),
+  F32 `MinDirRotAngle`, `MinRange`, `MaxRange`, Vec3 `RoomCenterPos`, `BattleTargetPos`, Bool `IsDebugDraw`. Its param
+  `game__enemy__KotakeKoumeBattleManagerParam/Default`: `IntervalFrame` 480, `MinRange` 8, `MaxRange` 19,
+  `ChangeAttackStateAngleDiff` 40, `IsKotakeFirstRotateLeft` true. It sets the Logic bools `IsEnableFireField` /
+  `IsEnableIceField` (the prefab swaps the env palette `SpiritTemple_BossFire` / `SpiritTemple_BossIce` on them).
+- **Phase 2:** the merged actor `Enemy_DungeonBoss_Twinrova` (its own pack). Its fight runs three action sequences,
+  `Enemy_DungeonBoss_Twinrova_LandBattle`, `_LandBattle_Middle` and `_LandBattle_Climax`; the utility root and the
+  Middle/Climax sequences pick by `QueryActorLife` (`RemainingPercent`) through `SelectorMathLessOrEqualF32`, so the
+  sub-phase follows its life. Blackboard keys seen: `Twinrova_RoomCenterPos`, `Twinrova_AttackAnchorPos`,
+  `Twinrova_FieldHeight`, `Twinrova_PrevElement`, `Twinrova_CurrentTargetPosIndex`, `Twinrova_PreTargetPosIndex`,
+  `Twinrova_SameElementBulletContinuityNum`, `Twinrova_AttackChainedNum`, `Twinrova_IsTargetUnderField`,
+  `Twinrova_IsEnabledMoveRushAttack`, `IsStartBattle`.
+- **Boss AI graphs live inside the actor packs** (`romfs/Pack/Actor/Enemy_DungeonBoss_*.pack.zs`, `AI/*.ainb`), not in
+  `romfs/AI/`; only Volvagia has a loose module there. The other bosses' Logic prefabs are in `romfs/Logic/`
+  (`Enemy_DungeonBoss_<Name>_Prefab_*.logic.module.ainb`; Ganon also has `Enemy_DungeonBoss_Ganon_SecondHalfBattle`).
+- **Not known yet:** whether the root creates `Boss_01` directly on boot when `Enemy_DungeonBoss_TwinrovaChange` /
+  `SpiritTemple_Boss_IsCombine` are already set (the retry counters suggest a retry path), and what ResetGimmick does
+  to the boss layers.

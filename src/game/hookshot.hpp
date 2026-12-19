@@ -17,7 +17,7 @@ inline constexpr usize kHookshotStates = 6;
 inline constexpr usize kHookshotRecordSize = 0xF8;
 inline constexpr usize kHookshotBoneMax = 64;
 inline constexpr usize kHookshotRefNameMax = 96;
-inline constexpr u32 kHookshotSnapshotVersion = 1u;
+inline constexpr u32 kHookshotSnapshotVersion = 2u;
 
 struct HookshotWeaponInfo {
   u32 key;
@@ -30,8 +30,6 @@ inline constexpr std::array<HookshotWeaponInfo, 2> kHookshotWeapons{{
 }};
 
 namespace hsoff {
-inline constexpr usize kBucketTailSize = 0x14;
-
 inline constexpr u32 kRecStart = 0xA0;   // Vec3: where the shot started (Link's hand)
 inline constexpr u32 kRecTarget = 0xAC;  // Vec3: the aimed spot
 inline constexpr u32 kRecActive = 0xD8;
@@ -116,12 +114,11 @@ struct HookshotBulletSnapshot {
 };
 
 // Self-contained, all-zero default-constructible snapshot of one Shootable_Hook weapon record.
+// Memfiles store its bytes as they are: a layout change needs a new kHookshotSnapshotVersion.
 struct HookshotRecordSnapshot {
   u32 version = 0;
   u32 key = 0;
-  u32 index = 0;
-  u32 bucket_count = 0;
-  std::array<u8, hsoff::kBucketTailSize> bucket{};
+  std::array<u8, 0x14> bucket{};  // weapon bucket +0x24..0x37
   std::array<u8, kHookshotRecordSize> record{};
   std::array<char, kHookshotBoneMax> bone{};
   bool tracked_storage = false;
@@ -146,8 +143,7 @@ struct HookshotHandle {
   uptr body = 0;
   uptr query = 0;
   u32 key = 0;
-  u32 index = 0;
-  u32 bucket_count = 0;
+  bool shot_active = false;  // rec+0xD8: a shot is out
 };
 
 enum class HookshotError : u8 {
@@ -174,18 +170,11 @@ uptr hookshot_weapon_record(const GameEnv& env, u32 key) noexcept;
 // Whether the active build has all offsets required to apply hookshot storage state (1.0.0).
 bool hookshot_apply_supported(const GameEnv& env) noexcept;
 
-// Validates and resolves all live pointers for one weapon record without mutating game memory.
-std::optional<HookshotHandle> resolve_hookshot(const GameEnv& env, u32 key, u32 index = 0) noexcept;
+// Validates and resolves all live pointers for record 0 of `key` without mutating game memory.
+std::optional<HookshotHandle> resolve_hookshot(const GameEnv& env, u32 key) noexcept;
 
-// Resolves the preferred live Shootable_Hook record (longshot first if owned, else hookshot first).
-std::optional<HookshotHandle> resolve_preferred_hookshot(const GameEnv& env) noexcept;
-
-// Captures a live hookshot record into `HookshotRecordSnapshot` (for memfiles or synthetic base).
-std::optional<HookshotRecordSnapshot> capture_hookshot(const GameEnv& env, const HookshotHandle& h,
-                                                       bool tracked_storage = false) noexcept;
-
-// Mutates a captured snapshot into a stored idle (state 0) HSS state at world position `pos`.
-void make_synthetic_hookshot(HookshotRecordSnapshot& snap, Vec3 pos, Vec3 link_pos) noexcept;
+// Captures a live hookshot record into `HookshotRecordSnapshot` (tracked_storage left false).
+std::optional<HookshotRecordSnapshot> capture_hookshot(const GameEnv& env, const HookshotHandle& h) noexcept;
 
 // Preflights `snap` against `h`, resolves actor references, then commits the state to game memory.
 Result<void, HookshotError> apply_hookshot(const GameEnv& env, const HookshotHandle& h,

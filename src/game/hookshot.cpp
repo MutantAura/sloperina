@@ -38,8 +38,6 @@ namespace actor_off {
 constexpr u32 kRuntimeId = 0x18;
 constexpr u32 kState = 0x2C;
 constexpr u32 kMaxState = 7u;
-constexpr u32 kPreActor = 0x3D8;
-constexpr u32 kPreInstanceId = 0x88;
 constexpr usize kMappedSize = 0x3E0;
 }  // namespace actor_off
 
@@ -192,11 +190,10 @@ auto comp_fields(Comp& c) noexcept {
   }};
 }
 
-// Persistent .bss storage for restored bone names when a snapshot's bone string differs from the
-// live pointer in rec+0x50 / cached+0x50.
-constexpr usize kBoneSlots = 8;
-std::array<std::array<char, kHookshotBoneMax>, kBoneSlots> g_restored_bone{};
-std::array<std::array<char, kHookshotBoneMax>, kBoneSlots> g_restored_cached_bone{};
+// Persistent .bss storage, one per weapon, for restored bone names when a snapshot's bone string
+// differs from the live pointer in rec+0x50 / cached+0x50.
+std::array<std::array<char, kHookshotBoneMax>, kHookshotWeapons.size()> g_restored_bone{};
+std::array<std::array<char, kHookshotBoneMax>, kHookshotWeapons.size()> g_restored_cached_bone{};
 
 template <usize Off, typename T, usize N>
   requires std::is_trivially_copyable_v<T>
@@ -325,11 +322,10 @@ uptr linked_actor(const GameEnv& env, uptr handle) noexcept {
   return actor;
 }
 
-u64 read_instance_id(const GameEnv& env, uptr actor) noexcept {
-  const auto id = env.read_at<u64>(actor, {actor_off::kPreActor}, actor_off::kPreInstanceId);
-  if (!id.has_value() || *id == 0xFFFFFFFFFFFFFFFFull || *id == 0xFFFFFFFFull)
-    return 0;
-  return *id;
+// Record 0 of weapon bucket `b`; 0 if it has none or it is unmapped.
+uptr bucket_record(const GameEnv& env, uptr b, bool write) noexcept {
+  const uptr rec = (b && env.read_or<u32>(b + bucket_off::kRecordCount)) ? env.read_ptr(b + bucket_off::kRecords) : 0;
+  return mapped(env, rec, kHookshotRecordSize, write) ? rec : 0;
 }
 
 uptr find_component(const GameEnv& env, uptr hook, std::array<uptr, kHookshotStates>& out_states) noexcept {
@@ -437,7 +433,7 @@ bool capture_ref(const GameEnv& env, uptr handle, uptr link, uptr hook,
   } else if (a == hook) {
     out.kind = HookshotRefKind::Hook;
   } else {
-    out.instance_id = read_instance_id(env, a);
+    out.instance_id = actor_instance_id(a).value_or(0);
     out.kind = out.instance_id ? HookshotRefKind::Banc : HookshotRefKind::Session;
     out.runtime_id = env.read_or<u32>(a + actor_off::kRuntimeId);
     if (!read_cstr_into(env, env.read_ptr(a + off::kActorName), out.name))
@@ -463,7 +459,7 @@ uptr find_unique_actor(const GameEnv& env, const HookshotActorRef& ref) noexcept
       continue;
     }
     const bool ok = (ref.kind == HookshotRefKind::Banc)
-                        ? (read_instance_id(env, a) == ref.instance_id)
+                        ? (actor_instance_id(a).value_or(0) == ref.instance_id)
                         : (env.read_or<u32>(a + actor_off::kRuntimeId) == ref.runtime_id);
     if (!ok)
       continue;
@@ -575,10 +571,6 @@ bool restore_bullet(const GameEnv& env, uptr bullet, uptr body,
   return actual_enabled == snap.enabled && body_is_suppressed(env, body) == snap.body_suppressed;
 }
 
-usize bone_slot_index(u32 key, u32 index) noexcept {
-  return ((key == kLongshotKey) ? 0u : 4u) + (index & 3u);
-}
-
 bool capture_bullet(const GameEnv& env, const HookshotHandle& h, HookshotBulletSnapshot& out) noexcept {
   if (!h.bullet || !h.body)
     return true;
@@ -643,7 +635,7 @@ Result<void, HookshotError> preflight_targets(const GameEnv& env, const Hookshot
     return {};
   if (!h.hook)
     return Err(HookshotError::InvalidHook);
-  if (!h.comp || !env.has_vtable(h.comp, snap.component.vtable))
+  if (!env.has_vtable(h.comp, snap.component.vtable))
     return Err(HookshotError::InvalidComponent);
   for (usize i = 0; i < kHookshotStates; ++i) {
     if (!env.has_vtable(h.states[i], snap.component.states[i].vtable))
@@ -700,7 +692,7 @@ Result<void, HookshotError> commit_hook_state(const GameEnv& env, const Hookshot
     return Err(HookshotError::BindFailed);
   }
 
-  if (snap.bullet.vtable && h.bullet)
+  if (snap.bullet.vtable)
     call_game<void(uptr)>(env.main_base, *env.build->hs_bullet_disable, h.bullet);
 
   const uptr cached = h.comp + comp_off::kCachedRecord;
@@ -733,7 +725,7 @@ Result<void, HookshotError> commit_hook_state(const GameEnv& env, const Hookshot
   if (!env.mem->write<uptr>(h.comp + comp_off::kActiveStatePtr, h.states[comp.flags.current_state]).has_value())
     return Err(HookshotError::InvalidComponent);
 
-  if (snap.query.empty_vtable && h.query && !commit_query(env, h.query, snap.query))
+  if (snap.query.empty_vtable && !commit_query(env, h.query, snap.query))
     return Err(HookshotError::InvalidQuery);
   return {};
 }
@@ -770,13 +762,7 @@ std::string_view hookshot_error_str(HookshotError e) noexcept {
 }
 
 uptr hookshot_weapon_record(const GameEnv& env, u32 key) noexcept {
-  if (!env)
-    return 0;
-  const uptr b = find_bucket(env, link_actor(), key);
-  if (!b || env.read_or<u32>(b + bucket_off::kRecordCount) == 0)
-    return 0;
-  const uptr rec = env.read_ptr(b + bucket_off::kRecords);
-  return mapped(env, rec, kHookshotRecordSize, false) ? rec : 0;
+  return env ? bucket_record(env, find_bucket(env, link_actor(), key), false) : 0;
 }
 
 bool hookshot_apply_supported(const GameEnv& env) noexcept {
@@ -788,27 +774,17 @@ bool hookshot_apply_supported(const GameEnv& env) noexcept {
          b.hs_bullet_set_vel && b.hs_bullet_set_ang_vel;
 }
 
-std::optional<HookshotHandle> resolve_hookshot(const GameEnv& env, u32 key, u32 index) noexcept {
+std::optional<HookshotHandle> resolve_hookshot(const GameEnv& env, u32 key) noexcept {
   if (!env.valid())
     return std::nullopt;
-  const uptr link = link_actor();
-  if (!link)
-    return std::nullopt;
-  const uptr b = find_bucket(env, link, key);
-  if (!b)
-    return std::nullopt;
-  const u32 count = env.read_or<u32>(b + bucket_off::kRecordCount);
-  const uptr recs = env.read_ptr(b + bucket_off::kRecords);
-  if (index >= count || !mapped(env, recs, static_cast<usize>(count) * kHookshotRecordSize, true))
-    return std::nullopt;
-
   HookshotHandle h{};
-  h.link = link;
-  h.bucket = b;
-  h.rec = recs + static_cast<usize>(index) * kHookshotRecordSize;
+  h.link = link_actor();
+  h.bucket = find_bucket(env, h.link, key);
+  h.rec = bucket_record(env, h.bucket, true);
+  if (!h.rec)
+    return std::nullopt;
   h.key = key;
-  h.index = index;
-  h.bucket_count = count;
+  h.shot_active = env.read_or<u8>(h.rec + hsoff::kRecActive) != 0;
   h.hook = linked_actor(env, h.rec + rec_off::kHookLink);
   if (h.hook) {
     const auto name = env.read_cstr<32>(env.read_ptr(h.hook + off::kActorName));
@@ -823,28 +799,10 @@ std::optional<HookshotHandle> resolve_hookshot(const GameEnv& env, u32 key, u32 
   return h;
 }
 
-std::optional<HookshotHandle> resolve_preferred_hookshot(const GameEnv& env) noexcept {
-  const bool has_longshot = pouch_stock("Item_Longshot") > 0;
-  const std::array<u32, 2> order = has_longshot ? std::array<u32, 2>{kLongshotKey, kHookshotKey}
-                                                : std::array<u32, 2>{kHookshotKey, kLongshotKey};
-  for (u32 key : order) {
-    if (auto h = resolve_hookshot(env, key, 0); h && h->hook && h->comp)
-      return h;
-  }
-  return std::nullopt;
-}
-
-std::optional<HookshotRecordSnapshot> capture_hookshot(const GameEnv& env, const HookshotHandle& h,
-                                                       bool tracked_storage) noexcept {
-  if (!env.valid() || !h.rec || !h.bucket)
-    return std::nullopt;
-
+std::optional<HookshotRecordSnapshot> capture_hookshot(const GameEnv& env, const HookshotHandle& h) noexcept {
   HookshotRecordSnapshot r{};
   r.version = kHookshotSnapshotVersion;
   r.key = h.key;
-  r.index = h.index;
-  r.bucket_count = h.bucket_count;
-  r.tracked_storage = tracked_storage;
 
   if (!read_bytes_ok(env, h.bucket + bucket_off::kTail, r.bucket) ||
       !read_slices(env, h.rec, r.record, kRecordSlices) ||
@@ -858,8 +816,6 @@ std::optional<HookshotRecordSnapshot> capture_hookshot(const GameEnv& env, const
       return std::nullopt;
     return r;
   }
-  if (!h.comp)
-    return std::nullopt;
 
   r.have_hook = true;
   if (!capture_bullet(env, h, r.bullet) ||
@@ -872,6 +828,47 @@ std::optional<HookshotRecordSnapshot> capture_hookshot(const GameEnv& env, const
   return r;
 }
 
+Result<void, HookshotError> apply_hookshot(const GameEnv& env, const HookshotHandle& h,
+                                           const HookshotRecordSnapshot& snap,
+                                           bool allow_session_refs) noexcept {
+  if (!hookshot_apply_supported(env))
+    return Err(HookshotError::Unsupported);
+  if (!snapshot_valid(env, snap))
+    return Err(HookshotError::InvalidSnapshot);
+
+  GZ_TRY_VOID(preflight_targets(env, h, snap));
+  GZ_TRY(refs, resolve_all_refs(env, h, snap, allow_session_refs));
+
+  if (!bind_actor_link(env, h.rec + rec_off::kAttachLink, refs.attachment, snap.attachment.flags))
+    return Err(HookshotError::BindFailed);
+
+  const usize bslot = (snap.key == kLongshotKey) ? 0u : 1u;
+  if (snap.have_hook)
+    GZ_TRY_VOID(commit_hook_state(env, h, snap, refs, bslot));
+
+  if (!commit_record_state(env, h, snap, bslot))
+    return Err(HookshotError::NoRecord);
+
+  if (snap.have_hook && snap.bullet.vtable && !restore_bullet(env, h.bullet, h.body, snap.bullet))
+    return Err(HookshotError::BulletFailed);
+  return {};
+}
+
+namespace {
+
+// The preferred live Shootable_Hook record (longshot first if owned, else hookshot first).
+std::optional<HookshotHandle> resolve_preferred_hookshot(const GameEnv& env) noexcept {
+  const bool has_longshot = pouch_stock("Item_Longshot") > 0;
+  const std::array<u32, 2> order = has_longshot ? std::array<u32, 2>{kLongshotKey, kHookshotKey}
+                                                : std::array<u32, 2>{kHookshotKey, kLongshotKey};
+  for (u32 key : order) {
+    if (auto h = resolve_hookshot(env, key); h && h->hook)
+      return h;
+  }
+  return std::nullopt;
+}
+
+// Turns a captured snapshot into a stored idle (state 0) HSS state at world position `pos`.
 void make_synthetic_hookshot(HookshotRecordSnapshot& snap, Vec3 pos, Vec3 link_pos) noexcept {
   auto& comp = snap.component;
   comp.pos = pos;
@@ -928,38 +925,7 @@ void make_synthetic_hookshot(HookshotRecordSnapshot& snap, Vec3 pos, Vec3 link_p
   snap.tracked_storage = true;
 }
 
-Result<void, HookshotError> apply_hookshot(const GameEnv& env, const HookshotHandle& h,
-                                           const HookshotRecordSnapshot& snap,
-                                           bool allow_session_refs) noexcept {
-  if (!hookshot_apply_supported(env))
-    return Err(HookshotError::Unsupported);
-  if (!h.link)
-    return Err(HookshotError::NoLink);
-  if (!h.rec || !h.bucket)
-    return Err(HookshotError::NoRecord);
-  if (!snapshot_valid(env, snap))
-    return Err(HookshotError::InvalidSnapshot);
-
-  GZ_TRY_VOID(preflight_targets(env, h, snap));
-  GZ_TRY(refs, resolve_all_refs(env, h, snap, allow_session_refs));
-
-  if (!bind_actor_link(env, h.rec + rec_off::kAttachLink, refs.attachment, snap.attachment.flags))
-    return Err(HookshotError::BindFailed);
-
-  const usize bslot = bone_slot_index(snap.key, snap.index);
-  if (snap.have_hook)
-    GZ_TRY_VOID(commit_hook_state(env, h, snap, refs, bslot));
-
-  if (!commit_record_state(env, h, snap, bslot))
-    return Err(HookshotError::NoRecord);
-
-  if (snap.have_hook && snap.bullet.vtable && h.bullet && h.body) {
-    if (!restore_bullet(env, h.bullet, h.body, snap.bullet))
-      return Err(HookshotError::BulletFailed);
-  }
-
-  return {};
-}
+}  // namespace
 
 Result<u32, HookshotError> set_hookshot_storage_at(const GameEnv& env, Vec3 pos) noexcept {
   if (!hookshot_apply_supported(env))
@@ -967,12 +933,12 @@ Result<u32, HookshotError> set_hookshot_storage_at(const GameEnv& env, Vec3 pos)
   const auto h = resolve_preferred_hookshot(env);
   if (!h)
     return Err(link_actor() ? HookshotError::NoRecord : HookshotError::NoLink);
-  if (env.read_or<u8>(h->rec + hsoff::kRecActive) != 0)
+  if (h->shot_active)
     return Err(HookshotError::ActiveShot);
   if (!h->bullet || !h->body)
     return Err(HookshotError::InvalidBullet);
 
-  auto snap = capture_hookshot(env, *h, false);
+  auto snap = capture_hookshot(env, *h);
   if (!snap)
     return Err(HookshotError::InvalidComponent);
 

@@ -54,6 +54,12 @@ void store(u8* obj, Field<T> f, const V& v) noexcept {
 // indices, the same in every supported build. Main-binary addresses stay per-build in builds.hpp.
 namespace gz::game::off {
 
+// An array inside a shape: it starts `offset` bytes after this field and holds `count` items.
+struct ShapeArray {
+  u32 offset;
+  u32 count;
+};
+
 // --- Actor manager ------------------------------------------------------------------------------
 // A tree of entries, each holding an actor and a chain of entries with the same key.
 inline constexpr Field<uptr> kActorMgrRoot{0x38};
@@ -331,12 +337,6 @@ inline constexpr Field<std::array<f32, 3>> kMotionRecRequestedVel{0x24};  // z, 
 inline constexpr Field<f32> kMotionRecTurn{0x34};
 inline constexpr Field<std::array<f32, 3>> kMotionRecCollidedVel{0x3C};  // z, x, y
 inline constexpr u32 kMotionRecSize = 0x48;
-
-// An array inside a shape: it starts `offset` bytes after this field and holds `count` items.
-struct ShapeArray {
-  u32 offset;
-  u32 count;
-};
 
 // hknpConvexShape.
 inline constexpr Field<u32> kShapeSize{0x08};

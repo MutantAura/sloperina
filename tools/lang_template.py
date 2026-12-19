@@ -48,10 +48,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
 OUT = ROOT / "lang" / "template.json"
-SOURCE_GLOBS = ("**/*.cpp", "**/*.hpp", "game/generated/*.c")
+SOURCE_GLOBS = ("**/*.cpp", "**/*.hpp", "game/generated/*.bin")
 SKIP_DIRS = {"host"}  # the PC preview, not the module
-# game_font.cpp: glyph names; lang.*: the loader itself; flagnames.c: the game's field names
-SKIP_FILES = {"game_font.cpp", "lang.cpp", "lang.hpp", "flagnames.c"}
+# game_font.cpp: glyph names; lang.*: the loader itself; flagnames/memfilefields: the game's field names
+SKIP_FILES = {"game_font.cpp", "lang.cpp", "lang.hpp", "flagnames.bin", "memfilefields.bin"}
 REMOTE_PREFIX = "remote"  # app/remote*.cpp and functions remote_*: what a script is told
 NOT_TEXT = ("/* not menu text */", "// not menu text")
 LIBC = set((ROOT / "lib" / "imports.txt").read_text(encoding="utf-8").split())
@@ -306,9 +306,9 @@ class Event:
 class Source:
     """One file: its functions (name -> [[parameters, body start, body end]]) and its events."""
 
-    def __init__(self, path):
+    def __init__(self, path, code=None):
         self.path = path
-        self.code = path.read_text(encoding="utf-8", errors="replace")
+        self.code = path.read_text(encoding="utf-8", errors="replace") if code is None else code
         self.blank, literals = blank_code(self.code, path.relative_to(ROOT))
         self.by_name = path.name in SKIP_FILES or path.name.startswith(REMOTE_PREFIX)  # left out by its name
         self.listed = not (self.by_name or SKIP_DIRS.intersection(path.relative_to(SRC).parts))
@@ -763,11 +763,33 @@ class Tree:
         return ""  # a call this can't follow: kept
 
 
+def read_blob_source(path):
+    """Turn a generated .bin/.S string pool into the C declaration Source expects."""
+    stem = path.stem
+    sym = f"{stem}_strs"
+    asm = path.with_suffix(".S").read_text(encoding="utf-8")
+    m = re.search(rf"^\.set {re.escape(sym)}, _{re.escape(stem)}_blob \+ 0x([0-9a-f]+)$", asm, re.M)
+    if not m:
+        raise ParseError(path, 1, f"missing {sym} offset in {path.with_suffix('.S').name}")
+    raw = path.read_bytes()[int(m.group(1), 16):]
+    parts = [p.decode("utf-8") for p in raw.split(b"\x00")[:-1]]
+    lines = [f"const char {sym}[] ="] + [f'  {json.dumps(t)[:-1]}\\0"' for t in parts] + [";"]
+    return "\n".join(lines) + "\n"
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     why = "--why" in sys.argv[1:]
     try:
-        sources = [Source(p) for p in sorted({p for g in SOURCE_GLOBS for p in SRC.glob(g)})]
+        paths = sorted({p for g in SOURCE_GLOBS for p in SRC.glob(g)})
+        sources = []
+        for p in paths:
+            if p.suffix == ".bin":
+                if p.name in SKIP_FILES:
+                    continue
+                sources.append(Source(p, read_blob_source(p)))
+            else:
+                sources.append(Source(p))
     except ParseError as e:
         sys.exit(f"lang_template: {e}; no template written")
     tree = Tree(sources)

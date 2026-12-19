@@ -67,8 +67,8 @@ HOST_TEST_CXXFLAGS    = $(HOST_CXXFLAGS) $(HOST_SANFLAGS)
 
 NSO_DIRS              = platform game render app features
 CXXSRC                = $(foreach d,$(NSO_DIRS),$(wildcard $(SRCDIR)/$(d)/*.cpp) $(wildcard $(SRCDIR)/$(d)/*/*.cpp))
-CSRC                  = $(SRCDIR)/third_party/zstd_stream.c $(wildcard $(SRCDIR)/game/generated/*.c)
-SSRC                  = $(wildcard $(SRCDIR)/platform/*.S)
+CSRC                  = $(SRCDIR)/third_party/zstd_stream.c
+SSRC                  = $(wildcard $(SRCDIR)/platform/*.S) $(wildcard $(SRCDIR)/game/generated/*.S)
 
 OBJS                  = $(patsubst $(SRCDIR)/%.S,$(OBJDIR)/%.o,$(SSRC)) \
                         $(patsubst $(SRCDIR)/%.c,$(OBJDIR)/%.o,$(CSRC)) \
@@ -108,9 +108,9 @@ $(OBJDIR)/third_party/%.o: $(SRCDIR)/third_party/%.c
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) -I$(SRCDIR)/third_party -include $(SRCDIR)/third_party/zstd_shim.h -c $< -o $@
 
-$(OBJDIR)/game/generated/%.o: $(SRCDIR)/game/generated/%.c
+$(OBJDIR)/game/generated/%.o: $(SRCDIR)/game/generated/%.S $(SRCDIR)/game/generated/%.bin
 	@mkdir -p $(@D)
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(ASFLAGS) -I$(SRCDIR)/game/generated -c $< -o $@
 
 $(OBJDIR)/%.o: $(SRCDIR)/%.S
 	@mkdir -p $(@D)
@@ -156,9 +156,9 @@ NSO_ONLY_SRCS         = $(addprefix $(SRCDIR)/, \
                         app/runtime.cpp)
 HOST_LIB_SRCS         = $(filter-out $(NSO_ONLY_SRCS),$(CXXSRC)) \
                         $(wildcard $(TESTDIR)/fakes/*.cpp)
-HOST_GEN_SRCS         = $(wildcard $(SRCDIR)/game/generated/*.c)
+HOST_GEN_SRCS         = $(wildcard $(SRCDIR)/game/generated/*.S)
 HOST_LIB_OBJS         = $(patsubst %.cpp,$(HOST_OBJDIR)/host_lib/%.o,$(HOST_LIB_SRCS)) \
-                        $(patsubst %.c,$(HOST_OBJDIR)/host_lib/%.o,$(HOST_GEN_SRCS))
+                        $(patsubst %.S,$(HOST_OBJDIR)/host_lib/%.o,$(HOST_GEN_SRCS))
 HOST_LIB_ARCHIVE      = $(HOST_OBJDIR)/host_lib/libhost.a
 # Switch-only units whose logic a suite tests on the host against fakes of what they call (the SDK,
 # the IPC transport, the GOT): built like the host library, linked only into the suite named here.
@@ -166,9 +166,17 @@ HOST_SEAM_OBJS        = $(HOST_OBJDIR)/host_lib/$(SRCDIR)/platform/fs.o
 $(HOST_OBJDIR)/tests/test_fs_adapter: $(HOST_OBJDIR)/host_lib/$(SRCDIR)/platform/fs.o
 .SECONDARY: $(HOST_LIB_OBJS) $(HOST_SEAM_OBJS)
 
+$(HOST_OBJDIR)/host_lib/$(SRCDIR)/game/generated/%.o: $(SRCDIR)/game/generated/%.S $(SRCDIR)/game/generated/%.bin
+	@mkdir -p $(@D)
+	$(HOSTCC) -I$(SRCDIR)/game/generated -c $< -o $@
+
 $(HOST_OBJDIR)/host_lib/%.o: %.c
 	@mkdir -p $(@D)
 	$(HOSTCC) -std=gnu11 -O2 -MMD -MP $(HOST_FPFLAGS) -Wall -Wextra -Wno-unused-parameter $(HOST_SANFLAGS) -I$(SRCDIR) -c $< -o $@
+
+$(HOST_OBJDIR)/host_lib/$(SRCDIR)/game/generated/%.o: $(SRCDIR)/game/generated/%.S $(SRCDIR)/game/generated/%.bin
+	@mkdir -p $(@D)
+	$(HOSTCC) -I$(SRCDIR)/game/generated -c $< -o $@
 
 $(HOST_OBJDIR)/host_lib/%.o: %.cpp
 	@mkdir -p $(@D)

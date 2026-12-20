@@ -46,10 +46,6 @@ class LockableFs final : public platform::IFileSystem {
       return Err(platform::FsError::IoError);
     return fs.read_file(p, o);
   }
-  Result<void, platform::FsError> write_file(std::string_view p,
-                                             std::span<const u8> d) noexcept override {
-    return fs.write_file(p, d);
-  }
   Result<void, platform::FsError> delete_file(std::string_view p) noexcept override {
     if ((cmd_locked && p == kToolCmdPath) || (direct_locked && p == kRemoteCmdPath))
       return Err(platform::FsError::IoError);

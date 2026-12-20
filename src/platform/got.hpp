@@ -7,9 +7,6 @@
 
 namespace gz::platform {
 
-// Find the GOT slot for an imported symbol in `module` (via MOD0 -> .dynamic -> .rela/.rela.plt).
-uptr* got_slot(uptr module_base, std::string_view symbol_name) noexcept;
-
 // Untyped low-level GOT hooker. Returns nullptr on success or an error message.
 const char* got_hook(uptr module_base, std::string_view symbol_name, void* replacement,
                      void* fallback_fn, void** out_next) noexcept;
@@ -28,6 +25,13 @@ template <typename Fn>
 
 // Look up an exported symbol in `module_base` via MOD0 -> .dynamic -> .dynsym.
 void* got_export(uptr module_base, std::string_view symbol_name) noexcept;
+
+// Typed wrapper around got_export(): writes `out` and returns true when found.
+template <typename Fn>
+bool resolve_export(uptr module_base, std::string_view symbol_name, Fn& out) noexcept {
+  out = reinterpret_cast<Fn>(got_export(module_base, symbol_name));
+  return out != nullptr;
+}
 
 // Find the base address of the Horizon module containing code address `addr`.
 uptr got_module_of(uptr addr) noexcept;

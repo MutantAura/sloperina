@@ -38,13 +38,11 @@ class PlacerFeature final : public app::Feature {
  public:
   constexpr PlacerFeature() noexcept = default;
 
-  std::string_view name() const noexcept override { return "placer"; }
   void on_frame(bool menu_open) noexcept override;
   void on_overlay(render::Overlay3D& ov) noexcept override;
   void on_ui_frame(render::UiFrame& ui) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& s) noexcept override;
-  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
   bool remote_placer(std::string_view args, StringSink& out) noexcept;
 
   bool start(PlacerMode m, std::string_view actor_name = {}) noexcept;

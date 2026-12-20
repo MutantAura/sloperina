@@ -27,12 +27,10 @@ class HitViewFeature final : public app::Feature {
  public:
   constexpr HitViewFeature() noexcept = default;
 
-  std::string_view name() const noexcept override { return "hitview"; }
   void on_frame(bool menu_open) noexcept override;
   void on_overlay(render::Overlay3D& ov) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& s) noexcept override;
-  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
   bool remote_hitlist(std::string_view args, StringSink& out) noexcept;
   bool remote_hitparts(std::string_view args, StringSink& out) noexcept;
   bool remote_hitview(std::string_view args, StringSink& out) noexcept;

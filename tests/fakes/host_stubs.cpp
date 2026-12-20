@@ -51,13 +51,9 @@ SafeMem& safe_mem() noexcept { return g_dummy_safe_mem; }
 
 void NpadInput::update() noexcept {}
 const char* NpadInput::hook_game(uptr) noexcept { return nullptr; }
-void NpadInput::filter_game_states(void* states, int count) const noexcept {
-  filter_npad_states(arbitrator_, states, count);
-}
 NpadInput& npad_input() noexcept { return g_dummy_input; }
 
 
-uptr* got_slot(uptr, std::string_view) noexcept { return nullptr; }
 const char* got_hook(uptr, std::string_view, void*, void*, void**) noexcept { return "host stub"; }
 void* got_export(uptr module, std::string_view symbol) noexcept {
   const auto fn = test::fake_got().export_symbol;

@@ -11,7 +11,7 @@
 #include "core/string.hpp"
 #include "features/debug/freecam.hpp"
 #include "features/saves/memfile.hpp"
-#include "features/scene/eventskip.hpp"
+#include "features/scene/scene.hpp"
 #include "features/scene/warp.hpp"
 #include "game/env.hpp"
 #include "game/events.hpp"
@@ -48,8 +48,7 @@ void act_title() noexcept {
 void set_title_buttons(u32 buttons) noexcept { platform::npad_input().arbitrator().title_buttons = buttons; }
 
 bool gd_flag(u32 hash) noexcept {
-  auto gd = game::active_gamedata();
-  return gd.has_value() && gd->get_bool(hash).value_or(false);
+  return game::gd_get<bool>(hash).value_or(false);
 }
 
 void set_event_result(const char* val) noexcept {
@@ -66,10 +65,8 @@ void TitleFeature::stop(bool ok, std::string_view reason) noexcept {
   run_.reset();
   set_title_buttons(0);
   set_event_result("");
-  if (!ok && r.set_game_over) {
-    if (auto gd = game::active_gamedata(); gd.has_value())
-      (void)gd->set_bool(kFieldFromGameOver, false);
-  }
+  if (!ok && r.set_game_over)
+    (void)game::gd_set<bool>(kFieldFromGameOver, false);
   platform::log_printf("title: %.*s (%u frames, %u requests)", static_cast<int>(reason.size()),
                        reason.data(), static_cast<unsigned>(r.frames),
                        static_cast<unsigned>(r.requests));
@@ -172,7 +169,7 @@ void TitleFeature::on_frame(bool menu_open) noexcept {
   if (game::event_running()) {
     busy = true;
     if (r.event_frames == 0) {
-      const auto flow = eventskip_feature().flow_name();
+      const auto flow = game::current_event_flow_name();
       if (!flow.empty()) {
         platform::log_printf("title: event %s running", flow.c_str());
         if (flow.view().contains("GameOver") && gd.has_value())
@@ -182,7 +179,7 @@ void TitleFeature::on_frame(bool menu_open) noexcept {
     set_event_result("Title");
     if (r.event_frames >= kWriteFrames &&
         ((r.event_frames - kWriteFrames) % kEndAgainFrames) == 0) {
-      if (eventskip_feature().end_now())
+      if (scene_feature().end_now())
         r.ended_one = true;
       platform::log_printf("title: ending the event (frame %u)", static_cast<unsigned>(r.event_frames));
     }
@@ -240,11 +237,6 @@ bool TitleFeature::remote_title(std::string_view args, StringSink& out) noexcept
     return app::reply_err(out, "title: ", problem);
   app::remote_controller().wait_for({title_step, {}});
   return true;
-}
-
-std::span<const app::FeatureVerb> TitleFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{app::feature_verb("title", &TitleFeature::remote_title)};
-  return kVerbs;
 }
 
 }  // namespace gz::features

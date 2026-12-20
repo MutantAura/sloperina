@@ -1,7 +1,5 @@
 #pragma once
 
-#include <array>
-
 #include "core/types.hpp"
 #include "platform/buttons.hpp"
 #include "platform/nn_sdk.hpp"
@@ -70,22 +68,27 @@ struct InputArbitrator {
   }
 };
 
-// ORs `buttons` into the state and overrides each stick the overlay drives.
-template <typename Sticks>
-constexpr void apply_overlay(nn::hid::NpadFullKeyState& st, u32 buttons,
-                             const Sticks& sticks) noexcept {
-  st.buttons |= buttons;
-  if (sticks.left) {
-    st.lx = sticks.values.lx;
-    st.ly = sticks.values.ly;
+// Applies any driven left/right stick values from `ov` onto `dst`.
+template <typename Dst>
+constexpr void apply_sticks(Dst& dst, const StickOverride& ov) noexcept {
+  if (ov.left) {
+    dst.lx = ov.values.lx;
+    dst.ly = ov.values.ly;
   }
-  if (sticks.right) {
-    st.rx = sticks.values.rx;
-    st.ry = sticks.values.ry;
+  if (ov.right) {
+    dst.rx = ov.values.rx;
+    dst.ry = ov.values.ry;
   }
 }
 
-// Pure state-filtering function shared by NpadInput::filter_game_states and host unit tests.
+// ORs `buttons` into the state and overrides each stick the overlay drives.
+constexpr void apply_overlay(nn::hid::NpadFullKeyState& st, u32 buttons,
+                             const StickOverride& sticks) noexcept {
+  st.buttons |= buttons;
+  apply_sticks(st, sticks);
+}
+
+// Pure state-filtering function shared by NpadInput's hooks and host unit tests.
 inline void filter_npad_states(const InputArbitrator& arb, void* states, int count) noexcept {
   if (!arb.any_active() || !states || count <= 0)
     return;
@@ -107,65 +110,24 @@ inline void filter_npad_states(const InputArbitrator& arb, void* states, int cou
   }
 }
 
-class IInput {
- protected:
-  ~IInput() = default;
-
- public:
-  virtual void update() noexcept = 0;
-  virtual u32 held() const noexcept = 0;
-  virtual u32 pressed() const noexcept = 0;
-  virtual u32 released() const noexcept = 0;
-  virtual u32 fired() const noexcept = 0;
-  virtual StickState sticks() const noexcept = 0;
-  virtual ControllerKind controller() const noexcept = 0;
-  virtual InputArbitrator& arbitrator() noexcept = 0;
-  virtual const InputArbitrator& arbitrator() const noexcept = 0;
-};
-
-// The sticks, with the ones a remote script drives in its values.
-inline StickState sticks_with_remote(const IInput& inp) noexcept {
-  StickState st = inp.sticks();
-  const auto& arb = inp.arbitrator();
-  if (arb.remote_active && arb.remote_sticks.left) {
-    st.lx = arb.remote_sticks.values.lx;
-    st.ly = arb.remote_sticks.values.ly;
-  }
-  if (arb.remote_active && arb.remote_sticks.right) {
-    st.rx = arb.remote_sticks.values.rx;
-    st.ry = arb.remote_sticks.values.ry;
-  }
-  return st;
-}
-
-// The held buttons, and those a remote script holds.
-inline u32 held_with_remote(const IInput& inp) noexcept {
-  const auto& arb = inp.arbitrator();
-  return inp.held() | (arb.remote_active ? arb.remote_buttons : 0u);
-}
-
-class NpadInput final : public IInput {
+class NpadInput {
  public:
   constexpr NpadInput() noexcept = default;
 
   const char* hook_game(uptr main_base) noexcept;
 
-  void update() noexcept override;
-  u32 held() const noexcept override { return held_; }
-  u32 pressed() const noexcept override { return pressed_; }
-  u32 released() const noexcept override { return released_; }
-  u32 fired() const noexcept override { return fired_; }
-  StickState sticks() const noexcept override { return sticks_; }
-  ControllerKind controller() const noexcept override { return controller_; }
-  InputArbitrator& arbitrator() noexcept override { return arbitrator_; }
-  const InputArbitrator& arbitrator() const noexcept override { return arbitrator_; }
-
-  void filter_game_states(void* states, int count) const noexcept;
+  void update() noexcept;
+  u32 held() const noexcept { return held_; }
+  u32 pressed() const noexcept { return pressed_; }
+  u32 fired() const noexcept { return fired_; }
+  StickState sticks() const noexcept { return sticks_; }
+  ControllerKind controller() const noexcept { return controller_; }
+  InputArbitrator& arbitrator() noexcept { return arbitrator_; }
+  const InputArbitrator& arbitrator() const noexcept { return arbitrator_; }
 
  private:
   u32 held_ = 0;
   u32 pressed_ = 0;
-  u32 released_ = 0;
   u32 repeat_ = 0;
   u32 fired_ = 0;
   i32 repeat_countdown_ = 0;
@@ -173,6 +135,21 @@ class NpadInput final : public IInput {
   ControllerKind controller_ = ControllerKind::Pro;
   InputArbitrator arbitrator_{};
 };
+
+// The sticks, with the ones a remote script drives in its values.
+inline StickState sticks_with_remote(const NpadInput& inp) noexcept {
+  StickState st = inp.sticks();
+  const auto& arb = inp.arbitrator();
+  if (arb.remote_active)
+    apply_sticks(st, arb.remote_sticks);
+  return st;
+}
+
+// The held buttons, and those a remote script holds.
+inline u32 held_with_remote(const NpadInput& inp) noexcept {
+  const auto& arb = inp.arbitrator();
+  return inp.held() | (arb.remote_active ? arb.remote_buttons : 0u);
+}
 
 NpadInput& npad_input() noexcept;
 

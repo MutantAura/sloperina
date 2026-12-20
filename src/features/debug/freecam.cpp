@@ -10,6 +10,7 @@
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "core/math.hpp"
+#include "features/debug/hud_util.hpp"
 #include "game/camera.hpp"
 #include "game/link.hpp"
 #include "platform/input.hpp"
@@ -20,7 +21,6 @@ namespace gz::features {
 
 namespace {
 
-constexpr i32 kDeadzone = 4000;
 constexpr f32 kMoveSpeed = 0.15f;  // metres a frame at full tilt
 constexpr f32 kFast = 6.0f;        // X held
 constexpr f32 kTurnSpeed = 0.045f; // radians a frame
@@ -29,19 +29,17 @@ constexpr f64 kBehind = 4.0;       // A: the camera this far behind Link ...
 constexpr f64 kAbove = 2.0;        // ... and this far above his feet, looking at him from ...
 constexpr f64 kAtHeight = 1.0;     // ... this far up
 
-f32 axis(i32 v) noexcept {
-  return v > kDeadzone || v < -kDeadzone ? static_cast<f32>(v) / 32767.0f : 0.0f;
-}
-
-void panel_line(render::TextPanel& p, usize row, render::RowKind kind, std::string_view text,
-                u8 indent, bool plain) noexcept {
-  p.set_row_meta(row, kind, indent, false, text);
-  p.row_meta[row].plain = plain;
-}
-
 }  // namespace
 
 constinit FreecamFeature g_freecam{};
+
+void FreecamFeature::aim_at(f64 tx, f64 ty, f64 tz) noexcept {
+  const f32 dx = static_cast<f32>(tx - eye_[0]);
+  const f32 dy = static_cast<f32>(ty - eye_[1]);
+  const f32 dz = static_cast<f32>(tz - eye_[2]);
+  yaw_ = std::atan2(dx, dz);
+  pitch_ = std::atan2(dy, fast_sqrtf(dx * dx + dz * dz));
+}
 
 void FreecamFeature::look_from_angles() noexcept {
   at_ = game::CameraSteer::look_at_from_angles(eye_, yaw_, pitch_);
@@ -60,11 +58,7 @@ bool FreecamFeature::start(bool quiet) noexcept {
   auto& steer = game::camera_steer();
   eye_ = cur->eye;
   steer.keep_game_view(cam);
-  const f32 dx = static_cast<f32>(cur->at[0] - cur->eye[0]);
-  const f32 dy = static_cast<f32>(cur->at[1] - cur->eye[1]);
-  const f32 dz = static_cast<f32>(cur->at[2] - cur->eye[2]);
-  yaw_ = std::atan2(dx, dz);
-  pitch_ = std::atan2(dy, fast_sqrtf(dx * dx + dz * dz));
+  aim_at(cur->at[0], cur->at[1], cur->at[2]);
   look_from_angles();
   push_view();
   if (!steer.hook()) {
@@ -144,11 +138,7 @@ void FreecamFeature::steer_end() noexcept {
     return;
   }
   // Flying again from where the placer's view was.
-  const f32 dx = static_cast<f32>(at_[0] - eye_[0]);
-  const f32 dy = static_cast<f32>(at_[1] - eye_[1]);
-  const f32 dz = static_cast<f32>(at_[2] - eye_[2]);
-  yaw_ = std::atan2(dx, dz);
-  pitch_ = std::atan2(dy, fast_sqrtf(dx * dx + dz * dz));
+  aim_at(at_[0], at_[1], at_[2]);
   look_from_angles();
   push_view();
 }
@@ -165,11 +155,7 @@ void FreecamFeature::back_to_link() noexcept {
     return;
   const auto f = game::link_facing().value_or(game::LinkFacing{0.0, 1.0});
   eye_ = {link->x - f.fx * kBehind, link->y + kAbove, link->z - f.fz * kBehind};
-  const f32 dx = static_cast<f32>(link->x - eye_[0]);
-  const f32 dy = static_cast<f32>(link->y + kAtHeight - eye_[1]);
-  const f32 dz = static_cast<f32>(link->z - eye_[2]);
-  yaw_ = std::atan2(dx, dz);
-  pitch_ = std::atan2(dy, fast_sqrtf(dx * dx + dz * dz));
+  aim_at(link->x, link->y + kAtHeight, link->z);
 }
 
 // Following: the camera put back where it is from Link, before the controls move it.
@@ -222,11 +208,11 @@ void FreecamFeature::on_frame(bool menu_open) noexcept {
   held_before_ = held;
   if ((pressed & platform::btn::L3) != 0)  // the camera, or Link (L3: A is Link's own)
     set_link_control(!control_link);
+  if ((pressed & platform::btn::R3) != 0)
+    ui_hidden = !ui_hidden;
   follow_frame();
   if (control_link) {  // the game has the rest: the camera stays (or goes with him, following)
     link_frame_ = true;
-    if ((pressed & platform::btn::R3) != 0)
-      ui_hidden = !ui_hidden;
     ui_ = ui_hidden ? Ui::None : Ui::LinkControl;
     push_view();
     steer.frame_end();
@@ -248,14 +234,12 @@ void FreecamFeature::on_frame(bool menu_open) noexcept {
   }
   if ((pressed & platform::btn::A) != 0)
     back_to_link();
-  if ((pressed & platform::btn::R3) != 0)
-    ui_hidden = !ui_hidden;
   const f32 speed = kMoveSpeed * ((held & platform::btn::X) != 0 ? kFast : 1.0f);
-  yaw_ -= axis(st.rx) * kTurnSpeed;
-  pitch_ += axis(st.ry) * kTurnSpeed;
+  yaw_ -= stick_axis(st.rx) * kTurnSpeed;
+  pitch_ += stick_axis(st.ry) * kTurnSpeed;
   pitch_ = std::clamp(pitch_, -kPitchMax, kPitchMax);
-  const f32 fwd = axis(st.ly) * speed;
-  const f32 side = axis(st.lx) * speed;
+  const f32 fwd = stick_axis(st.ly) * speed;
+  const f32 side = stick_axis(st.lx) * speed;
   const f32 sy = std::sin(yaw_);
   const f32 cy = std::cos(yaw_);
   eye_[0] += sy * fwd - cy * side;
@@ -279,10 +263,8 @@ void FreecamFeature::on_frame(bool menu_open) noexcept {
 void FreecamFeature::on_ui_frame(render::UiFrame& ui) noexcept {
   if (ui_ == Ui::None || !enabled)
     return;
-  ui.guide.visible = true;
-  ui.guide.alpha = 1.0f;
   if (ui_ == Ui::LinkControl) {  // following or not: Y is Link's here, so it isn't said
-    copy_to_array(ui.guide.text, app::tr("L3 control camera  R3 hide controls"));
+    show_guide(ui, app::tr("L3 control camera  R3 hide controls"));
     return;
   }
   FixedString<192> bar;
@@ -292,33 +274,12 @@ void FreecamFeature::on_ui_frame(render::UiFrame& ui) noexcept {
            "LS move  RS look  d-up/down height  ZL/ZR zoom  X faster  A back to Link\n"  // moving on top
            "Y follow Link: %s  L3 control Link  R3 hide controls  B done",  // L3: what it does next
            follow.c_str());
-  copy_to_array(ui.guide.text, bar.view());
+  show_guide(ui, bar.view());
 
   // Where the camera is, in a small panel.
-  auto& p = ui.menu;
-  p.clear();
-  p.visible = true;
-  p.cols = render::kPanelCols;
-  p.scale_units = app::core_settings().menu_scale;
-  p.menu_opacity = app::core_settings().menu_opacity;
-  p.set_crumb(app::tr("free camera"));
   usize row = 0;
-  panel_line(p, row++, render::RowKind::Title, app::tr("free camera"), 0, true);
-  panel_line(p, row++, render::RowKind::Gap, {}, 0, true);
-  panel_line(p, row++, render::RowKind::Heading, app::tr("camera"), 0, false);
-  static constexpr std::array<char, 3> kAxes{'x', 'y', 'z'};
-  for (usize i = 0; i < 3; ++i) {
-    FixedString<24> num;
-    num.sink().cat(Fixed{eye_[i], 2});
-    FixedString<32> line;
-    line.push_back(kAxes[i]);
-    line.push_back(' ');
-    for (usize w = num.size(); w < 9; ++w)  // one width: the panel doesn't jump
-      line.push_back(' ');
-    line.cat(num.view());
-    panel_line(p, row++, render::RowKind::Line, line.view(), 1, true);
-    p.row_meta[row - 1].shifted = true;  // under its heading, as the menu's items are
-  }
+  auto& p = begin_hud_panel(ui, app::tr("free camera"), row);
+  append_xyz_rows(p, row, app::tr("camera"), eye_);
   p.rows = row;
 }
 
@@ -337,11 +298,6 @@ bool FreecamFeature::remote_freecam(std::string_view args, StringSink& out) noex
   if (app::remote_toggle_flag("freecam", args, on, out))
     (void)set_enabled(on);
   return true;
-}
-
-std::span<const app::FeatureVerb> FreecamFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{app::feature_verb("freecam", &FreecamFeature::remote_freecam)};
-  return kVerbs;
 }
 
 }  // namespace gz::features

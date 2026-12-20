@@ -399,15 +399,7 @@ void segments(f32 fx, f32 fy, f32 fw, f32 fh, i32 max, f32 lo, f32 hi, GpuColor 
 // A picture stretched across, its first and last `cap` of it (as fractions of its width) kept at
 // its height's scale (aspect: the picture's height to its width).
 void stretched(GamePic pic, f32 x, f32 y, f32 w, f32 h, f32 cap, f32 aspect, GpuColor colour) noexcept {
-  f32 end = cap * h / aspect;
-  if (2.0f * end > w)
-    end = w / 2.0f;
-  const std::array<f32, 4> xs = {x, x + end, x + w - end, x + w}, ss = {0.0f, cap, 1.0f - cap, 1.0f};
-  for (int i = 0; i < 3; ++i) {
-    const std::array<f32, 4> crop = {ss[i], 0.0f, ss[i + 1], 1.0f};
-    if (xs[i + 1] > xs[i])
-      push_game_pic(pic, xs[i], y, xs[i + 1] - xs[i], h, crop, colour);
-  }
+  push_game_pic_3slice(pic, x, y, w, h, cap * h / aspect, cap, 1.0f - 2.0f * cap, 0.0f, 1.0f, false, colour);
 }
 
 // The em whose digits are `cap` pixels high.
@@ -439,12 +431,8 @@ void draw_bar(const View& v, const ProjectedBar& pb, f32 occ, f32 low_glow, u64 
     // reaches as far past the meter's ends as past its top and bottom.
     const f32 k = bh / 21.0f, sh = 80.0f * k, sy = y + bh / 2.0f - sh / 2.0f, end = 40.0f * k;
     const f32 sx = x - 23.5f * k, sw = bw + 2.0f * 23.5f * k;
-    static constexpr std::array<f32, 4> kLeft = {0.0f, 0.0f, 0.25f, 1.0f}, kMid = {0.5f, 0.0f, 0.9f, 1.0f},
-                                        kRight = {0.25f, 0.0f, 0.0f, 1.0f};
     const GpuColor shadow{0.0f, 0.0f, 0.0f, 0.35f * occ};
-    push_game_pic(GamePic::GaugeShadow, sx, sy, end, sh, kLeft, shadow);
-    push_game_pic(GamePic::GaugeShadow, sx + end, sy, sw - 2.0f * end, sh, kMid, shadow);
-    push_game_pic(GamePic::GaugeShadow, sx + sw - end, sy, end, sh, kRight, shadow);
+    push_game_pic_3slice(GamePic::GaugeShadow, sx, sy, sw, sh, end, 0.25f, 0.4f, 0.0f, 1.0f, true, shadow);
   }
   static constexpr std::array<f32, 4> kAll = {0.0f, 0.0f, 1.0f, 1.0f};
   const GpuColor track{0.16f, 0.13f, 0.11f, 0.92f * occ}, rim{0.93f, 0.88f, 0.76f, occ};
@@ -536,23 +524,6 @@ void emit_bars(const View& v) noexcept {
   }
 }
 
-// 4. 3D world labels.
-void emit_labels(const View& v) noexcept {
-  for (const auto& lbl : v.ov.labels) {
-    if (quad_count() + 24u >= g_quad_end)
-      break;
-    auto p = project_world_point(v.ov.view_proj, lbl.pos, v.tex_w, v.tex_h);
-    if (!p.has_value())
-      continue;
-    if (p->x < -120.0f || p->x > v.sw + 120.0f || p->y < -60.0f || p->y > v.sh + 60.0f)
-      continue;
-    const i32 lpx = static_cast<i32>(18.0f * v.px_scale + 0.5f);
-    GpuColor col = rgba_to_gpu(lbl.rgba);
-    col.a *= v.ov.fade;
-    push_text(p->x, p->y, lbl.text.view(), FontFace::Regular, std::max(12, lpx), col);
-  }
-}
-
 }  // namespace
 
 void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h, bool panels,
@@ -577,7 +548,6 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h, bool pane
   const usize faces = emit_tris(v);
   emit_lines(v, v.for_lines > faces ? v.for_lines - faces : 0);
   emit_bars(v);
-  emit_labels(v);
   g_quad_end = kFrameQuads;
 }
 

@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <array>
 
+#include "core/binary.hpp"
+
 namespace gz::game {
 
 namespace {
@@ -164,54 +166,18 @@ bool block_params(std::span<const u8, 16> buf, const std::array<u64, 2>& v,
                   BlockData& bd) noexcept {
   const unsigned mode = static_cast<unsigned>(buf[0]) | (static_cast<unsigned>(buf[1]) << 8);
   bd.dual = (buf[1] & 4u) != 0 ? 1 : 0;
-  bd.weight_range = ((buf[0] >> 4) & 1) | ((buf[1] << 2) & 8);
-  if (buf[0] & 3u) {
-    bd.weight_range |= (buf[0] << 1) & 6;
-    switch (buf[0] & 0xCu) {
-      case 0:
-        bd.width = static_cast<int>((mode >> 7) & 3u) + 4;
-        bd.height = ((buf[0] >> 5) & 3) + 2;
-        break;
-      case 4:
-        bd.width = static_cast<int>((mode >> 7) & 3u) + 8;
-        bd.height = ((buf[0] >> 5) & 3) + 2;
-        break;
-      case 8:
-        bd.width = ((buf[0] >> 5) & 3) + 2;
-        bd.height = static_cast<int>((mode >> 7) & 3u) + 8;
-        break;
-      default:
-        if (buf[1] & 1u) {
-          bd.width = ((buf[0] >> 7) & 1) + 2;
-          bd.height = ((buf[0] >> 5) & 3) + 2;
-        } else {
-          bd.width = ((buf[0] >> 5) & 3) + 2;
-          bd.height = ((buf[0] >> 7) & 1) + 6;
-        }
-        break;
-    }
+  if (!(buf[0] & 3u))
+    return false;
+  bd.weight_range = ((buf[0] >> 4) & 1) | ((buf[1] << 2) & 8) | ((buf[0] << 1) & 6);
+  const unsigned shape = buf[0] & 0xCu;
+  if (shape == 0u) {
+    bd.width = static_cast<int>((mode >> 7) & 3u) + 4;
+    bd.height = ((buf[0] >> 5) & 3) + 2;
+  } else if (shape == 0xCu && (buf[1] & 1u)) {
+    bd.width = ((buf[0] >> 7) & 1) + 2;
+    bd.height = ((buf[0] >> 5) & 3) + 2;
   } else {
-    bd.weight_range |= (buf[0] >> 1) & 6;
-    switch (mode & 0x180u) {
-      case 0:
-        bd.width = 12;
-        bd.height = ((buf[0] >> 5) & 3) + 2;
-        break;
-      case 0x80:
-        bd.width = ((buf[0] >> 5) & 3) + 2;
-        bd.height = 12;
-        break;
-      case 0x100:
-        bd.width = ((buf[0] >> 5) & 3) + 6;
-        bd.height = ((buf[1] >> 1) & 3) + 6;
-        bd.dual = 0;
-        bd.weight_range &= 7;
-        break;
-      default:
-        bd.width = (buf[0] & 0x20u) ? 10 : 6;
-        bd.height = (buf[0] & 0x20u) ? 6 : 10;
-        break;
-    }
+    return false;
   }
   if (bd.width > 4 || bd.height > 4)
     return false;
@@ -334,9 +300,13 @@ void decode_endpoints(const std::array<u64, 2>& v64, BlockData& bd) noexcept {
   int* v = ev.data();
   for (int p = 0; p < bd.parts; v += (bd.cem[p] / 4 + 1) * 2, ++p) {
     auto& e = bd.endpoints[p];
-    switch (bd.cem[p]) {
+    const int cem = bd.cem[p];
+    const bool has_a = (cem == 4 || cem == 10 || cem == 12 || cem == 13);
+    switch (cem) {
       case 0:
-        set_ends(e, v[0], v[0], v[0], 255, v[1], v[1], v[1], 255, false, false);
+      case 4:
+        set_ends(e, v[0], v[0], v[0], has_a ? v[2] : 255, v[1], v[1], v[1], has_a ? v[3] : 255,
+                 false, false);
         break;
       case 1: {
         const int l0 = (v[0] >> 2) | (v[1] & 0xC0);
@@ -344,9 +314,6 @@ void decode_endpoints(const std::array<u64, 2>& v64, BlockData& bd) noexcept {
         set_ends(e, l0, l0, l0, 255, l1, l1, l1, 255, false, false);
         break;
       }
-      case 4:
-        set_ends(e, v[0], v[0], v[0], v[2], v[1], v[1], v[1], v[3], false, false);
-        break;
       case 5:
         transfer_signed(v[1], v[0]);
         transfer_signed(v[3], v[2]);
@@ -354,48 +321,35 @@ void decode_endpoints(const std::array<u64, 2>& v64, BlockData& bd) noexcept {
         set_ends(e, v[0], v[0], v[0], v[2], v[1], v[1], v[1], v[2] + v[3], false, true);
         break;
       case 6:
-        set_ends(e, (v[0] * v[3]) >> 8, (v[1] * v[3]) >> 8, (v[2] * v[3]) >> 8, 255, v[0], v[1],
-                 v[2], 255, false, false);
+      case 10:
+        set_ends(e, (v[0] * v[3]) >> 8, (v[1] * v[3]) >> 8, (v[2] * v[3]) >> 8,
+                 has_a ? v[4] : 255, v[0], v[1], v[2], has_a ? v[5] : 255, false, false);
         break;
       case 8:
+      case 12: {
+        const int a0 = has_a ? v[6] : 255;
+        const int a1 = has_a ? v[7] : 255;
         if (v[0] + v[2] + v[4] <= v[1] + v[3] + v[5])
-          set_ends(e, v[0], v[2], v[4], 255, v[1], v[3], v[5], 255, false, false);
+          set_ends(e, v[0], v[2], v[4], a0, v[1], v[3], v[5], a1, false, false);
         else
-          set_ends(e, v[1], v[3], v[5], 255, v[0], v[2], v[4], 255, true, false);
+          set_ends(e, v[1], v[3], v[5], a1, v[0], v[2], v[4], a0, true, false);
         break;
+      }
       case 9:
+      case 13: {
         transfer_signed(v[1], v[0]);
         transfer_signed(v[3], v[2]);
         transfer_signed(v[5], v[4]);
+        if (has_a)
+          transfer_signed(v[7], v[6]);
+        const int a0 = has_a ? v[6] : 255;
+        const int a1 = has_a ? v[6] + v[7] : 255;
         if (v[1] + v[3] + v[5] >= 0)
-          set_ends(e, v[0], v[2], v[4], 255, v[0] + v[1], v[2] + v[3], v[4] + v[5], 255, false,
-                   true);
+          set_ends(e, v[0], v[2], v[4], a0, v[0] + v[1], v[2] + v[3], v[4] + v[5], a1, false, true);
         else
-          set_ends(e, v[0] + v[1], v[2] + v[3], v[4] + v[5], 255, v[0], v[2], v[4], 255, true,
-                   true);
+          set_ends(e, v[0] + v[1], v[2] + v[3], v[4] + v[5], a1, v[0], v[2], v[4], a0, true, true);
         break;
-      case 10:
-        set_ends(e, (v[0] * v[3]) >> 8, (v[1] * v[3]) >> 8, (v[2] * v[3]) >> 8, v[4], v[0], v[1],
-                 v[2], v[5], false, false);
-        break;
-      case 12:
-        if (v[0] + v[2] + v[4] <= v[1] + v[3] + v[5])
-          set_ends(e, v[0], v[2], v[4], v[6], v[1], v[3], v[5], v[7], false, false);
-        else
-          set_ends(e, v[1], v[3], v[5], v[7], v[0], v[2], v[4], v[6], true, false);
-        break;
-      case 13:
-        transfer_signed(v[1], v[0]);
-        transfer_signed(v[3], v[2]);
-        transfer_signed(v[5], v[4]);
-        transfer_signed(v[7], v[6]);
-        if (v[1] + v[3] + v[5] >= 0)
-          set_ends(e, v[0], v[2], v[4], v[6], v[0] + v[1], v[2] + v[3], v[4] + v[5], v[6] + v[7],
-                   false, true);
-        else
-          set_ends(e, v[0] + v[1], v[2] + v[3], v[4] + v[5], v[6] + v[7], v[0], v[2], v[4], v[6],
-                   true, true);
-        break;
+      }
       default:
         set_ends(e, 255, 0, 255, 255, 255, 0, 255, 255, false, false);
         break;
@@ -490,21 +444,29 @@ void decode_partitions(std::span<const u8, 16> buf, BlockData& bd) noexcept {
     for (int s = 0; s < 4; ++s, ++i) {
       const int x = s << 1;
       const int y = t << 1;
-      const int a = static_cast<int>(static_cast<u32>(seeds[0] * x + seeds[1] * y) + (r >> 14)) & 0x3F;
-      const int b = static_cast<int>(static_cast<u32>(seeds[2] * x + seeds[3] * y) + (r >> 10)) & 0x3F;
-      const int c = (bd.parts < 3)
-                        ? 0
-                        : (static_cast<int>(static_cast<u32>(seeds[4] * x + seeds[5] * y) + (r >> 6)) &
-                           0x3F);
-      const int d = (bd.parts < 4)
-                        ? 0
-                        : (static_cast<int>(static_cast<u32>(seeds[6] * x + seeds[7] * y) + (r >> 2)) &
-                           0x3F);
-      bd.partition[i] = (a >= b && a >= c && a >= d) ? 0
-                      : (b >= c && b >= d)           ? 1
-                      : (c >= d)                     ? 2
-                                                     : 3;
+      int best_p = 0;
+      int best_s = static_cast<int>(static_cast<u32>(seeds[0] * x + seeds[1] * y) + (r >> 14)) & 0x3F;
+      for (int p = 1; p < 4; ++p) {
+        const int score = (p < bd.parts)
+                              ? (static_cast<int>(static_cast<u32>(seeds[p * 2] * x + seeds[p * 2 + 1] * y) +
+                                                  (r >> (14 - p * 4))) & 0x3F)
+                              : 0;
+        if (score > best_s) {
+          best_s = score;
+          best_p = p;
+        }
+      }
+      bd.partition[i] = best_p;
     }
+  }
+}
+
+void fill_rgba(std::span<u8, 64> out, u8 r, u8 g, u8 b, u8 a) noexcept {
+  for (usize i = 0; i < 16; ++i) {
+    out[i * 4 + 0] = r;
+    out[i * 4 + 1] = g;
+    out[i * 4 + 2] = b;
+    out[i * 4 + 3] = a;
   }
 }
 
@@ -516,36 +478,19 @@ u8 lerp_channel(int v0, int v1, int w) noexcept {
 }  // namespace
 
 bool astc_decode_block_4x4(std::span<const u8, 16> buf, std::span<u8, 64> out) noexcept {
-  std::array<u64, 2> v = {0, 0};
-  for (int i = 0; i < 8; ++i) {
-    v[0] |= static_cast<u64>(buf[i]) << (8 * i);
-    v[1] |= static_cast<u64>(buf[8 + i]) << (8 * i);
-  }
+  const std::array<u64, 2> v = {load_le<u64>(buf.data()), load_le<u64>(buf.data() + 8)};
 
   if (buf[0] == 0xFCu && (buf[1] & 1u) != 0) {
     const bool hdr = (buf[1] & 2u) != 0;
-    const u8 r = hdr ? 255u : buf[9];
-    const u8 g = hdr ? 0u : buf[11];
-    const u8 b = hdr ? 255u : buf[13];
-    const u8 a = hdr ? 255u : buf[15];
-    for (usize i = 0; i < 16; ++i) {
-      out[i * 4 + 0] = r;
-      out[i * 4 + 1] = g;
-      out[i * 4 + 2] = b;
-      out[i * 4 + 3] = a;
-    }
+    fill_rgba(out, hdr ? 255u : buf[9], hdr ? 0u : buf[11], hdr ? 255u : buf[13],
+              hdr ? 255u : buf[15]);
     return !hdr;
   }
 
   BlockData bd{};
   if ((((buf[0] & 0xC3u) == 0xC0u) && (buf[1] & 1u) != 0) || (buf[0] & 0xFu) == 0 ||
       !block_params(buf, v, bd)) {
-    for (usize i = 0; i < 16; ++i) {
-      out[i * 4 + 0] = 255u;
-      out[i * 4 + 1] = 0u;
-      out[i * 4 + 2] = 255u;
-      out[i * 4 + 3] = 255u;
-    }
+    fill_rgba(out, 255u, 0u, 255u, 255u);
     return false;
   }
 

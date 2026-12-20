@@ -31,11 +31,9 @@ uptr challenge_mgr() noexcept {
 }
 
 void act_mark_tutorials_seen() noexcept {
-  auto gd = game::active_gamedata();
   int marked = 0;
-  if (gd.has_value())
-    for (u32 hash : game::data::action_guides())
-      marked += gd->set_bool(hash, true) ? 1 : 0;
+  for (u32 hash : game::data::action_guides())
+    marked += game::gd_set<bool>(hash, true) ? 1 : 0;
   render::post_noticef("%d tutorials marked seen", marked);
 }
 
@@ -57,10 +55,8 @@ void make_stage_names() noexcept {
       const std::string_view name(stage);
       if (k >= kStagesMax || at + name.size() > kStageTextMax)
         return;
-      for (usize c = 0; c < name.size(); ++c) {
-        const char ch = name[c];
-        g_stage_text[at + c] = ch >= 'A' && ch <= 'Z' ? static_cast<char>(ch + ('a' - 'A')) : ch;
-      }
+      for (usize c = 0; c < name.size(); ++c)
+        g_stage_text[at + c] = ascii_lower(name[c]);
       g_stage_names[k++] = std::string_view(g_stage_text.data() + at, name.size());
       at += name.size();
     }
@@ -75,8 +71,7 @@ std::span<const std::string_view> stage_names(const quest_t& q) noexcept {
 // The quest's stage now, from GameData (its Enum, matched by the stage's hash); -1 unknown.
 i32 current_stage(int quest) noexcept {
   const auto& q = data_quests[quest];
-  auto gd = game::active_gamedata();
-  const auto value = gd ? gd->get_enum(q.hash) : std::nullopt;
+  const auto value = game::gd_get<u32>(q.hash);
   if (!value)
     return -1;
   const auto stages = game::data::quest_stages(q);
@@ -102,9 +97,7 @@ bool QuestsFeature::set_stage(const quest_t& quest, u32 stage_hash) noexcept {
     platform::log_printf("story: the quest manager refused %s, writing GameData only",
                          static_cast<const char*>(quest.label));
   }
-  if (auto gd = game::active_gamedata(); gd.has_value())
-    return gd->set_enum(quest.hash, stage_hash);
-  return false;
+  return game::gd_set<u32>(quest.hash, stage_hash);
 }
 
 bool QuestsFeature::sync_on_load() noexcept {
@@ -185,11 +178,6 @@ bool QuestsFeature::remote_quest(std::string_view args, StringSink& out) noexcep
     return app::reply_err(out, "quest failed");
   out.cat("quest ok\n");
   return true;
-}
-
-std::span<const app::FeatureVerb> QuestsFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{app::feature_verb("quest", &QuestsFeature::remote_quest)};
-  return kVerbs;
 }
 
 }  // namespace gz::features

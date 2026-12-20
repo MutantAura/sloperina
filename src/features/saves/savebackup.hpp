@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <string_view>
 
 #include "app/feature.hpp"
@@ -149,13 +150,11 @@ class SaveBackupFeature final : public app::Feature {
 
   constexpr SaveBackupFeature() noexcept = default;
 
-  std::string_view name() const noexcept override { return "savebackup"; }
   const char* on_module_init(uptr main_base) noexcept override;
   void on_input(platform::InputArbitrator& arb) noexcept override;
   void on_frame(bool menu_open) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& v) noexcept override;
-  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
   bool remote_savebackup(std::string_view args, StringSink& out) noexcept;
 
   // A commit of `mount` by the game (from the commit hook, on the thread that saved).
@@ -228,7 +227,7 @@ class SaveBackupFeature final : public app::Feature {
   CaptionReloader reloader_{};
   const char* hook_error_ = "not hooked yet";
 
-  i32 next_number_ = 0;  // archive now's next number; 0: not looked for yet (shared with saving)
+  std::atomic<i32> next_number_{0};  // archive now's next number; 0: not looked for yet (shared with saving)
   u32 reported_ = 0;
   u32 skips_reported_ = 0;
   Kind last_kind_ = Kind::Auto;
@@ -255,8 +254,6 @@ class SaveBackupFeature final : public app::Feature {
   usize archive_open_ = 0;
   bool archive_from_named_ = true;
   i32 armed_ = -1;
-  usize named_count_ = 0;
-  usize named_folders_ = 0;
   i32 folder_part_ = 0;  // the named archives' button picked
 };
 

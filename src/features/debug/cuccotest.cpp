@@ -15,7 +15,6 @@
 #include "game/actors.hpp"
 #include "game/link.hpp"
 #include "platform/input.hpp"
-#include "platform/libc_imports.hpp"
 #include "platform/log.hpp"
 #include "render/ui_frame.hpp"
 
@@ -34,10 +33,7 @@ constexpr i32 kPressFrames = 2;
 constexpr i32 kTries = 3;
 
 f32 link_facing_deg() noexcept {
-  const auto f = game::link_facing();
-  if (!f)
-    return -1.0f;
-  const f32 d = atan2f(static_cast<f32>(f->fx), static_cast<f32>(f->fz)) * kRadToDeg;
+  const f32 d = game::read_link_state().facing;
   return d < 0.0f ? d + 360.0f : d;
 }
 
@@ -104,14 +100,15 @@ void CuccoTestFeature::drown_state(FixedString<48>& out) noexcept {
 
 void CuccoTestFeature::press_a() noexcept { press_left_ = kPressFrames; }
 
-void CuccoTestFeature::go(const State& s) noexcept {
+void CuccoTestFeature::go(State s) noexcept {
   state_ = s;
   frames_ = 0;
+  count_ = 0;
 }
 
 void CuccoTestFeature::stop(std::string_view why) noexcept {
   press_left_ = 0;
-  state_ = Off{};
+  state_ = State::Off;
   if (slot_kept_) {
     position_feature().restore_slot(kept_slot_);
     slot_kept_ = false;
@@ -136,20 +133,22 @@ void CuccoTestFeature::toggle() noexcept {
     return;
   }
   if (!move) {
-    go(Start{});
+    go(State::Start);
     render::post_notice("cucco test: close the menu (choose it again to stop)");
     return;
   }
   // To the ledge: up, across, down (or straight there when he's already close).
   const f32 top = std::max(kLedge.y, l->y) + kRise;
-  Move m{.cur = *l};
+  cur_ = *l;
+  way_n_ = 0;
+  way_at_ = 0;
   if (dist_sq_xz(kLedge, *l) > 0.25f) {
-    m.way[0] = {l->x, top, l->z};
-    m.way[1] = {kLedge.x, top, kLedge.z};
-    m.n = 2;
+    way_[0] = {l->x, top, l->z};
+    way_[1] = {kLedge.x, top, kLedge.z};
+    way_n_ = 2;
   }
-  m.way[m.n++] = kLedge;
-  go(m);
+  way_[way_n_++] = kLedge;
+  go(State::Move);
   render::post_notice("cucco test: close the menu (choose it again to stop)");
 }
 
@@ -165,51 +164,51 @@ void CuccoTestFeature::on_frame_end() noexcept {
   }
 }
 
-void CuccoTestFeature::frame(Move& m) noexcept {
-  m.lost = held() ? 0 : m.lost + 1;
-  if (m.lost > 45) {
+void CuccoTestFeature::frame_move() noexcept {
+  count_ = held() ? 0 : count_ + 1;
+  if (count_ > 45) {
     stop("the cucco left his hands on the way to the ledge");
     return;
   }
   if ((frames_ - 1) % kStepFrames != 0)
     return;
-  const Vec3 to = m.way[m.at];
-  const Vec3 d = to - m.cur;
+  const Vec3 to = way_[way_at_];
+  const Vec3 d = to - cur_;
   const f32 len = d.length();
   if (len <= kStep) {
-    m.cur = to;
-    ++m.at;
+    cur_ = to;
+    ++way_at_;
   } else {
-    m.cur += d * (kStep / len);
+    cur_ += d * (kStep / len);
   }
-  move_link(m.cur);
-  if (m.at >= m.n)
-    go(Settle{});
+  move_link(cur_);
+  if (way_at_ >= way_n_)
+    go(State::Settle);
 }
 
 // Put on the ledge until he stays within 1 cm, facing the water, holding it.
-void CuccoTestFeature::frame(Settle& s, Vec3 link) noexcept {
+void CuccoTestFeature::frame_settle(Vec3 link) noexcept {
   if (frames_ % kStepFrames != 0)
     return;
   f32 turn = link_facing_deg() - kLedgeFacing;
   turn = turn > 180.0f ? turn - 360.0f : turn < -180.0f ? turn + 360.0f : turn;
   if (dist_sq_xz(link, kLedge) < 0.0001f && turn < 0.5f && turn > -0.5f && held()) {
     tries_ = 0;
-    go(Start{});
+    go(State::Start);
     return;
   }
-  if (++s.attempts > 20) {
+  if (++count_ > 20) {
     stop(held() ? "Link wouldn't stay on the ledge" : "the cucco left his hands on the ledge");
     return;
   }
   move_link(kLedge);
 }
 
-void CuccoTestFeature::frame(SetDown& s) noexcept {
+void CuccoTestFeature::frame_set_down() noexcept {
   if (!held() && frames_ > 3) {
-    go(Fall{});
+    go(State::Fall);
   } else if (frames_ > 40) {
-    if (++s.presses > 2) {
+    if (++count_ > 2) {
       stop("Link won't set the cucco down");
       return;
     }
@@ -218,32 +217,32 @@ void CuccoTestFeature::frame(SetDown& s) noexcept {
   }
 }
 
-void CuccoTestFeature::frame(Grab& g) noexcept {
+void CuccoTestFeature::frame_grab() noexcept {
   FixedString<48> s;
   drown_state(s);
-  g.drowning = held() && drowning(s.view()) ? g.drowning + 1 : 0;
+  count_ = held() && drowning(s.view()) ? count_ + 1 : 0;
   FixedString<128> why;
-  if (g.drowning >= 4) {
-    why.cat("stored (", s.view(), " in his hands; A at y ", Fixed{g.grab_y, 2}, ")");
+  if (count_ >= 4) {
+    why.cat("stored (", s.view(), " in his hands; A at y ", Fixed{grab_y_, 2}, ")");
     stop(why.view());
     return;
   }
   if (frames_ <= 90)
     return;
   if (!held()) {
-    why.cat("not caught (A at y ", Fixed{g.grab_y, 2}, "; the cucco: ", s.view(), ")");
+    why.cat("not caught (A at y ", Fixed{grab_y_, 2}, "; the cucco: ", s.view(), ")");
     stop(why.view());
     return;
   }
   if (++tries_ >= kTries) {
-    why.cat("caught but not drowning, ", tries_, " times (A at y ", Fixed{g.grab_y, 2}, ")");
+    why.cat("caught but not drowning, ", tries_, " times (A at y ", Fixed{grab_y_, 2}, ")");
     stop(why.view());
     return;
   }
-  why.cat("cucco test: caught but not drowning (A at y ", Fixed{g.grab_y, 2}, "; ", s.view());
+  why.cat("cucco test: caught but not drowning (A at y ", Fixed{grab_y_, 2}, "; ", s.view());
   why.cat("): again");
   platform::log_printf("%s", why.c_str());
-  go(Start{});
+  go(State::Start);
 }
 
 void CuccoTestFeature::on_frame(bool menu_open) noexcept {
@@ -260,33 +259,43 @@ void CuccoTestFeature::on_frame(bool menu_open) noexcept {
   if (levitate_feature().record_status() != LinkRecordStatus::Ready || !lp)
     return;
   ++frames_;
-  std::visit(Overloaded{
-                 [](Off&) noexcept {},
-                 [this](Move& m) noexcept { frame(m); },
-                 [this, &lp](Settle& s) noexcept { frame(s, *lp); },
-                 [this](Start&) noexcept {
-                   press_a();
-                   go(SetDown{});
-                 },
-                 [this](SetDown& s) noexcept { frame(s); },
-                 [this](Fall&) noexcept {  // A again as it falls past kGrabY
-                   Vec3 c{};
-                   if (!cucco_at(c))
-                     return;
-                   if (c.y < kMissedY || frames_ > 120) {
-                     FixedString<48> s;
-                     drown_state(s);
-                     FixedString<128> why("missed (the cucco at y ");
-                     why.cat(Fixed{c.y, 2}, " after ", frames_, " frames: ", s.view(), ")");
-                     stop(why.view());
-                   } else if (c.y < kGrabY) {
-                     press_a();
-                     go(Grab{.grab_y = c.y});
-                   }
-                 },
-                 [this](Grab& g) noexcept { frame(g); },
-             },
-             state_);
+  switch (state_) {
+    case State::Off:
+      break;
+    case State::Move:
+      frame_move();
+      break;
+    case State::Settle:
+      frame_settle(*lp);
+      break;
+    case State::Start:
+      press_a();
+      go(State::SetDown);
+      break;
+    case State::SetDown:
+      frame_set_down();
+      break;
+    case State::Fall: {  // A again as it falls past kGrabY
+      Vec3 c{};
+      if (!cucco_at(c))
+        return;
+      if (c.y < kMissedY || frames_ > 120) {
+        FixedString<48> s;
+        drown_state(s);
+        FixedString<128> why("missed (the cucco at y ");
+        why.cat(Fixed{c.y, 2}, " after ", frames_, " frames: ", s.view(), ")");
+        stop(why.view());
+      } else if (c.y < kGrabY) {
+        press_a();
+        grab_y_ = c.y;
+        go(State::Grab);
+      }
+      break;
+    }
+    case State::Grab:
+      frame_grab();
+      break;
+  }
 }
 
 void CuccoTestFeature::on_menu(app::MenuBuilder& root) noexcept {

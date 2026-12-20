@@ -71,11 +71,6 @@ enum class WatchType : u8 {
   F32,
   X64,
   Count,
-  I8 = S8,
-  I16 = S16,
-  I32 = S32,
-  Hex32 = X32,
-  Hex64 = X64,
 };
 
 inline constexpr usize kWatchTypeCount = std::to_underlying(WatchType::Count);
@@ -105,13 +100,11 @@ class WatchesFeature final : public app::Feature {
  public:
   constexpr WatchesFeature() noexcept = default;
 
-  std::string_view name() const noexcept override { return "watches"; }
   void on_init() noexcept override;
   void on_frame(bool menu_open) noexcept override;
   void on_ui_frame(render::UiFrame& ui) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& v) noexcept override;
-  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
   bool remote_timer(std::string_view args, StringSink& out) noexcept;
   bool remote_watch(std::string_view args, StringSink& out) noexcept;
   bool remote_watches(std::string_view args, StringSink& out) noexcept;
@@ -131,7 +124,6 @@ class WatchesFeature final : public app::Feature {
   void move(usize i, int dir) noexcept;                    // up (-1) or down (+1) the list
   void set_label(usize i, std::string_view label) noexcept;  // "": its own name again
   void set_hidden(usize i, bool hidden) noexcept;
-  u32 version() const noexcept { return version_; }
 
   // An entry's label; its label as shown (a padlock after it while locked); its value; its display
   // types (none for a watch shown as text) and the current one.
@@ -156,18 +148,8 @@ class WatchesFeature final : public app::Feature {
   // --- for the actor browser, drownview and debug > memory -----------------------------------
   bool builtin_enabled(BuiltinWatch id) const noexcept { return has(id); }
   void set_builtin_enabled(BuiltinWatch id, bool on) noexcept;
-  bool add_watch(uptr addr, WatchType type, std::string_view /*label*/) noexcept {
-    return add_memory(addr, type);
-  }
-  usize watch_count() const noexcept { return count(); }
-  const WatchEntry* watch_at(usize i) const noexcept { return entry(i); }
 
   // --- the jump height ------------------------------------------------------------------------
-  // [[link + 0x270] + 0x358] + 0x18E8, nullopt while a pointer is missing or it isn't aligned.
-  static std::optional<uptr> js_height_address(uptr link_actor, platform::IMemory& mem) noexcept;
-  static std::optional<f32> read_js_height(uptr link_actor, platform::IMemory& mem) noexcept;
-  // Writes the float maximum once; false if the value can't be read and written.
-  static bool reset_js_height(uptr link_actor, platform::IMemory& mem) noexcept;
   // "Max" for the float maximum (the value after a load or a reset), "%.9g" otherwise, "N/A"
   // when unread.
   static void format_js_height(std::optional<f32> height, StringSink& out) noexcept;

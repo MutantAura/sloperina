@@ -20,10 +20,7 @@ class MemViewFeature final : public app::Feature {
  public:
   constexpr MemViewFeature() noexcept = default;
 
-  std::string_view name() const noexcept override { return "memview"; }
   void on_menu(app::MenuBuilder& root) noexcept override;
-  void on_frame(bool menu_open) noexcept override;
-  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
   bool remote_memview(std::string_view args, StringSink& out) noexcept;
 
   // The row holding `addr` first.
@@ -35,7 +32,7 @@ class MemViewFeature final : public app::Feature {
   MemViewFormat format = MemViewFormat::Byte;
 
  private:
-  enum class Edit : u8 { None, Address, Row, Scroll };
+  enum class Edit : u8 { None, Address, Row };
 
   i32 cell_width() const noexcept;
   i32 row_positions() const noexcept;
@@ -45,33 +42,25 @@ class MemViewFeature final : public app::Feature {
   void format_row(usize r, StringSink& out) const noexcept;
   void page(int dir) noexcept;
   void set_place(i32 place) noexcept;
-  void set_arrow(int dir) noexcept;
-  void sync_arrow() noexcept;
   void start_address_edit() noexcept;
   void start_row_edit(usize r) noexcept;
-  void start_scroll() noexcept;
   bool address_edit() noexcept;
   bool row_edit() noexcept;
-  bool scroll_edit(u32 held) noexcept;
   void change_digit(uptr row, int dir) noexcept;
   void watch_row(uptr row) noexcept;
   void follow_pointer(uptr row) noexcept;
   bool address_cursor(i16& start, i16& len) const noexcept;
   bool row_cursor(i16& start, i16& len) const noexcept;
-  void scroll() noexcept;
 
   uptr base_addr_ = 0;
   bool shown_ = false;  // main's start shown once
 
   uptr edit_addr_ = 0;
   u16 page_id_ = 0xFFFFu;
-  usize header_item_ = 0;
   i32 place_ = 0;
   i32 edit_pos_ = 0;
   usize edit_row_ = 0;
   Edit edit_ = Edit::None;
-  i32 arrow_ = 0;
-  usize last_cursor_ = 0;  // the page's cursor when sync_arrow last looked
 };
 
 extern constinit MemViewFeature g_memview;

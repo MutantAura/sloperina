@@ -10,6 +10,7 @@
 #include "core/math.hpp"
 #include "core/string.hpp"
 #include "features/saves/memfile.hpp"
+#include "features/saves/memfile_internal.hpp"
 #include "game/actors.hpp"
 #include "game/env.hpp"
 #include "game/gamedata.hpp"
@@ -44,14 +45,7 @@ constexpr std::array<BbTableDesc, kBbTablesN> kBbTables = {{
     {0x558u, 0x560u, 4u, false},   // U32
 }};
 
-// Actor manager tree & actor fields (same in 1.0.0 and 1.1.1).
-constexpr u32 kAmgrTreeRoot = 0x38u;
-constexpr u32 kAnodeLeft = 0x00u;
-constexpr u32 kAnodeRight = 0x08u;
-constexpr u32 kAentryNode = 0x08u;
-constexpr u32 kAentryActor = 0x28u;
-constexpr u32 kAentryNext = 0x38u;
-constexpr u32 kAentrySize = 0x40u;
+// Actor fields (same in 1.0.0 and 1.1.1).
 constexpr u32 kActorName = 0x20u;
 constexpr u32 kActorState = 0x2Cu;
 constexpr u32 kActorComponents = game::off::kActorComponents;
@@ -93,9 +87,6 @@ constexpr u32 kModelDirtyFlags = 0x120u;
 constexpr u32 kModelFadeFlags = 0x128u;
 constexpr u32 kModelFadeActive = 0x134u;
 constexpr u32 kVisFadeFlags = 0xB0u;
-constexpr i32 kTreeMaxDepth = 64;
-constexpr i32 kTreeMaxVisits = 4096;
-constexpr uptr kMainVtableMax = 0x6000000u;
 
 constexpr i32 kHeldFindFrames = 45;
 constexpr i32 kHeldSettleFrames = 2;
@@ -123,23 +114,13 @@ constinit const MemfileActorHooks* g_hooks = nullptr;
 
 // --- guest memory -------------------------------------------------------------------------------
 
-platform::IMemory& mem() noexcept { return *game::active_env().mem; }
 uptr main_base() noexcept { return game::active_env().main_base; }
 const game::BuildOffsets& build() noexcept { return *game::active_env().build; }
 
-bool mapped(uptr a, usize n, bool write = false) noexcept {
-  return a >= 0x1000u && mem().is_mapped(a, n, write ? MemPerm::ReadWrite : MemPerm::Read);
-}
-// The pointer at `a` (8-aligned and readable), else 0.
-uptr ptr(uptr a) noexcept {
-  if ((a & 7u) || !mapped(a, 8))
-    return 0;
-  return mem().read_ptr(a).value_or(0);
-}
 bool rd32(uptr a, u32& out) noexcept {
-  if ((a & 3u) || !mapped(a, 4))
+  if ((a & 3u) || !memfile_mapped(a, 4))
     return false;
-  auto v = mem().read<u32>(a);
+  auto v = memfile_mem().read<u32>(a);
   if (!v)
     return false;
   out = *v;
@@ -147,27 +128,33 @@ bool rd32(uptr a, u32& out) noexcept {
 }
 template <typename T>
 T rd(uptr a) noexcept {
-  return mem().read<T>(a).value_or(T{});
+  return memfile_mem().read<T>(a).value_or(T{});
 }
 template <typename T>
 void wr(uptr a, const T& v) noexcept {
-  (void)mem().write<T>(a, v);
+  (void)memfile_mem().write<T>(a, v);
 }
-bool aligned_ok(uptr p) noexcept { return p && !(p & 7u); }
 
 bool bytes_equal_guest(uptr a, const void* b, usize n) noexcept {
   std::array<u8, 96> buf{};
-  if (n > buf.size() || !mem().read_bytes(a, {buf.data(), n}))
+  if (n > buf.size() || !memfile_mem().read_bytes(a, {buf.data(), n}))
     return false;
   return std::memcmp(buf.data(), b, n) == 0;
 }
 
 // The NUL-ended name at `a` (up to 64 characters).
 FixedString<65> guest_cstr(uptr a) noexcept {
-  return game::read_guest_cstr<65>(mem(), a).value_or(FixedString<65>{});
+  return game::read_guest_cstr<65>(memfile_mem(), a).value_or(FixedString<65>{});
 }
 
 // --- game state & calls (hookable for host tests) ------------------------------------------------
+
+template <typename Ret, auto HookMem, typename... Args>
+Ret call_or_hook(u32 fn_off, Args... args) noexcept {
+  if (g_hooks && g_hooks->*HookMem)
+    return (g_hooks->*HookMem)(args...);
+  return game::call_game<Ret(Args...)>(main_base(), fn_off, args...);
+}
 
 uptr link_actor_now() noexcept { return (g_hooks && g_hooks->link_actor) ? g_hooks->link_actor() : game::link_actor(); }
 
@@ -186,23 +173,15 @@ bool game_paused() noexcept {
 }
 
 void call_request_delete(uptr actor) noexcept {
-  if (g_hooks && g_hooks->request_delete)
-    g_hooks->request_delete(actor, 0);
-  else
-    game::call_game<void(uptr, u32)>(main_base(), build().actor_delete, actor, 0u);
+  call_or_hook<void, &MemfileActorHooks::request_delete>(build().actor_delete, actor, u32{0});
 }
 
 bool call_force_set_pos(uptr phys, const f32* pos, const f32* rot) noexcept {
-  if (g_hooks && g_hooks->force_set_pos)
-    return g_hooks->force_set_pos(phys, pos, rot, true);
-  return game::call_game<bool(uptr, const f32*, const f32*, bool)>(main_base(), build().actor_force_set_pos,
-                                                                   phys, pos, rot, true);
+  return call_or_hook<bool, &MemfileActorHooks::force_set_pos>(build().actor_force_set_pos, phys, pos, rot, true);
 }
 
 int call_bsa_set_verb(uptr bsa, const void* req) noexcept {
-  if (g_hooks && g_hooks->bsa_set_verb)
-    return g_hooks->bsa_set_verb(bsa, req, true);
-  return game::call_game<int(uptr, const void*, bool)>(main_base(), build().bsa_set_action_verb, bsa, req, true);
+  return call_or_hook<int, &MemfileActorHooks::bsa_set_verb>(build().bsa_set_action_verb, bsa, req, true);
 }
 
 bool spawn_handle(std::string_view name, Vec3 pos, f32 yaw, uptr& handle) noexcept {
@@ -228,45 +207,21 @@ void spawn_cancel(uptr& handle) noexcept {
 // --- blackboards --------------------------------------------------------------------------------
 
 uptr actor_ai_blackboard(uptr actor) noexcept {
-  if (!mapped(actor + kActorComponents, 8))
-    return 0;
-  const uptr comps = ptr(actor + kActorComponents);
-  if (!aligned_ok(comps) || !mapped(comps + kCompAi, 8))
-    return 0;
-  const uptr ai_comp = ptr(comps + kCompAi);
-  if (!aligned_ok(ai_comp) || !mapped(ai_comp + 0x28u, 8))
-    return 0;
-  const uptr ctrl_set = ptr(ai_comp + 0x28u);
-  u32 set_cnt = 0;
-  if (!aligned_ok(ctrl_set) || !rd32(ctrl_set, set_cnt) || !set_cnt || set_cnt > 32u)
-    return 0;
-  const uptr set_arr = ptr(ctrl_set + 0x08u);
-  if (!aligned_ok(set_arr) || !mapped(set_arr, static_cast<usize>(set_cnt) * 8u))
-    return 0;
-  for (u32 i = 0; i < set_cnt; ++i) {
-    const uptr entry = ptr(set_arr + static_cast<usize>(i) * 8u);
-    const uptr ctrl = aligned_ok(entry) ? ptr(entry + 0x18u) : 0;
-    if (!aligned_ok(ctrl) || !mapped(ctrl, 0x200u) || ptr(ctrl + 0x1F0u) != actor)
-      continue;
-    const uptr bb = ptr(ctrl + 0x1F8u);
-    if (aligned_ok(bb) && mapped(bb, kBbStructLen, true))
-      return bb;
-  }
-  return 0;
+  uptr found = 0;
+  for_each_ai_ctrl(actor, [&](uptr ctrl) noexcept {
+    const uptr bb = memfile_ptr(ctrl + 0x1F8u);
+    if (memfile_aligned(bb) && memfile_mapped(bb, kBbStructLen, true)) {
+      found = bb;
+      return false;
+    }
+    return true;
+  });
+  return found;
 }
 
 // Actor Blackboard [[comps + 0x00] + 0x10]: used by BSA-only actors such as Cuccos.
 uptr actor_own_blackboard(uptr actor) noexcept {
-  if (!mapped(actor + kActorComponents, 8))
-    return 0;
-  const uptr comps = ptr(actor + kActorComponents);
-  if (!aligned_ok(comps) || !mapped(comps, 8))
-    return 0;
-  const uptr bb_comp = ptr(comps);
-  if (!aligned_ok(bb_comp) || !mapped(bb_comp, 0x18u))
-    return 0;
-  const uptr bb = ptr(bb_comp + 0x10u);
-  return aligned_ok(bb) && mapped(bb, kBbStructLen, true) ? bb : 0;
+  return memfile_follow_aligned(actor, {kActorComponents, 0u, 0x10u}, kBbStructLen, true);
 }
 
 uptr actor_blackboard(uptr actor) noexcept {
@@ -284,15 +239,15 @@ bool bb_find_named(uptr bb, usize table_idx, const char* name, uptr& val_addr, b
   if (!rd32(bb + cnt_off - 0x10u, n_names) || !rd32(bb + cnt_off, n_vals) || !n_names ||
       n_names > kBbTableMax || n_vals < n_names)
     return false;
-  const uptr names = ptr(bb + cnt_off - 0x08u);
-  const uptr vals = ptr(bb + ptr_off);
-  if (!aligned_ok(names) || !vals || !mapped(names, static_cast<usize>(n_names) * 8u) ||
-      !mapped(vals, static_cast<usize>(n_names) * esz, write))
+  const uptr names = memfile_ptr(bb + cnt_off - 0x08u);
+  const uptr vals = memfile_ptr(bb + ptr_off);
+  if (!memfile_aligned(names) || !vals || !memfile_mapped(names, static_cast<usize>(n_names) * 8u) ||
+      !memfile_mapped(vals, static_cast<usize>(n_names) * esz, write))
     return false;
   const usize len = std::strlen(name) + 1u;
   for (u32 i = 0; i < n_names; ++i) {
-    const uptr s = ptr(names + static_cast<usize>(i) * 8u);
-    if (s && mapped(s, len) && bytes_equal_guest(s, name, len)) {
+    const uptr s = memfile_ptr(names + static_cast<usize>(i) * 8u);
+    if (s && memfile_mapped(s, len) && bytes_equal_guest(s, name, len)) {
       val_addr = vals + static_cast<usize>(i) * esz;
       return true;
     }
@@ -300,48 +255,49 @@ bool bb_find_named(uptr bb, usize table_idx, const char* name, uptr& val_addr, b
   return false;
 }
 
-bool bb_read_s32(uptr bb, const char* name, i32& out) noexcept {
+template <usize Table, typename T>
+bool bb_read(uptr bb, const char* name, T& out) noexcept {
   uptr p = 0;
-  if (!bb_find_named(bb, 0, name, p, false))
+  if (!bb_find_named(bb, Table, name, p, false))
     return false;
-  out = rd<i32>(p);
+  out = rd<T>(p);
   return true;
 }
 
-bool bb_write_s32(uptr bb, const char* name, i32 val) noexcept {
+template <usize Table, typename T>
+bool bb_write(uptr bb, const char* name, T val) noexcept {
   uptr p = 0;
-  if (!bb_find_named(bb, 0, name, p, true))
+  if (!bb_find_named(bb, Table, name, p, true))
     return false;
-  wr<i32>(p, val);
+  wr<T>(p, val);
   return true;
 }
 
+bool bb_read_s32(uptr bb, const char* name, i32& out) noexcept { return bb_read<0>(bb, name, out); }
+bool bb_write_s32(uptr bb, const char* name, i32 val) noexcept { return bb_write<0>(bb, name, val); }
 bool bb_read_bool(uptr bb, const char* name, u8& out) noexcept {
-  uptr p = 0;
-  if (!bb_find_named(bb, 2, name, p, false))
+  if (!bb_read<2>(bb, name, out))
     return false;
-  out = rd<u8>(p) ? 1u : 0u;
+  out = out ? 1u : 0u;
   return true;
 }
-
 bool bb_write_bool(uptr bb, const char* name, u8 val) noexcept {
-  uptr p = 0;
-  if (!bb_find_named(bb, 2, name, p, true))
-    return false;
-  wr<u8>(p, val ? 1u : 0u);
-  return true;
+  return bb_write<2, u8>(bb, name, val ? 1u : 0u);
 }
 
 // --- actor helpers ------------------------------------------------------------------------------
 
-bool starts_with(std::string_view s, std::string_view prefix) noexcept { return s.starts_with(prefix); }
+f32 dist_sq3(const std::array<f32, 3>& a, f32 bx, f32 by, f32 bz) noexcept {
+  const f32 dx = a[0] - bx, dy = a[1] - by, dz = a[2] - bz;
+  return dx * dx + dy * dy + dz * dz;
+}
 
 bool finite_vec3(const std::array<f32, 3>& v) noexcept {
-  return std::ranges::all_of(v, [](f32 x) { return x > -100000.0f && x < 100000.0f; });
+  return std::ranges::all_of(v, [](f32 x) { return is_bounded(x, 100000.0f); });
 }
 
 bool finite_mat33(const std::array<f32, 9>& m) noexcept {
-  return std::ranges::all_of(m, [](f32 x) { return x > -10.0f && x < 10.0f; });
+  return std::ranges::all_of(m, [](f32 x) { return is_bounded(x, 10.0f); });
 }
 
 u32 fnv1a_str(std::string_view s) noexcept {
@@ -352,22 +308,17 @@ u32 fnv1a_str(std::string_view s) noexcept {
 }
 
 bool actor_preactor_id(uptr actor, u64& id_out) noexcept {
-  if (!mapped(actor + kActorPreActor, 8))
+  const auto id = game::actor_instance_id(actor);
+  if (!id)
     return false;
-  const uptr pre = ptr(actor + kActorPreActor);
-  if (!aligned_ok(pre) || !mapped(pre + kPreActorInstanceId, 8))
-    return false;
-  const u64 id = rd<u64>(pre + kPreActorInstanceId);
-  if (!id || id == ~u64{0} || id == 0xFFFFFFFFull)
-    return false;
-  id_out = id;
+  id_out = *id;
   return true;
 }
 
 // The actor's name ([actor+0x20], readable for 16 bytes), or false.
 bool actor_name(uptr actor, FixedString<65>& out) noexcept {
-  const uptr name_p = ptr(actor + kActorName);
-  if (!name_p || !mapped(name_p, 16))
+  const uptr name_p = memfile_ptr(actor + kActorName);
+  if (!name_p || !memfile_mapped(name_p, 16))
     return false;
   out = guest_cstr(name_p);
   return true;
@@ -378,21 +329,16 @@ u32 actor_state(uptr actor) noexcept { return rd<u32>(actor + kActorState); }
 // Addresses of the life component's current and maximum values (both param objects carry a vtable
 // of main's).
 bool actor_life_ptrs(uptr actor, uptr& cur_out, uptr& max_out, bool write) noexcept {
-  if (!mapped(actor + kActorComponents, 8))
+  const uptr life = memfile_follow_aligned(actor, {kActorComponents, kCompLife}, kLifeMax + 8u);
+  if (!life)
     return false;
-  const uptr comps = ptr(actor + kActorComponents);
-  if (!aligned_ok(comps) || !mapped(comps + kCompLife, 8))
+  const uptr cur = memfile_ptr(life + kLifeCur);
+  const uptr top = memfile_ptr(life + kLifeMax);
+  if (!memfile_aligned(cur) || !memfile_aligned(top) ||
+      !memfile_mapped(cur, kParamVal + 4u, write) || !memfile_mapped(top, kParamVal + 4u))
     return false;
-  const uptr life = ptr(comps + kCompLife);
-  if (!aligned_ok(life) || !mapped(life, kLifeMax + 8u))
-    return false;
-  const uptr cur = ptr(life + kLifeCur);
-  const uptr top = ptr(life + kLifeMax);
-  if (!aligned_ok(cur) || !aligned_ok(top) || !mapped(cur, kParamVal + 4u, write) || !mapped(top, kParamVal + 4u))
-    return false;
-  const uptr vt_cur = ptr(cur), vt_top = ptr(top);
   const uptr mb = main_base();
-  if (vt_cur < mb || vt_cur - mb >= kMainVtableMax || vt_top < mb || vt_top - mb >= kMainVtableMax)
+  if (!in_main_vtable(mb, memfile_ptr(cur)) || !in_main_vtable(mb, memfile_ptr(top)))
     return false;
   cur_out = cur + kParamVal;
   max_out = top + kParamVal;
@@ -400,55 +346,43 @@ bool actor_life_ptrs(uptr actor, uptr& cur_out, uptr& max_out, bool write) noexc
 }
 
 uptr actor_comp(uptr actor, u32 off) noexcept {
-  if (!actor || !mapped(actor + kActorComponents, 8))
-    return 0;
-  const uptr comps = ptr(actor + kActorComponents);
-  if (!aligned_ok(comps) || !mapped(comps + off, 8))
-    return 0;
-  const uptr c = ptr(comps + off);
-  return aligned_ok(c) ? c : 0;
+  return memfile_follow_aligned(actor, {kActorComponents, off});
 }
 
 uptr actor_physics_comp(uptr actor) noexcept {
   const uptr phys = actor_comp(actor, kCompPhysics);
-  return phys && mapped(phys, 0x40u) ? phys : 0;
+  return phys && memfile_mapped(phys, 0x40u) ? phys : 0;
 }
 
 bool is_cucco_name(std::string_view name) noexcept {
-  return starts_with(name, "Animal_Cucco") || starts_with(name, "Animal_SuperCucco");
+  return name.starts_with("Animal_Cucco") || name.starts_with("Animal_SuperCucco");
 }
 
 uptr actor_home_pos_addr(uptr actor, bool write) noexcept {
-  if (!mapped(actor + kActorHomePos, 12, write) || !mapped(actor + kActorHomeFlags, 1))
+  if (!memfile_mapped(actor + kActorHomePos, 12, write) || !memfile_mapped(actor + kActorHomeFlags, 1))
     return 0;
-  uptr at = actor + kActorHomePos;
   if (rd<u8>(actor + kActorHomeFlags) & 2u) {
-    const uptr phys = actor_physics_comp(actor);
-    const uptr a = phys && mapped(phys + 0x20u, 8) ? ptr(phys + 0x20u) : 0;
-    const uptr b = aligned_ok(a) && mapped(a + 0x180u, 8) ? ptr(a + 0x180u) : 0;
-    if (aligned_ok(b) && mapped(b + 0x10u, 12, write))
-      at = b + 0x10u;
+    if (const uptr b = memfile_follow_aligned(actor, {kActorComponents, kCompPhysics, 0x20u, 0x180u}, 0x1Cu, write))
+      return b + 0x10u;
   }
-  return at;
+  return actor + kActorHomePos;
 }
 
 bool read_home_pos(uptr actor, std::array<f32, 3>& out) noexcept {
   const uptr at = actor_home_pos_addr(actor, false);
-  if (!at || !read_pod(mem(), at, out))
-    return false;
-  return finite_vec3(out);
+  return at && read_pod(memfile_mem(), at, out) && finite_vec3(out);
 }
 
 bool write_home_pos(uptr actor, const std::array<f32, 3>& in) noexcept {
   if (!finite_vec3(in))
     return false;
   const uptr at = actor_home_pos_addr(actor, true);
-  return at && write_pod(mem(), at, in);
+  return at && write_pod(memfile_mem(), at, in);
 }
 
 uptr actor_bsa_comp(uptr actor) noexcept {
   const uptr bsa = actor_comp(actor, kCompBsa);
-  return bsa && mapped(bsa, 0x200u) ? bsa : 0;
+  return bsa && memfile_mapped(bsa, 0x200u) ? bsa : 0;
 }
 
 // Sends a 0x60-byte BSAComponent::setActionVerb request (FINDINGS 9.22). 0 on success (3 = slot busy).
@@ -456,9 +390,8 @@ int bsa_request_verb(uptr bsa, u32 verb, u32 slot, u16 flags) noexcept {
   if (!bsa || !game::active_env().valid() || !build().bsa_set_action_verb)
     return -1;
   // Clear slot->flags bit 1 ("already requested this frame") so a late request isn't dropped.
-  if (slot <= 4u && mapped(bsa + kBsaActionSlots + static_cast<usize>(slot) * 8u, 8)) {
-    const uptr slot_obj = ptr(bsa + kBsaActionSlots + static_cast<usize>(slot) * 8u);
-    if (aligned_ok(slot_obj) && mapped(slot_obj + kBsaSlotFlags, 1, true))
+  if (slot <= 4u) {
+    if (const uptr slot_obj = memfile_follow_aligned(bsa, {kBsaActionSlots + slot * 8u}, kBsaSlotFlags + 1u, true))
       wr<u8>(slot_obj + kBsaSlotFlags, static_cast<u8>(rd<u8>(slot_obj + kBsaSlotFlags) & ~2u));
   }
   alignas(8) std::array<u8, 0x60> req{};
@@ -477,50 +410,43 @@ int bsa_request_verb(uptr bsa, u32 verb, u32 slot, u16 flags) noexcept {
   return call_bsa_set_verb(bsa, req.data());
 }
 
+bool aib_file_has_name(uptr file, const char* needle) noexcept;
+
+uptr find_aib_def(uptr ctrl, const char* needle) noexcept {
+  u32 n_defs = 0;
+  if (!rd32(ctrl + 0x168u, n_defs) || !n_defs || n_defs > 0x15Eu)
+    return 0;
+  const uptr defs = memfile_ptr(ctrl + 0x170u);
+  if (!memfile_aligned(defs) || !memfile_mapped(defs, static_cast<usize>(n_defs) * 8u))
+    return 0;
+  for (u32 i = 0; i < n_defs; ++i) {
+    const uptr d = memfile_ptr(defs + static_cast<usize>(i) * 8u);
+    const uptr file = memfile_aligned(d) && memfile_mapped(d, 0x18u) ? memfile_ptr(d + 0x10u) : 0;
+    if (aib_file_has_name(file, needle))
+      return d;
+  }
+  return 0;
+}
+
 uptr cucco_drown_unit(uptr actor, uptr* ctrl_out) noexcept {
   if (ctrl_out)
     *ctrl_out = 0;
   const uptr bsa = actor_bsa_comp(actor);
-  if (!bsa)
+  const uptr ctrl = bsa ? memfile_follow_aligned(bsa, {kBsaActionHolder, 0x80u}, 0x200u) : 0;
+  if (!ctrl || memfile_ptr(ctrl + 0x1F0u) != actor)
     return 0;
-  const uptr holder = ptr(bsa + kBsaActionHolder);
-  const uptr ctrl = aligned_ok(holder) && mapped(holder, 0x88u) ? ptr(holder + 0x80u) : 0;
-  if (!aligned_ok(ctrl) || !mapped(ctrl, 0x200u) || ptr(ctrl + 0x1F0u) != actor)
-    return 0;
-  u32 n_defs = 0;
-  if (!rd32(ctrl + 0x168u, n_defs) || !n_defs || n_defs > 0x15Eu)
-    return 0;
-  const uptr defs = ptr(ctrl + 0x170u);
-  if (!aligned_ok(defs) || !mapped(defs, static_cast<usize>(n_defs) * 8u))
-    return 0;
-  uptr def = 0;
-  for (u32 i = 0; i < n_defs; ++i) {
-    const uptr d = ptr(defs + static_cast<usize>(i) * 8u);
-    const uptr file = aligned_ok(d) && mapped(d, 0x18u) ? ptr(d + 0x10u) : 0;
-    if (!file || !mapped(file, 0x80u) || !bytes_equal_guest(file, "AIB ", 4))
-      continue;
-    const u32 pool = rd<u32>(file + 0x24u);
-    if (pool < 0x80u || pool > 0x1000000u || !mapped(file + pool, 40))
-      continue;
-    std::array<char, 40> head{};
-    if (!mem().read_bytes(file + pool, {reinterpret_cast<u8*>(head.data()), head.size()}))
-      continue;
-    if (istarts_with(std::string_view(head.data(), head.size()), "Kokko.action.interruptdrown.module")) {
-      def = d;
-      break;
-    }
-  }
+  const uptr def = find_aib_def(ctrl, "Kokko.action.interruptdrown.module");
   if (!def)
     return 0;
   u32 n_units = 0;
   if (!rd32(ctrl + 0x18u, n_units) || !n_units || n_units > 64u)
     return 0;
-  const uptr units = ptr(ctrl + 0x20u);
-  if (!aligned_ok(units) || !mapped(units, static_cast<usize>(n_units) * 0x18u))
+  const uptr units = memfile_ptr(ctrl + 0x20u);
+  if (!memfile_aligned(units) || !memfile_mapped(units, static_cast<usize>(n_units) * 0x18u))
     return 0;
   for (u32 j = 0; j < n_units; ++j) {
-    const uptr unit = ptr(units + static_cast<usize>(j) * 0x18u);
-    if (aligned_ok(unit) && mapped(unit, 0x90u) && ptr(unit + 0x10u) == def) {
+    const uptr unit = memfile_ptr(units + static_cast<usize>(j) * 0x18u);
+    if (memfile_aligned(unit) && memfile_mapped(unit, 0x90u) && memfile_ptr(unit + 0x10u) == def) {
       if (ctrl_out)
         *ctrl_out = ctrl;
       return unit;
@@ -535,38 +461,36 @@ uptr unit_counter_node(uptr unit, u16 idx) noexcept {
   const uptr vt = main_base() + build().vt_frame_counter_node;
   u32 n_nodes = 0;
   if (rd32(unit + 0x60u, n_nodes) && idx < n_nodes && n_nodes <= 512u) {
-    const uptr arr = ptr(unit + 0x68u);
-    if (aligned_ok(arr) && mapped(arr + static_cast<usize>(idx) * 8u, 8)) {
-      const uptr node = ptr(arr + static_cast<usize>(idx) * 8u);
-      if (aligned_ok(node) && mapped(node, 0x60u, true) && ptr(node) == vt && ptr(node + 8u) == unit &&
-          rd<u16>(node + 0x1Cu) == idx)
-        return node;
-    }
+    const uptr arr = memfile_ptr(unit + 0x68u);
+    const uptr node = memfile_aligned(arr) ? memfile_ptr(arr + static_cast<usize>(idx) * 8u) : 0;
+    if (memfile_aligned(node) && memfile_mapped(node, 0x60u, true) && memfile_ptr(node) == vt &&
+        memfile_ptr(node + 8u) == unit && rd<u16>(node + 0x1Cu) == idx)
+      return node;
   }
   // Fallback scan right after the unit (as drownview does).
   usize span = 0x8000u;
-  while (span >= 0x1000u && !mapped(unit, span))
+  while (span >= 0x1000u && !memfile_mapped(unit, span))
     span /= 2u;
   if (span < 0x1000u)
     return 0;
   for (uptr w = unit; w < unit + span; w += 8u) {
     if (rd<u64>(w) != vt)
       continue;
-    if (mapped(w, 0x60u, true) && ptr(w + 8u) == unit && rd<u16>(w + 0x1Cu) == idx)
+    if (memfile_mapped(w, 0x60u, true) && memfile_ptr(w + 8u) == unit && rd<u16>(w + 0x1Cu) == idx)
       return w;
   }
   return 0;
 }
 
 bool unit_node_counting(uptr unit, uptr node, u16 idx) noexcept {
-  if (!unit || !node || !mapped(node, 0x60u))
+  if (!unit || !node || !memfile_mapped(node, 0x60u))
     return false;
   // AIControllerUnit+0x88 bitmap: slot 7 (enter) clears bit idx, slot 9 (leave) sets bit idx.
   u32 bits = 0;
   if (rd32(unit + 0x80u, bits) && idx < bits && bits <= 512u) {
-    const uptr bmp = ptr(unit + 0x88u);
+    const uptr bmp = memfile_ptr(unit + 0x88u);
     const uptr word_at = bmp + static_cast<usize>(idx >> 5) * 4u;
-    if (bmp && !(bmp & 3u) && mapped(word_at, 4)) {
+    if (bmp && !(bmp & 3u) && memfile_mapped(word_at, 4)) {
       if (rd<u32>(word_at) & (1u << (idx & 31u)))
         return false;
     }
@@ -578,21 +502,19 @@ bool unit_node_counting(uptr unit, uptr node, u16 idx) noexcept {
 
 // Module-local blackboard ([unit + 0x20], else [ctrl + 0x1F8]).
 uptr unit_local_blackboard(uptr unit, uptr ctrl, bool write) noexcept {
-  const uptr ubb = unit && mapped(unit + 0x20u, 8) ? ptr(unit + 0x20u) : 0;
-  if (aligned_ok(ubb) && mapped(ubb, kBbStructLen, write))
+  if (const uptr ubb = memfile_follow_aligned(unit, {0x20u}, kBbStructLen, write))
     return ubb;
-  const uptr cbb = ctrl && mapped(ctrl + 0x1F8u, 8) ? ptr(ctrl + 0x1F8u) : 0;
-  return aligned_ok(cbb) && mapped(cbb, kBbStructLen, write) ? cbb : 0;
+  return memfile_follow_aligned(ctrl, {0x1F8u}, kBbStructLen, write);
 }
 
 uptr actor_model_comp(uptr actor, bool write) noexcept {
   const uptr model = actor_comp(actor, kCompModel);
-  return model && mapped(model, 0x140u, write) ? model : 0;
+  return model && memfile_mapped(model, 0x140u, write) ? model : 0;
 }
 
 uptr actor_vis_flags_addr(uptr actor, bool write) noexcept {
   const uptr vis = actor_comp(actor, kCompVis);
-  return vis && mapped(vis + kVisFadeFlags, 1, write) ? vis + kVisFadeFlags : 0;
+  return vis && memfile_mapped(vis + kVisFadeFlags, 1, write) ? vis + kVisFadeFlags : 0;
 }
 
 void capture_model_fade(uptr actor, MemfileCucco& c, bool in_drown) noexcept {
@@ -644,15 +566,7 @@ void restore_model_fade(uptr actor, const MemfileCucco& c) noexcept {
 }
 
 uptr actor_water_contact_info(uptr actor, bool write) noexcept {
-  if (!actor || !mapped(actor + kActorComponents, 8))
-    return 0;
-  const uptr comps = ptr(actor + kActorComponents);
-  const uptr phys = aligned_ok(comps) && mapped(comps + kCompPhysics, 8) ? ptr(comps + kCompPhysics) : 0;
-  const uptr p20 = aligned_ok(phys) && mapped(phys + 0x20u, 8) ? ptr(phys + 0x20u) : 0;
-  const uptr cct = aligned_ok(p20) && mapped(p20 + 0x10u, 8) ? ptr(p20 + 0x10u) : 0;
-  const uptr c8 = aligned_ok(cct) && mapped(cct + 0x08u, 8) ? ptr(cct + 0x08u) : 0;
-  const uptr wi = aligned_ok(c8) && mapped(c8 + 0x38u, 8) ? ptr(c8 + 0x38u) : 0;
-  return aligned_ok(wi) && mapped(wi, 0x1D2u, write) ? wi : 0;
+  return memfile_follow_aligned(actor, {kActorComponents, kCompPhysics, 0x20u, 0x10u, 0x08u, 0x38u}, 0x1D2u, write);
 }
 
 void capture_water_contact(uptr actor, MemfileCucco& out) noexcept {
@@ -662,7 +576,7 @@ void capture_water_contact(uptr actor, MemfileCucco& out) noexcept {
   const u16 f1d0 = rd<u16>(wi + 0x1D0u);
   const u8 f190 = rd<u8>(wi + 0x190u);
   f32 depth = rd<f32>(wi + 0x120u);
-  if (depth != depth || depth < -1e6f || depth > 1e6f)
+  if (!is_bounded(depth, 1e6f))
     depth = 0.0f;
   if ((out.flags & kCuccoFDrown) || (f1d0 & 1u) || (f190 & 1u)) {
     out.water_1d0 = f1d0;
@@ -680,7 +594,7 @@ void restore_water_contact(uptr actor, const MemfileCucco& c) noexcept {
     return;
   wr<u16>(wi + 0x1D0u, c.water_1d0);
   wr<u8>(wi + 0x190u, c.water_190);
-  if (c.water_depth == c.water_depth && c.water_depth > -1e6f && c.water_depth < 1e6f)
+  if (is_bounded(c.water_depth, 1e6f))
     wr<f32>(wi + 0x120u, c.water_depth);
 }
 
@@ -754,7 +668,6 @@ struct DrownJob {
   uptr actor = 0;
   MemfileCucco cucco{};
   i32 frames = 0;
-  i32 delay = 0;
   bool lwc_set = false;
   bool logged_req = false;
   bool logged_enter = false;
@@ -818,13 +731,11 @@ u32 actor_cur_verb(uptr actor) noexcept {
 }
 
 void watch_nearby_cucco(uptr actor, const MemfileSlot& st) noexcept {
-  if (!actor || !st.have_pos || !mapped(actor + kActorPos, 12))
+  if (!actor || !st.have_pos || !memfile_mapped(actor + kActorPos, 12))
     return;
   std::array<f32, 3> p{};
-  (void)read_pod(mem(), actor + kActorPos, p);
-  const f32 dx = p[0] - static_cast<f32>(st.x), dy = p[1] - static_cast<f32>(st.y),
-            dz = p[2] - static_cast<f32>(st.z);
-  if (dx * dx + dy * dy + dz * dz > 15.0f * 15.0f)
+  (void)read_pod(memfile_mem(), actor + kActorPos, p);
+  if (dist_sq3(p, static_cast<f32>(st.x), static_cast<f32>(st.y), static_cast<f32>(st.z)) > 15.0f * 15.0f)
     return;
   for (const auto& w : g_post.cucco_watches)
     if (w.active && w.actor == actor)
@@ -868,17 +779,15 @@ void cucco_prep_drown_enter(uptr actor, const MemfileCucco& c) noexcept {
 }
 
 u32 bsa_slot0_verb(uptr bsa) noexcept {
-  if (!bsa || !mapped(bsa + kBsaActionSlots, 8))
-    return 0;
-  const uptr slot0 = ptr(bsa + kBsaActionSlots);
-  if (!aligned_ok(slot0) || !mapped(slot0, 0x50u))
+  const uptr slot0 = bsa ? memfile_follow_aligned(bsa, {kBsaActionSlots}, 0x50u) : 0;
+  if (!slot0)
     return 0;
   const u32 v28 = rd<u32>(slot0 + 0x28u), v4c = rd<u32>(slot0 + 0x4Cu);
   return v28 == 0x11Au ? v4c : v28;
 }
 
 bool aib_file_has_name(uptr file, const char* needle) noexcept {
-  if (!file || !mapped(file, 0x80u) || !bytes_equal_guest(file, "AIB ", 4))
+  if (!file || !memfile_mapped(file, 0x80u) || !bytes_equal_guest(file, "AIB ", 4))
     return false;
   const u32 pool = rd<u32>(file + 0x24u);
   const u32 fn_off = rd<u32>(file + 0x08u);
@@ -886,11 +795,11 @@ bool aib_file_has_name(uptr file, const char* needle) noexcept {
   for (const u32 off : offs) {
     if (off < 0x80u || off > 0x1000000u)
       continue;
-    const usize span = mapped(file + off, 96) ? 96u : (mapped(file + off, 32) ? 32u : 0u);
+    const usize span = memfile_mapped(file + off, 96) ? 96u : (memfile_mapped(file + off, 32) ? 32u : 0u);
     if (!span)
       continue;
     std::array<char, 96> name{};
-    if (!mem().read_bytes(file + off, {reinterpret_cast<u8*>(name.data()), span}))
+    if (!memfile_mem().read_bytes(file + off, {reinterpret_cast<u8*>(name.data()), span}))
       continue;
     for (usize i = 0; i < span && name[i]; ++i)
       if (istarts_with(std::string_view(name.data() + i, span - i), needle))
@@ -901,38 +810,17 @@ bool aib_file_has_name(uptr file, const char* needle) noexcept {
 
 // An AIController's AINB name, through its root unit or its definitions array.
 bool ai_wrapper_has_name(uptr wrapper, const char* needle) noexcept {
-  if (!aligned_ok(wrapper) || !mapped(wrapper, 0x1B0u, true))
+  if (!memfile_aligned(wrapper) || !memfile_mapped(wrapper, 0x1B0u, true))
     return false;
-  const uptr p = ptr(wrapper + 0x20u);
-  const uptr unit = aligned_ok(p) && mapped(p, 8) ? ptr(p) : 0;
-  const uptr def = aligned_ok(unit) && mapped(unit, 0x18u) ? ptr(unit + 0x10u) : 0;
-  const uptr file = aligned_ok(def) && mapped(def, 0x18u) ? ptr(def + 0x10u) : 0;
-  if (aib_file_has_name(file, needle))
-    return true;
-  u32 n_defs = 0;
-  if (rd32(wrapper + 0x168u, n_defs) && n_defs && n_defs <= 0x15Eu) {
-    const uptr defs = ptr(wrapper + 0x170u);
-    if (aligned_ok(defs) && mapped(defs, static_cast<usize>(n_defs) * 8u)) {
-      for (u32 i = 0; i < n_defs; ++i) {
-        const uptr d = ptr(defs + static_cast<usize>(i) * 8u);
-        const uptr f = aligned_ok(d) && mapped(d, 0x18u) ? ptr(d + 0x10u) : 0;
-        if (aib_file_has_name(f, needle))
-          return true;
-      }
-    }
-  }
-  return false;
+  const uptr file = memfile_follow_aligned(wrapper, {0x20u, 0u, 0x10u, 0x10u});
+  return aib_file_has_name(file, needle) || find_aib_def(wrapper, needle) != 0;
 }
 
 uptr bsa_interruptseq_ctrl(uptr actor, uptr bsa) noexcept {
-  if (!bsa || !mapped(bsa + kBsaInterruptSlot, 8))
-    return 0;
-  const uptr p1 = ptr(bsa + kBsaInterruptSlot);
-  const uptr p2 = aligned_ok(p1) && mapped(p1, 8) ? ptr(p1) : 0;
-  const uptr w = aligned_ok(p2) && mapped(p2, 0x20u) ? ptr(p2 + 0x18u) : 0;
+  const uptr w = bsa ? memfile_follow_aligned(bsa, {kBsaInterruptSlot, 0u, 0x18u}) : 0;
   if (ai_wrapper_has_name(w, "interruptseq"))
     return w;
-  if (aligned_ok(w) && mapped(w, 0x200u, true) && ptr(w + 0x1F0u) == actor)
+  if (memfile_aligned(w) && memfile_mapped(w, 0x200u, true) && memfile_ptr(w + 0x1F0u) == actor)
     return w;
   return 0;
 }
@@ -945,58 +833,46 @@ int cucco_trigger_drown_interrupt(uptr actor, uptr bsa, const MemfileCucco& c, i
   cucco_prep_drown_enter(actor, c);
   if (bsa && game::active_env().valid() && build().ai_controller_update) {
     const uptr intseq = bsa_interruptseq_ctrl(actor, bsa);
-    const uptr comps = mapped(actor + kActorComponents, 8) ? ptr(actor + kActorComponents) : 0;
-    const uptr phys = aligned_ok(comps) && mapped(comps + kCompPhysics, 8) ? ptr(comps + kCompPhysics) : 0;
-    const uptr p20 = aligned_ok(phys) && mapped(phys + 0x20u, 8) ? ptr(phys + 0x20u) : 0;
-    if (intseq && aligned_ok(p20) && mapped(p20, 0x18u)) {
-      const uptr cct = ptr(p20 + 0x10u);
-      uptr winfo = 0, water = 0;
+    const uptr p20 = memfile_follow_aligned(actor, {kActorComponents, kCompPhysics, 0x20u}, 0x18u);
+    if (intseq && p20) {
+      uptr winfo = actor_water_contact_info(actor, true);
+      uptr water = 0;
       u16 orig_1d0 = 0;
       u8 orig_190 = 0;
       f32 orig_depth = 0.0f, orig_f78 = 0.0f, orig_f38 = 0.0f;
       bool armed = false;
 
-      if (aligned_ok(cct) && mapped(cct + 0x08u, 8)) {
-        const uptr c8 = ptr(cct + 0x08u);
-        const uptr wi = aligned_ok(c8) && mapped(c8 + 0x38u, 8) ? ptr(c8 + 0x38u) : 0;
-        if (aligned_ok(wi) && mapped(wi, 0x1D2u, true)) {
-          winfo = wi;
-          orig_1d0 = rd<u16>(winfo + 0x1D0u);
-          orig_190 = rd<u8>(winfo + 0x190u);
-          orig_depth = rd<f32>(winfo + 0x120u);
-          wr<u16>(winfo + 0x1D0u, static_cast<u16>(orig_1d0 | 1u));
-          wr<u8>(winfo + 0x190u, static_cast<u8>(orig_190 | 1u));
-          wr<f32>(winfo + 0x120u, 100.0f);
+      if (winfo) {
+        orig_1d0 = rd<u16>(winfo + 0x1D0u);
+        orig_190 = rd<u8>(winfo + 0x190u);
+        orig_depth = rd<f32>(winfo + 0x120u);
+        wr<u16>(winfo + 0x1D0u, static_cast<u16>(orig_1d0 | 1u));
+        wr<u8>(winfo + 0x190u, static_cast<u8>(orig_190 | 1u));
+        wr<f32>(winfo + 0x120u, 100.0f);
+        armed = true;
+      } else if (memfile_mapped(p20, 0x198u)) {
+        const uptr body = memfile_ptr(p20 + 0x190u);
+        const uptr w = memfile_aligned(body) && memfile_mapped(body, 0x218u) ? memfile_ptr(body + 0x210u) : 0;
+        if (memfile_aligned(w) && memfile_mapped(w, 0x7Cu, true)) {
+          const f32 body_y = rd<f32>(body + 0x9Cu);
+          water = w;
+          orig_f78 = rd<f32>(water + 0x78u);
+          orig_f38 = rd<f32>(water + 0x38u);
+          wr<f32>(water + 0x78u, 1.0f);
+          wr<f32>(water + 0x38u, body_y + 100.0f);
           armed = true;
-        }
-      } else if (mapped(p20, 0x198u)) {
-        const uptr body = ptr(p20 + 0x190u);
-        if (aligned_ok(body) && mapped(body, 0x218u)) {
-          const uptr w = ptr(body + 0x210u);
-          if (aligned_ok(w) && mapped(w, 0x7Cu, true)) {
-            const f32 body_y = rd<f32>(body + 0x9Cu);
-            water = w;
-            orig_f78 = rd<f32>(water + 0x78u);
-            orig_f38 = rd<f32>(water + 0x38u);
-            wr<f32>(water + 0x78u, 1.0f);
-            wr<f32>(water + 0x38u, body_y + 100.0f);
-            armed = true;
-          }
         }
       }
 
       if (armed) {
         // Clear slot0's "already requested this frame" so the interrupt's enter isn't rejected.
-        if (mapped(bsa + kBsaActionSlots, 8)) {
-          const uptr slot0 = ptr(bsa + kBsaActionSlots);
-          if (aligned_ok(slot0) && mapped(slot0 + kBsaSlotFlags, 1, true))
-            wr<u8>(slot0 + kBsaSlotFlags, static_cast<u8>(rd<u8>(slot0 + kBsaSlotFlags) & ~2u));
-        }
+        if (const uptr slot0 = memfile_follow_aligned(bsa, {kBsaActionSlots}, kBsaSlotFlags + 1u, true))
+          wr<u8>(slot0 + kBsaSlotFlags, static_cast<u8>(rd<u8>(slot0 + kBsaSlotFlags) & ~2u));
         // Clear bit 3 ("forbid interrupt") on cur_verb's flag entry for the call.
         const u32 sv = bsa_slot0_verb(bsa);
         uptr vflag_p = 0;
         u8 orig_vflag = 0;
-        if (sv < 282u && mapped(bsa + 0x4B0u + static_cast<usize>(sv) * 16u + 9u, 1, true)) {
+        if (sv < 282u && memfile_mapped(bsa + 0x4B0u + static_cast<usize>(sv) * 16u + 9u, 1, true)) {
           vflag_p = bsa + 0x4B0u + static_cast<usize>(sv) * 16u + 9u;
           orig_vflag = rd<u8>(vflag_p);
           if (orig_vflag & 8u)
@@ -1006,18 +882,15 @@ int cucco_trigger_drown_interrupt(uptr actor, uptr bsa, const MemfileCucco& c, i
         }
 
         f32 dt0 = 1.0f / 60.0f, dt1 = 1.0f / 60.0f;
-        if (mapped(bsa + 0x38u, 8)) {
+        if (memfile_mapped(bsa + 0x38u, 8)) {
           const f32 a = rd<f32>(bsa + 0x38u), b = rd<f32>(bsa + 0x3Cu);
-          if (a == a && a > 0.0f && a < 10.0f)
+          if (a > 0.0f && a < 10.0f)
             dt0 = a;
-          if (b == b && b > 0.0f && b < 10.0f)
+          if (b > 0.0f && b < 10.0f)
             dt1 = b;
         }
 
-        if (g_hooks && g_hooks->ai_ctrl_update)
-          g_hooks->ai_ctrl_update(intseq, dt0, dt1);
-        else
-          game::call_game<void(uptr, f32, f32)>(main_base(), build().ai_controller_update, intseq, dt0, dt1);
+        call_or_hook<void, &MemfileActorHooks::ai_ctrl_update>(build().ai_controller_update, intseq, dt0, dt1);
 
         if (vflag_p)
           wr<u8>(vflag_p, orig_vflag);
@@ -1043,7 +916,7 @@ int cucco_trigger_drown_interrupt(uptr actor, uptr bsa, const MemfileCucco& c, i
   return bsa_request_verb(bsa, kActionVerbDrown, 0, kBsaVerbForceDirect);
 }
 
-void queue_drown_job(uptr actor, const MemfileCucco& c, i32 delay) noexcept {
+void queue_drown_job(uptr actor, const MemfileCucco& c) noexcept {
   if (!actor || !(c.flags & kCuccoFDrown))
     return;
   for (const auto& j : g_post.drown_jobs)
@@ -1056,9 +929,8 @@ void queue_drown_job(uptr actor, const MemfileCucco& c, i32 delay) noexcept {
     j.active = true;
     j.actor = actor;
     j.cucco = c;
-    j.delay = delay;
     cucco_prep_drown_enter(actor, c);
-    if (delay <= 0 && mapped(actor + kActorState, 4) && actor_state(actor) == 4u) {
+    if (memfile_mapped(actor + kActorState, 4) && actor_state(actor) == 4u) {
       const uptr bsa = actor_bsa_comp(actor);
       u32 cur_verb = 0;
       if (bsa && (!rd32(bsa + kBsaCurVerb, cur_verb) || cur_verb != kActionVerbDrown)) {
@@ -1076,22 +948,18 @@ void queue_drown_job(uptr actor, const MemfileCucco& c, i32 delay) noexcept {
 }
 
 void set_counter_elapsed(uptr node, f32 val) noexcept {
-  if (node && mapped(node + 0x20u, 4, true))
+  if (node && memfile_mapped(node + 0x20u, 4, true))
     wr<f32>(node + 0x20u, val);
 }
 
 void step_drown_job(DrownJob& j) noexcept {
-  if (!mapped(j.actor, kActorPreActor + 8u)) {
+  if (!memfile_mapped(j.actor, kActorPreActor + 8u)) {
     j.active = false;
     return;
   }
   const u32 state = actor_state(j.actor);
   if (state >= 7u) {
     j.active = false;
-    return;
-  }
-  if (j.delay > 0) {
-    j.delay--;
     return;
   }
   j.frames++;
@@ -1153,179 +1021,78 @@ void step_drown_job(DrownJob& j) noexcept {
     return;
   }
 
-  const uptr n35 = unit_counter_node(unit, kCuccoNodeInWater);
-  const uptr n125 = unit_counter_node(unit, kCuccoNodeLook);
-  const uptr n77 = unit_counter_node(unit, kCuccoNodeJump);
-  const uptr n14 = unit_counter_node(unit, kCuccoNodeSink);
-  const uptr n18 = unit_counter_node(unit, kCuccoNodeFadeIn);
-  const uptr n31 = unit_counter_node(unit, kCuccoNodeLand);
-
-  if (want == kCuccoNodeInWater) {
-    if (n35 && unit_node_counting(unit, n35, kCuccoNodeInWater)) {
-      set_counter_elapsed(n35, j.cucco.counter_val);
-      j.active = false;
-    }
-    return;
-  }
-  if (want == kCuccoNodeLook) {
-    if (n35 && unit_node_counting(unit, n35, kCuccoNodeInWater))
-      set_counter_elapsed(n35, 30.0f);
-    if (n125 && unit_node_counting(unit, n125, kCuccoNodeLook)) {
-      set_counter_elapsed(n125, j.cucco.counter_val);
-      j.active = false;
-    }
-    return;
-  }
-  if (want == kCuccoNodeJump) {
-    if (n35 && unit_node_counting(unit, n35, kCuccoNodeInWater))
-      set_counter_elapsed(n35, 30.0f);
-    if (n125 && unit_node_counting(unit, n125, kCuccoNodeLook)) {
-      if (local_bb && !j.lwc_set) {
-        (void)bb_write_s32(local_bb, "LandingWaterCount", j.cucco.landing_water_count);
-        j.lwc_set = true;
-      }
-      set_counter_elapsed(n125, 120.0f);
-    }
-    if (n77 && unit_node_counting(unit, n77, kCuccoNodeJump)) {
-      if (local_bb && !j.lwc_set) {
-        (void)bb_write_s32(local_bb, "LandingWaterCount", j.cucco.landing_water_count);
-        j.lwc_set = true;
-      }
-      set_counter_elapsed(n77, j.cucco.counter_val);
-      const uptr n119 = unit_counter_node(unit, kCuccoNodeJumpAir);
-      if (n119 && unit_node_counting(unit, n119, kCuccoNodeJumpAir)) {
-        if (j.cucco.air_val >= 0.0f)
-          set_counter_elapsed(n119, j.cucco.air_val);
-        else if (j.cucco.counter_val >= 10.0f)
-          set_counter_elapsed(n119, 10.0f);
-      }
-      j.active = false;
-    }
-    return;
-  }
-
-  // SINK, FADE_IN or LAND: skip the jump loop through IsForceWarp / LandingWaterCount = 4.
-  if (local_bb) {
+  struct DrownStage {
+    u16 node;
+    f32 skip_val;
+    bool restore_fade;
+  };
+  static constexpr std::array<DrownStage, 6> kStages = {{
+      {kCuccoNodeInWater, 30.0f, false},
+      {kCuccoNodeLook, 120.0f, false},
+      {kCuccoNodeJump, 600.0f, false},
+      {kCuccoNodeSink, 60.0f, true},
+      {kCuccoNodeFadeIn, 10.0f, true},
+      {kCuccoNodeLand, 0.0f, true},
+  }};
+  const bool past_jump =
+      want == kCuccoNodeSink || want == kCuccoNodeFadeIn || want == kCuccoNodeLand;
+  if (past_jump && local_bb) {
+    // SINK, FADE_IN or LAND: skip the jump loop through IsForceWarp / LandingWaterCount = 4.
     (void)bb_write_bool(local_bb, "IsForceWarp", 1);
     (void)bb_write_s32(local_bb, "LandingWaterCount", 4);
   }
-  if (n35 && unit_node_counting(unit, n35, kCuccoNodeInWater))
-    set_counter_elapsed(n35, 30.0f);
-  if (n125 && unit_node_counting(unit, n125, kCuccoNodeLook))
-    set_counter_elapsed(n125, 120.0f);
-  if (n77 && unit_node_counting(unit, n77, kCuccoNodeJump))
-    set_counter_elapsed(n77, 600.0f);
-
-  if (want == kCuccoNodeSink) {
-    if (n14 && unit_node_counting(unit, n14, kCuccoNodeSink)) {
-      set_counter_elapsed(n14, j.cucco.counter_val);
-      restore_model_fade(j.actor, j.cucco);
+  for (const auto& s : kStages) {
+    const uptr node = unit_counter_node(unit, s.node);
+    const bool active = node && unit_node_counting(unit, node, s.node);
+    if (want == s.node) {
+      if (!active)
+        return;
+      if (s.node == kCuccoNodeJump && local_bb && !j.lwc_set) {
+        (void)bb_write_s32(local_bb, "LandingWaterCount", j.cucco.landing_water_count);
+        j.lwc_set = true;
+      }
+      set_counter_elapsed(node, j.cucco.counter_val);
+      if (s.node == kCuccoNodeJump) {
+        const uptr n119 = unit_counter_node(unit, kCuccoNodeJumpAir);
+        if (n119 && unit_node_counting(unit, n119, kCuccoNodeJumpAir)) {
+          if (j.cucco.air_val >= 0.0f)
+            set_counter_elapsed(n119, j.cucco.air_val);
+          else if (j.cucco.counter_val >= 10.0f)
+            set_counter_elapsed(n119, 10.0f);
+        }
+      }
+      if (s.restore_fade)
+        restore_model_fade(j.actor, j.cucco);
       j.active = false;
+      return;
     }
-    return;
-  }
-  if (n14 && unit_node_counting(unit, n14, kCuccoNodeSink))
-    set_counter_elapsed(n14, 60.0f);
-  if (want == kCuccoNodeFadeIn) {
-    if (n18 && unit_node_counting(unit, n18, kCuccoNodeFadeIn)) {
-      set_counter_elapsed(n18, j.cucco.counter_val);
-      restore_model_fade(j.actor, j.cucco);
-      j.active = false;
+    if (active) {
+      if (want == kCuccoNodeJump && s.node == kCuccoNodeLook && local_bb && !j.lwc_set) {
+        (void)bb_write_s32(local_bb, "LandingWaterCount", j.cucco.landing_water_count);
+        j.lwc_set = true;
+      }
+      set_counter_elapsed(node, s.skip_val);
     }
-    return;
-  }
-  if (n18 && unit_node_counting(unit, n18, kCuccoNodeFadeIn))
-    set_counter_elapsed(n18, 10.0f);
-  if (want == kCuccoNodeLand && n31 && unit_node_counting(unit, n31, kCuccoNodeLand)) {
-    set_counter_elapsed(n31, j.cucco.counter_val);
-    restore_model_fade(j.actor, j.cucco);
-    j.active = false;
   }
 }
 
 // --- the actor tree -----------------------------------------------------------------------------
 
 i32 actor_track_priority(std::string_view name, bool has_life, u32 state) noexcept {
-  if (starts_with(name, "Enemy_") || starts_with(name, "Npc_"))
+  if (name.starts_with("Enemy_") || name.starts_with("Npc_"))
     return 2;
-  if (starts_with(name, "Animal_") || starts_with(name, "Horse") || starts_with(name, "Epona") ||
-      starts_with(name, "Cucco"))
+  if (name.starts_with("Animal_") || name.starts_with("Horse") || name.starts_with("Epona") ||
+      name.starts_with("Cucco"))
     return 1;
-  if ((starts_with(name, "Obj_") || starts_with(name, "DgnObj_") || starts_with(name, "Gimmick_")) &&
+  if ((name.starts_with("Obj_") || name.starts_with("DgnObj_") || name.starts_with("Gimmick_")) &&
       (has_life || state >= 7u))
     return 1;
   return 0;
 }
 
-uptr actor_mgr() noexcept {
+bool has_actor_mgr() noexcept {
   const auto& env = game::active_env();
-  if (!env.valid() || !env.build->actor_mgr_ptr)
-    return 0;
-  const uptr mgr = ptr(env.main_base + env.build->actor_mgr_ptr);
-  return aligned_ok(mgr) && mapped(mgr + kAmgrTreeRoot, 8) ? mgr : 0;
-}
-
-// In-order walk of ActorMgr's tree; each node's entry (node - 0x08) and its duplicate chain
-// (entry + 0x38) hold an actor at entry + 0x28.
-template <typename Fn>
-void walk_actor_tree(Fn&& fn) noexcept {
-  const uptr mgr = actor_mgr();
-  if (!mgr)
-    return;
-  std::array<uptr, kTreeMaxDepth> stack{};
-  i32 depth = 0, visits = 0;
-  uptr node = ptr(mgr + kAmgrTreeRoot);
-  while ((node || depth) && visits < kTreeMaxVisits) {
-    while (node && depth < kTreeMaxDepth) {
-      if ((node & 7u) || !mapped(node, 16))
-        return;
-      stack[static_cast<usize>(depth++)] = node;
-      node = ptr(node + kAnodeLeft);
-    }
-    if (node)
-      return;
-    node = stack[static_cast<usize>(--depth)];
-    for (uptr entry = node - kAentryNode; entry && visits < kTreeMaxVisits; entry = ptr(entry + kAentryNext)) {
-      visits++;
-      if ((entry & 7u) || !mapped(entry, kAentrySize))
-        break;
-      const uptr actor = ptr(entry + kAentryActor);
-      if (aligned_ok(actor) && mapped(actor, kActorPreActor + 8u))
-        fn(actor);
-    }
-    node = ptr(node + kAnodeRight);
-  }
-}
-
-// The player camera's actor: the camera holder's followed actor when it has a valid camera
-// component, else Link.
-uptr camera_actor() noexcept {
-  const auto& env = game::active_env();
-  if (!env.valid())
-    return 0;
-  const auto camera_ok = [&](uptr actor) noexcept -> bool {
-    if (!aligned_ok(actor) || !mapped(actor + kActorComponents, 8))
-      return false;
-    const uptr comps = ptr(actor + kActorComponents);
-    if (!aligned_ok(comps) || !mapped(comps + game::off::kPlayerCameraComponent, 8))
-      return false;
-    const uptr camera_c = ptr(comps + game::off::kPlayerCameraComponent);
-    const usize state_span = game::off::kPlayerCameraState + 0x914u;
-    const usize need = state_span > 0x2F0u ? state_span : 0x2F0u;
-    if (!aligned_ok(camera_c) || !mapped(camera_c, need, true))
-      return false;
-    const uptr vt = ptr(camera_c);
-    return vt >= env.main_base && vt - env.main_base < kMainVtableMax;
-  };
-  if (env.build->player_camera_holder) {
-    const uptr slot_p = ptr(env.main_base + env.build->player_camera_holder);
-    const uptr holder = slot_p && mapped(slot_p, 8) ? ptr(slot_p) : 0;
-    const uptr holder_actor = holder ? memfile_handle_actor(mem(), holder + 0x38u) : 0;
-    if (camera_ok(holder_actor))
-      return holder_actor;
-  }
-  const uptr link = link_actor_now();
-  return camera_ok(link) ? link : 0;
+  return env.valid() && env.build->actor_mgr_ptr && memfile_aligned(memfile_ptr(env.main_base + env.build->actor_mgr_ptr));
 }
 
 // Capture: every tracked actor once; IDs seen twice are poisoned.
@@ -1412,11 +1179,11 @@ void capture_actor_cb(CaptureCtx& c, uptr actor) noexcept {
   e = MemfileActor{};
   e.instance_id = id;
   e.name_hash = fnv1a_str(name.view());
-  (void)read_pod(mem(), actor + kActorPos, e.pos);
-  (void)read_pod(mem(), actor + kActorRot, e.rot);
+  (void)read_pod(memfile_mem(), actor + kActorPos, e.pos);
+  (void)read_pod(memfile_mem(), actor + kActorRot, e.rot);
   e.state = static_cast<u8>(std::min(state, 255u));
   e.flags = static_cast<u8>((has_life ? kActorFLife : 0) | (state >= 7u ? kActorFDead : 0) |
-                            (starts_with(name.view(), "Enemy_") ? kActorFEnemy : 0));
+                            (name.view().starts_with("Enemy_") ? kActorFEnemy : 0));
   if (has_life) {
     e.life = rd<i32>(cur_hp);
     e.max_life = rd<i32>(max_hp);
@@ -1442,18 +1209,14 @@ void capture_actor_cb(CaptureCtx& c, uptr actor) noexcept {
 bool transform_differs(uptr actor, const std::array<f32, 3>& pos, const std::array<f32, 9>& rot) noexcept {
   std::array<f32, 3> cp{};
   std::array<f32, 9> cr{};
-  (void)read_pod(mem(), actor + kActorPos, cp);
-  (void)read_pod(mem(), actor + kActorRot, cr);
-  for (usize i = 0; i < 3; ++i) {
-    const f32 d = cp[i] - pos[i];
-    if (d > 0.01f || d < -0.01f)
+  (void)read_pod(memfile_mem(), actor + kActorPos, cp);
+  (void)read_pod(memfile_mem(), actor + kActorRot, cr);
+  for (usize i = 0; i < 3; ++i)
+    if (std::abs(cp[i] - pos[i]) > 0.01f)
       return true;
-  }
-  for (usize i = 0; i < 9; ++i) {
-    const f32 d = cr[i] - rot[i];
-    if (d > 0.001f || d < -0.001f)
+  for (usize i = 0; i < 9; ++i)
+    if (std::abs(cr[i] - rot[i]) > 0.001f)
       return true;
-  }
   return false;
 }
 
@@ -1469,17 +1232,31 @@ void actor_apply_transform(uptr actor, const std::array<f32, 3>& pos, const std:
     phys_ok = call_force_set_pos(phys, pos.data(), ok_rot ? rot.data() : nan_rot.data());
   }
   if (!phys_ok) {
-    if (mapped(actor + kActorForcePos, 12, true))
-      (void)write_pod(mem(), actor + kActorForcePos, pos);
-    if (mapped(actor + kActorFlags, 4, true))
+    if (memfile_mapped(actor + kActorForcePos, 12, true))
+      (void)write_pod(memfile_mem(), actor + kActorForcePos, pos);
+    if (memfile_mapped(actor + kActorFlags, 4, true))
       wr<u32>(actor + kActorFlags, rd<u32>(actor + kActorFlags) & ~0x8000u);
   }
   // forceSetPosAndRot only writes the physics body: LOD-paused distant actors would stay at their
   // old position, so the actor's own position and rotation are written too.
-  if (mapped(actor + kActorPos, 12, true))
-    (void)write_pod(mem(), actor + kActorPos, pos);
-  if (ok_rot && mapped(actor + kActorRot, 36, true))
-    (void)write_pod(mem(), actor + kActorRot, rot);
+  if (memfile_mapped(actor + kActorPos, 12, true))
+    (void)write_pod(memfile_mem(), actor + kActorPos, pos);
+  if (ok_rot && memfile_mapped(actor + kActorRot, 36, true))
+    (void)write_pod(memfile_mem(), actor + kActorRot, rot);
+}
+
+bool restore_actor_life(uptr actor, i32 saved_life) noexcept {
+  uptr cur_hp = 0, max_hp = 0;
+  if (!actor_life_ptrs(actor, cur_hp, max_hp, true))
+    return false;
+  i32 want = std::max(saved_life, 0);
+  const i32 top = rd<i32>(max_hp);
+  if (top > 0 && want > top)
+    want = top;
+  if (rd<i32>(cur_hp) == want)
+    return false;
+  wr<i32>(cur_hp, want);
+  return true;
 }
 
 bool restore_actor_bb(const MemfileSlot& st, const MemfileActor& e, uptr actor) noexcept {
@@ -1540,16 +1317,8 @@ void restore_actor_cb(const MemfileSlot& st, uptr actor, uptr link, uptr cam_act
       actor_apply_transform(actor, match.pos, match.rot);
       t.moved++;
     }
-    if ((match.flags & kActorFLife) && actor_life_ptrs(actor, cur_hp, max_hp, true)) {
-      i32 want = std::max(match.life, 0);
-      const i32 top = rd<i32>(max_hp);
-      if (top > 0 && want > top)
-        want = top;
-      if (rd<i32>(cur_hp) != want) {
-        wr<i32>(cur_hp, want);
-        t.hp++;
-      }
-    }
+    if ((match.flags & kActorFLife) && restore_actor_life(actor, match.life))
+      t.hp++;
     if (!g_actor_bb_done[static_cast<usize>(match_idx)] && restore_actor_bb(st, match, actor)) {
       g_actor_bb_done[static_cast<usize>(match_idx)] = 1;
       t.bb++;
@@ -1566,7 +1335,7 @@ void restore_actor_cb(const MemfileSlot& st, uptr actor, uptr link, uptr cam_act
         // The held Cucco's drown/fade waits for the held phase: the bind would interrupt it.
         if (!is_held) {
           if (cc.flags & kCuccoFDrown)
-            queue_drown_job(actor, cc, 0);
+            queue_drown_job(actor, cc);
           else if (cucco_fade_active(cc))
             restore_model_fade(actor, cc);
         }
@@ -1580,13 +1349,12 @@ void restore_actor_cb(const MemfileSlot& st, uptr actor, uptr link, uptr cam_act
   // Not saved: a nearby running enemy wasn't there at save time (dead then), unless the list was cut.
   if (st.actors_truncated || !st.have_pos || !build().actor_delete)
     return;
-  if (state < 4u || state > 6u || !starts_with(name.view(), "Enemy_"))
+  if (state < 4u || state > 6u || !name.view().starts_with("Enemy_"))
     return;
   std::array<f32, 3> pos{};
-  (void)read_pod(mem(), actor + kActorPos, pos);
-  const f32 dx = pos[0] - static_cast<f32>(st.x), dy = pos[1] - static_cast<f32>(st.y),
-            dz = pos[2] - static_cast<f32>(st.z);
-  if (dx * dx + dy * dy + dz * dz <= kActorDeadRadius * kActorDeadRadius) {
+  (void)read_pod(memfile_mem(), actor + kActorPos, pos);
+  if (dist_sq3(pos, static_cast<f32>(st.x), static_cast<f32>(st.y), static_cast<f32>(st.z)) <=
+      kActorDeadRadius * kActorDeadRadius) {
     call_request_delete(actor);
     t.missing++;
   }
@@ -1596,12 +1364,12 @@ void restore_actor_cb(const MemfileSlot& st, uptr actor, uptr link, uptr cam_act
 
 uptr link_lifter_comp(uptr link) noexcept {
   const uptr lifter = actor_comp(link, kCompLifter);
-  return lifter && mapped(lifter, kLifterState + 4u) ? lifter : 0;
+  return lifter && memfile_mapped(lifter, kLifterState + 4u) ? lifter : 0;
 }
 
 uptr actor_liftable_comp(uptr actor) noexcept {
   const uptr liftable = actor_comp(actor, kCompLiftable);
-  return liftable && mapped(liftable, 0x280u) ? liftable : 0;
+  return liftable && memfile_mapped(liftable, 0x280u) ? liftable : 0;
 }
 
 uptr lifter_held_actor(uptr lifter) noexcept {
@@ -1610,8 +1378,8 @@ uptr lifter_held_actor(uptr lifter) noexcept {
   u32 st = 0;
   if (!rd32(lifter + kLifterState, st) || (st & ~1u) != 2u)
     return 0;
-  const uptr target = memfile_handle_actor(mem(), lifter + kLifterTargetLink);
-  if (!aligned_ok(target) || !mapped(target, kActorPreActor + 8u))
+  const uptr target = memfile_handle_actor(memfile_mem(), lifter + kLifterTargetLink);
+  if (!memfile_aligned(target) || !memfile_mapped(target, kActorPreActor + 8u))
     return 0;
   return actor_state(target) >= 7u ? 0 : target;
 }
@@ -1630,16 +1398,8 @@ void record_spawned_held_actor(uptr actor) noexcept {
 
 void apply_held_actor_state(uptr target, const MemfileHeld& h) noexcept {
   actor_apply_transform(target, h.pos, h.rot);
-  if (h.flags & kHeldFLife) {
-    uptr cur_hp = 0, max_hp = 0;
-    if (actor_life_ptrs(target, cur_hp, max_hp, true)) {
-      i32 want = std::max(h.life, 0);
-      const i32 top = rd<i32>(max_hp);
-      if (top > 0 && want > top)
-        want = top;
-      wr<i32>(cur_hp, want);
-    }
-  }
+  if (h.flags & kHeldFLife)
+    (void)restore_actor_life(target, h.life);
   if (h.actor_bb && h.actor_bb.size())
     (void)restore_bb_blob(actor_own_blackboard(target), h.actor_bb.span());
   if (h.ai_bb && h.ai_bb.size())
@@ -1658,8 +1418,8 @@ void apply_held_actor_state(uptr target, const MemfileHeld& h) noexcept {
 uptr link_player_component(uptr link) noexcept {
   const uptr player = actor_comp(link, kCompPlayer);
   const uptr base = actor_comp(link, game::off::kCompBase);
-  if (!player || !base || !mapped(player, 0x1914u, true) || !mapped(base, 0x18A4u, true) ||
-      ptr(player + 0x18u) != link || ptr(base + 0x1340u) != link)
+  if (!player || !base || !memfile_mapped(player, 0x1914u, true) || !memfile_mapped(base, 0x18A4u, true) ||
+      memfile_ptr(player + 0x18u) != link || memfile_ptr(base + 0x1340u) != link)
     return 0;
   return player;
 }
@@ -1677,24 +1437,17 @@ bool bind_held_actor(uptr link, uptr target) noexcept {
       0u,
       0x1FFFFFFFFull,
   };
-  if (g_hooks && g_hooks->link_set)
-    g_hooks->link_set(link_obj.data(), target, 0);
-  else
-    game::call_game<void(void*, uptr, u16)>(mb, b.actor_link_set, link_obj.data(), target, u16{0});
+  call_or_hook<void, &MemfileActorHooks::link_set>(b.actor_link_set, static_cast<void*>(link_obj.data()), target,
+                                                   u16{0});
   static constexpr char kEmptyKey[] = "";
   const char* key_ptr = kEmptyKey;
-  const bool ok = (g_hooks && g_hooks->force_lift)
-                      ? g_hooks->force_lift(lifter, link_obj.data(), &key_ptr, true)
-                      : game::call_game<bool(uptr, void*, const char* const*, bool)>(
-                            mb, b.lifter_force_lift, lifter, link_obj.data(), &key_ptr, true);
+  const bool ok = call_or_hook<bool, &MemfileActorHooks::force_lift>(
+      b.lifter_force_lift, lifter, static_cast<void*>(link_obj.data()), &key_ptr, true);
   int bsa_rc = -1;
   if (ok) {
-    if (g_hooks && g_hooks->lift_anim)
-      g_hooks->lift_anim(link, link_obj.data());
-    else
-      game::call_game<void(uptr, void*)>(mb, b.player_lift_anim, link, link_obj.data());
+    call_or_hook<void, &MemfileActorHooks::lift_anim>(b.player_lift_anim, link, static_cast<void*>(link_obj.data()));
     const uptr player = link_player_component(link);
-    if (player && mapped(player + kPlayerLiftFlags, 4, true))
+    if (player && memfile_mapped(player + kPlayerLiftFlags, 4, true))
       wr<u32>(player + kPlayerLiftFlags, rd<u32>(player + kPlayerLiftFlags) | 2u);
     if (const uptr link_bsa = actor_bsa_comp(link))
       bsa_rc = bsa_request_verb(link_bsa, kActionVerbLift, 1u, 0x101u);
@@ -1703,12 +1456,8 @@ bool bind_held_actor(uptr link, uptr target) noexcept {
   (void)rd32(lifter + kLifterState, lst_after);
   platform::log_printf("memfiles: bind_held_actor target=%#lx force_lift=%d state=%u bsa_lift_rc=%d",
                        static_cast<unsigned long>(target), ok ? 1 : 0, static_cast<unsigned>(lst_after), bsa_rc);
-  if (b.event_req_sub_dtor) {
-    if (g_hooks && g_hooks->link_dtor)
-      g_hooks->link_dtor(link_obj.data());
-    else
-      game::call_game<void(void*)>(mb, b.event_req_sub_dtor, link_obj.data());
-  }
+  if (b.event_req_sub_dtor)
+    call_or_hook<void, &MemfileActorHooks::link_dtor>(b.event_req_sub_dtor, static_cast<void*>(link_obj.data()));
   return ok;
 }
 
@@ -1730,9 +1479,9 @@ bool capture_bb_blob(uptr bb, std::span<u8> dst, u32& len_out) noexcept {
     u32 cnt = 0;
     if (!rd32(bb + kBbTables[t].count_off, cnt) || !cnt || cnt > kBbTableMax)
       continue;
-    const uptr p = ptr(bb + kBbTables[t].ptr_off);
+    const uptr p = memfile_ptr(bb + kBbTables[t].ptr_off);
     const usize bytes = static_cast<usize>(cnt) * kBbTables[t].elem_size;
-    if (!p || !mapped(p, bytes))
+    if (!p || !memfile_mapped(p, bytes))
       continue;
     counts[t] = static_cast<u16>(cnt);
     ptrs[t] = p;
@@ -1748,7 +1497,7 @@ bool capture_bb_blob(uptr bb, std::span<u8> dst, u32& len_out) noexcept {
     if (!counts[t])
       continue;
     const u32 bytes = static_cast<u32>(counts[t]) * kBbTables[t].elem_size;
-    if (!mem().read_bytes(ptrs[t], {dst.data() + at, bytes}))
+    if (!memfile_mem().read_bytes(ptrs[t], {dst.data() + at, bytes}))
       return false;
     at += bytes;
   }
@@ -1771,17 +1520,17 @@ bool restore_bb_blob(uptr bb, std::span<const u8> src) noexcept {
       break;
     u32 live_cnt = 0;
     if (rd32(bb + kBbTables[t].count_off, live_cnt) && live_cnt == counts[t]) {
-      const uptr dst = ptr(bb + kBbTables[t].ptr_off);
-      if (dst && mapped(dst, bytes, true)) {
+      const uptr dst = memfile_ptr(bb + kBbTables[t].ptr_off);
+      if (dst && memfile_mapped(dst, bytes, true)) {
         if (kBbTables[t].is_float) {
           for (u32 k = 0; k < bytes / 4u; ++k) {
             const f32 v = load_le<f32>(src.data() + at + k * 4u);
-            if (v == v && v > -1e9f && v < 1e9f) {
+            if (is_bounded(v, 1e9f)) {
               wr<f32>(dst + k * 4u, v);
               wrote = true;
             }
           }
-        } else if (mem().write_bytes(dst, {src.data() + at, bytes})) {
+        } else if (memfile_mem().write_bytes(dst, {src.data() + at, bytes})) {
           wrote = true;
         }
       }
@@ -1800,7 +1549,7 @@ static_assert(kMemfileBbPoolMax + 15 + sizeof(MemfileActor) * kMemfileActorsMax 
               kGameScratchBytes);
 
 bool capture_actors(MemfileSlot& slot, MemfilePool& pool) noexcept {
-  if (!game::active_env().valid() || !actor_mgr())
+  if (!game::active_env().valid() || !has_actor_mgr())
     return true;
   auto scratch = game_scratch();
   g_cap.st = &slot;
@@ -1810,46 +1559,37 @@ bool capture_actors(MemfileSlot& slot, MemfilePool& pool) noexcept {
   g_cap.actors = scratch.array<MemfileActor>(kMemfileActorsMax);
   g_cap.cuccos = scratch.array<MemfileCucco>(kMemfileCuccosMax);
   g_cap.link = link_actor_now();
-  g_cap.cam_actor = camera_actor();
-  walk_actor_tree([](uptr actor) noexcept { capture_actor_cb(g_cap, actor); });
+  g_cap.cam_actor = memfile_camera_actor(g_cap.link);
+  game::for_each_actor_ptr([](uptr actor) noexcept {
+    if (memfile_aligned(actor) && memfile_mapped(actor, kActorPreActor + 8u))
+      capture_actor_cb(g_cap, actor);
+    return true;
+  });
   if (g_cap.dup_count)
     platform::log_printf("memfiles: skipped %u colliding actor ID(s) during capture",
                          static_cast<unsigned>(g_cap.dup_count));
-  const u32 bb_used = g_cap.bb_at;
-  if (g_cap.actor_count) {
-    slot.actors = MemfileBuf::alloc_array<MemfileActor>(pool, g_cap.actor_count);
-    if (!slot.actors) {
-      platform::log_printf("memfile save: out of pool memory for %u actors (%u bytes, %u KiB free)",
-                           static_cast<unsigned>(g_cap.actor_count),
-                           static_cast<unsigned>(g_cap.actor_count * sizeof(MemfileActor)),
-                           static_cast<unsigned>(pool.free_bytes() >> 10));
-      slot.actor_count = 0;
-      return false;
-    }
-    std::memcpy(slot.actors.data(), g_cap.actors.data(), g_cap.actor_count * sizeof(MemfileActor));
-    slot.actor_count = g_cap.actor_count;
+  if (!alloc_copy_pool<MemfileActor>(pool, slot.actors, g_cap.actors.first(g_cap.actor_count))) {
+    platform::log_printf("memfile save: out of pool memory for %u actors (%u bytes, %u KiB free)",
+                         static_cast<unsigned>(g_cap.actor_count),
+                         static_cast<unsigned>(g_cap.actor_count * sizeof(MemfileActor)),
+                         static_cast<unsigned>(pool.free_bytes() >> 10));
+    slot.actor_count = 0;
+    return false;
   }
-  if (bb_used) {
-    slot.actor_bb = MemfileBuf::alloc(pool, bb_used);
-    if (!slot.actor_bb) {
-      platform::log_printf("memfile save: out of pool memory for actor blackboard (%u bytes, %u KiB free)",
-                           static_cast<unsigned>(bb_used), static_cast<unsigned>(pool.free_bytes() >> 10));
-      return false;
-    }
-    std::memcpy(slot.actor_bb.data(), g_cap.bb_pool.data(), bb_used);
+  slot.actor_count = g_cap.actor_count;
+  if (!alloc_copy_pool<u8>(pool, slot.actor_bb, g_cap.bb_pool.first(g_cap.bb_at))) {
+    platform::log_printf("memfile save: out of pool memory for actor blackboard (%u bytes, %u KiB free)",
+                         static_cast<unsigned>(g_cap.bb_at), static_cast<unsigned>(pool.free_bytes() >> 10));
+    return false;
   }
-  if (g_cap.cucco_count) {
-    slot.cuccos = MemfileBuf::alloc_array<MemfileCucco>(pool, g_cap.cucco_count);
-    if (!slot.cuccos) {
-      platform::log_printf("memfile save: out of pool memory for %u cuccos (%u bytes, %u KiB free)",
-                           static_cast<unsigned>(g_cap.cucco_count),
-                           static_cast<unsigned>(g_cap.cucco_count * sizeof(MemfileCucco)),
-                           static_cast<unsigned>(pool.free_bytes() >> 10));
-      return false;
-    }
-    std::memcpy(slot.cuccos.data(), g_cap.cuccos.data(), g_cap.cucco_count * sizeof(MemfileCucco));
-    slot.cucco_count = g_cap.cucco_count;
+  if (!alloc_copy_pool<MemfileCucco>(pool, slot.cuccos, g_cap.cuccos.first(g_cap.cucco_count))) {
+    platform::log_printf("memfile save: out of pool memory for %u cuccos (%u bytes, %u KiB free)",
+                         static_cast<unsigned>(g_cap.cucco_count),
+                         static_cast<unsigned>(g_cap.cucco_count * sizeof(MemfileCucco)),
+                         static_cast<unsigned>(pool.free_bytes() >> 10));
+    return false;
   }
+  slot.cucco_count = g_cap.cucco_count;
   slot.have_actors = true;
   return true;
 }
@@ -1861,11 +1601,15 @@ void restore_actors_pass(const MemfileSlot& slot, usize slot_idx, bool first, bo
     g_rest_tot = RestoreTotals{};
     g_actor_bb_done = {};
   }
-  const uptr cam_actor = camera_actor();
   const uptr link = link_actor_now();
+  const uptr cam_actor = memfile_camera_actor(link);
   std::array<u8, kMemfileActorsMax> used{};
   RestoreTotals t{};
-  walk_actor_tree([&](uptr actor) noexcept { restore_actor_cb(slot, actor, link, cam_actor, used, t); });
+  game::for_each_actor_ptr([&](uptr actor) noexcept {
+    if (memfile_aligned(actor) && memfile_mapped(actor, kActorPreActor + 8u))
+      restore_actor_cb(slot, actor, link, cam_actor, used, t);
+    return true;
+  });
   g_rest_tot.moved += t.moved;
   g_rest_tot.hp += t.hp;
   g_rest_tot.bb += t.bb;
@@ -1904,8 +1648,8 @@ bool capture_held_actor(MemfileSlot& slot, MemfilePool& pool) noexcept {
   const usize pn = std::min(pack_name.size(), kHeldNameLen - 1);
   std::memcpy(h.pack_name.data(), pack_name.data(), pn);
   h.pack_name[pn] = '\0';
-  (void)read_pod(mem(), target + kActorPos, h.pos);
-  (void)read_pod(mem(), target + kActorRot, h.rot);
+  (void)read_pod(memfile_mem(), target + kActorPos, h.pos);
+  (void)read_pod(memfile_mem(), target + kActorRot, h.rot);
 
   uptr cur_hp = 0, max_hp = 0;
   if (actor_life_ptrs(target, cur_hp, max_hp, false)) {
@@ -1920,11 +1664,7 @@ bool capture_held_actor(MemfileSlot& slot, MemfilePool& pool) noexcept {
     u32 len = 0;
     if (!capture_bb_blob(bb, bb_scratch, len) || !len)
       return true;
-    dst = MemfileBuf::alloc(pool, len);
-    if (!dst)
-      return false;
-    std::memcpy(dst.data(), bb_scratch.data(), len);
-    return true;
+    return alloc_copy_pool<u8>(pool, dst, bb_scratch.first(len));
   };
   if (!keep_bb(actor_own_blackboard(target), h.actor_bb) || !keep_bb(actor_ai_blackboard(target), h.ai_bb))
     return false;
@@ -1984,20 +1724,21 @@ bool step_held_restore(const MemfileSlot& st, usize slot_idx, i32 phase_frames) 
         // Any live Banc actor with the ID and name (state 5/6 included): wake or wait for the real
         // one rather than spawn a copy.
         uptr found = 0;
-        walk_actor_tree([&](uptr actor) noexcept {
-          if (found || actor == link)
-            return;
+        game::for_each_actor_ptr([&](uptr actor) noexcept {
+          if (actor == link || !memfile_aligned(actor) || !memfile_mapped(actor, kActorPreActor + 8u))
+            return true;
           u64 id = 0;
           if (!actor_preactor_id(actor, id) || id != h.instance_id)
-            return;
+            return true;
           FixedString<65> name{};
           if (!actor_name(actor, name))
-            return;
+            return true;
           if (h.name_hash && fnv1a_str(name.view()) != h.name_hash)
-            return;
+            return true;
           if (actor_state(actor) >= 7u)
-            return;
+            return true;
           found = actor;
+          return false;
         });
         if (found)
           g_post.held_target_actor = found;
@@ -2022,7 +1763,7 @@ bool step_held_restore(const MemfileSlot& st, usize slot_idx, i32 phase_frames) 
   }
 
   const uptr target = g_post.held_target_actor;
-  if (!mapped(target, kActorPreActor + 8u))
+  if (!memfile_mapped(target, kActorPreActor + 8u))
     return give_up();
   const u32 tstate = actor_state(target);
   if (tstate >= 7u) {
@@ -2053,11 +1794,10 @@ bool step_held_restore(const MemfileSlot& st, usize slot_idx, i32 phase_frames) 
     actor_apply_transform(target, h.pos, h.rot);
     if (g_post.held_settle_frames > 0)
       return false;
-  } else if (mapped(target + kActorPos, 12)) {
+  } else if (memfile_mapped(target + kActorPos, 12)) {
     std::array<f32, 3> cur{};
-    (void)read_pod(mem(), target + kActorPos, cur);
-    const f32 dx = cur[0] - h.pos[0], dy = cur[1] - h.pos[1], dz = cur[2] - h.pos[2];
-    if (dx * dx + dy * dy + dz * dz > 4.0f) {
+    (void)read_pod(memfile_mem(), target + kActorPos, cur);
+    if (dist_sq3(cur, h.pos[0], h.pos[1], h.pos[2]) > 4.0f) {
       // A distant target (a grotto, an untracked pot): move it first, let LOD and physics wake.
       apply_held_actor_state(target, h);
       g_post.held_settle_frames = kHeldSettleFrames;
@@ -2076,8 +1816,6 @@ bool step_held_restore(const MemfileSlot& st, usize slot_idx, i32 phase_frames) 
       g_post.held_reapply_frames = kHeldReapplyBb;
       g_post.held_reapply_slot = static_cast<i32>(slot_idx);
     }
-    if ((h.flags & kHeldFCucco) && (h.cucco.flags & kCuccoFDrown))
-      queue_drown_job(target, h.cucco, 0);
     g_post.held_watch_actor = target;
     g_post.held_watch_frames = kHeldWatchFrames;
     g_post.held_watch_lstate = 3u;
@@ -2085,9 +1823,9 @@ bool step_held_restore(const MemfileSlot& st, usize slot_idx, i32 phase_frames) 
       (void)rd32(lifter + kLifterState, g_post.held_watch_lstate);
     g_post.held_watch_astate = tstate;
     g_post.held_watch_verb = actor_cur_verb(target);
-  } else if ((h.flags & kHeldFCucco) && (h.cucco.flags & kCuccoFDrown)) {
-    queue_drown_job(target, h.cucco, 0);
   }
+  if ((h.flags & kHeldFCucco) && (h.cucco.flags & kCuccoFDrown))
+    queue_drown_job(target, h.cucco);
   g_post.held_target_actor = 0;
   g_post.held_settle_frames = 0;
   memfile_restore_link_extra(st);
@@ -2100,12 +1838,8 @@ void drop_link_held_actor() noexcept {
     return;
   const uptr lifter = link_lifter_comp(link_actor_now());
   u32 lst = 0;
-  if (lifter && rd32(lifter + kLifterState, lst) && (lst & ~1u) == 2u) {
-    if (g_hooks && g_hooks->lifter_drop)
-      (void)g_hooks->lifter_drop(lifter, 0, 1.0f, 0.0f);
-    else
-      (void)game::call_game<bool(uptr, int, f32, f32)>(env.main_base, env.build->lifter_drop, lifter, 0, 1.0f, 0.0f);
-  }
+  if (lifter && rd32(lifter + kLifterState, lst) && (lst & ~1u) == 2u)
+    (void)call_or_hook<bool, &MemfileActorHooks::lifter_drop>(env.build->lifter_drop, lifter, 0, 1.0f, 0.0f);
 }
 
 void delete_spawned_held_actors() noexcept {
@@ -2114,14 +1848,14 @@ void delete_spawned_held_actors() noexcept {
     return;
   const uptr link = link_actor_now();
   u32 deleted = 0;
-  walk_actor_tree([&](uptr actor) noexcept {
-    if (actor == link)
-      return;
+  game::for_each_actor_ptr([&](uptr actor) noexcept {
+    if (actor == link || !memfile_aligned(actor) || !memfile_mapped(actor, kActorPreActor + 8u))
+      return true;
     u64 id = 0;
     if (actor_preactor_id(actor, id))
-      return;  // never a Banc actor, even at a reused address
+      return true;  // never a Banc actor, even at a reused address
     if (actor_state(actor) >= 7u)
-      return;
+      return true;
     for (i32 i = 0; i < g_post.spawned_held_count; ++i) {
       auto& a = g_post.spawned_held_actors[static_cast<usize>(i)];
       if (a == actor) {
@@ -2131,6 +1865,7 @@ void delete_spawned_held_actors() noexcept {
         break;
       }
     }
+    return true;
   });
   g_post.spawned_held_count = 0;
   if (deleted)
@@ -2154,7 +1889,7 @@ void step_post_load_jobs() noexcept {
     g_post.held_reapply_frames--;
     const uptr a = g_post.held_reapply_actor;
     if (g_post.held_reapply_slot >= 0 && g_post.held_reapply_slot < static_cast<i32>(kMemfileSlots) &&
-        mapped(a, kActorPreActor + 8u) && actor_state(a) < 7u) {
+        memfile_mapped(a, kActorPreActor + 8u) && actor_state(a) < 7u) {
       const MemfileHeld& h = memfile_feature().slot(static_cast<usize>(g_post.held_reapply_slot)).held;
       if (h.valid && h.actor_bb && h.actor_bb.size())
         (void)restore_bb_blob(actor_own_blackboard(a), h.actor_bb.span());
@@ -2175,13 +1910,13 @@ void step_post_load_jobs() noexcept {
     u32 lst = 99u;
     if (lifter)
       (void)rd32(lifter + kLifterState, lst);
-    const bool is_mapped = mapped(w, kActorPreActor + 8u);
+    const bool is_mapped = memfile_mapped(w, kActorPreActor + 8u);
     const u32 ast = is_mapped ? actor_state(w) : 99u;
     const u32 verb = is_mapped ? actor_cur_verb(w) : 0u;
     if (lst != g_post.held_watch_lstate || ast != g_post.held_watch_astate || verb != g_post.held_watch_verb) {
       std::array<f32, 3> p{};
-      if (is_mapped && mapped(w + kActorPos, 12))
-        (void)read_pod(mem(), w + kActorPos, p);
+      if (is_mapped && memfile_mapped(w + kActorPos, 12))
+        (void)read_pod(memfile_mem(), w + kActorPos, p);
       const f32 alpha = is_mapped ? actor_model_alpha(w) : -1.0f;
       platform::log_printf(
           "memfiles: held +%df target=%#lx lifter_st=%u->%u astate=%u->%u verb=%#x->%#x alpha=%.2f pos=%.1f,%.1f,%.1f",
@@ -2200,7 +1935,7 @@ void step_post_load_jobs() noexcept {
     if (!w.active)
       continue;
     w.frames++;
-    if (w.frames > kCuccoWatchFrames || !mapped(w.actor, kActorPreActor + 8u)) {
+    if (w.frames > kCuccoWatchFrames || !memfile_mapped(w.actor, kActorPreActor + 8u)) {
       if (w.frames <= kCuccoWatchFrames)
         platform::log_printf("memfiles: cucco +%df %#lx unmapped", w.frames, static_cast<unsigned long>(w.actor));
       w.active = false;
@@ -2212,10 +1947,9 @@ void step_post_load_jobs() noexcept {
     (void)bb_read_bool(actor_own_blackboard(w.actor), "DoForceReturnHome", fr);
     const f32 alpha = actor_model_alpha(w.actor);
     std::array<f32, 3> p{};
-    if (mapped(w.actor + kActorPos, 12))
-      (void)read_pod(mem(), w.actor + kActorPos, p);
-    const f32 dx = p[0] - w.last_pos[0], dy = p[1] - w.last_pos[1], dz = p[2] - w.last_pos[2];
-    const bool jumped = dx * dx + dy * dy + dz * dz > 25.0f;
+    if (memfile_mapped(w.actor + kActorPos, 12))
+      (void)read_pod(memfile_mem(), w.actor + kActorPos, p);
+    const bool jumped = dist_sq3(p, w.last_pos[0], w.last_pos[1], w.last_pos[2]) > 25.0f;
     const bool fade_now = alpha < 0.95f && !w.logged_fade;
     if (ast != w.last_state || verb != w.last_verb || fr != w.last_force_ret || fade_now || jumped) {
       platform::log_printf(

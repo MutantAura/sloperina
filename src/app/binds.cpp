@@ -184,9 +184,7 @@ bool BindManager::finish_record(std::string_view how) noexcept {
   const std::string_view label = tr(kCommandMeta[cmd].label);
   render::post_noticef("%.*s: %.*s%.*s", static_cast<int>(label.size()), label.data(),
                        static_cast<int>(name.size()), name.c_str(), static_cast<int>(how.size()), how.data());
-  recording_ = -1;
-  record_state_ = RecordState::Idle;
-  binds_enabled_ = true;
+  cancel_record();
   return false;  // record_frame's "recording continues" result
 }
 

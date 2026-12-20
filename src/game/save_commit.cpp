@@ -14,15 +14,9 @@ constinit CommitFn g_next_commit = nullptr;
 constinit CommitFn g_sdk_commit_save = nullptr;  // the restore's commits
 constinit SaveCommitHook g_hook = nullptr;
 
-u32 commit_save_wrap(const char* mount) {
-  const u32 r = g_next_commit_save(mount);
-  if (r == 0 && g_hook)
-    g_hook(mount);
-  return r;
-}
-
+template <CommitFn* Next>
 u32 commit_wrap(const char* mount) {
-  const u32 r = g_next_commit(mount);
+  const u32 r = (*Next)(mount);
   if (r == 0 && g_hook)
     g_hook(mount);
   return r;
@@ -37,18 +31,17 @@ const char* hook_game_save_commits(uptr main_base, SaveCommitHook hook) noexcept
   if (!platform::sd_fs().init_directory_api())
     return "nn::fs directory functions not found in the sdk";  // not menu text
   g_hook = hook;
-  auto* commit_save =
-      reinterpret_cast<CommitFn>(platform::got_export(sdk, "_ZN2nn2fs14CommitSaveDataEPKc"));
-  g_sdk_commit_save = commit_save;
-  auto* commit = reinterpret_cast<CommitFn>(platform::got_export(sdk, "_ZN2nn2fs6CommitEPKc"));
-  const char* e1 = commit_save ? platform::got_hook<CommitFn>(main_base,
-                                                              "_ZN2nn2fs14CommitSaveDataEPKc",
-                                                              &commit_save_wrap,
-                                                              g_next_commit_save, commit_save)
-                               : "CommitSaveData not in the sdk";  // not menu text
-  const char* e2 = commit ? platform::got_hook<CommitFn>(main_base, "_ZN2nn2fs6CommitEPKc",
-                                                         &commit_wrap, g_next_commit, commit)
-                          : "Commit not in the sdk";  // not menu text
+  const auto hook_one = [&](const char* sym, CommitFn wrap, CommitFn& next, const char* missing) {
+    CommitFn orig = nullptr;
+    return platform::resolve_export(sdk, sym, orig)
+               ? platform::got_hook<CommitFn>(main_base, sym, wrap, next, orig)
+               : missing;
+  };
+  platform::resolve_export(sdk, "_ZN2nn2fs14CommitSaveDataEPKc", g_sdk_commit_save);
+  const char* e1 = hook_one("_ZN2nn2fs14CommitSaveDataEPKc", &commit_wrap<&g_next_commit_save>,
+                            g_next_commit_save, "CommitSaveData not in the sdk");  // not menu text
+  const char* e2 = hook_one("_ZN2nn2fs6CommitEPKc", &commit_wrap<&g_next_commit>, g_next_commit,
+                            "Commit not in the sdk");  // not menu text
   return e1 && e2 ? e1 : nullptr;
 }
 

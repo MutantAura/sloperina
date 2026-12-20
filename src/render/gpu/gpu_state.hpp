@@ -25,10 +25,6 @@ inline constexpr usize kCmdReserve = 0x4000;  // kept free (nvn_hook's own comma
 
 
 enum : int {
-  kPoolCpuUncached = 0x02,
-  kPoolCpuCached = 0x04,
-  kPoolGpuCached = 0x20,
-  kPoolShaderCode = 0x40,
   kStageVertex = 0,
   kStageFragment = 1,
   kStagesGraphics = 0xFF,
@@ -37,32 +33,22 @@ enum : int {
   kBlendAdd = 1,
   kFaceNone = 0,
   kPrimTriangleStrip = 5,
-  kFmtRg8 = 0x0D,
   kFmtRg32f = 0x16,
-  kFmtRgba8 = 0x25,
-  kTarget2D = 1,
+  kSwizzleOne = 1,
   kSwizzleR = 2,
   kSwizzleG = 3,
   kSwizzleB = 4,
   kSwizzleA = 5,
   kFilterLinear = 1,
   kWrapClampToEdge = 7,
-  kBarrierOrderPrimitives = 1,
-  kBarrierOrderFragments = 2,
-  kBarrierInvalidateTexture = 0x10,
-  kBarrierInvalidateTextureDescriptor = 0x40,
   kInfoTexDescSize = 0xF,
   kInfoSmpDescSize = 0x10,
   kInfoReservedTex = 0x11,
   kInfoReservedSmp = 0x12,
-  kFmtR8 = 0x01,
-  kSwizzleOne = 1,
-  kTextureCompressible = 0x8,
   kDepthFuncLess = 2,
   kDepthFuncLequal = 4,
   kDepthFuncAlways = 8,
   kDepthModeNearIsMinusW = 0,
-  kOriginLowerLeft = 0,
   kClearAllChannels = 0xF,
 };
 
@@ -93,18 +79,7 @@ struct ShaderData {
   X(attrib_stream, "nvnVertexAttribStateSetStreamIndex", void, (NvnVertexAttribState*, int)) \
   X(stream_defaults, "nvnVertexStreamStateSetDefaults", void, (NvnVertexStreamState*)) \
   X(stream_stride, "nvnVertexStreamStateSetStride", void, (NvnVertexStreamState*, isize)) \
-  X(tb_device, "nvnTextureBuilderSetDevice", void, (void*, NvnDevice*)) \
-  X(tb_defaults, "nvnTextureBuilderSetDefaults", void, (void*)) \
-  X(tb_target, "nvnTextureBuilderSetTarget", void, (void*, int)) \
-  X(tb_format, "nvnTextureBuilderSetFormat", void, (void*, int)) \
-  X(tb_size, "nvnTextureBuilderSetSize2D", void, (void*, int, int)) \
-  X(tb_levels, "nvnTextureBuilderSetLevels", void, (void*, int)) \
-  X(tb_flags, "nvnTextureBuilderSetFlags", void, (void*, int)) \
   X(tb_swizzle, "nvnTextureBuilderSetSwizzle", void, (void*, int, int, int, int)) \
-  X(tb_storage_size, "nvnTextureBuilderGetStorageSize", usize, (const void*)) \
-  X(tb_storage_align, "nvnTextureBuilderGetStorageAlignment", usize, (const void*)) \
-  X(tb_storage, "nvnTextureBuilderSetStorage", void, (void*, const NvnMemoryPool*, isize)) \
-  X(texture_init, "nvnTextureInitialize", bool, (void*, const void*)) \
   X(sb_device, "nvnSamplerBuilderSetDevice", void, (void*, NvnDevice*)) \
   X(sb_defaults, "nvnSamplerBuilderSetDefaults", void, (void*)) \
   X(sb_filter, "nvnSamplerBuilderSetMinMagFilter", void, (void*, int, int)) \
@@ -158,6 +133,7 @@ struct ShaderData {
 
 struct GpuNvn {
   NvnPoolProcs pool{};
+  NvnTexBuilderProcs tb{};
 #define X(n, str, ret, args) ret(*n) args = nullptr;
   GPU_NVN_REQUIRED(X)
   GPU_NVN_OPTIONAL(X)
@@ -165,8 +141,27 @@ struct GpuNvn {
 #undef X
 };
 
+struct PoolOffsets {
+  usize vertices = 0;
+  usize shadow = 0;
+  usize material = 0;
+  usize view = 0;
+  usize world = 0;
+  usize mask = 0;
+  usize materials = 0;  // kSlots x kMaxMaterials uniforms
+  usize textures = 0;
+  usize samplers = 0;
+  usize elements = 0;
+  usize staging = 0;
+  usize icon_staging = 0;
+  usize atlas = 0;
+  usize icon_atlas = 0;
+};
+
 inline constinit GpuNvn g{};
 inline constinit NvnDevice* g_dev = nullptr;
+inline constinit bool g_lower_left = false;
+inline constinit bool g_gl_depth = true;
 // written on the render thread, read on the game thread too (gpu_ui_ready)
 inline constinit std::atomic<bool> g_ready{false};
 inline constinit std::atomic<bool> g_failed{false};
@@ -178,18 +173,7 @@ inline constinit std::array<NvnProgram, 2> g_programs{};
 inline constinit NvnMemoryPool g_data_pool{};
 inline constinit GameBuf g_data_mem{};
 inline constinit NvnAddr g_data_gpu = 0;
-
-inline constinit usize g_off_vertices = 0;
-inline constinit usize g_off_shadow = 0;
-inline constinit usize g_off_material = 0;
-inline constinit usize g_off_view = 0;
-inline constinit usize g_off_textures = 0;
-inline constinit usize g_off_samplers = 0;
-inline constinit usize g_off_elements = 0;
-inline constinit usize g_off_staging = 0;
-inline constinit usize g_off_icon_staging = 0;
-inline constinit usize g_off_atlas = 0;
-inline constinit usize g_off_icon_atlas = 0;
+inline constinit PoolOffsets g_off{};
 
 inline constinit NvnObj g_atlas{};
 inline constinit NvnObj g_icon_atlas{};
@@ -247,9 +231,6 @@ inline constinit bool g_depth_usable = false;
 inline constinit NvnObj g_depth_tested{};
 inline constinit NvnObj g_depth_beyond{};
 inline constinit NvnObj g_depth_far{};
-inline constinit usize g_off_world = 0;
-inline constinit usize g_off_mask = 0;
-inline constinit usize g_off_materials = 0;  // kSlots x kMaxMaterials uniforms
 inline constinit NvnMemoryPool g_layer_pool{};
 inline constinit NvnObj g_layer{};
 inline constinit NvnObj g_layer_view{};

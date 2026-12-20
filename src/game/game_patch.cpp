@@ -86,8 +86,6 @@ bool any_on_for(std::string_view path) noexcept {
 }
 
 GameBuf build_changed_frame(std::string_view path) noexcept {
-  if (!any_on_for(path))
-    return {};
   GameBuf data = romfs_read_zs(path);
   if (!data) {
     platform::log_printf("game files: can't read %.*s", static_cast<int>(path.size()), path.data());
@@ -188,45 +186,41 @@ u32 wrap_size(i64* out, nn::fs::FileHandle fh) {
 }
 
 u32 wrap_read(nn::fs::FileHandle fh, i64 at, void* buf, usize size) {
-  const isize i = find_slot(fh);
-  if (i < 0)
-    return reinterpret_cast<ReadFn>(g_fs_next[kHookRead])(fh, at, buf, size);
-  (void)serve_slot(static_cast<usize>(i), at, buf, size);
-  return 0;
+  if (const isize i = find_slot(fh); i >= 0) {
+    (void)serve_slot(static_cast<usize>(i), at, buf, size);
+    return 0;
+  }
+  return reinterpret_cast<ReadFn>(g_fs_next[kHookRead])(fh, at, buf, size);
 }
 
 u32 wrap_read_n(usize* n, nn::fs::FileHandle fh, i64 at, void* buf, usize size) {
-  const isize i = find_slot(fh);
-  if (i < 0)
-    return reinterpret_cast<ReadNFn>(g_fs_next[kHookReadN])(n, fh, at, buf, size);
-  *n = serve_slot(static_cast<usize>(i), at, buf, size);
-  return 0;
+  if (const isize i = find_slot(fh); i >= 0) {
+    *n = serve_slot(static_cast<usize>(i), at, buf, size);
+    return 0;
+  }
+  return reinterpret_cast<ReadNFn>(g_fs_next[kHookReadN])(n, fh, at, buf, size);
 }
 
 u32 wrap_read_opt(usize* n, nn::fs::FileHandle fh, i64 at, void* buf, usize size,
                   const void* opt) {
-  const isize i = find_slot(fh);
-  if (i < 0)
-    return reinterpret_cast<ReadOptFn>(g_fs_next[kHookReadOpt])(n, fh, at, buf, size, opt);
-  *n = serve_slot(static_cast<usize>(i), at, buf, size);
-  return 0;
+  if (const isize i = find_slot(fh); i >= 0) {
+    *n = serve_slot(static_cast<usize>(i), at, buf, size);
+    return 0;
+  }
+  return reinterpret_cast<ReadOptFn>(g_fs_next[kHookReadOpt])(n, fh, at, buf, size, opt);
 }
 
-void compute_window(const GamePatch& p, uptr hit, uptr lo_limit, uptr hi_limit, uptr& lo,
-                    uptr& hi) noexcept {
-  lo = (hit - lo_limit > p.before) ? (hit - p.before) : lo_limit;
-  hi = (hi_limit - hit > p.after) ? (hit + p.after) : hi_limit;
+std::span<u8> compute_window(const GamePatch& p, uptr hit, uptr lo_limit, uptr hi_limit) noexcept {
+  const uptr lo = (hit - lo_limit > p.before) ? (hit - p.before) : lo_limit;
+  const uptr hi = (hi_limit - hit > p.after) ? (hit + p.after) : hi_limit;
+  return platform::span_at(lo, hi - lo);
 }
 
 void remember_hit(GamePatch& p, uptr hit) noexcept {
-  isize free_idx = -1;
-  for (usize k = 0; k < p.known.size(); ++k) {
-    if (p.known[k] == hit)
-      return;
-    if (p.known[k] == 0 && free_idx < 0)
-      free_idx = static_cast<isize>(k);
-  }
-  p.known[free_idx >= 0 ? static_cast<usize>(free_idx) : 0] = hit;
+  if (std::ranges::contains(p.known, hit))
+    return;
+  auto it = std::ranges::find(p.known, uptr{0});
+  *(it != p.known.end() ? it : p.known.begin()) = hit;
 }
 
 i32 fix_known(GamePatch& p) noexcept {
@@ -241,9 +235,7 @@ i32 fix_known(GamePatch& p) noexcept {
       hit = 0;
       continue;
     }
-    uptr lo = 0, hi = 0;
-    compute_window(p, hit, region->base, region->end(), lo, hi);
-    const i32 n = p.fix(p, platform::span_at(lo, hi - lo), p.on);
+    const i32 n = p.fix(p, compute_window(p, hit, region->base, region->end()), p.on);
     if (n < 0)
       hit = 0;
     else
@@ -274,17 +266,13 @@ void start_search() noexcept {
   g_searching = true;
 }
 
-void on_anchor_hit(u32 w, uptr hit) noexcept {
-  for (GamePatch* p : g_patches) {
-    if (!p->anchor || p->anchor != w || !p->fix)
-      continue;
-    uptr lo = 0, hi = 0;
-    compute_window(*p, hit, g_region_start, g_region_end, lo, hi);
-    const i32 n = p->fix(*p, platform::span_at(lo, hi - lo), p->on);
-    if (n >= 0) {
-      remember_hit(*p, hit);
-      g_search_changes += n;
-    }
+void on_anchor_hit(GamePatch& p, uptr hit) noexcept {
+  if (!p.fix)
+    return;
+  const i32 n = p.fix(p, compute_window(p, hit, g_region_start, g_region_end), p.on);
+  if (n >= 0) {
+    remember_hit(p, hit);
+    g_search_changes += n;
   }
 }
 
@@ -312,12 +300,12 @@ void search_step() noexcept {
     g_search_read += stop - g_search_at;
     for (uptr p = (g_search_at + 7u) & ~static_cast<uptr>(7u); p + 8 <= stop; p += 8) {
       const u64 w = *reinterpret_cast<const volatile u64*>(p);
-      for (const GamePatch* patch : g_patches) {
+      for (GamePatch* patch : g_patches) {
         const u32 a = patch->anchor;
         if (a && static_cast<u32>(w) == a)
-          on_anchor_hit(a, p);
+          on_anchor_hit(*patch, p);
         if (a && static_cast<u32>(w >> 32) == a)
-          on_anchor_hit(a, p + 4);
+          on_anchor_hit(*patch, p + 4);
       }
     }
     g_search_at = stop;
@@ -365,22 +353,27 @@ const char* game_patch_hook_game(uptr main_base) noexcept {
   if (!sdk)
     return "game files: the sdk module wasn't found";
 
+  struct FsHook {
+    std::string_view sym;
+    void* wrap;
+  };
+  const std::array<FsHook, kHookCount> hooks = {{
+      {kFsSymNames[kHookOpen], reinterpret_cast<void*>(&wrap_open)},
+      {kFsSymNames[kHookClose], reinterpret_cast<void*>(&wrap_close)},
+      {kFsSymNames[kHookSize], reinterpret_cast<void*>(&wrap_size)},
+      {kFsSymNames[kHookRead], reinterpret_cast<void*>(&wrap_read)},
+      {kFsSymNames[kHookReadN], reinterpret_cast<void*>(&wrap_read_n)},
+      {kFsSymNames[kHookReadOpt], reinterpret_cast<void*>(&wrap_read_opt)},
+  }};
   std::array<void*, kHookCount> fns{};
   for (usize i = 0; i < kHookCount; ++i) {
-    fns[i] = platform::got_export(sdk, kFsSymNames[i]);
+    fns[i] = platform::got_export(sdk, hooks[i].sym);
     if (!fns[i])
       return "game files: an nn::fs function wasn't found";
   }
-
-  const std::array<void*, kHookCount> wraps = {
-      reinterpret_cast<void*>(&wrap_open),   reinterpret_cast<void*>(&wrap_close),
-      reinterpret_cast<void*>(&wrap_size),   reinterpret_cast<void*>(&wrap_read),
-      reinterpret_cast<void*>(&wrap_read_n), reinterpret_cast<void*>(&wrap_read_opt),
-  };
-
   for (usize i = 0; i < kHookCount; ++i) {
     if (const char* err =
-            platform::got_hook(main_base, kFsSymNames[i], wraps[i], fns[i], &g_fs_next[i])) {
+            platform::got_hook(main_base, hooks[i].sym, hooks[i].wrap, fns[i], &g_fs_next[i])) {
       return err;
     }
   }

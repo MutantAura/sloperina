@@ -1,7 +1,9 @@
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 
+#include "core/alloc.hpp"
 #include "core/containers.hpp"
 #include "core/types.hpp"
 
@@ -107,20 +109,90 @@ constexpr NvnBarrierBits operator|(NvnBarrierBit a, NvnBarrierBit b) noexcept {
   return NvnBarrierBits(a) | NvnBarrierBits(b);
 }
 
-inline constexpr int kNvnPoolCpuUncached = std::to_underlying(NvnPoolFlag::CpuUncached);
-inline constexpr int kNvnPoolCpuCached = std::to_underlying(NvnPoolFlag::CpuCached);
-inline constexpr int kNvnPoolGpuUncached = std::to_underlying(NvnPoolFlag::GpuUncached);
-inline constexpr int kNvnPoolGpuCached = std::to_underlying(NvnPoolFlag::GpuCached);
 inline constexpr int kNvnSyncAllGpuComplete = 0;
+inline constexpr int kNvnSyncFlushForCpu = 0x1;
+inline constexpr int kNvnSyncTimeoutExpired = 2;
 
+inline constexpr int kNvnTarget2D = 1;
+inline constexpr int kNvnTextureCompressible = 0x8;
+inline constexpr int kNvnOriginLowerLeft = 0;
+
+inline constexpr int kNvnFmtR8 = 0x01;
+inline constexpr int kNvnFmtRg8 = 0x0D;
 inline constexpr int kNvnFmtRgba8 = 37;
 inline constexpr int kNvnFmtRgba16F = 41;
+inline constexpr int kNvnFmtDepth32F = 0x34;
 inline constexpr int kNvnFmtRgbx8Srgb = 55;
 inline constexpr int kNvnFmtRgba8Srgb = 56;
 inline constexpr int kNvnFmtRgb10A2 = 61;
 
-inline constexpr int kNvnSyncAlreadySignalled = 0;
-inline constexpr int kNvnSyncConditionSatisfied = 1;
+// Shared NVN texture-builder proc table used by both gpu_context.cpp and scene_depth.cpp.
+struct NvnTexBuilderProcs {
+  void (*device)(void*, NvnDevice*) = nullptr;
+  void (*defaults)(void*) = nullptr;
+  void (*target)(void*, int) = nullptr;
+  void (*format)(void*, int) = nullptr;
+  void (*size)(void*, int, int) = nullptr;
+  void (*levels)(void*, int) = nullptr;
+  void (*flags)(void*, int) = nullptr;
+  usize (*storage_size)(const void*) = nullptr;
+  usize (*storage_align)(const void*) = nullptr;
+  void (*storage)(void*, const NvnMemoryPool*, isize) = nullptr;
+  bool (*texture_init)(void*, const void*) = nullptr;
+
+  bool load(NvnDevice* dev, NvnGetProcFn getproc, const char** missing = nullptr,
+            bool need_levels = true) noexcept {
+    if (!dev || !getproc)
+      return false;
+    auto fetch = [&]<typename Fn>(Fn& dst, const char* name) -> bool {
+      dst = reinterpret_cast<Fn>(getproc(dev, name));
+      if (!dst && missing)
+        *missing = name;
+      return dst != nullptr;
+    };
+    return fetch(device, "nvnTextureBuilderSetDevice") &&
+           fetch(defaults, "nvnTextureBuilderSetDefaults") &&
+           fetch(target, "nvnTextureBuilderSetTarget") &&
+           fetch(format, "nvnTextureBuilderSetFormat") &&
+           fetch(size, "nvnTextureBuilderSetSize2D") &&
+           (!need_levels || fetch(levels, "nvnTextureBuilderSetLevels")) &&
+           fetch(flags, "nvnTextureBuilderSetFlags") &&
+           fetch(storage_size, "nvnTextureBuilderGetStorageSize") &&
+           fetch(storage_align, "nvnTextureBuilderGetStorageAlignment") &&
+           fetch(storage, "nvnTextureBuilderSetStorage") &&
+           fetch(texture_init, "nvnTextureInitialize");
+  }
+
+  // Allocates a compressible 2D GPU-only texture and its backing memory pool.
+  bool make_compressible_2d(NvnDevice* dev, const NvnPoolProcs& pool_procs, NvnMemoryPool* pool,
+                            NvnObj* tex, GameBuf& mem, int fmt, i32 w, i32 h,
+                            usize* out_size = nullptr) const noexcept {
+    constexpr usize kPage = 0x1000;
+    NvnObj tb{};
+    device(&tb, dev);
+    defaults(&tb);
+    target(&tb, kNvnTarget2D);
+    format(&tb, fmt);
+    size(&tb, w, h);
+    if (levels)
+      levels(&tb, 1);
+    flags(&tb, kNvnTextureCompressible);
+    const usize align = std::max(storage_align(&tb), kPage);
+    const usize bytes = (storage_size(&tb) + align - 1u) & ~(align - 1u);
+    if (out_size)
+      *out_size = bytes;
+    mem = GameBuf::alloc(bytes, align);
+    if (!mem || !pool_procs.make_pool(
+                    dev, pool, mem.data(), bytes,
+                    (NvnPoolFlag::CpuNoAccess | NvnPoolFlag::GpuCached | NvnPoolFlag::Compressible)
+                        .raw())) {
+      mem = {};
+      return false;
+    }
+    storage(&tb, pool, 0);
+    return texture_init(tex, &tb);
+  }
+};
 
 constexpr usize nvn_format_bpp(int fmt) noexcept;
 

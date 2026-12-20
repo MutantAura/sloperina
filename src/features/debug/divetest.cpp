@@ -10,7 +10,6 @@
 #include "features/debug/freecam.hpp"
 #include "features/debug/placer.hpp"
 #include "features/link/levitate.hpp"
-#include "game/env.hpp"
 #include "game/link.hpp"
 #include "platform/log.hpp"
 #include "platform/time.hpp"
@@ -19,8 +18,6 @@
 namespace gz::features {
 
 namespace {
-
-constexpr u32 kLinkVelocity = 0x388;  // Link's actor: velocity x, y, z (units/s), as the y speed watch
 
 struct Drop {
   f32 height;  // units above the surface
@@ -53,26 +50,15 @@ std::span<const Drop> drops(int test) noexcept {
                                           : std::span<const Drop>(kHeightDrops);
 }
 
-// His vertical speed and his speed across.
-bool speeds(f32& vy, f32& vh) noexcept {
-  const auto& env = game::active_env();
-  const uptr link = game::link_actor();
-  const auto v = link && env ? env.read_opt<Vec3>(link + kLinkVelocity) : std::nullopt;
-  if (!v)
-    return false;
-  vy = v->y;
-  vh = fast_sqrtf(v->x * v->x + v->z * v->z);
-  return true;
+const Drop& current_drop(int test, int step) noexcept {
+  return drops(test)[static_cast<usize>(step / kRuns)];
 }
+
+f32 seconds_since(u64 t) noexcept { return static_cast<f32>(platform::elapsed_seconds(t)); }
 
 }  // namespace
 
 constinit DiveTestFeature g_divetest{};
-
-f32 DiveTestFeature::seconds_since(u64 t) const noexcept {
-  const u64 freq = platform::tick_frequency();
-  return freq ? static_cast<f32>(platform::monotonic_ticks() - t) / static_cast<f32>(freq) : 0.0f;
-}
 
 void DiveTestFeature::stop(const char* why) noexcept {
   state_ = State::Off;
@@ -100,7 +86,7 @@ void DiveTestFeature::start_surface() noexcept {
 }
 
 void DiveTestFeature::drop() noexcept {
-  const Drop& d = drops(test_)[static_cast<usize>(step_ / kRuns)];
+  const Drop& d = current_drop(test_, step_);
   // The drop's speed the way he faces (a little, to keep him facing it, when it has none).
   const f32 speed = d.speed > 0.0f ? d.speed : 0.06f;
   if (!levitate_feature().record_move(ax_, surface_ + d.height, az_, static_cast<f32>(fx_ * speed),
@@ -135,9 +121,12 @@ void DiveTestFeature::on_frame(bool menu_open) noexcept {
   f32 vy = 0.0f, vh = 0.0f;
   if (state_ != State::Find) {
     const auto p = game::link_drawn_pos();
-    if (!p || !speeds(vy, vh))
+    const auto ls = game::read_link_state();
+    if (!p || !ls.has_velocity)
       return;
     pos = *p;
+    vy = ls.velocity.y;
+    vh = ls.velocity.length_xz();
   }
   const auto across = [&]() noexcept {
     const f64 dx = pos.x - ax_, dz = pos.z - az_;
@@ -187,7 +176,7 @@ void DiveTestFeature::on_frame(bool menu_open) noexcept {
         state_ = State::Under;
         since_ = platform::monotonic_ticks();
       } else if (seconds_since(since_) > kFallTimeout) {
-        const Drop& d = drops(test_)[static_cast<usize>(step_ / kRuns)];
+        const Drop& d = current_drop(test_, step_);
         platform::log_printf("dive test: %.0f up, %.1f u/s: didn't reach the water (landed at y %.2f?)",
                              static_cast<double>(d.height), static_cast<double>(d.speed),
                              static_cast<double>(pos.y));
@@ -204,7 +193,7 @@ void DiveTestFeature::on_frame(bool menu_open) noexcept {
       }
       peak_down_ = std::max(peak_down_, -vy);
       if (pos.y > deepest_y_ + kRise || t - deepest_s_ > kBottomSeconds || t > kUnderTimeout) {
-        const Drop& d = drops(test_)[static_cast<usize>(step_ / kRuns)];
+        const Drop& d = current_drop(test_, step_);
         platform::log_printf(
             "dive test: %.0f up, %.1f u/s (run %d): fell %.2f s, in at %.2f down %.2f across, deepest "
             "%.2f below after %.2f s (fastest down %.2f; %.1f across from the drop)",

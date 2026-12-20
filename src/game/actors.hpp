@@ -18,6 +18,8 @@ class IMemory;
 
 namespace gz::game {
 
+struct GameEnv;
+
 // ActorInfo::state values: an actor between kActorStateRunning and kActorStateRunningLast is
 // spawned and updating.
 inline constexpr u32 kActorStateRunning = 4;
@@ -65,6 +67,9 @@ enum class SpawnPollResult : u8 {
   Made,
   Failed,
 };
+
+// Calls `fn` with each non-null actor pointer in ActorMgr's red-black tree without reading ActorInfo.
+void for_each_actor_ptr(FnRef<bool(uptr)> fn) noexcept;
 
 // Calls `fn` with each readable actor in ActorMgr's red-black tree as it's walked (no list copied
 // onto the stack); `fn` returns false to stop early. Returns how many actors `fn` saw.
@@ -148,6 +153,11 @@ std::optional<std::array<f32, 12>> actor_bone_matrix(uptr actor, const char* bon
 
 // Finds a running actor by its Banc PreActor InstanceId.
 uptr actor_find_instance(u64 instance_id) noexcept;
+// Finds a running actor by InstanceId (if non-zero) or pack name (fallback).
+uptr actor_find_by_id_or_pack(u64 id, std::string_view pack) noexcept;
+// Where a named entry of the actor's blackboard table at `count_off` is kept, or 0.
+uptr actor_blackboard_entry(const GameEnv& env, uptr actor, u32 count_off, usize elem_size,
+                            std::string_view name) noexcept;
 
 // Reads a string property from a placed actor's Banc Dynamic BYML dictionary.
 bool actor_layout_string(uptr actor, std::string_view key, FixedString<64>& out) noexcept;

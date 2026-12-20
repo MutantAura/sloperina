@@ -11,6 +11,7 @@
 #include "app/ui/builder.hpp"
 #include "features/debug/placer.hpp"
 #include "game/actors.hpp"
+#include "game/data_lookup.hpp"
 #include "game/env.hpp"
 #include "game/gamedata.hpp"
 #include "game/link.hpp"
@@ -121,6 +122,7 @@ struct State {
   game::PerActorSet<Choice, kMaxChoices> choices{};
   uptr selected_before = 0;
   FixedVec<Guard, kMaxGuards> guards{};
+  FixedVec<Guard, kMaxGuards> was{};
   FixedVec<uptr, kMaxGuards> found{};
   int scan_wait = 0;
   usize ray_next = 0;
@@ -405,32 +407,22 @@ f32 find_reach(const Guard& gd, f32 a) noexcept {
              : 0.0f;
 }
 
-void sight_lines(render::Overlay3D& ov, const Guard& gd, const Sight& s, u32 rgb) noexcept {
+void sight_lines(render::Overlay3D& ov, const Guard& gd, const Sight& s, u32 rgb,
+                 bool inner_band = false) noexcept {
   if (s.range <= 0.0f || s.angle <= 0.0f)
     return;
   const Vec3 apex = apex_of(gd);
   Vec3 prev{};
   for (int k = 0; k <= kSlices; ++k) {
     f32 a = 0.0f;
-    const Vec3 p = at(gd, sight_edge(gd, s, k, a), a);
-    if ((k == 0 || k == kSlices) && s.angle < 179.5f)
-      ov.line(apex, p, rgb, true, kLineW);
-    if (k > 0)
-      ov.line(prev, p, rgb, true, kLineW);
-    prev = p;
-  }
-}
-
-void band_lines(render::Overlay3D& ov, const Guard& gd, u32 rgb) noexcept {
-  Vec3 prev{};
-  for (int k = 0; k <= kSlices; ++k) {
-    f32 a = 0.0f;
-    const f32 r = sight_edge(gd, gd.alert, k, a);
+    const f32 r = sight_edge(gd, s, k, a);
     const Vec3 p = at(gd, r, a);
-    if ((k == 0 || k == kSlices) && gd.alert.angle < 179.5f) {
-      const f32 in = find_reach(gd, a);
-      if (r > in)
+    if ((k == 0 || k == kSlices) && s.angle < 179.5f) {
+      if (!inner_band) {
+        ov.line(apex, p, rgb, true, kLineW);
+      } else if (const f32 in = find_reach(gd, a); r > in) {
         ov.line(at(gd, in, a), p, rgb, true, kLineW);
+      }
     }
     if (k > 0)
       ov.line(prev, p, rgb, true, kLineW);
@@ -439,13 +431,7 @@ void band_lines(render::Overlay3D& ov, const Guard& gd, u32 rgb) noexcept {
 }
 
 void ring_lines(render::Overlay3D& ov, const Guard& gd, u32 rgb) noexcept {
-  Vec3 prev{};
-  for (int k = 0; k <= kRingSlices; ++k) {
-    const Vec3 p = at(gd, gd.close, kTwoPi * static_cast<f32>(k) / kRingSlices);
-    if (k > 0)
-      ov.line(prev, p, rgb, true, kLineW);
-    prev = p;
-  }
+  ov.ring({gd.feet.x, gd.feet.y + kGroundLift, gd.feet.z}, gd.close, kRingSlices, rgb, true, kLineW);
 }
 
 void sight_faces(render::Overlay3D& ov, const Guard& gd) noexcept {
@@ -490,12 +476,7 @@ void sight_faces(render::Overlay3D& ov, const Guard& gd) noexcept {
 
 const railmap_t* rail_map() noexcept {
   const auto map = game::current_map();
-  if (map.empty())
-    return nullptr;
-  for (const railmap_t& m : game::data::railmaps())
-    if (std::string_view(m.map) == map.view())
-      return &m;
-  return nullptr;
+  return game::data::find_by_map(game::data::railmaps(), map.view());
 }
 
 // A guard's feet within kPathNear across (and a few metres up or down) of the rail's run.
@@ -549,14 +530,7 @@ void path_lines(render::Overlay3D& ov) noexcept {
         ov.line(a, {q.t[0], q.t[1] + kPathLift, q.t[2]}, rgb, false, kLineW);
       }
       if (p.wait > 0) {
-        Vec3 prev{};
-        for (int k = 0; k <= 12; ++k) {
-          const f32 ang = kTwoPi * static_cast<f32>(k) / 12.0f;
-          const Vec3 c{a.x + std::sin(ang) * kStopRing, a.y, a.z + std::cos(ang) * kStopRing};
-          if (k > 0)
-            ov.line(prev, c, rgb, false, kLineW);
-          prev = c;
-        }
+        ov.ring(a, kStopRing, 12, rgb, false, kLineW);
         const f32 sx = std::sin(p.yaw), sz = std::cos(p.yaw);
         ov.line({a.x + sx * kStopRing, a.y, a.z + sz * kStopRing},
                 {a.x + sx * kStopTick, a.y, a.z + sz * kStopTick}, rgb, false, kLineW);
@@ -587,9 +561,9 @@ void GuardViewFeature::on_frame(bool /*menu_open*/) noexcept {
     g.scan_wait = kScanFrames;
     g.selected_before = selected;
   }
-  const auto was = g.guards;
-  const auto before_of = [&](uptr actor) noexcept -> const Guard* {
-    return was.find([actor](const Guard& w) { return w.actor == actor; });
+  g.was = g.guards;
+  const auto before_of = [](uptr actor) noexcept -> const Guard* {
+    return g.was.find([actor](const Guard& w) { return w.actor == actor; });
   };
   g.guards.clear();
   for (usize i = 0; i < g.found.size(); ++i) {
@@ -656,7 +630,7 @@ void GuardViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
       continue;
     const u32 rgb = kStatusColour[gd.status];
     if (gd.custom && gd.alert.range > 0.0f)
-      band_lines(ov, gd, rgb);
+      sight_lines(ov, gd, gd.alert, rgb, true);
     sight_lines(ov, gd, gd.find, rgb);
     if (gd.close > 0.0f)
       ring_lines(ov, gd, rgb);
@@ -742,11 +716,6 @@ void GuardViewFeature::on_settings(app::SettingsVisitor& s) noexcept {
 bool GuardViewFeature::remote_guardview(std::string_view args, StringSink& out) noexcept {
   (void)app::remote_toggle_flag("guardview", args, shown, out);
   return true;
-}
-
-std::span<const app::FeatureVerb> GuardViewFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{app::feature_verb("guardview", &GuardViewFeature::remote_guardview)};
-  return kVerbs;
 }
 
 }  // namespace gz::features

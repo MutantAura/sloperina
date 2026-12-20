@@ -34,42 +34,6 @@ class ScopeExit {
 template <typename Fn>
 ScopeExit(Fn) -> ScopeExit<Fn>;
 
-// Move-only RAII guard for OS / SDK handles (nn::fs::FileHandle, Horizon IPC handles, etc.).
-template <typename H, auto CloseFn, H Invalid = H{}>
-class ScopedHandle {
- public:
-  constexpr ScopedHandle() noexcept = default;
-  constexpr explicit ScopedHandle(H h) noexcept : handle_(h) {}
-  ScopedHandle(const ScopedHandle&) = delete;
-  ScopedHandle& operator=(const ScopedHandle&) = delete;
-  constexpr ScopedHandle(ScopedHandle&& o) noexcept : handle_(std::exchange(o.handle_, Invalid)) {}
-  ScopedHandle& operator=(ScopedHandle&& o) noexcept {
-    if (this != &o) {
-      reset();
-      handle_ = std::exchange(o.handle_, Invalid);
-    }
-    return *this;
-  }
-  ~ScopedHandle() noexcept { reset(); }
-
-  void reset(H h = Invalid) noexcept {
-    if (valid())
-      CloseFn(handle_);
-    handle_ = h;
-  }
-  H release() noexcept { return std::exchange(handle_, Invalid); }
-  H* put() noexcept {
-    reset();
-    return &handle_;
-  }
-  constexpr H get() const noexcept { return handle_; }
-  constexpr bool valid() const noexcept { return handle_ != Invalid; }
-  constexpr explicit operator bool() const noexcept { return valid(); }
-
- private:
-  H handle_ = Invalid;
-};
-
 // Move-only RAII owning buffer backed by aligned_alloc / free (zero hidden heap allocations).
 class GameBuf {
  public:
@@ -103,11 +67,11 @@ class GameBuf {
     return GameBuf(p, size);
   }
 
-  void reset(u8* p = nullptr, usize n = 0) noexcept {
+  void reset() noexcept {
     if (data_)
       std::free(data_);
-    data_ = p;
-    size_ = n;
+    data_ = nullptr;
+    size_ = 0;
   }
   u8* release() noexcept {
     size_ = 0;
@@ -135,7 +99,6 @@ class ScratchArena : NonCopyable {
 
   void reset() noexcept { offset_ = 0; }
   usize used() const noexcept { return offset_; }
-  usize remaining() const noexcept { return capacity_ - offset_; }
 
   void* alloc(usize size, usize align = 16) noexcept {
     if (align == 0 || (align & (align - 1)) != 0)
@@ -203,32 +166,20 @@ class FixedPool : NonCopyable {
     init();
     if (bytes == 0 || bytes > kCap - kHeaderSize)
       return nullptr;
-    const u32 need = kHeaderSize + static_cast<u32>((bytes + 15u) & ~usize{15u});
+    const u32 need = block_need(bytes);
     u32 best_off = kCap, best_size = kCap + 1u;
-    for (u32 off = 0; off < kCap;) {
-      const BlockHeader* h = at(off);
-      if (!h->size || h->size > kCap - off)
-        return nullptr;
+    for_each_block([&](u32 off, const BlockHeader* h) noexcept {
       if (!h->used && h->size >= need && h->size < best_size) {
         best_off = off;
         best_size = h->size;
-        if (best_size == need)
-          break;
+        return best_size != need;
       }
-      off += h->size;
-    }
+      return true;
+    });
     if (best_off >= kCap)
       return nullptr;
-    BlockHeader* best = at(best_off);
-    if (best->size - need >= kHeaderSize + 16u) {
-      const u32 rem = best->size - need;
-      const u32 next_off = best_off + need;
-      *at(next_off) = BlockHeader{rem, need, 0, 0};
-      best->size = need;
-      if (next_off + rem < kCap)
-        at(next_off + rem)->prev_size = rem;
-    }
-    best->used = 1;
+    split_tail(best_off, need);
+    at(best_off)->used = 1;
     return storage_.data() + best_off + kHeaderSize;
   }
 
@@ -243,20 +194,11 @@ class FixedPool : NonCopyable {
       return;
     BlockHeader* h = at(off);
     h->used = 0;
-    const u32 next_off = off + h->size;
-    if (next_off < kCap && !at(next_off)->used) {
-      h->size += at(next_off)->size;
-      if (off + h->size < kCap)
-        at(off + h->size)->prev_size = h->size;
-    }
+    coalesce_next(off);
     if (h->prev_size && h->prev_size <= off) {
       const u32 prev_off = off - h->prev_size;
-      BlockHeader* prev = at(prev_off);
-      if (!prev->used) {
-        prev->size += h->size;
-        if (prev_off + prev->size < kCap)
-          at(prev_off + prev->size)->prev_size = prev->size;
-      }
+      if (!at(prev_off)->used)
+        coalesce_next(prev_off);
     }
   }
 
@@ -266,29 +208,13 @@ class FixedPool : NonCopyable {
     if (!block_of(ptr, off))
       return;
     BlockHeader* h = at(off);
-    const usize payload = new_bytes ? ((new_bytes + 15u) & ~usize{15u}) : 16u;
-    if (payload > h->size - kHeaderSize)
+    if (new_bytes > h->size - kHeaderSize)
       return;
-    const u32 need = kHeaderSize + static_cast<u32>(payload);
-    if (h->size - need < kHeaderSize + 16u)
+    const u32 need = block_need(new_bytes);
+    if (need > h->size)
       return;
-    const u32 rem = h->size - need;
-    const u32 tail_off = off + need;
-    BlockHeader* tail = at(tail_off);
-    *tail = BlockHeader{rem, need, 0, 0};
-    h->size = need;
-    u32 after = tail_off + rem;
-    if (after < kCap) {
-      BlockHeader* next = at(after);
-      if (!next->used) {
-        tail->size += next->size;
-        after = tail_off + tail->size;
-        if (after < kCap)
-          at(after)->prev_size = tail->size;
-      } else {
-        next->prev_size = tail->size;
-      }
-    }
+    if (split_tail(off, need))
+      coalesce_next(off + need);
   }
 
   // Whether `bytes` would fit in one run of adjacent blocks that are free or that `reclaimable`
@@ -297,43 +223,42 @@ class FixedPool : NonCopyable {
   bool would_fit(usize bytes, Pred reclaimable) const noexcept {
     if (bytes > kCap - kHeaderSize)
       return false;
-    const usize payload = bytes ? ((bytes + 15u) & ~usize{15u}) : 16u;
-    const u32 need = kHeaderSize + static_cast<u32>(payload);
+    const u32 need = block_need(bytes);
     if (!initialized_)
       return need <= kCap;
     u32 run = 0;
-    for (u32 off = 0; off < kCap;) {
-      const BlockHeader* h = at(off);
-      if (!h->size || h->size > kCap - off)
-        return false;
+    bool fits = false;
+    for_each_block([&](u32 off, const BlockHeader* h) noexcept {
       if (!h->used || reclaimable(static_cast<const void*>(storage_.data() + off + kHeaderSize))) {
         run += h->size;
-        if (run >= need)
-          return true;
+        if (run >= need) {
+          fits = true;
+          return false;
+        }
       } else {
         run = 0;
       }
-      off += h->size;
-    }
-    return false;
+      return true;
+    });
+    return fits;
   }
 
   usize free_bytes() const noexcept {
     if (!initialized_)
       return kCap - kHeaderSize;
     usize total = 0;
-    for (u32 off = 0; off < kCap;) {
-      const BlockHeader* h = at(off);
-      if (!h->size || h->size > kCap - off)
-        break;
+    for_each_block([&](u32, const BlockHeader* h) noexcept {
       if (!h->used && h->size > kHeaderSize)
         total += h->size - kHeaderSize;
-      off += h->size;
-    }
+      return true;
+    });
     return total;
   }
 
  private:
+  static constexpr u32 block_need(usize bytes) noexcept {
+    return kHeaderSize + static_cast<u32>(bytes ? ((bytes + 15u) & ~usize{15u}) : 16u);
+  }
   void init() noexcept {
     if (!initialized_)
       reset();
@@ -341,6 +266,36 @@ class FixedPool : NonCopyable {
   BlockHeader* at(u32 off) noexcept { return reinterpret_cast<BlockHeader*>(storage_.data() + off); }
   const BlockHeader* at(u32 off) const noexcept {
     return reinterpret_cast<const BlockHeader*>(storage_.data() + off);
+  }
+  void coalesce_next(u32 off) noexcept {
+    BlockHeader* h = at(off);
+    const u32 next_off = off + h->size;
+    if (next_off < kCap && !at(next_off)->used) {
+      h->size += at(next_off)->size;
+      if (off + h->size < kCap)
+        at(off + h->size)->prev_size = h->size;
+    }
+  }
+  bool split_tail(u32 off, u32 need) noexcept {
+    BlockHeader* h = at(off);
+    if (h->size - need < kHeaderSize + 16u)
+      return false;
+    const u32 rem = h->size - need;
+    const u32 tail_off = off + need;
+    *at(tail_off) = BlockHeader{rem, need, 0, 0};
+    h->size = need;
+    if (tail_off + rem < kCap)
+      at(tail_off + rem)->prev_size = rem;
+    return true;
+  }
+  template <typename Fn>
+  void for_each_block(Fn&& fn) const noexcept {
+    for (u32 off = 0; off < kCap;) {
+      const BlockHeader* h = at(off);
+      if (!h->size || h->size > kCap - off || !fn(off, h))
+        break;
+      off += h->size;
+    }
   }
   // The offset of the used block whose payload is `ptr`.
   bool block_of(const void* ptr, u32& off) noexcept {
@@ -388,22 +343,12 @@ class PoolBuf {
   static PoolBuf alloc(Pool& pool, usize bytes, bool allow_heap_fallback = true) noexcept {
     if (bytes == 0)
       return {};
-    if (auto* p = static_cast<u8*>(pool.alloc(bytes))) {
-      PoolBuf b;
-      b.pool_ = &pool;
-      b.data_ = p;
-      b.size_ = bytes;
-      return b;
-    }
+    if (auto* p = static_cast<u8*>(pool.alloc(bytes)))
+      return PoolBuf(&pool, p, bytes);
     if (allow_heap_fallback) {
       const usize rounded = (bytes + 15u) & ~usize{15u};
-      if (auto* p = static_cast<u8*>(std::aligned_alloc(16, rounded))) {
-        PoolBuf b;
-        b.pool_ = &pool;
-        b.data_ = p;
-        b.size_ = bytes;
-        return b;
-      }
+      if (auto* p = static_cast<u8*>(std::aligned_alloc(16, rounded)))
+        return PoolBuf(&pool, p, bytes);
     }
     return {};
   }
@@ -436,12 +381,6 @@ class PoolBuf {
     size_ = 0;
   }
 
-  u8* release() noexcept {
-    pool_ = nullptr;
-    size_ = 0;
-    return std::exchange(data_, nullptr);
-  }
-
   constexpr u8* data() noexcept { return data_; }
   constexpr const u8* data() const noexcept { return data_; }
   template <typename T>
@@ -459,6 +398,9 @@ class PoolBuf {
   constexpr std::span<const u8> span() const noexcept { return {data_, size_}; }
 
  private:
+  constexpr PoolBuf(Pool* pool, u8* data, usize size) noexcept
+      : pool_(pool), data_(data), size_(size) {}
+
   Pool* pool_ = nullptr;
   u8* data_ = nullptr;
   usize size_ = 0;

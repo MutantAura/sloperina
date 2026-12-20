@@ -79,8 +79,6 @@ constinit MgrCache g_mgr{};
 
 uptr find_safety_mgr(platform::IMemory& mem, uptr main_base, const BuildOffsets& build) noexcept {
   const GameEnv env{&mem, main_base, &build};
-  if (!build.vt_safety_mgr)
-    return 0;
   const uptr scene = current_scene(env);
   if (!scene)
     return 0;

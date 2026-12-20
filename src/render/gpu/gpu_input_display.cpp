@@ -1,4 +1,4 @@
-#include "render/gpu/gpu_hud_internal.hpp"
+#include "render/gpu/gpu_context.hpp"
 
 #include <algorithm>
 #include <array>
@@ -92,19 +92,6 @@ constexpr std::array<CtrlPictureGeom, 3> kCtrlPics = {{
 
 constexpr Rg8 white_cov(f32 v) noexcept { return {255u, cov8(std::clamp(v, 0.0f, 1.0f))}; }
 
-void paint_sampled_rg8(u8* base, i32 ax, i32 ay, i32 w, i32 h,
-                       bool (*inside)(f32 x, f32 y, i32 w, i32 h, const void* arg) noexcept,
-                       const void* arg) noexcept {
-  paint_rg8(base, ax, ay, w, h, [&](f32 cx, f32 cy) {
-    int hits = 0;
-    for (int sy = 0; sy < 4; ++sy)
-      for (int sx = 0; sx < 4; ++sx)
-        hits += inside((cx - 0.5f) + (static_cast<f32>(sx) + 0.5f) * 0.25f,
-                       (cy - 0.5f) + (static_cast<f32>(sy) + 0.5f) * 0.25f, w, h, arg);
-    return Rg8{255u, static_cast<u8>((hits * 255 + 8) / 16)};
-  });
-}
-
 bool inside_pad_arm(f32 x, f32 y, i32 w, i32 h, const void* arg) noexcept {
   const int dir = *static_cast<const int*>(arg);  // 0=Up, 1=Down, 2=Left, 3=Right
   const f32 across = (dir == 0 || dir == 1) ? static_cast<f32>(w) : static_cast<f32>(h);
@@ -120,7 +107,9 @@ bool inside_pad_arm(f32 x, f32 y, i32 w, i32 h, const void* arg) noexcept {
 }
 
 void paint_pad_arm(u8* base, i32 ax, i32 ay, i32 w, i32 h, const void* arg) noexcept {
-  paint_sampled_rg8(base, ax, ay, w, h, inside_pad_arm, arg);
+  paint_sampled_rg8(base, ax, ay, w, h, [&](f32 x, f32 y) noexcept {
+    return inside_pad_arm(x, y, w, h, arg);
+  });
 }
 
 struct BandPaintArg {
@@ -144,17 +133,8 @@ bool inside_pad_band(f32 x, f32 y, i32 w, i32 /*h*/, const void* arg) noexcept {
 }
 
 void paint_pad_band(u8* base, i32 ax, i32 ay, i32 w, i32 h, const void* arg) noexcept {
-  paint_sampled_rg8(base, ax, ay, w, h, inside_pad_band, arg);
-}
-
-void paint_cap_ring(u8* base, i32 ax, i32 ay, i32 w, i32 h, const void* arg) noexcept {
-  const f32 line = *static_cast<const f32*>(arg);
-  const f32 radius = static_cast<f32>(w) * 0.5f;
-  paint_rg8(base, ax, ay, w, h, [&](f32 px, f32 py) {
-    const f32 dx = px - static_cast<f32>(w) * 0.5f;
-    const f32 dy = py - static_cast<f32>(h) * 0.5f;
-    const f32 d = radius - fast_sqrtf(dx * dx + dy * dy);
-    return white_cov((d < line * 0.5f) ? (d + 0.5f) : (line + 0.5f - d));
+  paint_sampled_rg8(base, ax, ay, w, h, [&](f32 x, f32 y) noexcept {
+    return inside_pad_band(x, y, w, h, arg);
   });
 }
 
@@ -163,18 +143,6 @@ struct MiniPaintArg {
   bool filled;
   f32 line;
 };
-
-f32 mini_box_sdf(f32 px, f32 py, f32 w, f32 h) noexcept {
-  const f32 r = std::min(h, w) * 0.5f;
-  const f32 ax = px - w * 0.5f;
-  const f32 ay = py - h * 0.5f;
-  const f32 qx = (ax < 0.0f ? -ax : ax) - (w * 0.5f - r);
-  const f32 qy = (ay < 0.0f ? -ay : ay) - (h * 0.5f - r);
-  const f32 ox = std::max(0.0f, qx);
-  const f32 oy = std::max(0.0f, qy);
-  const f32 in = std::max(qy, qx);
-  return fast_sqrtf(ox * ox + oy * oy) + std::min(0.0f, in) - r;
-}
 
 void paint_mini_shape(u8* base, i32 ax, i32 ay, i32 w, i32 h, const void* arg) noexcept {
   const auto* m = static_cast<const MiniPaintArg*>(arg);
@@ -197,7 +165,8 @@ void paint_mini_shape(u8* base, i32 ax, i32 ay, i32 w, i32 h, const void* arg) n
       const f32 bar_h = std::max(along_x, down);
       d = std::min(bar_h, bar_v);
     } else {
-      d = mini_box_sdf(px, py, fw, fh);
+      d = rounded_box_sd(px - fw * 0.5f, py - fh * 0.5f, fw * 0.5f, fh * 0.5f,
+                         std::min(fh, fw) * 0.5f);
     }
     if (m->filled)
       return white_cov(0.5f - d);
@@ -253,20 +222,19 @@ void draw_mini_shape(int kind, bool filled, f32 ox, f32 oy, f32 x0, f32 y0, f32 
 }
 
 struct InputRowSlot {
-  u32 bit;
-  i32 name_len;
-  u32 glyph_cp;
+  u8 btn_idx;
+  u8 name_len;
 };
 
 constexpr std::array<InputRowSlot, 16> kRowButtonSlots = {{
-    {btn::A, 1, glyph::kBtnA},         {btn::B, 1, glyph::kBtnB},
-    {btn::X, 1, glyph::kBtnX},         {btn::Y, 1, glyph::kBtnY},
-    {btn::L, 1, glyph::kBtnL},         {btn::R, 1, glyph::kBtnR},
-    {btn::ZL, 2, glyph::kBtnZL},       {btn::ZR, 2, glyph::kBtnZR},
-    {btn::Plus, 1, glyph::kPlus},      {btn::Minus, 1, glyph::kMinus},
-    {btn::L3, 2, glyph::kLStickPress}, {btn::R3, 2, glyph::kRStickPress},
-    {btn::DUp, 1, glyph::kDpadUp},     {btn::DDown, 1, glyph::kDpadDown},
-    {btn::DLeft, 1, glyph::kDpadLeft}, {btn::DRight, 1, glyph::kDpadRight},
+    {platform::btn_idx::A, 1},      {platform::btn_idx::B, 1},
+    {platform::btn_idx::X, 1},      {platform::btn_idx::Y, 1},
+    {platform::btn_idx::L, 1},      {platform::btn_idx::R, 1},
+    {platform::btn_idx::ZL, 2},     {platform::btn_idx::ZR, 2},
+    {platform::btn_idx::Plus, 1},   {platform::btn_idx::Minus, 1},
+    {platform::btn_idx::L3, 2},     {platform::btn_idx::R3, 2},
+    {platform::btn_idx::DUp, 1},    {platform::btn_idx::DDown, 1},
+    {platform::btn_idx::DLeft, 1},  {platform::btn_idx::DRight, 1},
 }};
 
 struct MiniBtnBox {
@@ -294,7 +262,8 @@ f32 input_display_scale(const InputDisplayFrame& pad, f32 fp_px) noexcept {
 void measure_input_display_gpu(const InputDisplayFrame& pad, f32 fp_px, f32& out_w, f32& out_h) noexcept {
   const f32 sc = input_display_scale(pad, fp_px);
   const int dev = pad.controller <= 2 ? static_cast<int>(pad.controller) : 0;
-  const bool have_pic = (pad.style == InputDisplayStyle::Pro) && ctrl_tex_ready(dev);
+  const bool have_pic = (pad.style == InputDisplayStyle::Pro) &&
+                        game_pic_ready(static_cast<GamePic>(1 + dev));
   const i32 su = static_cast<i32>(sc * static_cast<f32>(kScaleOne) + 0.5f);
   if (pad.style == InputDisplayStyle::Row || pad.style == InputDisplayStyle::Minimal) {
     // gz's grid of it (its columns and a cell each side; the row style's slots, the minimal one's 19
@@ -424,10 +393,11 @@ void draw_input_row(const InputCtx& c) noexcept {
   if (pad.show_rstick) draw_stick_pair(c.sticks[2], c.sticks[3]);
   if (pad.show_buttons) {
     for (const auto& s : kRowButtonSlots) {
-      if ((pad.buttons & s.bit) != 0) {
+      if ((pad.buttons & (1u << s.btn_idx)) != 0) {
         const f32 cx = ox + (static_cast<f32>(col) + static_cast<f32>(s.name_len) * 0.5f) *
                                 kInputCellW * sc;
-        draw_centred_glyph(s.glyph_cp, c.gem, cx, mid_y, rgb_to_gpu(kNormalRgb, 1.0f), c.shadow);
+        draw_centred_glyph(button_index_to_glyph(s.btn_idx), c.gem, cx, mid_y,
+                           rgb_to_gpu(kNormalRgb, 1.0f), c.shadow);
       }
       col += s.name_len + 1;
     }
@@ -563,15 +533,15 @@ void draw_pic_sticks(const InputCtx& c, const PicView& v) noexcept {
       const f32 sy0 = cy + (top - my) / (k * scale);
       const f32 sy1 = cy + (top + h - my) / (k * scale);
       const std::array<f32, 4> st = {sx0 / kCtrlPicW, sy0 / kCtrlPicH, sx1 / kCtrlPicW, sy1 / kCtrlPicH};
-      push_ctrl_image(dev, mx - half, top, 2.0f * half, h, st,
-                      GpuColor{shade, shade, shade, 1.0f});
+      push_game_pic(static_cast<GamePic>(1 + dev), mx - half, top, 2.0f * half, h, st,
+                    GpuColor{shade, shade, shade, 1.0f});
     }
     const i32 ring = static_cast<i32>(2.0f * R + 0.5f);
-    f32 line = geom.stick_line * k * scale;
-    if (line < 1.0f) line = 1.0f;
+    const f32 line = std::max(1.0f, geom.stick_line * k * scale);
     const u32 rkey = 0x91000000u ^ (static_cast<u32>(dev) << 20) ^
                      (static_cast<u32>(ring) << 8) ^ static_cast<u32>(line * 16.0f);
-    if (const AtlasEntry* ae = get_or_paint_shape_arg(rkey, ring, ring, paint_cap_ring, &line)) {
+    const MiniPaintArg marg{0, false, line};
+    if (const AtlasEntry* ae = get_or_paint_shape_arg(rkey, ring, ring, paint_mini_shape, &marg)) {
       push_atlas_entry(ae, mx - static_cast<f32>(ring) * 0.5f, my - static_cast<f32>(ring) * 0.5f,
                        static_cast<f32>(ring), static_cast<f32>(ring),
                        GpuColor{0.0f, 0.0f, 0.0f, 0.90f});
@@ -727,7 +697,8 @@ void draw_input_picture(const InputCtx& c, f32 readouts_top) noexcept {
       static_cast<f32>(geom.crop[2]) / kCtrlPicW,
       static_cast<f32>(geom.crop[3]) / kCtrlPicH,
   };
-  push_ctrl_image(c.dev, px, py, cw * k, ch * k, pic_st, GpuColor{1.0f, 1.0f, 1.0f, 1.0f});
+  push_game_pic(static_cast<GamePic>(1 + c.dev), px, py, cw * k, ch * k, pic_st,
+                GpuColor{1.0f, 1.0f, 1.0f, 1.0f});
 
   draw_pic_sticks(c, v);
   if (c.pad.show_buttons) draw_pic_buttons(c, v);
@@ -817,7 +788,8 @@ void draw_input_display_at_gpu(const InputDisplayFrame& pad, f32 x, f32 y, f32 b
                                f32 fp_px, f32 band_sc, f32 opacity) noexcept {
   const f32 sc = input_display_scale(pad, fp_px);
   const int dev = pad.controller <= 2 ? static_cast<int>(pad.controller) : 0;
-  const bool have_pic = (pad.style == InputDisplayStyle::Pro) && ctrl_tex_ready(dev);
+  const bool have_pic = (pad.style == InputDisplayStyle::Pro) &&
+                        game_pic_ready(static_cast<GamePic>(1 + dev));
   if (pad.show_background)
     draw_band(x, y, band_w, band_h, 12.0f * band_sc, 16.0f * band_sc, 0.0f, 0.0f, opacity);
   // gz's grid inside the band: 14 and 18 font pixels at the sides in the band's scale, one above in

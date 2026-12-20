@@ -3,6 +3,7 @@
 #include <array>
 #include <optional>
 #include <string_view>
+#include <utility>
 
 #include "app/binds.hpp"
 #include "app/remote_game.hpp"
@@ -44,10 +45,10 @@ constexpr std::optional<bool> remote_toggle(std::string_view args, bool current)
   return std::nullopt;
 }
 
-// Applies remote_toggle() to `flag` and reports "<name>=on|off" (or a usage error). Returns
-// whether `flag` changed.
-bool remote_toggle_flag(std::string_view name, std::string_view args, bool& flag,
-                        StringSink& out) noexcept;
+// Applies remote_toggle() to `flag` (or `*xray` when `xray && iequals(args, "xray")`) and reports
+// "<name>=on|off" or "<name> xray=on|off" (or a usage error). Returns whether the flag changed.
+bool remote_toggle_flag(std::string_view name, std::string_view args, bool& flag, StringSink& out,
+                        bool* xray = nullptr) noexcept;
 
 // A line that ends later (place, spawn, title): the verb hands this to RemoteController::wait_for
 // and its result comes from `step`, called once a game frame before the script's lines run
@@ -106,9 +107,9 @@ class RemoteController {
 
   // Frame advance's side: a script's "pause" wanting the game held, "step" letting the next frame
   // through, and "run" letting the game go. Each returns true once per request.
-  bool take_pause() noexcept;
+  bool take_pause() noexcept { return std::exchange(pause_wanted_, false); }
   bool take_step() noexcept;
-  bool take_run() noexcept;
+  bool take_run() noexcept { return std::exchange(run_wanted_, false); }
   // A camera tool has the world stopped instead of the game being held: "pause" is done.
   void paused_by_tool() noexcept;
 
@@ -145,6 +146,7 @@ class RemoteController {
   void run_line(std::string_view line) noexcept;
   // Whether the line last run is still waiting; emits its result when the wait is over.
   bool waiting(bool held) noexcept;
+  void step_waiter(bool game_frame) noexcept;
   void game_frame() noexcept;
   void stop_script() noexcept;
   // Handles "repeat" / "repeat until" / "end"; returns false for any other line.

@@ -16,15 +16,11 @@ bool JobQueue::submit(JobKey key, KeyedStepFn fn, std::array<u64, 4> args) noexc
   const Entry e{.key = key, .fn = fn, .state = JobState{.step = 0, .args = args},
                 .serial = ++next_serial_};
   // Replaces a queued (not yet started) job with the same key; a running one finishes first.
-  for (usize i = 1; i < jobs_.size(); ++i) {
-    if (jobs_[i].key == key) {
+  for (usize i = 0; i < jobs_.size(); ++i) {
+    if (jobs_[i].key == key && (i > 0 || jobs_[i].state.step == 0)) {
       jobs_[i] = e;
       return true;
     }
-  }
-  if (!jobs_.empty() && jobs_[0].key == key && jobs_[0].state.step == 0) {
-    jobs_[0] = e;
-    return true;
   }
   if (!jobs_.push_back(e)) {
     platform::log_printf("job queue full, dropped %08x", key);

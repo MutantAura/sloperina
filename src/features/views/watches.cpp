@@ -20,9 +20,9 @@
 #include "core/string.hpp"
 #include "features/debug/memview.hpp"
 #include "features/link/levitate.hpp"
-#include "features/link/lock.hpp"
-#include "features/scene/timeofday.hpp"
+#include "features/link/position.hpp"
 #include "features/views/airwall.hpp"
+#include "game/world.hpp"
 #include "features/views/drownview.hpp"
 #include "features/views/interactview.hpp"
 #include "features/views/voidmap.hpp"
@@ -189,10 +189,7 @@ bool drownview_watch(i32 id) noexcept {
 
 template <typename... Args>
 void putf(StringSink& out, const char* fmt, Args... args) noexcept {
-  std::array<char, 96> buf{};
-  const int n = std::snprintf(buf.data(), buf.size(), fmt, args...);
-  if (n > 0)
-    out.append({buf.data(), std::min(static_cast<usize>(n), buf.size() - 1)});
+  out.printf(fmt, args...);
 }
 
 f32 direction_degrees(f32 y, f32 x) noexcept {
@@ -503,36 +500,6 @@ void WatchesFeature::entry_set_type(usize i, i32 type) noexcept {
 
 // --- the jump height ----------------------------------------------------------------------------
 
-std::optional<uptr> WatchesFeature::js_height_address(uptr link_actor,
-                                                      platform::IMemory& mem) noexcept {
-  // Both pointers resolved afresh, after scene changes too; the additions guarded so a corrupt
-  // pointer can't wrap round to another mapping.
-  uptr p = link_actor;
-  for (const u32 off : {game::off::kActorComponents, game::off::kCompPlayer}) {
-    if (!p || p > std::numeric_limits<uptr>::max() - off || ((p + off) & 7u))
-      return std::nullopt;
-    p = mem.read<uptr>(p + off).value_or(0);
-  }
-  if (!p || p > std::numeric_limits<uptr>::max() - game::off::kPlayerJsHeight)
-    return std::nullopt;
-  return p + game::off::kPlayerJsHeight;
-}
-
-std::optional<f32> WatchesFeature::read_js_height(uptr link_actor,
-                                                  platform::IMemory& mem) noexcept {
-  const auto addr = js_height_address(link_actor, mem);
-  if (!addr || (*addr & 3u))
-    return std::nullopt;
-  return to_optional(mem.read<f32>(*addr));
-}
-
-bool WatchesFeature::reset_js_height(uptr link_actor, platform::IMemory& mem) noexcept {
-  const auto addr = js_height_address(link_actor, mem);
-  if (!addr || (*addr & 3u) || !mem.is_mapped(*addr, 4, platform::MemPerm::ReadWrite))
-    return false;
-  return mem.write<f32>(*addr, std::numeric_limits<f32>::max()).has_value();
-}
-
 void WatchesFeature::format_js_height(std::optional<f32> height, StringSink& out) noexcept {
   if (!height)
     out.cat("N/A");
@@ -670,9 +637,7 @@ void WatchesFeature::watch_text(W w, StringSink& out) noexcept {
       count_text(game::frame_counter(), type, out);
       break;
     case W::Map:
-      if (auto gd = game::active_gamedata(); gd.has_value())
-        if (const auto map = gd->get_str(game::field::kCurrentMap))
-          out.append(map->view());
+      out.append(game::current_map().view());
       break;
     case W::Airwall:
       airwall_feature().link_text(out);
@@ -726,11 +691,9 @@ void WatchesFeature::watch_text(W w, StringSink& out) noexcept {
         out.cat("-");
       break;
     }
-    case W::JsHeight: {
-      const auto& env = game::active_env();
-      format_js_height(env ? read_js_height(game::link_actor(), *env.mem) : std::nullopt, out);
+    case W::JsHeight:
+      format_js_height(to_optional(game::link_js_height_ptr().read()), out);
       break;
-    }
     case W::Safety:
     case W::SafetyFlags: {
       const auto s = safety_state();
@@ -874,7 +837,7 @@ bool WatchesFeature::entry_can_lock(const WatchEntry& e) noexcept {
 }
 
 bool WatchesFeature::entry_is_locked(const WatchEntry& e) const noexcept {
-  auto& lock = lock_feature();
+  auto& lock = position_feature();
   switch (e.id) {
     case static_cast<i16>(W::X):
       return lock.lock_x;
@@ -936,9 +899,8 @@ bool WatchesFeature::entry_address(const WatchEntry& e, uptr& addr, WatchType& t
       type = WatchType::X8;
       break;
     case W::JsHeight:
-      if (const auto a = js_height_address(link, *env.mem);
-          a && !(*a & 3u) && env.mem->is_mapped(*a, 4, platform::MemPerm::Read))
-        found = *a;
+      if (const auto p = game::link_js_height_ptr())
+        found = p.addr();
       break;
     case W::VoidPhase:  // [[link + 0x270] + kCompProbe] + kProbeCPhase, an s32
       if (const auto probe = link ? env.follow(link, {game::off::kActorComponents, game::off::kCompProbe})
@@ -955,7 +917,7 @@ bool WatchesFeature::entry_address(const WatchEntry& e, uptr& addr, WatchType& t
       type = e.id == static_cast<i16>(W::Safety) ? WatchType::X32 : WatchType::X16;
       break;
     case W::TimeOfDay:
-      found = timeofday_feature().time_address();
+      found = game::world_clock();
       type = WatchType::X32;
       break;
     case W::DoorClose:
@@ -984,9 +946,9 @@ bool WatchesFeature::toggle_lock(usize i) noexcept {
   WatchEntry& e = store().list[i];
   if (!entry_can_lock(e))
     return false;
-  auto& lock = lock_feature();
+  auto& lock = position_feature();
   if (e.id >= static_cast<i16>(W::X) && e.id <= static_cast<i16>(W::Z)) {
-    if (!lock.available())
+    if (!lock.lock_available())
       return false;
     bool& axis = e.id == static_cast<i16>(W::X) ? lock.lock_x
                  : e.id == static_cast<i16>(W::Y) ? lock.lock_y
@@ -1106,8 +1068,7 @@ void WatchesFeature::command_input() noexcept {
     reset_lag();
     render::post_notice("lag counter reset");
   } else if (b.triggered(app::Command::ResetJs)) {
-    const auto& env = game::active_env();
-    const bool ok = env && reset_js_height(game::link_actor(), *env.mem);
+    const bool ok = game::link_js_height_ptr().write(std::numeric_limits<f32>::max()).has_value();
     render::post_notice(ok ? "jump height reset" : "jump height: Link not found");
   } else if (b.triggered(app::Command::Watches)) {
     show_hud = !show_hud;
@@ -1298,50 +1259,45 @@ bool WatchesFeature::cursor(i16& start, i16& len) noexcept {
       return false;
   }
   const usize index = row_watch_[item];
-  switch (selected_part(index)) {
-    case kRemove:
-      start = 0, len = 1;
-      return true;
-    case kShow:
-      start = kColShow, len = 2;
-      return true;
-    case kWrench:
-      start = kColWrench, len = 1;
-      return true;
-    case kLock:
-      start = kColLock, len = 1;
-      return true;
-    case kLabel: {
-      std::array<char, 48> lbuf{};
-      StringSink label(lbuf);
-      if (index < store().list.size())
-        entry_label(store().list[index], label);
-      start = kColLabel;
-      len = static_cast<i16>(std::clamp(static_cast<i32>(label.view().size()), 1, static_cast<i32>(kWatchLabelMax)));
-      return true;
-    }
-    case kUp:
-      start = kColUp, len = 1;
-      return true;
-    case kDown:
-      start = kColDown, len = 1;
-      return true;
-    default: {  // the "< ... >" after the label
-      std::array<char, 128> buf{};
-      StringSink line(buf);
-      watch_row_text(index, line);
-      const std::string_view l = line.view();
-      usize open = kColLabel + kWatchLabelMax;
-      while (open < l.size() && l[open] != '<')
-        ++open;
-      usize close = open;
-      while (close < l.size() && l[close] != '>')
-        ++close;
-      start = static_cast<i16>(open);
-      len = static_cast<i16>(close < l.size() ? close - open + 1 : 0);
-      return true;
-    }
+  const i32 part = selected_part(index);
+  static constexpr std::array<std::pair<i16, i16>, kDown + 1> kFixed = {{
+      {0, 1},           // kRemove
+      {kColShow, 2},    // kShow
+      {kColWrench, 1},  // kWrench
+      {kColLock, 1},    // kLock
+      {kColLabel, 0},   // kLabel (dynamic)
+      {0, 0},           // kType (dynamic)
+      {kColUp, 1},      // kUp
+      {kColDown, 1},    // kDown
+  }};
+  if (part == kLabel) {
+    std::array<char, 48> lbuf{};
+    StringSink label(lbuf);
+    if (index < store().list.size())
+      entry_label(store().list[index], label);
+    start = kColLabel;
+    len = static_cast<i16>(
+        std::clamp(static_cast<i32>(label.view().size()), 1, static_cast<i32>(kWatchLabelMax)));
+    return true;
   }
+  if (part >= 0 && part < static_cast<i32>(kFixed.size()) && kFixed[static_cast<usize>(part)].second) {
+    start = kFixed[static_cast<usize>(part)].first;
+    len = kFixed[static_cast<usize>(part)].second;
+    return true;
+  }
+  std::array<char, 128> buf{};
+  StringSink line(buf);
+  watch_row_text(index, line);
+  const std::string_view l = line.view();
+  usize open = kColLabel + kWatchLabelMax;
+  while (open < l.size() && l[open] != '<')
+    ++open;
+  usize close = open;
+  while (close < l.size() && l[close] != '>')
+    ++close;
+  start = static_cast<i16>(open);
+  len = static_cast<i16>(close < l.size() ? close - open + 1 : 0);
+  return true;
 }
 
 // gz's column: moving between rows of buttons keeps it (cut to the row's last button); onto one
@@ -2056,14 +2012,6 @@ bool WatchesFeature::remote_timer(std::string_view args, StringSink& out) noexce
     reset_timer();
   out.cat(timer_running_ ? "running" : "stopped");
   return true;
-}
-
-std::span<const app::FeatureVerb> WatchesFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{
-      app::feature_verb("watch", &WatchesFeature::remote_watch),
-      app::feature_verb("watches", &WatchesFeature::remote_watches),
-      app::feature_verb("timer", &WatchesFeature::remote_timer)};
-  return kVerbs;
 }
 
 }  // namespace gz::features

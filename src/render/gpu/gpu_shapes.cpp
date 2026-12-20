@@ -6,49 +6,10 @@
 
 #include "platform/buttons.hpp"
 #include "core/string.hpp"
-#include "render/gpu/ui_text.hpp"
 
 namespace gz::render::gpu {
 
 using namespace gz::render::theme;  // the UI palette (this file only)
-
-// Signed distance to a rounded box of half-extent `box` and corner radius `rad` (centred coords).
-f32 rounded_box_sd(f32 px, f32 py, f32 box, f32 rad) noexcept {
-  const f32 qx = (px < 0 ? -px : px) - (box - rad);
-  const f32 qy = (py < 0 ? -py : py) - (box - rad);
-  const f32 ox = std::max(0.0f, qx);
-  const f32 oy = std::max(0.0f, qy);
-  return fast_sqrtf(ox * ox + oy * oy) + (qx > qy ? std::min(0.0f, qx) : std::min(0.0f, qy)) - rad;
-}
-
-void paint_check_off(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
-  const f32 s = static_cast<f32>(w);
-  const f32 half = s * 0.5f;
-  const f32 rad = s * 0.24f;
-  const f32 stroke = s * 0.11f;
-  paint_rg8(base, ax, ay, w, h, [&](f32 fx, f32 fy) {
-    const f32 sd = rounded_box_sd(fx - half, fy - half, half - 1.5f, rad);
-    const f32 ring = (sd < 0 ? -sd : sd) - stroke * 0.5f;
-    return Rg8{255u, cov8(std::clamp(0.5f - ring, 0.0f, 1.0f))};
-  });
-}
-
-void paint_check_on(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
-  const f32 s = static_cast<f32>(w);
-  const f32 half = s * 0.5f;
-  const f32 rad = s * 0.24f;
-  const f32 tick_r = s * 0.095f;
-  paint_rg8(base, ax, ay, w, h, [&](f32 fx, f32 fy) {
-    const f32 sd = rounded_box_sd(fx - half, fy - half, half - 1.5f, rad);
-    // Dark checkmark tick carved inside the gold box (luminance 0 where tick sits).
-    const f32 d1 = dist_seg(fx, fy, s * 0.24f, s * 0.52f, s * 0.43f, s * 0.72f);
-    const f32 d2 = dist_seg(fx, fy, s * 0.43f, s * 0.72f, s * 0.76f, s * 0.30f);
-    const f32 dt = std::min(d2, d1);
-    const f32 tick = std::clamp(0.5f - (dt - tick_r), 0.0f, 1.0f);
-    return Rg8{static_cast<u8>((1.0f - tick * 0.92f) * 255.0f + 0.5f),
-               cov8(std::clamp(0.5f - sd, 0.0f, 1.0f))};
-  });
-}
 
 void paint_disc(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
   const f32 r = static_cast<f32>(w) * 0.5f;
@@ -73,28 +34,8 @@ void draw_disc(f32 cx, f32 cy, f32 radius, GpuColor col) noexcept {
 
 namespace {
 
-constexpr u8 kCheckOff = 0x01;
-constexpr u8 kCheckOn = 0x02;
-constexpr u8 kWideRest = 0x03;
-constexpr u8 kPicture = 0x0E;  // the game's picture of an item, its number in the next character
-
 enum Dir : int { kDirRight, kDirLeft, kDirUp, kDirDown };
 constexpr std::array<int, 4> kDirs = {kDirRight, kDirLeft, kDirUp, kDirDown};
-
-// Coverage of a shape by 4 x 4 samples a pixel; `inside(x, y, w, h, arg)` at a sample.
-template <typename Inside>
-void paint_sampled(u8* base, i32 ax, i32 ay, i32 w, i32 h, Inside&& inside) noexcept {
-  paint_rg8(base, ax, ay, w, h, [&](f32 px, f32 py) noexcept {
-    int n = 0;
-    for (int sy = 0; sy < 4; ++sy)
-      for (int sx = 0; sx < 4; ++sx)
-        n += inside(px - 0.5f + (static_cast<f32>(sx) + 0.5f) / 4.0f,
-                    py - 0.5f + (static_cast<f32>(sy) + 0.5f) / 4.0f)
-                 ? 1
-                 : 0;
-    return Rg8{255u, static_cast<u8>(n * 255 / 16)};
-  });
-}
 
 bool in_rounded(f32 x, f32 y, f32 x0, f32 y0, f32 x1, f32 y1, f32 r) noexcept {
   if (x < x0 || x > x1 || y < y0 || y > y1)
@@ -164,7 +105,7 @@ void paint_folder(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
   const f32 fw = static_cast<f32>(w), fh = static_cast<f32>(h);
   const f32 t = std::max(1.2f, fh * 0.12f);
   const f32 r = fh * 0.14f;
-  paint_sampled(base, ax, ay, w, h, [&](f32 x, f32 y) noexcept {
+  paint_sampled_rg8(base, ax, ay, w, h, [&](f32 x, f32 y) noexcept {
     const bool outer = in_rounded(x, y, 0, fh * 0.22f, fw, fh, r) || in_rounded(x, y, 0, 0, fw * 0.45f, fh * 0.4f, r);
     const bool inner = in_rounded(x, y, t, fh * 0.22f + t, fw - t, fh - t, r * 0.5f) ||
                        in_rounded(x, y, t, t, fw * 0.45f - t, fh * 0.4f, r * 0.5f);
@@ -178,7 +119,7 @@ void paint_floppy(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
   const f32 fw = static_cast<f32>(w), fh = static_cast<f32>(h);
   const f32 t = std::max(1.2f, fh * 0.12f);
   const f32 cut = fw * 0.24f;
-  paint_sampled(base, ax, ay, w, h, [&](f32 x, f32 y) noexcept {
+  paint_sampled_rg8(base, ax, ay, w, h, [&](f32 x, f32 y) noexcept {
     const bool outer = in_rounded(x, y, 0, 0, fw, fh, fh * 0.1f) && x - (fw - cut) <= y;
     if (!outer)
       return false;
@@ -196,7 +137,7 @@ void paint_lock(u8* base, i32 ax, i32 ay, i32 w, i32 h, const void* arg) noexcep
   const f32 fw = static_cast<f32>(w), fh = static_cast<f32>(h);
   const f32 t = std::max(1.2f, fw * 0.15f);
   const f32 body = fh * 0.5f;
-  paint_sampled(base, ax, ay, w, h, [&](f32 x, f32 y) noexcept {
+  paint_sampled_rg8(base, ax, ay, w, h, [&](f32 x, f32 y) noexcept {
     if (in_rounded(x, y, 0, body, fw, fh, fw * 0.14f))
       return true;
     // the shackle: an upturned U, an arc over two legs down into the body (open: no right leg)
@@ -325,18 +266,11 @@ void boxed_icon(u8 c, f32 x, f32 y, f32 w, f32 h, GpuColor col) noexcept {
 }
 
 // gz's checkbox, rounded: its outline, or (arg set) filled.
-f32 box_distance(f32 px, f32 py, f32 s, f32 radius) noexcept {
-  const f32 half = s / 2.0f - 0.5f;
-  const f32 qx = (px - s / 2.0f < 0 ? s / 2.0f - px : px - s / 2.0f) - (half - radius);
-  const f32 qy = (py - s / 2.0f < 0 ? s / 2.0f - py : py - s / 2.0f) - (half - radius);
-  const f32 ox = std::max(0.0f, qx), oy = std::max(0.0f, qy);
-  return fast_sqrtf(ox * ox + oy * oy) + (qx > qy ? std::min(0.0f, qx) : std::min(0.0f, qy)) - radius;
-}
-
 void paint_box(u8* base, i32 ax, i32 ay, i32 w, i32 h, const void* arg) noexcept {
   const f32 s = static_cast<f32>(w), line = std::max(1.2f, s / 8.0f);
+  const f32 half = s / 2.0f - 0.5f;
   paint_rg8(base, ax, ay, w, h, [&](f32 px, f32 py) noexcept {
-    const f32 d = box_distance(px, py, s, s * 0.24f);
+    const f32 d = rounded_box_sd(px - s / 2.0f, py - s / 2.0f, half, half, s * 0.24f);
     const f32 edge = d + line / 2.0f < 0 ? -(d + line / 2.0f) : d + line / 2.0f;
     return Rg8{255u, cov8(std::clamp(arg ? 0.5f - d : line / 2.0f + 0.5f - edge, 0.0f, 1.0f))};
   });
@@ -388,18 +322,19 @@ void draw_gz_centred_glyph(u32 cp, i32 gem, f32 cx, f32 cy, GpuColor col) noexce
 }
 
 bool is_text_icon(u8 k) noexcept {
-  return (k >= kCheckOff && k <= 0x09 && k != kWideRest) || k == gfx_icon::kRight || k == gfx_icon::kLeft ||
-         k == kPicture || (k >= gfx_icon::kFolderAdd && k <= gfx_icon::kSaveAdd) || k == gfx_icon::kLock ||
+  return (k >= gfx_icon::kCheckOff && k <= 0x09 && k != gfx_icon::kWideRest) ||
+         k == gfx_icon::kRight || k == gfx_icon::kLeft || k == gfx_icon::kPicture ||
+         (k >= gfx_icon::kFolderAdd && k <= gfx_icon::kSaveAdd) || k == gfx_icon::kLock ||
          k == gfx_icon::kUnlock;
 }
 
 usize text_icon_len(std::string_view text, usize at, int& cells) noexcept {
   const u8 k = static_cast<u8>(text[at]);
-  if (k == kPicture) {  // two cells, the picture's number in the second
+  if (k == gfx_icon::kPicture) {  // two cells, the picture's number in the second
     cells = 2;
     return at + 1 < text.size() ? 2 : 1;
   }
-  const bool wide = at + 1 < text.size() && static_cast<u8>(text[at + 1]) == kWideRest;
+  const bool wide = at + 1 < text.size() && static_cast<u8>(text[at + 1]) == gfx_icon::kWideRest;
   cells = wide ? 2 : 1;
   return wide ? 2 : 1;
 }
@@ -409,19 +344,15 @@ f32 text_cell_w(i32 px_h) noexcept { return static_cast<f32>(px_h) * 8.0f / 9.0f
 f32 draw_text_icon(u8 k, int cells, f32 left, f32 mid_y, i32 em, GpuColor col, bool draw) noexcept {
   const f32 cell_w = text_cell_w(em);
   const f32 width = static_cast<f32>(cells) * cell_w;
-  if (!draw || k == kPicture)
+  if (!draw || k == gfx_icon::kPicture)
     return width;
   const f32 fem = static_cast<f32>(em);
-  if (k == kCheckOff || k == kCheckOn) {  // at the right of its cells
+  if (k == gfx_icon::kCheckOff || k == gfx_icon::kCheckOn) {  // at the right of its cells
     const i32 size = static_cast<i32>(fem * 0.8f + 0.5f);
     const f32 sz = static_cast<f32>(size);
-    if (size < 6)
-      return width;
-    const bool on = k == kCheckOn;
-    const auto* ae = get_or_paint_shape((on ? 0xF1010000u : 0xF1020000u) | static_cast<u32>(size), size, size,
-                                        on ? paint_check_on : paint_check_off);
-    const GpuColor c = on ? rgb_to_gpu(kCheckOnRgb, 0.96f * col.a) : GpuColor{col.r, col.g, col.b, 0.72f * col.a};
-    push_atlas_entry(ae, left + width - sz - fem * 0.4f, mid_y - sz / 2.0f, sz, sz, c);
+    if (size >= 6)
+      draw_gz_checkbox(left + width - sz - fem * 0.4f, mid_y - sz / 2.0f, size,
+                       k == gfx_icon::kCheckOn, col);
     return width;
   }
   const f32 cx = left + width / 2.0f;

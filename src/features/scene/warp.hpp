@@ -10,13 +10,9 @@ namespace gz::features {
 
 class WarpFeature final : public app::Feature {
  public:
-  constexpr WarpFeature() noexcept = default;
-
-  std::string_view name() const noexcept override { return "warps"; }
   void on_frame(bool menu_open) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& v) noexcept override;
-  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
   bool remote_warp(std::string_view args, StringSink& out) noexcept;
 
   // Requests the exit's own event to `map` / `spawn` (instant); if the game refuses it, the next
@@ -43,10 +39,6 @@ class WarpFeature final : public app::Feature {
   std::string_view last_target_spawn() const noexcept { return target_.spawn.view(); }
   // "none", or "<starting|armed|done|skipped (dungeon door)|cancelled|timed out>: <map label>".
   void format_state(StringSink& out) const noexcept;
-
-  bool request_event(std::string_view event_name) noexcept;
-  bool request_event_from(std::string_view event_name, const Mat34& starter_mtx,
-                          uptr actor = 0) noexcept;
 
   bool arrival_cutscenes = false;
 

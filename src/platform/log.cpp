@@ -60,19 +60,18 @@ void log_raw(std::string_view msg) noexcept {
 }
 
 void log_printf(const char* fmt, ...) noexcept {
-  std::array<char, 256> buf{};
-  char* const message = std::ranges::copy(kPrefix, buf.data()).out;
-  const usize message_cap = buf.size() - kPrefix.size();
+  FixedString<256> line(kPrefix);
+  auto sink = line.sink();
 
   std::va_list ap;
   va_start(ap, fmt);
-  const int written = vsnprintf(message, message_cap, fmt, ap);
+  const usize wrote = sink.append_vprintf(fmt, ap);
   va_end(ap);
-  if (written < 0)
+  if (wrote == 0)
     return;
 
-  const std::string_view msg(message, std::min(static_cast<usize>(written), message_cap - 1));
-  svc::output_debug_string(buf.data(), kPrefix.size() + msg.size());
+  svc::output_debug_string(line.c_str(), line.size());
+  const std::string_view msg = sv_slice(line.view(), kPrefix.size());
 
   // the menu's copy (without the prefix), cut to a line
   {

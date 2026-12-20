@@ -15,7 +15,6 @@
 #include "platform/svc.hpp"
 #include "platform/time.hpp"
 #include "render/ui_frame.hpp"
-#include "render/gpu/ui_text.hpp"
 #include "render/gpu_ui.hpp"
 #include "render/nvn_types.hpp"
 #include "render/overlay3d.hpp"
@@ -41,29 +40,34 @@ constexpr usize kCtrlMemSize = 0x8000;
 constexpr u64 kSlotWaitNs = 100'000'000ull;
 constexpr u64 kStuckSeconds = 5;  // slots still busy this long: the GPU is stuck
 
-constexpr int kSyncTimeoutExpired = 2;
+#define NVN_HOOK_REQUIRED(X) \
+  X(cmd_init, "nvnCommandBufferInitialize", bool, (NvnCommandBuffer*, NvnDevice*)) \
+  X(cmd_add_command, "nvnCommandBufferAddCommandMemory", void, (NvnCommandBuffer*, const NvnMemoryPool*, isize, usize)) \
+  X(cmd_add_control, "nvnCommandBufferAddControlMemory", void, (NvnCommandBuffer*, void*, usize)) \
+  X(cmd_begin, "nvnCommandBufferBeginRecording", void, (NvnCommandBuffer*)) \
+  X(cmd_end, "nvnCommandBufferEndRecording", NvnHandle, (NvnCommandBuffer*)) \
+  X(cmd_copy_to_texture, "nvnCommandBufferCopyBufferToTexture", void, (NvnCommandBuffer*, NvnAddr, const NvnTexture*, const void*, const NvnRegion*, int)) \
+  X(queue_submit, "nvnQueueSubmitCommands", void, (NvnQueue*, int, const NvnHandle*)) \
+  X(queue_fence, "nvnQueueFenceSync", void, (NvnQueue*, NvnSync*, int, int)) \
+  X(sync_init, "nvnSyncInitialize", bool, (NvnSync*, NvnDevice*)) \
+  X(sync_wait, "nvnSyncWait", int, (const NvnSync*, u64)) \
+  X(tex_width, "nvnTextureGetWidth", int, (const NvnTexture*)) \
+  X(tex_height, "nvnTextureGetHeight", int, (const NvnTexture*)) \
+  X(tex_format, "nvnTextureGetFormat", int, (const NvnTexture*)) \
+  X(window_crop, "nvnWindowGetCrop", void, (const NvnWindow*, NvnRect*))
+
+#define NVN_HOOK_OPTIONAL(X) \
+  X(cmd_clear_color, "nvnCommandBufferClearColor", void, (NvnCommandBuffer*, int, const f32*, int)) \
+  X(cmd_scissor, "nvnCommandBufferSetScissor", void, (NvnCommandBuffer*, int, int, int, int)) \
+  X(cmd_copy_to_buffer, "nvnCommandBufferCopyTextureToBuffer", void, (NvnCommandBuffer*, const NvnTexture*, const void*, const NvnRegion*, NvnAddr, int)) \
+  X(pool_invalidate, "nvnMemoryPoolInvalidateMappedRange", void, (const NvnMemoryPool*, isize, usize))
+
 struct NvnFns {
   NvnPoolProcs pool{};
-  bool (*cmd_init)(NvnCommandBuffer*, NvnDevice*) = nullptr;
-  void (*cmd_add_command)(NvnCommandBuffer*, const NvnMemoryPool*, isize, usize) = nullptr;
-  void (*cmd_add_control)(NvnCommandBuffer*, void*, usize) = nullptr;
-  void (*cmd_begin)(NvnCommandBuffer*) = nullptr;
-  NvnHandle (*cmd_end)(NvnCommandBuffer*) = nullptr;
-  void (*cmd_copy_to_texture)(NvnCommandBuffer*, NvnAddr, const NvnTexture*, const void*,
-                              const NvnRegion*, int) = nullptr;
-  void (*queue_submit)(NvnQueue*, int, const NvnHandle*) = nullptr;
-  void (*queue_fence)(NvnQueue*, NvnSync*, int, int) = nullptr;
-  bool (*sync_init)(NvnSync*, NvnDevice*) = nullptr;
-  int (*sync_wait)(const NvnSync*, u64) = nullptr;
-  int (*tex_width)(const NvnTexture*) = nullptr;
-  int (*tex_height)(const NvnTexture*) = nullptr;
-  int (*tex_format)(const NvnTexture*) = nullptr;
-  void (*cmd_clear_color)(NvnCommandBuffer*, int, const f32*, int) = nullptr;
-  void (*cmd_scissor)(NvnCommandBuffer*, int, int, int, int) = nullptr;
-  void (*window_crop)(const NvnWindow*, NvnRect*) = nullptr;
-  void (*cmd_copy_to_buffer)(NvnCommandBuffer*, const NvnTexture*, const void*, const NvnRegion*,
-                             NvnAddr, int) = nullptr;
-  void (*pool_invalidate)(const NvnMemoryPool*, isize, usize) = nullptr;
+#define X(n, str, ret, args) ret(*n) args = nullptr;
+  NVN_HOOK_REQUIRED(X)
+  NVN_HOOK_OPTIONAL(X)
+#undef X
 };
 
 struct RenderSlot {
@@ -93,7 +97,6 @@ constinit std::array<RenderSlot, kSlots> g_slots{};
 constinit usize g_cur_slot = 0;
 constinit bool g_ready = false;
 constinit bool g_failed = false;
-constinit u32 g_fail_code = 0;
 constinit int g_swapchain_format = 0;
 constinit bool g_warned_format = false;
 constinit bool g_on_screen = false;
@@ -219,10 +222,9 @@ void hook_submit(NvnQueue* queue, int num_cmds, const NvnHandle* handles) {
   g_real_submit(queue, num_cmds, handles);
 }
 
-void overlay_fail(const char* why, u32 code) noexcept {
+void overlay_fail(const char* why) noexcept {
   platform::log_printf("on-screen drawing off: %s", why);
   g_failed = true;
-  g_fail_code = code;
 }
 
 bool load_nvn_procs() noexcept {
@@ -236,32 +238,17 @@ bool load_nvn_procs() noexcept {
       ok = false;
     }
   };
-  auto load_opt = [&]<typename Fn>(Fn& dst, const char* name) {
-    dst = reinterpret_cast<Fn>(g_real_getproc(g_device, name));
-  };
   const char* missing = "nvnMemoryPool";
   if (!g_fn.pool.load(g_device, g_real_getproc, &missing)) {
     platform::log_printf("NVN has no %s", missing);
     return false;
   }
-  load(g_fn.cmd_init, "nvnCommandBufferInitialize");
-  load(g_fn.cmd_add_command, "nvnCommandBufferAddCommandMemory");
-  load(g_fn.cmd_add_control, "nvnCommandBufferAddControlMemory");
-  load(g_fn.cmd_begin, "nvnCommandBufferBeginRecording");
-  load(g_fn.cmd_end, "nvnCommandBufferEndRecording");
-  load(g_fn.cmd_copy_to_texture, "nvnCommandBufferCopyBufferToTexture");
-  load(g_fn.queue_submit, "nvnQueueSubmitCommands");
-  load(g_fn.queue_fence, "nvnQueueFenceSync");
-  load(g_fn.sync_init, "nvnSyncInitialize");
-  load(g_fn.sync_wait, "nvnSyncWait");
-  load(g_fn.tex_width, "nvnTextureGetWidth");
-  load(g_fn.tex_height, "nvnTextureGetHeight");
-  load(g_fn.tex_format, "nvnTextureGetFormat");
-  load(g_fn.window_crop, "nvnWindowGetCrop");
-  load_opt(g_fn.cmd_clear_color, "nvnCommandBufferClearColor");
-  load_opt(g_fn.cmd_scissor, "nvnCommandBufferSetScissor");
-  load_opt(g_fn.cmd_copy_to_buffer, "nvnCommandBufferCopyTextureToBuffer");
-  load_opt(g_fn.pool_invalidate, "nvnMemoryPoolInvalidateMappedRange");
+#define X(n, str, ret, args) load(g_fn.n, str);
+  NVN_HOOK_REQUIRED(X)
+#undef X
+#define X(n, str, ret, args) g_fn.n = reinterpret_cast<decltype(g_fn.n)>(g_real_getproc(g_device, str));
+  NVN_HOOK_OPTIONAL(X)
+#undef X
   return ok;
 }
 
@@ -273,7 +260,7 @@ bool init_render_slots() noexcept {
   if (!g_real_getproc || !g_device || g_swapchain_count <= 0)
     return false;  // not yet: tried again next frame
   if (!load_nvn_procs()) {
-    overlay_fail("missing NVN function", 1u);
+    overlay_fail("missing NVN function");
     return false;
   }
   NvnTexture* first = g_swapchain[0];
@@ -281,7 +268,7 @@ bool init_render_slots() noexcept {
   platform::log_printf("swapchain: %d textures, %dx%d, format %d", g_swapchain_count,
                        g_fn.tex_width(first), g_fn.tex_height(first), g_swapchain_format);
   if (nvn_format_bpp(g_swapchain_format) == 0) {
-    overlay_fail("unsupported swapchain format (see the log line above)", 5u);
+    overlay_fail("unsupported swapchain format (see the log line above)");
     return false;
   }
 
@@ -289,20 +276,20 @@ bool init_render_slots() noexcept {
     s.pool_mem = GameBuf::alloc(kCmdMemSize, kPage);
     s.ctrl_mem = GameBuf::alloc(kCtrlMemSize, kPage);
     if (!s.pool_mem || !s.ctrl_mem) {
-      overlay_fail("out of memory", 2u);
+      overlay_fail("out of memory");
       return false;
     }
     const int pool_flags = (NvnPoolFlag::CpuUncached | NvnPoolFlag::GpuCached).raw();
     if (!g_fn.pool.make_pool(g_device, &s.pool, s.pool_mem.data(), kCmdMemSize, pool_flags)) {
-      overlay_fail("memory pool", 3u);
+      overlay_fail("memory pool");
       return false;
     }
     if (!g_fn.cmd_init(&s.cmd, g_device)) {
-      overlay_fail("command buffer", 3u);
+      overlay_fail("command buffer");
       return false;
     }
     if (!g_fn.sync_init(&s.sync, g_device)) {
-      overlay_fail("sync", 3u);
+      overlay_fail("sync");
       return false;
     }
     s.fenced = false;
@@ -361,12 +348,8 @@ void draw_overlay(NvnQueue* queue, const NvnWindow* window, int tex_index) noexc
   auto& ov_ch = overlay3d_channel();
   ov_ch.acquire();
   const auto& ov = ov_ch.read_buf();
-  const bool has_3d = ov.has_camera && (!ov.lines.empty() || !ov.tris.empty() || !ov.bars.empty() ||
-                                        !ov.labels.empty());
-  const bool has_ui = frame.menu.visible || frame.watches.visible ||
-                      frame.input_display.visible || frame.guide.visible ||
-                      frame.log_notices.count > 0 || frame.splash.visible ||
-                      frame.pause_icon.visible || gpu_ui_fading();
+  const bool has_3d = ov.has_camera && ov.has_any();
+  const bool has_ui = frame.has_visible() || gpu_ui_fading();
 
   if ((!has_ui && !has_3d) || g_failed)
     return;
@@ -394,12 +377,12 @@ void draw_overlay(NvnQueue* queue, const NvnWindow* window, int tex_index) noexc
   // stuck ends drawing.
   RenderSlot& slot = g_slots[g_cur_slot];
   if (slot.fenced) {
-    if (g_fn.sync_wait(&slot.sync, kSlotWaitNs) >= kSyncTimeoutExpired) {
+    if (g_fn.sync_wait(&slot.sync, kSlotWaitNs) >= kNvnSyncTimeoutExpired) {
       const u64 now = platform::monotonic_ticks();
       if (!g_slot_waiting_since)
         g_slot_waiting_since = now ? now : 1;
       else if (now - g_slot_waiting_since > kStuckSeconds * platform::tick_frequency())
-        overlay_fail("GPU didn't finish the previous copy", 6u);
+        overlay_fail("GPU didn't finish the previous copy");
       return;
     }
     slot.fenced = false;
@@ -412,7 +395,7 @@ void draw_overlay(NvnQueue* queue, const NvnWindow* window, int tex_index) noexc
     for (RenderSlot& other : g_slots) {
       if (!other.fenced)
         continue;
-      if (g_fn.sync_wait(&other.sync, kSlotWaitNs) >= kSyncTimeoutExpired)
+      if (g_fn.sync_wait(&other.sync, kSlotWaitNs) >= kNvnSyncTimeoutExpired)
         return;
       other.fenced = false;
     }
@@ -531,7 +514,7 @@ bool held_init() noexcept {
 
 // Waits for the GPU to be done with the kept picture (its last copy in or out).
 bool clean_idle(u64 timeout_ns) noexcept {
-  return !g_clean_sync_used || g_fn.sync_wait(&g_clean_sync, timeout_ns) < kSyncTimeoutExpired;
+  return !g_clean_sync_used || g_fn.sync_wait(&g_clean_sync, timeout_ns) < kNvnSyncTimeoutExpired;
 }
 
 // The pool over g_clean_storage, the first time it's needed; kept from then on. The swapchain's
@@ -569,18 +552,16 @@ bool clean_ready() noexcept {
   return true;
 }
 
-// Records one copy between the kept picture and `tex` (out: texture -> buffer), submitted on
-// `queue`.
-void clean_copy(NvnQueue* queue, NvnTexture* tex, bool out) noexcept {
+// Records one copy between the kept picture and `tex` region `reg` (out: texture -> buffer), submitted on `queue`.
+void clean_copy(NvnQueue* queue, const NvnTexture* tex, const NvnRegion& reg, bool out) noexcept {
   const NvnAddr addr = g_fn.pool.address(&g_clean_pool);
-  const NvnRegion whole{0, 0, 0, g_clean_w, g_clean_h, 1};
   g_fn.cmd_add_command(&g_clean_cmd, &g_clean_pool, static_cast<isize>(kCleanMaxBytes), kPage);
   g_fn.cmd_add_control(&g_clean_cmd, g_clean_control.data(), g_clean_control.size());
   g_fn.cmd_begin(&g_clean_cmd);
   if (out)
-    g_fn.cmd_copy_to_buffer(&g_clean_cmd, tex, nullptr, &whole, addr, 0);
+    g_fn.cmd_copy_to_buffer(&g_clean_cmd, tex, nullptr, &reg, addr, 0);
   else
-    g_fn.cmd_copy_to_texture(&g_clean_cmd, addr, tex, nullptr, &whole, 0);
+    g_fn.cmd_copy_to_texture(&g_clean_cmd, addr, tex, nullptr, &reg, 0);
   const NvnHandle handle = g_fn.cmd_end(&g_clean_cmd);
   g_fn.queue_submit(queue, 1, &handle);
   g_fn.queue_fence(queue, &g_clean_sync, kNvnSyncAllGpuComplete, 0);
@@ -641,17 +622,9 @@ void texdump_present(NvnQueue* queue) noexcept {
   const usize bound = known ? known : kTexdumpLargestPixel;
   int rows = static_cast<int>(kCleanMaxBytes / (static_cast<usize>(w) * bound));
   rows = std::min(rows, h);
-  const NvnAddr addr = g_fn.pool.address(&g_clean_pool);
   const NvnRegion part{0, 0, 0, w, rows, 1};
   g_clean_valid = false;  // the kept picture's memory holds the rows now
-  g_fn.cmd_add_command(&g_clean_cmd, &g_clean_pool, static_cast<isize>(kCleanMaxBytes), kPage);
-  g_fn.cmd_add_control(&g_clean_cmd, g_clean_control.data(), g_clean_control.size());
-  g_fn.cmd_begin(&g_clean_cmd);
-  g_fn.cmd_copy_to_buffer(&g_clean_cmd, const_cast<NvnTexture*>(tex), nullptr, &part, addr, 0);
-  const NvnHandle handle = g_fn.cmd_end(&g_clean_cmd);
-  g_fn.queue_submit(queue, 1, &handle);
-  g_fn.queue_fence(queue, &g_clean_sync, kNvnSyncAllGpuComplete, 0);
-  g_clean_sync_used = true;
+  clean_copy(queue, tex, part, true);
   g_texdump_head = {w, h, format, rows};
   g_texdump_rows_bytes = w * rows * bpp;
   g_texdump_px = bpp;
@@ -671,7 +644,7 @@ void keep_clean_copy(NvnQueue* queue, int index) noexcept {
     return;
   if (!clean_idle(kSlotWaitNs))
     return;
-  clean_copy(queue, tex, true);
+  clean_copy(queue, tex, {0, 0, 0, g_clean_w, g_clean_h, 1}, true);
   g_clean_valid = true;
 }
 
@@ -857,7 +830,7 @@ bool nvn_present_held() noexcept {
   if (index >= 0 && index < g_swapchain_count) {
     NvnTexture* tex = g_swapchain[static_cast<usize>(index)];
     if (clean_target_matches(g_fn.tex_width(tex), g_fn.tex_height(tex), g_fn.tex_format(tex)))
-      clean_copy(queue, tex, false);
+      clean_copy(queue, tex, {0, 0, 0, g_clean_w, g_clean_h, 1}, false);
     g_presenting_held = true;
     draw_overlay(queue, window, index);
     g_presenting_held = false;

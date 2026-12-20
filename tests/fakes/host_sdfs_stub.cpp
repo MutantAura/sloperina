@@ -18,12 +18,6 @@ Result<void, FsError> SdFs::create_dir(std::string_view) noexcept {
 Result<void, FsError> SdFs::create_file(std::string_view, i64) noexcept {
   return Err(FsError::NotMounted);
 }
-Result<usize, FsError> SdFs::read_file(std::string_view, std::span<u8>) noexcept {
-  return Err(FsError::NotMounted);
-}
-Result<void, FsError> SdFs::write_file(std::string_view, std::span<const u8>) noexcept {
-  return Err(FsError::NotMounted);
-}
 Result<void, FsError> SdFs::delete_file(std::string_view) noexcept {
   return Err(FsError::NotMounted);
 }

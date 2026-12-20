@@ -1,11 +1,10 @@
-#include "render/gpu/gpu_hud_internal.hpp"
+#include "render/gpu/gpu_context.hpp"
 
 #include <algorithm>
 #include <array>
 #include <string_view>
 
 #include "core/string.hpp"
-#include "render/gpu/ui_text.hpp"
 
 namespace gz::render::gpu {
 
@@ -119,13 +118,9 @@ void draw_watches_at_gpu(const WatchFrame& watches, f32 x, f32 y, f32 band_w, f3
     const i32 em = game_font_em_for_height(FontFace::Bold, cap_px);
     push_run(cx, row_y() + baseline(FontFace::Bold, em, cap_h, 0.38f), ui_tr("watches"), FontFace::Bold, em,
              rgb_to_gpu(kTitleRgb, 1.0f));
-    const f32 line = fp_px * 0.5f < 1.0f ? 1.0f : static_cast<f32>(static_cast<i32>(fp_px * 0.5f + 0.5f));
+    const f32 line = std::max(1.0f, static_cast<f32>(static_cast<i32>(hairline_px(fp_px) + 0.5f)));
     const f32 ly = row_y() + cap_h - 2.5f * fp_px, w = rx - cx;
-    const std::array<f32, 4> stops = {0.0f, 0.0f, 0.65f, 1.0f};
-    for (int k = 1; k < 3; ++k) {  // its line under it, fading out at its end
-      const f32 a1 = k == 2 ? 0.0f : 0.55f;
-      push_rect_alphas(cx + stops[k] * w, ly, (stops[k + 1] - stops[k]) * w, line, kTitleRgb, {0.55f, a1, 0.55f, a1});
-    }
+    faded_strip(cx, ly, w, line, 0.0f, w * 0.35f, kTitleRgb, 0.55f);
     top += cap_h;
   }
   const i32 em = game_font_em_for_height(FontFace::Regular, row_px);
@@ -255,8 +250,8 @@ void emit_splash_and_logs_gpu(const SplashState& splash, const LogFrame& logs, f
   }
   kept_cols = std::max(kept_cols, cols);
   kept_rows = std::max(kept_rows, n);
-  std::array<GzRow, 8> rows{};
-  const usize shown = kept_rows < 8 ? kept_rows : 8;
+  std::array<GzRow, 4> rows{};
+  const usize shown = std::min<usize>(kept_rows, rows.size());
   for (usize i = 0; i < n && i < shown; ++i) {
     const auto& e = logs.entries[i];
     // solid, then fading out over its second half
@@ -343,11 +338,7 @@ void paint_pause_bar(u8* base, i32 ax, i32 ay, i32 w, i32 h) noexcept {
   const f32 hh = static_cast<f32>(h) * 0.5f;
   const f32 r = static_cast<f32>(w) * 0.32f;
   paint_rg8(base, ax, ay, w, h, [&](f32 px, f32 py) noexcept {
-    const f32 qx = (px < hw ? hw - px : px - hw) - (hw - r);
-    const f32 qy = (py < hh ? hh - py : py - hh) - (hh - r);
-    const f32 ox = std::max(0.0f, qx);
-    const f32 oy = std::max(0.0f, qy);
-    const f32 d = fast_sqrtf(ox * ox + oy * oy) + (qx > qy ? std::min(0.0f, qx) : std::min(0.0f, qy)) - r;
+    const f32 d = rounded_box_sd(px - hw, py - hh, hw, hh, r);
     return Rg8{255, cov8(std::clamp(0.5f - d, 0.0f, 1.0f))};
   });
 }

@@ -66,7 +66,7 @@ struct HidHookSlot {
 
   static int wrapper(StateT* out, int count, const u32& id) {
     const int n = next(out, count, id);
-    g_npad_input.filter_game_states(out, std::min(n, count));
+    filter_npad_states(g_npad_input.arbitrator(), out, std::min(n, count));
     return n;
   }
 };
@@ -93,7 +93,6 @@ void NpadInput::update() noexcept {
   }
 
   pressed_ = held_ & ~prev_held;
-  released_ = prev_held & ~held_;
   if (pressed_ != 0) {
     repeat_ = pressed_;
     repeat_countdown_ = kRepeatFirstDelay;
@@ -110,10 +109,6 @@ void NpadInput::update() noexcept {
     repeat_ = 0;
     fired_ = 0;
   }
-}
-
-void NpadInput::filter_game_states(void* states, int count) const noexcept {
-  filter_npad_states(arbitrator_, states, count);
 }
 
 const char* NpadInput::hook_game(uptr main_base) noexcept {

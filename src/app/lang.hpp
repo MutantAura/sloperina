@@ -62,6 +62,15 @@ class LangTable {
     u32 val;  // offset of the NUL-terminated value in text_
   };
 
+  template <typename Self>
+  auto* find_slot(this Self&& self, std::string_view key, u32 hash) noexcept {
+    for (usize n = 0, i = hash & (kSlots - 1); n < kSlots; ++n, i = (i + 1) & (kSlots - 1)) {
+      auto& s = self.slots_[i];
+      if (s.key == 0 || (s.hash == hash && self.str_at(s.key - 1u) == key))
+        return &s;
+    }
+    return static_cast<decltype(&self.slots_[0])>(nullptr);
+  }
   void insert(std::string_view key, std::string_view val) noexcept;
   std::string_view str_at(u32 off) const noexcept;
 

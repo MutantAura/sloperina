@@ -85,50 +85,42 @@ void note_rt(const render::NvnTexture* t) noexcept {
     g_rt_now[i] = RtSeen{reinterpret_cast<uptr>(t), 1};
 }
 
-void on_set_rt(render::NvnCommandBuffer* cmd, int n, render::NvnTexture* const* colors,
-               const render::NvnTexture* depth) noexcept {
-  if (n > 0 && colors)
-    note_rt(colors[0]);
+Event* push_event(Kind kind, uptr cmd, u64 a) noexcept {
   if (!recording())
-    return;
+    return nullptr;
   const i32 i = add();
   if (i < 0)
-    return;
+    return nullptr;
   Event& e = g_ev[static_cast<usize>(i)];
+  e.kind = kind;
+  e.cmd = cmd;
+  e.a = a;
+  return &e;
+}
+
+void on_set_rt(render::NvnCommandBuffer* cmd, int n, render::NvnTexture* const* colors,
+               const render::NvnTexture* depth) noexcept {
   const render::NvnTexture* c = n > 0 && colors ? colors[0] : nullptr;
-  e.kind = kRt;
-  e.cmd = reinterpret_cast<uptr>(cmd);
-  e.n_colors = static_cast<u8>(n);
-  e.a = reinterpret_cast<uptr>(c);
-  tex_info(c, e.w, e.h, e.fmt);
-  tex_info(depth, e.dw, e.dh, e.dfmt);
+  if (c)
+    note_rt(c);
+  if (Event* e = push_event(kRt, reinterpret_cast<uptr>(cmd), reinterpret_cast<uptr>(c))) {
+    e->n_colors = static_cast<u8>(n);
+    tex_info(c, e->w, e->h, e->fmt);
+    tex_info(depth, e->dw, e->dh, e->dfmt);
+  }
 }
 
 void on_end_recording(render::NvnCommandBuffer* cmd, render::NvnHandle handle) noexcept {
-  if (!recording())
-    return;
-  const i32 i = add();
-  if (i < 0)
-    return;
-  Event& e = g_ev[static_cast<usize>(i)];
-  e.kind = kEnd;
-  e.cmd = reinterpret_cast<uptr>(cmd);
-  e.a = handle;
+  (void)push_event(kEnd, reinterpret_cast<uptr>(cmd), handle);
 }
 
 void on_queue_submit(render::NvnQueue* queue, int n, const render::NvnHandle* handles) noexcept {
-  if (!recording())
-    return;
-  const i32 i = add();
-  if (i < 0)
-    return;
-  Event& e = g_ev[static_cast<usize>(i)];
-  e.kind = kSubmit;
-  e.cmd = reinterpret_cast<uptr>(queue);
-  e.n = static_cast<u32>(n);
-  e.a = n > 0 && handles ? handles[0] : 0;
-  for (usize k = 0; k < kHandles; ++k)
-    e.handles[k] = static_cast<int>(k) < n && handles ? handles[k] : 0;
+  if (Event* e = push_event(kSubmit, reinterpret_cast<uptr>(queue),
+                            n > 0 && handles ? handles[0] : 0)) {
+    e->n = static_cast<u32>(n);
+    for (usize k = 0; k < kHandles; ++k)
+      e->handles[k] = static_cast<int>(k) < n && handles ? handles[k] : 0;
+  }
 }
 
 // Render thread, at each of the game's presents.
@@ -182,11 +174,7 @@ void FrameTraceFeature::write() noexcept {
   // to sloperinaGZ/dump/frametrace.txt: the log takes only so much at once
   auto& fs = platform::sd_fs();
   constexpr auto kPath = platform::sd_path<"dump/frametrace.txt">();
-  (void)platform::ensure_dir_path(fs, platform::sd_path<"dump">());
-  (void)fs.delete_file(kPath);
-  auto file = fs.create_file(kPath, 0).has_value()
-                  ? fs.open_scoped_file(kPath, platform::OpenMode::Write | platform::OpenMode::AllowAppend)
-                  : Err(platform::FsError::IoError);
+  auto file = platform::create_write_file(fs, kPath, platform::sd_path<"dump">());
   if (!file.has_value()) {
     platform::log_printf("frametrace: couldn't write %s", kPath.data());
     return;
@@ -232,21 +220,11 @@ bool FrameTraceFeature::remote_rtlist(std::string_view /*args*/, StringSink& out
   for (const RtSeen& rt : std::span(g_rt_last).first(n)) {
     int w = 0, h = 0, f = 0;
     (void)render::nvn_texture_info(rt.tex, w, h, f);
-    std::array<char, 96> line{};
-    const int len = std::snprintf(line.data(), line.size(), "rtlist: %#lx %dx%d format %#x, bound %u times\n",
-                                  static_cast<unsigned long>(rt.tex), w, h, static_cast<unsigned>(f), rt.sets);
-    if (len > 0)
-      out.append(std::string_view(line.data(), std::min<usize>(static_cast<usize>(len), line.size() - 1)));
+    out.cat("rtlist: 0x", Hex{rt.tex, 0, false}, ' ', w, 'x', h, " format 0x",
+            Hex{static_cast<u32>(f), 0, false}, ", bound ", rt.sets, " times\n");
   }
   out.cat("rtlist: ", n, " targets\n");
   return true;
-}
-
-std::span<const app::FeatureVerb> FrameTraceFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{
-      app::feature_verb("frametrace", &FrameTraceFeature::remote_frametrace),
-      app::feature_verb("rtlist", &FrameTraceFeature::remote_rtlist)};
-  return kVerbs;
 }
 
 }  // namespace gz::features

@@ -178,10 +178,10 @@ static void test_sink_numbers() {
   // the same at compile time
   constexpr auto text = [] {
     FixedString<48> s;
-    s.cat("a", -42, ' ', Hex{0xBEEFu, 6}, ' ', Pad{-7, 4, '0'}, ' ', Fixed{2.5, 1}, 'z');
+    s.cat("a", -42, ' ', Hex{0xBEEFu, 6}, ' ', Pad{-7, 4, '0'}, 'z');
     return s;
   }();
-  static_assert(text.view() == "a-42 00BEEF -007 2.5z");
+  static_assert(text.view() == "a-42 00BEEF -007z");
 }
 
 // FixedVec: what a full one does, removal in order, and that it is a plain contiguous range.
@@ -211,7 +211,6 @@ static void test_fixed_vec() {
   // full: nothing is added and nothing changes
   assert((!v.push_back({5, 50}) && v.emplace_back(5, 50) == nullptr));
   assert((v.size() == 4 && v.front() == P{1, 10} && v.back() == P{4, 40}));
-  assert(!v.resize(5) && v.size() == 4);
 
   const std::span<const P> view = v;
   assert(view.size() == 4 && view.data() == v.data() && v.span().data() == v.data());
@@ -234,14 +233,13 @@ static void test_fixed_vec() {
   v.pop_back();  // empty: nothing
   assert(v.empty());
 
-  // resize: new elements are value-initialized, even over ones dropped earlier
+  // truncate never grows
   v.push_back({7, 70});
   v.push_back({8, 80});
   v.truncate(1);
-  v.truncate(3);  // never grows
+  v.truncate(3);
   assert(v.size() == 1);
-  assert((v.resize(3) && v.size() == 3 && v[0] == P{7, 70} && v[1] == P{} && v[2] == P{}));
-  assert(v.resize(0) && v.empty());
+  v.clear();
 
   // insert_evict_front: the oldest goes when full
   for (int i = 1; i <= 6; ++i)
@@ -263,13 +261,12 @@ static void test_fixed_vec() {
     c.emplace_back(3);
     c.push_back(4);
     c.remove_at(0);
-    c.resize(3);
     int total = 0;
     for (const int x : c)
       total += x;
     return total * 10 + static_cast<int>(c.size());
   }();
-  static_assert(kSum == 53);
+  static_assert(kSum == 52);
 }
 
 static void test_containers() {
@@ -338,8 +335,8 @@ static void test_binary() {
   std::array<u8, 16> buf{};
   BinaryWriter w(buf);
   assert(w.write_le<u32>(0x11223344u).has_value());
-  assert(w.write_be16(0xABCDu).has_value());
-  assert(w.write_be32(0x01020304u).has_value());
+  assert(w.write_be<u16>(0xABCDu).has_value());
+  assert(w.write_be<u32>(0x01020304u).has_value());
   assert(w.pos() == 10);
 
   BinaryReader r(w.written());
@@ -394,7 +391,7 @@ static void test_cpp23_refactors() {
   assert(!parse_i64("+ 7").has_value());
   assert(parse_i64("  -42  ") == -42);
 
-  // PT-07: BitFlags, BinaryReader::read_be, FixedVec::emplace_back
+  // PT-07: BitFlags, BinaryWriter::write_be, FixedVec::emplace_back
   enum class Perm : u32 { R = 1, W = 2, X = 4 };
   BitFlags<Perm> f = Perm::R;
   f |= Perm::W;
@@ -406,9 +403,7 @@ static void test_cpp23_refactors() {
   BinaryWriter bw(raw);
   assert(bw.write_be<u32>(0x12345678u).has_value());
   assert(bw.write_be<u16>(0xABCDu).has_value());
-  BinaryReader br(bw.written());
-  assert(br.read_be<u32>().value_or(0) == 0x12345678u);
-  assert(br.read_be<u16>().value_or(0) == 0xABCDu);
+  assert(raw[0] == 0x12 && raw[3] == 0x78 && raw[4] == 0xAB && raw[5] == 0xCD);
 
   FixedVec<int, 4> vec;
   assert(vec.emplace_back(10) != nullptr);

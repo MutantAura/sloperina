@@ -1,37 +1,54 @@
-#include "features/scene/timeofday.hpp"
+#include "features/scene/scene.hpp"
 
 #include <array>
-#include <cstdio>
 #include <optional>
 
 #include "app/binds.hpp"
 #include "app/remote_args.hpp"
 #include "app/ui/builder.hpp"
+#include "app/ui/menu.hpp"
 #include "core/string.hpp"
+#include "game/events.hpp"
 #include "game/world.hpp"
-#include "game/env.hpp"
-#include "platform/input.hpp"
+#include "platform/log.hpp"
 #include "render/ui_frame.hpp"
 
 namespace gz::features {
 
 namespace {
 
+constexpr u32 kRepeatFrames = 180;
+constexpr u32 kGiveUpFrames = kRepeatFrames * 10;
+constexpr u32 kFreezeEvery = 10;  // frames between settings of a frozen clock
+
+struct TimePreset {
+  std::string_view label;
+  u32 hour;
+};
+constexpr std::array<TimePreset, 4> kTimePresets{{
+    {"dawn  06:00", 6},
+    {"noon  12:00", 12},
+    {"dusk  18:00", 18},
+    {"midnight  00:00", 0},
+}};
+
+// Closes the menu once started, so the skip can be watched.
+void act_skip() noexcept {
+  if (g_scene.skip_now())
+    app::menu_system().set_open(false);
+}
+
 // Minutes since midnight of the current clock, or nullopt without one.
 std::optional<i32> clock_minutes() noexcept {
-  return g_tod.get_seconds().transform(
+  return g_scene.get_seconds().transform(
       [](f32 s) { return (static_cast<i32>(s / 60.0f) % 1440 + 1440) % 1440; });
 }
 
-constexpr u32 kFreezeEvery = 10;  // frames between settings of a frozen clock
-
-template <u32 Hour>
-void set_hour() noexcept {
-  if (!g_tod.set_seconds(static_cast<f32>(Hour) * 3600.0f))
+void set_hour(u32 hour) noexcept {
+  if (!g_scene.set_seconds(static_cast<f32>(hour * 3600u)))
     render::post_notice("time of day: no clock now");
 }
 
-// The clock's hour (Minute false) or minute, or kNumUnknown without one.
 template <bool Minute>
 i32 get_part() noexcept {
   return clock_minutes()
@@ -51,20 +68,50 @@ void set_part(i32 v) noexcept {
     minute = static_cast<i32>(static_cast<u32>(v) % 60u);
   else
     hour = static_cast<i32>(static_cast<u32>(v) % 24u);
-  (void)g_tod.set_seconds(static_cast<f32>(hour * 3600 + minute * 60));
+  (void)g_scene.set_seconds(static_cast<f32>(hour * 3600 + minute * 60));
 }
 
 }  // namespace
 
-constinit TimeOfDayFeature g_tod{};
+constinit SceneFeature g_scene{};
 
-uptr TimeOfDayFeature::time_address() const noexcept { return game::world_clock(); }
+bool SceneFeature::skip_now() noexcept {
+  using game::EventSkip;
+  if (!game::event_running()) {
+    render::post_notice("no cutscene is playing");
+    return false;
+  }
+  const EventSkip result = game::skip_current_event();
+  waited_ = 0;
+  repeat_ = result == EventSkip::Timeline;
+  switch (result) {
+    case EventSkip::Timeline:
+      render::post_notice("cutscene skipped");
+      break;
+    case EventSkip::Ended:
+      render::post_notice("cutscene ended");
+      break;
+    case EventSkip::Refused:
+      render::post_notice("the game refused the skip");
+      return false;
+    default:
+      render::post_notice("event not found");
+      return false;
+  }
+  waiting_ = true;
+  return true;
+}
 
-std::optional<f32> TimeOfDayFeature::get_seconds() const noexcept {
+bool SceneFeature::end_now() noexcept {
+  return game::event_running() &&
+         (game::end_current_event() || game::skip_event_timelines() == game::EventSkip::Timeline);
+}
+
+std::optional<f32> SceneFeature::get_seconds() const noexcept {
   return game::world_time_seconds().transform([](u32 s) { return static_cast<f32>(s); });
 }
 
-bool TimeOfDayFeature::set_seconds(f32 seconds) noexcept {
+bool SceneFeature::set_seconds(f32 seconds) noexcept {
   constexpr f32 kDay = static_cast<f32>(game::kDaySeconds);
   while (seconds < 0.0f)
     seconds += kDay;
@@ -72,14 +119,28 @@ bool TimeOfDayFeature::set_seconds(f32 seconds) noexcept {
     seconds -= kDay;
   if (!game::set_world_time_seconds(static_cast<u32>(seconds)))
     return false;
-  if (frozen) {  // held at the new time from now on
+  if (frozen) {
     frozen_seconds_ = seconds;
     has_frozen_ = true;
   }
   return true;
 }
 
-void TimeOfDayFeature::on_frame(bool /*menu_open*/) noexcept {
+void SceneFeature::on_frame(bool menu_open) noexcept {
+  if (!menu_open && app::binds().triggered(app::Command::EndCutscene))
+    (void)skip_now();
+  if (waiting_) {
+    if (!game::event_active_or_busy()) {
+      waiting_ = false;
+      platform::log_printf("eventskip: the event was gone after %u frames", waited_);
+    } else if (++waited_ >= kGiveUpFrames) {
+      waiting_ = false;
+      render::post_notice("cutscene still playing, stopped skipping");
+    } else if (repeat_ && (waited_ % kRepeatFrames) == 0) {
+      (void)game::skip_event_timelines();
+    }
+  }
+
   if (!frozen) {
     has_frozen_ = false;
     return;
@@ -97,8 +158,10 @@ void TimeOfDayFeature::on_frame(bool /*menu_open*/) noexcept {
     (void)game::set_world_time_seconds(static_cast<u32>(frozen_seconds_));
 }
 
-void TimeOfDayFeature::on_menu(app::MenuBuilder& root) noexcept {
+void SceneFeature::on_menu(app::MenuBuilder& root) noexcept {
   root.submenu("scene", [&](app::MenuBuilder& scene) {
+    scene.action("end cutscene", act_skip)
+        .hint("L: end the cutscene or event that's playing");
     scene.submenu("time of day", [&](app::MenuBuilder& sub) {
       sub.dynamic_value(
              "",
@@ -108,15 +171,11 @@ void TimeOfDayFeature::on_menu(app::MenuBuilder& root) noexcept {
                  out.cat("no clock now");
                  return;
                }
-               const i32 hh = *mins / 60;
-               std::array<char, 48> buf{};
-               const int n = std::snprintf(buf.data(), buf.size(), "now %02u:%02u  (%s)%s",
-                                           static_cast<unsigned>(hh), static_cast<unsigned>(*mins % 60),
-                                           hh >= 6 && hh < 18 ? "day" : "night",
-                                           g_tod.frozen ? "  frozen" : "");
-               if (n > 0)
-                 out.append({buf.data(), static_cast<usize>(n) < buf.size() ? static_cast<usize>(n)
-                                                                           : buf.size() - 1});
+               const u32 hh = static_cast<u32>(*mins / 60);
+               const u32 mm = static_cast<u32>(*mins % 60);
+               out.cat("now ", Pad{hh, 2, '0'}, ":", Pad{mm, 2, '0'}, "  (",
+                       hh >= 6 && hh < 18 ? "day" : "night", ")",
+                       g_scene.frozen ? "  frozen" : "");
              },
              false)
           .number("hour", get_part<false>, set_part<false>, 0, []() noexcept { return 23; })
@@ -138,21 +197,25 @@ void TimeOfDayFeature::on_menu(app::MenuBuilder& root) noexcept {
                 })
           .hint("hold the clock at the time it shows (setting it moves the held time)")
           .log_label("time frozen:")
-          .heading("set to")
-          .action("dawn  06:00", set_hour<6>)
-          .hint("L: set the clock to this time")
-          .action("noon  12:00", set_hour<12>)
-          .hint("L: set the clock to this time")
-          .action("dusk  18:00", set_hour<18>)
-          .hint("L: set the clock to this time")
-          .action("midnight  00:00", set_hour<0>)
-          .hint("L: set the clock to this time")
-          .end_group();
+          .heading("set to");
+      for (const TimePreset& p : kTimePresets) {
+        const u32 h = p.hour;
+        sub.action(p.label, [h]() noexcept { set_hour(h); })
+            .hint("L: set the clock to this time");
+      }
+      sub.end_group();
     }).hint("the game's clock: see it, set it, freeze it");
   });
 }
 
-bool TimeOfDayFeature::remote_time(std::string_view args, StringSink& out) noexcept {
+bool SceneFeature::remote_eventskip(std::string_view args, StringSink& out) noexcept {
+  if (!args.empty())
+    return app::reply_err(out, "eventskip takes no arguments");
+  out.cat(skip_now() ? "eventskip ok\n" : "eventskip: no event\n");
+  return true;
+}
+
+bool SceneFeature::remote_time(std::string_view args, StringSink& out) noexcept {
   if (iequals(args, "freeze")) {
     frozen = !frozen;
     out.cat(frozen ? "time frozen\n" : "time unfrozen\n");
@@ -166,11 +229,6 @@ bool TimeOfDayFeature::remote_time(std::string_view args, StringSink& out) noexc
   }
   out.cat("err: time <seconds 0..86399|freeze>\n");
   return true;
-}
-
-std::span<const app::FeatureVerb> TimeOfDayFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{app::feature_verb("time", &TimeOfDayFeature::remote_time)};
-  return kVerbs;
 }
 
 }  // namespace gz::features

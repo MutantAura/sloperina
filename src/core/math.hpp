@@ -42,6 +42,9 @@ struct Vec3 {
   constexpr Vec3& operator-=(Vec3 o) noexcept { x -= o.x; y -= o.y; z -= o.z; return *this; }
   constexpr Vec3& operator*=(f32 s) noexcept { x *= s; y *= s; z *= s; return *this; }
 
+  constexpr f32& operator[](usize i) noexcept { return i == 0 ? x : (i == 1 ? y : z); }
+  constexpr const f32& operator[](usize i) const noexcept { return i == 0 ? x : (i == 1 ? y : z); }
+
   constexpr f32 dot(Vec3 o) const noexcept { return x * o.x + y * o.y + z * o.z; }
   constexpr f32 len_sq() const noexcept { return dot(*this); }
   constexpr f32 len_sq_xz() const noexcept { return x * x + z * z; }
@@ -57,9 +60,17 @@ struct Vec3 {
   }
   // True when no component is NaN and each lies strictly within (-limit, limit).
   constexpr bool bounded(f32 limit) const noexcept {
-    return x > -limit && x < limit && y > -limit && y < limit && z > -limit && z < limit;
+    return is_bounded(x, limit) && is_bounded(y, limit) && is_bounded(z, limit);
   }
 };
+
+// Builds two unit vectors perpendicular to unit normal `n`.
+inline void orthonormal_basis(Vec3 n, Vec3& u, Vec3& v) noexcept {
+  const f32 ay = n.y < 0.0f ? -n.y : n.y;
+  const Vec3 ref = ay < 0.9f ? Vec3{0.0f, 1.0f, 0.0f} : Vec3{1.0f, 0.0f, 0.0f};
+  u = ref.cross(n).normalized();
+  v = n.cross(u);
+}
 
 // (x, z) turned about y by `a` radians: +z toward +x, +x toward -z (a guard's sight, its rays).
 // The builtins call sdk's cosf / sinf / atan2f without <cmath> (whose declarations clash with

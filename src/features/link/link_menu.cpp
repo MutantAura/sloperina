@@ -18,6 +18,7 @@
 #include "features/link/age.hpp"
 #include "features/link/hsstore.hpp"
 #include "features/views/watches.hpp"
+#include "game/data_lookup.hpp"
 #include "game/env.hpp"
 #include "game/gamedata.hpp"
 #include "game/generated/data.h"
@@ -74,25 +75,10 @@ void field_set(const field_t& f, i32 value) noexcept {
   }
 }
 
-void set_int(u32 hash, i32 value) noexcept {
-  if (const auto gd = game::active_gamedata(); gd.has_value())
-    gd->set_int(hash, value);
-}
-
-void set_bool(u32 hash, bool value) noexcept {
-  if (const auto gd = game::active_gamedata(); gd.has_value())
-    (void)gd->set_bool(hash, value);
-}
-
-std::optional<bool> get_bool(u32 hash) noexcept {
-  const auto gd = game::active_gamedata();
-  return gd.has_value() ? gd->get_bool(hash) : std::nullopt;
-}
-
-std::optional<u32> get_enum(u32 hash) noexcept {
-  const auto gd = game::active_gamedata();
-  return gd.has_value() ? gd->get_enum(hash) : std::nullopt;
-}
+void set_int(u32 hash, i32 value) noexcept { (void)game::gd_set<i32>(hash, value); }
+void set_bool(u32 hash, bool value) noexcept { (void)game::gd_set<bool>(hash, value); }
+std::optional<bool> get_bool(u32 hash) noexcept { return game::gd_get<bool>(hash); }
+std::optional<u32> get_enum(u32 hash) noexcept { return game::gd_get<u32>(hash); }
 
 // Sets an item's IsGet flag (0: it has none).
 void mark_acquired(u32 is_get) noexcept {
@@ -100,10 +86,7 @@ void mark_acquired(u32 is_get) noexcept {
     set_bool(is_get, true);
 }
 
-i32 int_or_unknown(u32 hash) noexcept {
-  const auto gd = game::active_gamedata();
-  return gd.has_value() ? gd->get_int(hash).value_or(kUnknown) : kUnknown;
-}
+i32 int_or_unknown(u32 hash) noexcept { return game::gd_get<i32>(hash).value_or(kUnknown); }
 
 u32 prefixed_hash(std::string_view prefix, std::string_view item, std::string_view suffix) noexcept {
   FixedString<160> name(prefix);
@@ -286,17 +269,17 @@ constinit std::array<ButtonWatch, 8> g_button_watch{};
 
 void pouch_clear_buttons(const char* choice) noexcept {
   const u32 hash = murmur3(choice);
-  isize free_slot = -1;  // the watch for this choice if there is one, else the first unused one
-  for (usize i = 0; i < g_button_watch.size(); ++i) {
-    if (g_button_watch[i].choice == hash)
-      free_slot = static_cast<isize>(i);
-    else if (!g_button_watch[i].choice && free_slot < 0)
-      free_slot = static_cast<isize>(i);
+  ButtonWatch* target = nullptr;
+  for (auto& w : g_button_watch) {
+    if (w.choice == hash) {
+      target = &w;
+      break;
+    }
+    if (!w.choice && !target)
+      target = &w;
   }
-  if (free_slot >= 0) {
-    g_button_watch[static_cast<usize>(free_slot)] = {hash,
-                                                     game::frame_counter() + kButtonWatchFrames};
-  }
+  if (target)
+    *target = {hash, game::frame_counter() + kButtonWatchFrames};
 }
 
 void pouch_clear_buttons_cancel(const char* choice) noexcept {
@@ -306,6 +289,10 @@ void pouch_clear_buttons_cancel(const char* choice) noexcept {
       w.choice = 0;
   }
 }
+
+// Every item button holding one of `old_items` (their button names' hashes) gets `replacement`.
+// True if any did.
+bool replace_on_item_buttons(std::span<const u32> old_items, u32 replacement) noexcept;
 
 void pouch_frame() noexcept {
   const u32 now = game::frame_counter();
@@ -318,13 +305,7 @@ void pouch_frame() noexcept {
       w.choice = 0;
       continue;
     }
-    for (const u32 slot : game::kButtonSlotHashes) {
-      if (get_enum(slot) == w.choice) {
-        if (const auto gd = game::active_gamedata(); gd.has_value())
-          (void)gd->set_enum(slot, kEmpty);
-        changed = true;
-      }
-    }
+    changed |= replace_on_item_buttons(std::span<const u32>(&w.choice, 1), kEmpty);
   }
   if (changed)
     refresh_hud_screen();
@@ -424,119 +405,52 @@ void set_upgrade(game::UpgradeKind u, i32 level) noexcept {
 
 // --- number rows ----------------------------------------------------------------------------------
 
-// A number row reads and writes the game through get / set (kUnknown when it can't); its maximum
-// (nullptr: none) and the text it's shown as (nullptr: the number) follow the game.
-struct NumberRow {
-  i32 (*get)(const void* data) noexcept = nullptr;
-  void (*set)(const void* data, i32 value) noexcept = nullptr;
-  i32 (*max)(const void* data) noexcept = nullptr;  // nullptr: no maximum
-  void (*fill)(const void* data) noexcept = nullptr;
-  void (*text)(i32 value, StringSink& out) noexcept = nullptr;  // nullptr: the number
-  const void* data = nullptr;
-  i32 min = 0;
+// A GameData-backed integer row with optional cap hash / fixed max / IsGet hash / fill notice.
+struct GdNumSpec {
+  u32 hash = 0;
+  u32 cap_hash = 0;
+  i32 fixed_max = 0;
+  u32 acquired = 0;
 };
 
-constinit FixedVec<NumberRow, 32> g_numbers{};
-
-app::MenuBuilder& add_number(app::MenuBuilder& m, std::string_view label, const NumberRow& spec) noexcept {
-  if (!g_numbers.push_back(spec))
-    return m;
-  const NumberRow* r = &g_numbers.back();
+void add_gd_number(app::MenuBuilder& m, std::string_view label, const GdNumSpec& spec,
+                   GamePic pic = GamePic::None, bool has_fill = true) noexcept {
+  const u32 h = spec.hash;
+  const u32 cap_h = spec.cap_hash;
+  const i32 fmax = spec.fixed_max;
+  const u32 acq = spec.acquired;
   app::SmallFn<i32(), 16> max{};
-  if (r->max)
-    max = [r]() noexcept { return r->max(r->data); };
+  if (cap_h)
+    max = [cap_h]() noexcept { return int_or_unknown(cap_h); };
+  else if (fmax)
+    max = [fmax]() noexcept { return fmax; };
   app::SmallAction<16> fill{};
-  if (r->fill)
-    fill = [r]() noexcept { r->fill(r->data); };
+  if (has_fill) {
+    // Capture <= 16 B: u32 + u32 + i32 = 12 B.
+    fill = [h, cap_h, fmax]() noexcept {
+      const i32 c = cap_h ? int_or_unknown(cap_h) : fmax;
+      if (c != kUnknown) {
+        set_int(h, c);
+        if (h == game::field::kRupees)
+          render::post_notice("wallet filled");
+      }
+    };
+  }
   m.number(
-      label, [r]() noexcept { return r->get(r->data); },
-      [r](i32 value) noexcept { r->set(r->data, value); }, r->min, max, fill);
-  if (r->text)
-    m.number_format(r->text);
-  return m;
+      label, [h]() noexcept { return int_or_unknown(h); },
+      [h, acq](i32 value) noexcept {
+        set_int(h, value);
+        if (acq && value > 0)
+          mark_acquired(acq);
+      },
+      0, max, fill);
+  if (pic != GamePic::None)
+    m.icon(pic);
 }
 
 // --- pictures -------------------------------------------------------------------------------------
 
-struct LabelPic {
-  std::string_view label;
-  GamePic pic;
-};
-
-constexpr auto kItemPictures = std::to_array<LabelPic>({
-    {"energy", GamePic::Heart},
-    {"rupees", GamePic::Rupee},
-    {"magic", GamePic::PotionGreen},
-    {"magic meter", GamePic::Magic},
-    {"deku sticks", GamePic::Stick},
-    {"deku nuts", GamePic::Nut},
-    {"deku seeds", GamePic::Seed},
-    {"bombs", GamePic::Bomb},
-    {"arrows", GamePic::Arrow},
-    {"bombchus", GamePic::Bombchu},
-    {"magic beans", GamePic::Bean},
-    {"boomerang", GamePic::Boomerang},
-    {"fairy slingshot", GamePic::Slingshot},
-    {"fairy bow", GamePic::Bow},
-    {"megaton hammer", GamePic::Hammer},
-    {"fire arrow", GamePic::ArrowFire},
-    {"ice arrow", GamePic::ArrowIce},
-    {"light arrow", GamePic::ArrowLight},
-    {"hookshot", GamePic::Hookshot},
-    {"din's fire", GamePic::Din},
-    {"farore's wind", GamePic::Farore},
-    {"nayru's love", GamePic::Nayru},
-    {"ocarina", GamePic::OcarinaTime},
-    {"fairy ocarina", GamePic::OcarinaFairy},
-    {"ocarina of time", GamePic::OcarinaTime},
-    {"bottle a", GamePic::Bottle},
-    {"bottle b", GamePic::Bottle},
-    {"bottle c", GamePic::Bottle},
-    {"bottle d", GamePic::Bottle},
-    {"bottle e", GamePic::Bottle},
-    {"kokiri sword", GamePic::SwordKokiri},
-    {"master sword", GamePic::SwordMaster},
-    {"big sword", GamePic::SwordGiant},
-    {"deku shield", GamePic::ShieldDeku},
-    {"hylian shield", GamePic::ShieldHylian},
-    {"mirror shield", GamePic::ShieldMirror},
-    {"goron tunic", GamePic::TunicGoron},
-    {"zora tunic", GamePic::TunicZora},
-    {"iron boots", GamePic::BootsIron},
-    {"hover boots", GamePic::BootsHover},
-    {"lenses of truth", GamePic::Lens},
-    {"echo gem", GamePic::Agony},
-    {"gerudo card", GamePic::GerudoCard},
-    {"double defense", GamePic::Defense},
-    {"goron's bracelet", GamePic::Bracelet},
-    {"gauntlets", GamePic::Gauntlets},
-    {"scale", GamePic::Scale},
-    {"skulltulas", GamePic::Skulltula},
-    {"deku stick bag", GamePic::StickBag},
-    {"deku nut bag", GamePic::NutBag},
-    {"deku seed bag", GamePic::BulletBag},
-    {"bomb bag", GamePic::BombBag},
-    {"quiver", GamePic::Quiver},
-    {"wallet", GamePic::Wallet},
-    {"business scrub seed", GamePic::ScrubSeed},
-    {"business scrub seeds", GamePic::ScrubSeed},
-    {"mask slot", GamePic::MaskKeaton},
-    {"amiibo mask", GamePic::MaskFairyKid},
-    {"child trade item", GamePic::WeirdEgg},
-    {"adult trade item", GamePic::PocketEgg},
-});
-
-// The game's picture of the row just added, by its label (the game's style).
-app::MenuBuilder& picture(app::MenuBuilder& m, std::string_view label) noexcept {
-  for (const auto& lp : kItemPictures) {
-    if (!lp.label.empty() && lp.label == label)
-      return m.icon(lp.pic);
-  }
-  return m;
-}
-
-// The options whose picture is the chosen item's ("none" shows the first, or nothing where it is
-// GamePic::None).
+// Positional picture arrays matching generated data table order (entry 0 is "none").
 constexpr std::array<GamePic, 3> kOcarinaPictures = {GamePic::OcarinaFairy, GamePic::OcarinaFairy,
                                                      GamePic::OcarinaTime};
 constexpr std::array<GamePic, 3> kHookshotPictures = {GamePic::Hookshot, GamePic::Hookshot,
@@ -549,6 +463,12 @@ constexpr std::array<GamePic, 3> kScalePictures = {GamePic::Scale, GamePic::Scal
                                                    GamePic::ScaleGold};
 constexpr std::array<GamePic, 3> kMagicPictures = {GamePic::Magic, GamePic::Magic,
                                                    GamePic::MagicDouble};
+constexpr std::array<GamePic, 4> kChildTradePictures = {GamePic::None, GamePic::WeirdEgg,
+                                                        GamePic::Cucco, GamePic::ZeldaLetter};
+constexpr std::array<GamePic, 12> kAdultTradePictures = {
+    GamePic::None,         GamePic::PocketEgg,    GamePic::PocketCucco, GamePic::Cojiro,
+    GamePic::OddMushroom,  GamePic::OddPotion,    GamePic::PoacherSaw,  GamePic::BrokenSword,
+    GamePic::Prescription, GamePic::EyeballFrog,  GamePic::EyeDrops,    GamePic::ClaimCheck};
 // data_masks' and data_amiibo_masks' order
 constexpr std::array<GamePic, 9> kMaskPictures = {
     GamePic::None,      GamePic::MaskKeaton, GamePic::MaskSkull,  GamePic::MaskSpooky,
@@ -556,43 +476,17 @@ constexpr std::array<GamePic, 9> kMaskPictures = {
     GamePic::MaskTruth};
 constexpr std::array<GamePic, 3> kAmiiboMaskPictures = {GamePic::None, GamePic::MaskFairyKid,
                                                         GamePic::MaskPrincess};
-
-struct ItemPic {
-  std::string_view item;
-  GamePic pic;
-};
-constexpr std::array<ItemPic, 14> kTradeItemPictures = {{
-    {"Item_WeirdEgg", GamePic::WeirdEgg},
-    {"Item_AlarmCucco", GamePic::Cucco},
-    {"Item_ZeldaLetter", GamePic::ZeldaLetter},
-    {"Item_PocketEgg", GamePic::PocketEgg},
-    {"Item_PocketCucco", GamePic::PocketCucco},
-    {"Item_CojiroCucco", GamePic::Cojiro},
-    {"Item_OddMushroom", GamePic::OddMushroom},
-    {"Item_OddPowder", GamePic::OddPotion},
-    {"Item_PoacherSaw", GamePic::PoacherSaw},
-    {"Item_BrokenSword", GamePic::BrokenSword},
-    {"Item_Prescription", GamePic::Prescription},
-    {"Item_EyeballFrog", GamePic::EyeballFrog},
-    {"Item_EyeDrop", GamePic::EyeDrops},
-    {"Item_ClaimCheck", GamePic::ClaimCheck},
-}};
-
-constexpr std::array<LabelPic, 13> kBottleContentPictures = {{
-    {"empty", GamePic::Bottle},
-    {"red potion", GamePic::BottleRedPotion},
-    {"green potion", GamePic::PotionGreen},
-    {"blue potion", GamePic::BottleBluePotion},
-    {"blue fire", GamePic::BottleBlueFire},
-    {"fish", GamePic::BottleFish},
-    {"letter", GamePic::BottleLetter},
-    {"big poe", GamePic::BottleBigPoe},
-    {"poe", GamePic::BottlePoe},
-    {"bug", GamePic::BottleBug},
-    {"fairy", GamePic::BottleFairy},
-    {"max milk", GamePic::BottleMilk},
-    {"half milk", GamePic::BottleHalfMilk},
-}};
+// data_bottle_names' order (entry 0 is "none")
+constexpr std::array<GamePic, 14> kBottlePictures = {
+    GamePic::Bottle,          GamePic::Bottle,         GamePic::BottleRedPotion,
+    GamePic::PotionGreen,     GamePic::BottleBluePotion, GamePic::BottleBlueFire,
+    GamePic::BottleFish,      GamePic::BottleLetter,   GamePic::BottleBigPoe,
+    GamePic::BottlePoe,       GamePic::BottleBug,      GamePic::BottleFairy,
+    GamePic::BottleMilk,      GamePic::BottleHalfMilk};
+// data_ammo's order
+constexpr std::array<GamePic, 7> kAmmoPictures = {
+    GamePic::Stick, GamePic::Nut, GamePic::Seed, GamePic::Bomb, GamePic::Arrow, GamePic::Bombchu,
+    GamePic::Bean};
 
 // --- inventory: owned items and gear --------------------------------------------------------------
 
@@ -634,7 +528,7 @@ struct TradeSlot {
   const pouch_one_t* items = nullptr;
   i32 n = 0;
   std::array<std::string_view, kMaxChoices> names{};
-  std::array<GamePic, kMaxChoices> pictures{};
+  std::span<const GamePic> pictures{};
 };
 enum : usize { kSlotChildTrade, kSlotAdultTrade, kSlotMasks, kSlotAmiibo, kSlotCount };
 constinit std::array<TradeSlot, kSlotCount> g_slots{};
@@ -724,7 +618,6 @@ void set_owned_group(const ItemGroup* g, i32 choice) noexcept {
 // --- bottles ----------------------------------------------------------------------------------------
 
 constinit std::array<std::string_view, kMaxChoices> g_bottle_choices{};
-constinit std::array<GamePic, kMaxChoices> g_bottle_pictures{};
 
 i32 get_bottle(usize b) noexcept {
   const bottle_t& bottle = data_bottles[b];
@@ -776,47 +669,37 @@ void set_flag(const flag_t* flag, bool on, u32 refresh) noexcept {
 }
 
 app::MenuBuilder& add_flag(app::MenuBuilder& m, const flag_t* flag, u32 refresh = 0) noexcept {
-  if (refresh) {
-    struct Bound {
-      const flag_t* flag;
-      u32 refresh;
-    };
-    const Bound b{flag, refresh};
-    return m.check(flag->label, [b]() noexcept { return get_flag(b.flag); },
-                   [b](bool on) noexcept { set_flag(b.flag, on, b.refresh); });
-  }
   return m.check(flag->label, [flag]() noexcept { return get_flag(flag); },
-                 [flag](bool on) noexcept { set_flag(flag, on, 0); });
+                 [flag, refresh](bool on) noexcept { set_flag(flag, on, refresh); });
 }
 
 // --- numbers ----------------------------------------------------------------------------------------
 
 constexpr i32 kQuartersPerHeart = 4;
 
-i32 get_health(const void*) noexcept {
+i32 get_health() noexcept {
   const auto hp = game::link_health();
   return hp.has_value() ? hp->cur.read().value_or(kUnknown) : kUnknown;
 }
 
-i32 max_health(const void*) noexcept {
+i32 max_health() noexcept {
   const auto hp = game::link_health();
   return hp.has_value() ? hp->max.read().value_or(kUnknown) : kUnknown;
 }
 
-void set_health(const void*, i32 value) noexcept {
+void set_health(i32 value) noexcept {
   if (const auto hp = game::link_health(); hp.has_value())
     (void)hp->cur.write(value);
 }
 
-void fill_health(const void*) noexcept {
+void fill_health() noexcept {
   const auto hp = game::link_health();
   if (!hp.has_value())
     return;
-  const auto mx = hp->max.read();
-  if (!mx.has_value())
-    return;
-  (void)hp->cur.write(*mx);
-  render::post_notice("health refilled");
+  if (const auto mx = hp->max.read(); mx.has_value()) {
+    (void)hp->cur.write(*mx);
+    render::post_notice("health refilled");
+  }
 }
 
 void hearts_text(i32 quarters, StringSink& out) noexcept {
@@ -850,10 +733,10 @@ app::JobStatus job_containers(app::JobState& st) noexcept {
   const i32 target = static_cast<i32>(st.args[0]);
   const auto hp = game::link_health();
   std::optional<i32> cur, mx;
-  if (hp.has_value()) {
-    if (const auto v = hp->cur.read(); v.has_value())
+  if (hp) {
+    if (const auto v = hp->cur.read())
       cur = *v;
-    if (const auto v = hp->max.read(); v.has_value())
+    if (const auto v = hp->max.read())
       mx = *v;
   }
   if (!cur.has_value() || !mx.has_value()) {
@@ -862,19 +745,17 @@ app::JobStatus job_containers(app::JobState& st) noexcept {
     return st.step > kHoldFrames ? app::JobStatus::Done : app::JobStatus::Continue;
   }
   const auto gd = game::active_gamedata();
-  const auto field_read = gd.has_value() ? gd->get_int(kMaxHeartsField) : std::nullopt;
-  const auto life_read = gd.has_value() ? gd->get_int(kLifeField) : std::nullopt;
-  const bool have_field = field_read.has_value();
-  const bool have_life = life_read.has_value();
-  const i32 field = have_field ? *field_read : -1;
-  const i32 life = have_life ? *life_read : -1;
+  const auto field_read = gd ? gd->get_int(kMaxHeartsField) : std::nullopt;
+  const auto life_read = gd ? gd->get_int(kLifeField) : std::nullopt;
+  const i32 field = field_read.value_or(-1);
+  const i32 life = life_read.value_or(-1);
   if (st.args[1] == 0) {  // the first frame Link is found
     log_health_object("current", hp->cur.addr());
     log_health_object("max", hp->max.addr());
     platform::log_printf("hearts: containers %d -> %d (save field %d), health %d (save field %d)",
                          *mx / kQuartersPerHeart, target / kQuartersPerHeart, field, *cur, life);
-  } else if ((*mx != target || *cur > target || (have_field && field != target) ||
-              (have_life && life > target)) &&
+  } else if ((*mx != target || *cur > target || (field_read && field != target) ||
+              (life_read && life > target)) &&
              st.args[1] < kLogFrames) {
     platform::log_printf(
         "hearts: frame %u: the game has max %d, field %d, health %d, field %d (we set %d)",
@@ -886,91 +767,33 @@ app::JobStatus job_containers(app::JobState& st) noexcept {
   (void)hp->max.write(target);
   if (*cur > target)
     (void)hp->cur.write(target);
-  if (gd.has_value() && (!have_field || field != target))
+  if (gd && (!field_read || field != target))
     (void)gd->poke_int(kMaxHeartsField, target);
-  if (gd.has_value() && have_life && life > target)
+  if (gd && life_read && life > target)
     (void)gd->poke_int(kLifeField, target);
   if (st.args[1] == kHudFrame || st.step == kHoldFrames)
     (void)game::hud_refresh_now();
   return st.step >= kHoldFrames ? app::JobStatus::Done : app::JobStatus::Continue;
 }
 
-i32 get_containers(const void*) noexcept {
+i32 get_containers() noexcept {
   if (app::job_queue().is_pending(kContainersJob))
     return g_pending_containers;
-  const i32 mx = max_health(nullptr);
+  const i32 mx = max_health();
   return mx != kUnknown ? mx / kQuartersPerHeart : kUnknown;
 }
 
-i32 max_containers(const void*) noexcept { return kMaxContainers; }
-
-void set_containers(const void*, i32 containers) noexcept {
+void set_containers(i32 containers) noexcept {
   containers = std::max(containers, 1);
   g_pending_containers = containers;
   (void)app::job_queue().submit(kContainersJob, job_containers,
                                 {static_cast<u64>(containers * kQuartersPerHeart), 0, 0, 0});
 }
 
-i32 get_rupees(const void*) noexcept { return int_or_unknown(game::field::kRupees); }
-i32 max_rupees(const void*) noexcept { return int_or_unknown(game::field::kWalletCap); }
-void set_rupees(const void*, i32 value) noexcept { set_int(game::field::kRupees, value); }
-void fill_rupees(const void*) noexcept {
-  const i32 cap = max_rupees(nullptr);
-  if (cap != kUnknown) {
-    set_int(game::field::kRupees, cap);
-    render::post_notice("wallet filled");
-  }
-}
-
-i32 get_ammo(const void* d) noexcept {
-  return int_or_unknown(static_cast<const ammo_t*>(d)->count);
-}
-i32 max_ammo(const void* d) noexcept {
-  const auto* a = static_cast<const ammo_t*>(d);
-  return a->cap ? int_or_unknown(a->cap) : a->fixed;
-}
-void set_ammo(const void* d, i32 value) noexcept {
-  const auto* a = static_cast<const ammo_t*>(d);
-  set_int(a->count, value);
-  if (value > 0)
-    mark_acquired(a->acquired);
-}
-void fill_ammo(const void* d) noexcept {
-  const i32 cap = max_ammo(d);
-  if (cap != kUnknown)
-    set_ammo(d, cap);
-}
-
-// d: the number_t; max: data2
-i32 get_number(const void* d) noexcept {
-  return int_or_unknown(static_cast<const number_t*>(d)->hash);
-}
-void set_number(const void* d, i32 value) noexcept {
-  set_int(static_cast<const number_t*>(d)->hash, value);
-}
-i32 max_small_keys(const void*) noexcept { return 9; }
-i32 max_skulltulas(const void*) noexcept { return 100; }
-
-// The tokens' count, and (any at all) that they were got: without IsGet the collection screen
-// shows the slot empty, whatever the count.
-void set_skulltulas(const void* d, i32 value) noexcept {
-  set_number(d, value);
-  if (value > 0)
-    mark_acquired("IsGet.Item_Token_Gold"_mmh3);
-}
-
 void magic_set(i32 value) noexcept {
   if (auto meter = game::link_magic_meter(); meter.valid())
     (void)meter.write(value);
   set_int(game::field::kMagic, value);
-}
-i32 get_magic(const void*) noexcept { return int_or_unknown(game::field::kMagic); }
-i32 max_magic(const void*) noexcept { return int_or_unknown(game::field::kMagicCap); }
-void set_magic(const void*, i32 value) noexcept { magic_set(value); }
-void fill_magic(const void*) noexcept {
-  const i32 cap = max_magic(nullptr);
-  if (cap != kUnknown && cap > 0)
-    magic_set(cap);
 }
 
 // --- the menus -------------------------------------------------------------------------------------
@@ -995,17 +818,20 @@ app::MenuBuilder& add_choice(app::MenuBuilder& m, std::string_view label,
   return m.choice(label, get, set, options).hint(kOptionHint);
 }
 
-void add_trade(app::MenuBuilder& m, std::string_view shown, const TradeSlot* s) noexcept {
+void add_trade(app::MenuBuilder& m, std::string_view shown, const TradeSlot* s,
+               GamePic pic = GamePic::None) noexcept {
   add_choice(m, shown, [s]() noexcept { return get_trade(s); },
              [s](i32 c) noexcept { set_trade(s, c); },
              std::span<const std::string_view>(s->names.data(), static_cast<usize>(s->n) + 1))
-      .choice_icons(std::span<const GamePic>(s->pictures.data(), static_cast<usize>(s->n) + 1));
-  picture(m, shown);
+      .choice_icons(s->pictures.first(std::min(s->pictures.size(), static_cast<usize>(s->n) + 1)));
+  if (pic != GamePic::None)
+    m.icon(pic);
 }
 
 // The item with data label `label`, shown as `shown`: a checkbox (acquired / owned), or a switch
 // (trade slot, ocarina).
-void add_item(app::MenuBuilder& m, std::string_view shown, std::string_view label) noexcept {
+void add_item(app::MenuBuilder& m, std::string_view shown, std::string_view label,
+              GamePic pic = GamePic::None) noexcept {
   const inv_item_t* item = find_item(label);
   if (!item)
     return;
@@ -1021,7 +847,7 @@ void add_item(app::MenuBuilder& m, std::string_view shown, std::string_view labe
     case IK_TRADE_CHILD:
     case IK_TRADE_ADULT:
       add_trade(m, shown,
-                &g_slots[item->kind == IK_TRADE_ADULT ? kSlotAdultTrade : kSlotChildTrade]);
+                &g_slots[item->kind == IK_TRADE_ADULT ? kSlotAdultTrade : kSlotChildTrade], pic);
       return;
     case IK_OCARINA:
       add_choice(m, shown, []() noexcept { return pouch_ocarina(); },
@@ -1031,15 +857,27 @@ void add_item(app::MenuBuilder& m, std::string_view shown, std::string_view labe
     default:
       return;
   }
-  picture(m, shown);
+  if (pic != GamePic::None)
+    m.icon(pic);
 }
 
-void add_upgrade(app::MenuBuilder& m, std::string_view label, game::UpgradeKind u) noexcept {
+void add_owned_group(app::MenuBuilder& m, std::string_view label, ItemGroup* g,
+                     std::span<const std::string_view> names,
+                     std::span<const GamePic> pics, GamePic icon) noexcept {
+  add_choice(m, label, [g]() noexcept { return get_owned_group(g); },
+             [g](i32 c) noexcept { set_owned_group(g, c); }, names)
+      .choice_icons(pics)
+      .icon(icon);
+}
+
+void add_upgrade(app::MenuBuilder& m, std::string_view label, game::UpgradeKind u,
+                 GamePic pic = GamePic::None) noexcept {
   const auto& def = game::kUpgrades[std::to_underlying(u)];
   add_choice(m, label, [u]() noexcept { return upgrade_now(u); },
              [u](i32 level) noexcept { set_upgrade(u, level); },
              std::span<const std::string_view>(def.level_names.data(), def.n_levels));
-  picture(m, label);
+  if (pic != GamePic::None)
+    m.icon(pic);
   if (u == game::UpgradeKind::Gauntlets)
     m.choice_icons(kGauntletPictures);
   else if (u == game::UpgradeKind::Scale)
@@ -1051,42 +889,21 @@ void add_upgrade(app::MenuBuilder& m, std::string_view label, game::UpgradeKind 
 void fill_choice_tables() noexcept {
   const std::array<std::span<const pouch_one_t>, kSlotCount> sources = {
       game::data::trade_child(), game::data::trade_adult(), game::data::masks(), game::data::amiibo_masks()};
+  const std::array<std::span<const GamePic>, kSlotCount> pics = {
+      kChildTradePictures, kAdultTradePictures, kMaskPictures, kAmiiboMaskPictures};
   for (usize k = 0; k < kSlotCount; ++k) {
     TradeSlot& s = g_slots[k];
     s.items = sources[k].data();
     s.n = std::min(static_cast<int>(sources[k].size()), static_cast<int>(kMaxChoices) - 1);
     s.names[0] = "none";
-    for (i32 i = 0; i < s.n; ++i) {
+    s.pictures = pics[k];
+    for (i32 i = 0; i < s.n; ++i)
       s.names[static_cast<usize>(i) + 1] = s.items[i].label;
-      const std::string_view item(s.items[i].item);
-      if (k == kSlotMasks) {
-        s.pictures[static_cast<usize>(i) + 1] =
-            static_cast<usize>(i) + 1 < kMaskPictures.size() ? kMaskPictures[static_cast<usize>(i) + 1]
-                                                             : GamePic::None;
-      } else if (k == kSlotAmiibo) {
-        s.pictures[static_cast<usize>(i) + 1] =
-            static_cast<usize>(i) + 1 < kAmiiboMaskPictures.size()
-                ? kAmiiboMaskPictures[static_cast<usize>(i) + 1]
-                : GamePic::None;
-      } else {
-        for (const auto& tp : kTradeItemPictures) {
-          if (tp.item == item)
-            s.pictures[static_cast<usize>(i) + 1] = tp.pic;
-        }
-      }
-    }
   }
   g_bottle_choices[0] = "none";
-  g_bottle_pictures[0] = GamePic::Bottle;
   for (const auto [i, bottle_name] :
        std::views::enumerate(game::data::bottle_names() | std::views::take(kMaxChoices - 1))) {
-    const std::string_view name(bottle_name);
-    g_bottle_choices[static_cast<usize>(i) + 1] = name;
-    g_bottle_pictures[static_cast<usize>(i) + 1] = GamePic::Bottle;
-    for (const auto& bp : kBottleContentPictures) {
-      if (bp.label == name)
-        g_bottle_pictures[static_cast<usize>(i) + 1] = bp.pic;
-    }
+    g_bottle_choices[static_cast<usize>(i) + 1] = bottle_name;
   }
 }
 
@@ -1097,38 +914,34 @@ usize bottle_choice_count() noexcept {
 // inventory > items: child, adult and universal items.
 void build_items(app::MenuBuilder& items) noexcept {
   items.submenu("child items", [](app::MenuBuilder& m) {
-    add_item(m, "deku sticks", "deku sticks");
-    add_item(m, "boomerang", "boomerang");
-    add_item(m, "fairy slingshot", "fairy slingshot");
-    add_item(m, "magic beans", "magic bean");
-    add_item(m, "child trade item", "child trade");
+    add_item(m, "deku sticks", "deku sticks", GamePic::Stick);
+    add_item(m, "boomerang", "boomerang", GamePic::Boomerang);
+    add_item(m, "fairy slingshot", "fairy slingshot", GamePic::Slingshot);
+    add_item(m, "magic beans", "magic bean", GamePic::Bean);
+    add_item(m, "child trade item", "child trade", GamePic::WeirdEgg);
     m.back("return");
   });
   items.submenu("adult items", [](app::MenuBuilder& m) {
-    add_item(m, "fairy bow", "fairy bow");
-    add_item(m, "megaton hammer", "hammer");
-    add_item(m, "fire arrow", "arrow fire");
-    add_item(m, "ice arrow", "arrow ice");
-    add_item(m, "light arrow", "arrow light");
+    add_item(m, "fairy bow", "fairy bow", GamePic::Bow);
+    add_item(m, "megaton hammer", "hammer", GamePic::Hammer);
+    add_item(m, "fire arrow", "arrow fire", GamePic::ArrowFire);
+    add_item(m, "ice arrow", "arrow ice", GamePic::ArrowIce);
+    add_item(m, "light arrow", "arrow light", GamePic::ArrowLight);
     g_hookshots.items = {find_item("hookshot"), find_item("longshot"), nullptr};
     g_hookshots.n = g_hookshots.items[1] ? 2 : 1;
-    if (g_hookshots.items[0]) {
-      add_choice(m, "hookshot", []() noexcept { return get_owned_group(&g_hookshots); },
-                 [](i32 c) noexcept { set_owned_group(&g_hookshots, c); }, kHookshotNames)
-          .choice_icons(kHookshotPictures);
-      picture(m, "hookshot");
-    }
-    add_item(m, "adult trade item", "adult trade");
+    if (g_hookshots.items[0])
+      add_owned_group(m, "hookshot", &g_hookshots, kHookshotNames, kHookshotPictures, GamePic::Hookshot);
+    add_item(m, "adult trade item", "adult trade", GamePic::PocketEgg);
     m.back("return");
   });
   items.submenu("universal", [](app::MenuBuilder& m) {
-    add_item(m, "bombs", "bombs");
-    add_item(m, "bombchus", "bombchus");
-    add_item(m, "deku nuts", "deku nuts");
-    add_item(m, "din's fire", "din's fire");
-    add_item(m, "farore's wind", "farore's wind");
-    add_item(m, "nayru's love", "nayru's love");
-    add_item(m, "ocarina", "ocarina");
+    add_item(m, "bombs", "bombs", GamePic::Bomb);
+    add_item(m, "bombchus", "bombchus", GamePic::Bombchu);
+    add_item(m, "deku nuts", "deku nuts", GamePic::Nut);
+    add_item(m, "din's fire", "din's fire", GamePic::Din);
+    add_item(m, "farore's wind", "farore's wind", GamePic::Farore);
+    add_item(m, "nayru's love", "nayru's love", GamePic::Nayru);
+    add_item(m, "ocarina", "ocarina", GamePic::OcarinaTime);
     static constexpr std::array<std::string_view, 5> kBottleLabels = {
         "bottle a", "bottle b", "bottle c", "bottle d", "bottle e"};
     const std::span<const std::string_view> choices(g_bottle_choices.data(),
@@ -1136,8 +949,8 @@ void build_items(app::MenuBuilder& items) noexcept {
     for (usize b = 0; b < kBottleLabels.size(); ++b) {
       add_choice(m, kBottleLabels[b], [b]() noexcept { return get_bottle(b); },
                  [b](i32 c) noexcept { set_bottle(b, c); }, choices)
-          .choice_icons(std::span<const GamePic>(g_bottle_pictures.data(), choices.size()));
-      picture(m, kBottleLabels[b]);
+          .choice_icons(std::span<const GamePic>(kBottlePictures.data(), choices.size()))
+          .icon(GamePic::Bottle);
     }
     m.check("business scrub seed",
             []() noexcept { return int_or_unknown(stock_hash(kScrubSeed)) > 0; },
@@ -1145,8 +958,8 @@ void build_items(app::MenuBuilder& items) noexcept {
               set_int(stock_hash(kScrubSeed), on ? 1 : 0);
               set_bool(is_get_hash(kScrubSeed), on);
             })
-        .log_label("business scrub seed:");
-    picture(m, "business scrub seed");
+        .log_label("business scrub seed:")
+        .icon(GamePic::ScrubSeed);
     m.back("return");
   });
   items.back("return");
@@ -1154,12 +967,10 @@ void build_items(app::MenuBuilder& items) noexcept {
 
 // inventory > ammo.
 void build_ammo(app::MenuBuilder& m) noexcept {
-  for (const ammo_t& ammo : game::data::ammo()) {
-    const std::string_view label(ammo.label);
-    add_number(m, label,
-               {.get = get_ammo, .set = set_ammo, .max = max_ammo, .fill = fill_ammo,
-                .data = &ammo});
-    picture(m, label);
+  for (const auto [i, ammo] : std::views::enumerate(game::data::ammo())) {
+    const GamePic pic =
+        static_cast<usize>(i) < kAmmoPictures.size() ? kAmmoPictures[static_cast<usize>(i)] : GamePic::None;
+    add_gd_number(m, ammo.label, {ammo.count, ammo.cap, ammo.fixed, ammo.acquired}, pic);
   }
   m.back("return");
 }
@@ -1167,36 +978,32 @@ void build_ammo(app::MenuBuilder& m) noexcept {
 // inventory > equipment items.
 void build_equipment(app::MenuBuilder& m) noexcept {
   m.heading("swords");
-  add_item(m, "kokiri sword", "kokiri sword");
-  add_item(m, "master sword", "master sword");
+  add_item(m, "kokiri sword", "kokiri sword", GamePic::SwordKokiri);
+  add_item(m, "master sword", "master sword", GamePic::SwordMaster);
   g_big_swords.items = {find_item("giant's knife"), find_item("broken giant's knife"),
                         find_item("biggoron's sword")};
   g_big_swords.n = 3;
-  if (g_big_swords.items[0] && g_big_swords.items[1] && g_big_swords.items[2]) {
-    add_choice(m, "big sword", []() noexcept { return get_owned_group(&g_big_swords); },
-               [](i32 c) noexcept { set_owned_group(&g_big_swords, c); }, kBigSwordNames)
-        .choice_icons(kBigSwordPictures);
-    picture(m, "big sword");
-  }
+  if (g_big_swords.items[0] && g_big_swords.items[1] && g_big_swords.items[2])
+    add_owned_group(m, "big sword", &g_big_swords, kBigSwordNames, kBigSwordPictures, GamePic::SwordGiant);
   m.heading("shields");
-  add_item(m, "deku shield", "deku shield");
-  add_item(m, "hylian shield", "hylian shield");
-  add_item(m, "mirror shield", "mirror shield");
+  add_item(m, "deku shield", "deku shield", GamePic::ShieldDeku);
+  add_item(m, "hylian shield", "hylian shield", GamePic::ShieldHylian);
+  add_item(m, "mirror shield", "mirror shield", GamePic::ShieldMirror);
   m.heading("tunics");
-  add_item(m, "goron tunic", "goron tunic");
-  add_item(m, "zora tunic", "zora tunic");
+  add_item(m, "goron tunic", "goron tunic", GamePic::TunicGoron);
+  add_item(m, "zora tunic", "zora tunic", GamePic::TunicZora);
   m.heading("boots");
-  add_item(m, "iron boots", "iron boots");
-  add_item(m, "hover boots", "hover boots");
+  add_item(m, "iron boots", "iron boots", GamePic::BootsIron);
+  add_item(m, "hover boots", "hover boots", GamePic::BootsHover);
   m.heading("other");
-  add_item(m, "lenses of truth", "lens of truth");
+  add_item(m, "lenses of truth", "lens of truth", GamePic::Lens);
   const inv_item_t* agony = agony_stone();
   m.check("echo gem", [agony]() noexcept { return get_owned(agony); },
-          [agony](bool on) noexcept { set_owned(agony, on); });
-  picture(m, "echo gem");
+          [agony](bool on) noexcept { set_owned(agony, on); })
+      .icon(GamePic::Agony);
   // one mask at a time, like the trade slots; the amiibo masks have a slot of their own
-  add_trade(m, "mask slot", &g_slots[kSlotMasks]);
-  add_trade(m, "amiibo mask", &g_slots[kSlotAmiibo]);
+  add_trade(m, "mask slot", &g_slots[kSlotMasks], GamePic::MaskKeaton);
+  add_trade(m, "amiibo mask", &g_slots[kSlotAmiibo], GamePic::MaskFairyKid);
   m.back("return");
 }
 
@@ -1204,32 +1011,36 @@ void build_equipment(app::MenuBuilder& m) noexcept {
 void build_collection(app::MenuBuilder& m) noexcept {
   using game::UpgradeKind;
   m.heading("quest rewards");
-  add_item(m, "fairy ocarina", "fairy ocarina");
-  add_item(m, "ocarina of time", "ocarina of time");
-  add_item(m, "gerudo card", "gerudo membership card");
+  add_item(m, "fairy ocarina", "fairy ocarina", GamePic::OcarinaFairy);
+  add_item(m, "ocarina of time", "ocarina of time", GamePic::OcarinaTime);
+  add_item(m, "gerudo card", "gerudo membership card", GamePic::GerudoCard);
   m.heading("strength upgrades");
   m.check("goron's bracelet",
           []() noexcept { return upgrade_now(UpgradeKind::Bracelet) > 0; },
           [](bool on) noexcept {
             upgrade_set(UpgradeKind::Bracelet, on ? 1 : 0);
             write_strength(on ? 1 : 0, upgrade_now(UpgradeKind::Gauntlets));
-          });
-  picture(m, "goron's bracelet");
-  add_upgrade(m, "gauntlets", UpgradeKind::Gauntlets);
+          })
+      .icon(GamePic::Bracelet);
+  add_upgrade(m, "gauntlets", UpgradeKind::Gauntlets, GamePic::Gauntlets);
   m.heading("capacity upgrades");
-  add_upgrade(m, "scale", UpgradeKind::Scale);
+  add_upgrade(m, "scale", UpgradeKind::Scale, GamePic::Scale);
+  static constexpr std::array<GamePic, 6> kCapPics = {
+      GamePic::StickBag, GamePic::NutBag, GamePic::BulletBag,
+      GamePic::BombBag,  GamePic::Quiver, GamePic::Wallet};
   for (auto u = std::to_underlying(UpgradeKind::Stick); u <= std::to_underlying(UpgradeKind::Wallet);
        ++u) {
     const auto kind = static_cast<UpgradeKind>(u);
-    add_upgrade(m, game::kUpgrades[u].name, kind);
+    add_upgrade(m, game::kUpgrades[u].name, kind,
+                kCapPics[u - std::to_underlying(UpgradeKind::Stick)]);
   }
   m.heading("fairy upgrades");
   m.check("double defense", []() noexcept { return upgrade_now(UpgradeKind::Defense) > 0; },
           [](bool on) noexcept {
             field_set(data_double_defense.f[0], on ? 1 : 0);
             upgrade_set(UpgradeKind::Defense, on ? 1 : 0);
-          });
-  picture(m, "double defense");
+          })
+      .icon(GamePic::Defense);
   // The Great Fairy of Power's stronger spin attack: her event gives no item, and the only thing
   // it leaves in the save is that it was played.
   constexpr u32 kSpinAttack = 0x8FA2608Eu;  // HavePlayedEvent.Dm_FairyFountain_Power
@@ -1237,20 +1048,24 @@ void build_collection(app::MenuBuilder& m) noexcept {
           [](bool on) noexcept { set_bool(kSpinAttack, on); })
       .hint("the great fairy of power's: a stronger spin attack");
   m.submenu("magic", [](app::MenuBuilder& mg) {
-    add_number(mg, "magic",
-               {.get = get_magic, .set = set_magic, .max = max_magic, .fill = fill_magic})
-        .hint("d-left/right: change   L: fill (set the meter first)");
-    picture(mg, "magic");
+    mg.number(
+          "magic", []() noexcept { return int_or_unknown(game::field::kMagic); },
+          [](i32 v) noexcept { magic_set(v); }, 0,
+          []() noexcept { return int_or_unknown(game::field::kMagicCap); },
+          []() noexcept {
+            const i32 cap = int_or_unknown(game::field::kMagicCap);
+            if (cap != kUnknown && cap > 0)
+              magic_set(cap);
+          })
+        .hint("d-left/right: change   L: fill (set the meter first)")
+        .icon(GamePic::PotionGreen);
     add_upgrade(mg, game::kUpgrades[std::to_underlying(UpgradeKind::Magic)].name,
-                UpgradeKind::Magic);
+                UpgradeKind::Magic, GamePic::Magic);
     mg.back("return");
-  });
-  picture(m, "magic");
+  }).icon(GamePic::PotionGreen);
   m.heading("collectibles");
-  add_number(m, "skulltulas",
-             {.get = get_number, .set = set_skulltulas, .max = max_skulltulas,
-              .data = &data_skulltulas});
-  picture(m, "skulltulas");
+  add_gd_number(m, "skulltulas", {data_skulltulas.hash, 0, 100, "IsGet.Item_Token_Gold"_mmh3},
+                GamePic::Skulltula, false);
   m.end_group();
   m.back("return");
 }
@@ -1278,32 +1093,17 @@ void build_songs(app::MenuBuilder& m) noexcept {
   m.back("return");
 }
 
-// The dungeon's small keys, if it has any. Their fields are named a little differently from the
-// dungeons.
+// The dungeon's small keys, if it has any. Only 3 names differ from their dungeon's label.
 void add_small_keys(app::MenuBuilder& m, std::string_view dungeon) noexcept {
-  struct KeyName {
-    std::string_view keys, dungeon;
-  };
-  static constexpr std::array<KeyName, 8> kKeyNames = {{
-      {"forest temple", "forest temple"},
-      {"fire temple", "fire temple"},
-      {"water temple", "water temple"},
-      {"shadow temple", "shadow temple"},
-      {"spirit temple", "spirit temple"},
-      {"bottom of the well", "bottom of well"},
-      {"gerudo training ground", "gerudo training"},
-      {"inside ganon's castle", "ganon's castle"},
-  }};
-  for (const auto& kn : kKeyNames) {
-    if (kn.dungeon != dungeon)
-      continue;
-    for (const number_t& keys : game::data::small_keys()) {
-      if (std::string_view(keys.label) == kn.keys) {
-        add_number(m, "small keys",
-                   {.get = get_number, .set = set_number, .max = max_small_keys,
-                    .data = &keys});
-      }
-    }
+  if (dungeon == "bottom of well")
+    dungeon = "bottom of the well";
+  else if (dungeon == "gerudo training")
+    dungeon = "gerudo training ground";
+  else if (dungeon == "ganon's castle")
+    dungeon = "inside ganon's castle";
+  for (const number_t& keys : game::data::small_keys()) {
+    if (std::string_view(keys.label) == dungeon)
+      add_gd_number(m, "small keys", {keys.hash, 0, 9}, GamePic::None, false);
   }
 }
 
@@ -1367,12 +1167,10 @@ void text_map(StringSink& out) noexcept {
     out.cat(app::tr("map: -"));
     return;
   }
-  for (const warp_map_t& wm : game::data::warp_maps()) {
-    if (map.view() == std::string_view(wm.name)) {
-      app::trf(out, "map: %s%s", FixedString<64>(app::tr(std::string_view(wm.label))).c_str(),
-               wm.category == WC_CHILD ? " (child)" : (wm.category == WC_ADULT ? " (adult)" : ""));
-      return;
-    }
+  if (const warp_map_t* wm = game::data::find_warp_map(map.view())) {
+    app::trf(out, "map: %s%s", FixedString<64>(app::tr(std::string_view(wm->label))).c_str(),
+             wm->category == WC_CHILD ? " (child)" : (wm->category == WC_ADULT ? " (adult)" : ""));
+    return;
   }
   app::trf(out, "map: %s", map.c_str());
 }
@@ -1389,30 +1187,24 @@ void format_worn_name(std::string_view game_name, StringSink& out) noexcept {
     out.cat("none");
     return;
   }
+  for (const inv_item_t& g : game::data::gear()) {
+    if (g.worn_item && game_name == std::string_view(g.worn_item)) {
+      out.cat(g.label);
+      return;
+    }
+  }
   struct WornMap {
     std::string_view game;
     std::string_view shown;
   };
-  static constexpr auto kWornNames = std::to_array<WornMap>({
-      {"Weapon_Sword_Kokiri", "kokiri sword"},
-      {"Weapon_Sword_Master", "master sword"},
-      {"Weapon_Sword_Giant", "giant's knife"},
-      {"Weapon_Sword_BrokenGiant", "broken giant's knife"},
-      {"Weapon_Sword_Biggoron", "biggoron's sword"},
-      {"Weapon_Shield_Deku", "deku shield"},
-      {"Weapon_Shield_Hylian", "hylian shield"},
-      {"Weapon_Shield_Mirror", "mirror shield"},
-      {"Armor_Adult_Goron", "goron tunic"},
-      {"Armor_Adult_Zora", "zora tunic"},
-      {"Armor_Adult_HeavyBoot", "iron boots"},
-      {"Armor_Adult_HoverBoot", "hover boots"},
+  static constexpr auto kExtraWornNames = std::to_array<WornMap>({
       {"Item_Ocarina_Fairy", "fairy ocarina"},
       {"Item_Ocarina_Time", "ocarina of time"},
       {"Item_Arrow_Fire", "fire arrow"},
       {"Item_Arrow_Ice", "ice arrow"},
       {"Item_Arrow_Light", "light arrow"},
   });
-  for (const auto& w : kWornNames) {
+  for (const auto& w : kExtraWornNames) {
     if (game_name == w.game) {
       out.cat(w.shown);
       return;
@@ -1438,7 +1230,7 @@ void format_worn_name(std::string_view game_name, StringSink& out) noexcept {
     } else if (c >= 'A' && c <= 'Z') {
       if (i > 0 && !prev_space)
         out.push_back(' ');
-      out.push_back(static_cast<char>(c + ('a' - 'A')));
+      out.push_back(ascii_lower(c));
       prev_space = false;
     } else {
       out.push_back(c);
@@ -1468,8 +1260,7 @@ void build_equips(app::MenuBuilder& eq) noexcept {
       for (usize n = sp->name.size(); n < 9; ++n)
         out.push_back(' ');
       out.push_back(' ');
-      const auto gd = game::active_gamedata();
-      const auto worn = gd.has_value() ? gd->get_str(sp->field) : std::nullopt;
+      const auto worn = game::gd_get<FixedString<64>>(sp->field);
       format_worn_name(worn.has_value() ? worn->view() : std::string_view(), out);
     });
   }
@@ -1478,14 +1269,12 @@ void build_equips(app::MenuBuilder& eq) noexcept {
 
 // link > status: health, heart containers and rupees (the age row is the age feature's).
 void build_status(app::MenuBuilder& m) noexcept {
-  add_number(m, "current health",
-             {.get = get_health, .set = set_health, .max = max_health, .fill = fill_health,
-              .text = hearts_text})
+  m.number("current health", get_health, set_health, 0, max_health, fill_health)
+      .number_format(hearts_text)
       .hint("d-left/right: change by a quarter heart   L: fill");
-  add_number(m, "heart containers",
-             {.get = get_containers, .set = set_containers, .max = max_containers, .min = 1});
-  add_number(m, "rupees",
-             {.get = get_rupees, .set = set_rupees, .max = max_rupees, .fill = fill_rupees});
+  m.number("heart containers", get_containers, set_containers, 1,
+           []() noexcept { return kMaxContainers; });
+  add_gd_number(m, "rupees", {game::field::kRupees, game::field::kWalletCap});
 }
 
 // link: its pages, then what can only be read, under return after a blank line.
@@ -1516,7 +1305,6 @@ void InventoryFeature::on_frame(bool /*menu_open*/) noexcept {
 }
 
 void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
-  g_numbers.clear();
   fill_choice_tables();
   root.submenu("link", build_link);
   root.submenu("inventory", [](app::MenuBuilder& inv) {
@@ -1531,27 +1319,28 @@ void InventoryFeature::on_menu(app::MenuBuilder& root) noexcept {
   });
 }
 
-bool InventoryFeature::remote_give(std::string_view args, StringSink& out) noexcept {
+namespace {
+
+bool remote_pouch_op(bool give, std::string_view args, StringSink& out) noexcept {
+  const std::string_view verb = give ? "give" : "remove";
   if (args.empty()) {
-    out.cat("err: give <item_name>\n");
+    out.cat("err: ", verb, " <item_name>\n");
     return false;
   }
-  const bool ok = game::pouch_add_now(args, false);
+  const bool ok = give ? game::pouch_add_now(args, false) : game::pouch_remove_now(args);
   game::pouch_refresh_ui();
-  out.cat(ok ? "give ok\n" : "err: give refused\n");
+  out.cat(ok ? "" : "err: ", verb, ok ? " ok\n" : " refused\n");
   return ok;
 }
 
+}  // namespace
+
+bool InventoryFeature::remote_give(std::string_view args, StringSink& out) noexcept {
+  return remote_pouch_op(true, args, out);
+}
+
 bool InventoryFeature::remote_remove(std::string_view args, StringSink& out) noexcept {
-  if (args.empty()) {
-    out.cat("err: remove <item_name>\n");
-    return false;
-  }
-  // the game's remove says nothing back: refused only with no pouch to remove from
-  const bool ok = game::pouch_remove_now(args);
-  game::pouch_refresh_ui();
-  out.cat(ok ? "remove ok\n" : "err: remove refused\n");
-  return ok;
+  return remote_pouch_op(false, args, out);
 }
 
 // "equip shield <actor>": the shield Link wears, at once (debugging).
@@ -1576,15 +1365,6 @@ bool InventoryFeature::remote_button(std::string_view args, StringSink& out) noe
     refresh_hud_screen();
   return app::reply_printf(out, ok, "button %d: was %#x%s%.*s", slot, was,
                            item.empty() ? "" : ", now ", app::pf_len(item), item.data());
-}
-
-std::span<const app::FeatureVerb> InventoryFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{
-      app::feature_verb("give", &InventoryFeature::remote_give),
-      app::feature_verb("remove", &InventoryFeature::remote_remove),
-      app::feature_verb("equip", &InventoryFeature::remote_equip),
-      app::feature_verb("button", &InventoryFeature::remote_button)};
-  return kVerbs;
 }
 
 }  // namespace gz::features

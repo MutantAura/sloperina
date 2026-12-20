@@ -10,12 +10,10 @@ class AirwallFeature final : public app::Feature {
  public:
   constexpr AirwallFeature() noexcept = default;
 
-  std::string_view name() const noexcept override { return "airwalls"; }
   void on_frame(bool menu_open) noexcept override;
   void on_overlay(render::Overlay3D& ov) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& s) noexcept override;
-  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
   bool remote_airwalls(std::string_view args, StringSink& out) noexcept;
 
   // Link in the ticked walls (the air wall watch and the menu's link row): "no walls here",

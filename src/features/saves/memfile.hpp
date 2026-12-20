@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -17,10 +18,6 @@
 #include "platform/fs.hpp"
 #include "platform/memory.hpp"
 
-namespace gz::game {
-struct GameEnv;
-}
-
 namespace gz::features {
 
 // Guest-memory helpers shared by the memfile capture/restore code.
@@ -36,7 +33,7 @@ bool write_pod(platform::IMemory& mem, uptr addr, const T& v) noexcept {
 }
 
 // Plausible world-space coordinates (rejects NaN and absurd magnitudes).
-inline bool finite_coord(f32 v) noexcept { return v == v && v > -1e9f && v < 1e9f; }
+inline bool finite_coord(f32 v) noexcept { return is_bounded(v, 1e9f); }
 
 inline bool finite_coords(const std::array<f32, 3>& v) noexcept {
   return finite_coord(v[0]) && finite_coord(v[1]) && finite_coord(v[2]);
@@ -215,15 +212,7 @@ struct MemfileHeld {
   void clear() noexcept {
     actor_bb.reset();
     ai_bb.reset();
-    valid = false;
-    instance_id = 0;
-    name_hash = 0;
-    pack_name.fill('\0');
-    pos.fill(0.0f);
-    rot.fill(0.0f);
-    life = 0;
-    max_life = 0;
-    flags = 0;
+    *this = {};
     cucco = MemfileCucco{};
   }
 };
@@ -294,46 +283,8 @@ struct MemfileSlot {
   std::array<game::HookshotRecordSnapshot, game::kHookshotWeapons.size()> hookshot{};
 
   void clear() noexcept {
-    save_buf.reset();
-    s_scalars.reset();
-    s_scalar_count = 0;
-    s_strs.reset();
-    s_str_count = 0;
-    actors.reset();
-    actor_count = 0;
-    actor_bb.reset();
-    cuccos.reset();
-    cucco_count = 0;
-    held.clear();
-    occupied = false;
-    have_actors = false;
-    actors_truncated = false;
-    map.clear();
-    start.clear();
-    x = y = z = fx = fz = 0.0;
-    have_pos = have_life = have_magic = have_time = have_nayru = false;
-    life = 0;
-    magic = 0;
-    nayru_left = nayru_total = 0.0f;
-    have_vel = have_fall = have_savepos = have_restart = have_rng = have_void_ring = false;
-    vel = {};
-    fall.fill(0.0f);
-    savepos_a.fill(0);
-    savepos_b.fill(0);
-    player_restart.fill(0);
-    rng.fill(0);
-    void_ring_hit = 0;
-    void_ring_point.fill(0.0f);
-    void_ring_origin.fill(0.0f);
-    void_ring_cell.fill(0);
-    void_ring_face = 0;
-    void_ring_phase = 0;
-    time_sec = 0;
-    is_child.reset();
-    have_camera = have_component = false;
-    camera_actions = 0;
-    view.fill(0.0f);
-    hookshot = {};
+    std::destroy_at(this);
+    std::construct_at(this);
   }
 };
 
@@ -452,22 +403,14 @@ bool memfile_camera_drawn() noexcept;
 void memfile_camera_log_why(bool on) noexcept;
 void memfile_camera_probe() noexcept;
 
-// MemfileFeature's large buffers, kept in a separate all-zero global so they stay in .bss (the
-// feature has a vptr, which puts its whole object in .data).
-struct MemfileStore {
-  std::array<MemfileSlot, kMemfileSlots> slots{};
-  MemfileSlot staging{};
-  std::array<FixedString<kMemfileNameMax + 1>, kMemfileFilesMax> file_names{};
-};
+struct MemfileStore;
 
 class MemfileFeature final : public app::Feature {
  public:
   constexpr MemfileFeature() noexcept = default;
 
-  std::string_view name() const noexcept override { return "memfiles"; }
   void on_frame(bool menu_open) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
-  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
   bool remote_memfile(std::string_view args, StringSink& out) noexcept;
 
   void set_active_slot(usize idx) noexcept { active_slot_ = idx % kMemfileSlots; }
@@ -503,8 +446,8 @@ class MemfileFeature final : public app::Feature {
   bool import_listed(i32 i, usize idx, platform::IFileSystem& fs) noexcept;
   bool delete_listed(i32 i, platform::IFileSystem& fs) noexcept;
 
-  const MemfileSlot& slot(usize idx) const noexcept { return store().slots[idx % kMemfileSlots]; }
-  MemfileSlot& slot_mut(usize idx) noexcept { return store().slots[idx % kMemfileSlots]; }
+  const MemfileSlot& slot(usize idx) const noexcept;
+  MemfileSlot& slot_mut(usize idx) noexcept;
   MemfilePool& pool() noexcept;
 
   void set_fast_reload(bool v) noexcept { fast_reload_ = v; }
@@ -544,11 +487,8 @@ class MemfileFeature final : public app::Feature {
   void step_full_load(const MemfileSlot& st, uptr mgr, uptr desc0, bool loading) noexcept;
   void step_post_move(const MemfileSlot& st) noexcept;
   void finish_load() noexcept;
-  void begin_camera_or_finish(const MemfileSlot& st) noexcept;
-  void begin_hookshot_or_camera(const MemfileSlot& st) noexcept;
-  void begin_held_or_camera(const MemfileSlot& st) noexcept;
-  void begin_actors_or_camera(const MemfileSlot& st) noexcept;
-  void begin_move_or_camera(const MemfileSlot& st) noexcept;
+  bool poll_gd_load(uptr desc0, Phase next_phase) noexcept;
+  void advance_load_phase(const MemfileSlot& st, Phase from) noexcept;
   void set_statusf(const char* fmt, usize idx) noexcept;
   void build_sd_path(FixedString<256>& out, std::string_view name, std::string_view ext) const noexcept;
   void rebuild_browser_page() noexcept;
@@ -584,7 +524,6 @@ class MemfileFeature final : public app::Feature {
   i32 folder_count_ = 0;
   u16 browser_page_id_ = 0xFFFFu;
   u16 delete_page_id_ = 0xFFFFu;
-  u16 slot_page_id_ = 0xFFFFu;
   i32 armed_import_ = -1;
   i32 armed_delete_ = -1;
 };

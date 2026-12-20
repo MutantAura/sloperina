@@ -14,6 +14,7 @@ namespace {
 
 constexpr u32 kMaxFieldCount = 0x10000u;
 constexpr u32 kMaxTableSize = 0x100000u;
+constexpr u32 kMenuScreen = 0x578D41E1u;
 
 struct TypeLayout {
   u32 mgr_offset;
@@ -35,11 +36,10 @@ constexpr TypeLayout layout_for(GdKind k) noexcept {
 
 }  // namespace
 
+GameEnv GameData::env() const noexcept { return GameEnv{&mem_, main_, &build_}; }
+
 uptr GameData::manager() const noexcept {
-  auto mgr = platform::GamePtr<void>(&mem_, main_ + build_.gd_mgr_ptr)
-                 .follow()
-                 .and_then([](auto holder) { return holder.follow(); });
-  return mgr.has_value() ? mgr->addr() : 0;
+  return env().singleton_addr(build_.gd_mgr_ptr);
 }
 
 std::optional<GdTypeEntry> GameData::read_type_at(u32 mgr_offset) const noexcept {
@@ -212,7 +212,7 @@ std::optional<FixedString<64>> GameData::read_string_at(uptr field) const noexce
   const auto text = string_text(field);
   if (!text.has_value())
     return std::nullopt;
-  return GameEnv{&mem_, main_, &build_}.read_cstr<64>(*text);
+  return env().read_cstr<64>(*text);
 }
 
 GameData::Layout GameData::layout(GdKind kind) noexcept {
@@ -240,7 +240,7 @@ std::optional<uptr> GameData::str_addr(u32 hash) const noexcept {
 
 bool GameData::set_str16(u32 hash, const char* value) const noexcept {
   const uptr mgr = manager();
-  if (!mgr || !build_.gd_set_string16)
+  if (!mgr)
     return false;
   call_game<void(void*, const char* const*, u32)>(main_, build_.gd_set_string16,
                                                   reinterpret_cast<void*>(mgr), &value, hash);
@@ -248,13 +248,9 @@ bool GameData::set_str16(u32 hash, const char* value) const noexcept {
 }
 
 bool GameData::set_str(u32 hash, std::string_view value) const noexcept {
-  auto field_ptr_addr = value_addr(GdKind::String64, hash);
-  if (!field_ptr_addr.has_value())
-    return false;
-  auto str_ptr = string_text(*field_ptr_addr);
+  const auto str_ptr = str_addr(hash);
   if (!str_ptr.has_value())
     return false;
-
   std::array<u8, kStrLen> raw{};
   const usize n = value.size() < 63 ? value.size() : 63;
   std::memcpy(raw.data(), value.data(), n);
@@ -280,7 +276,6 @@ bool GameData::game_pausing() const noexcept {
 }
 
 std::string_view GameData::menu_screen_name() const noexcept {
-  constexpr u32 kMenuScreen = 0x578D41E1u;
   static constexpr auto kNames = make_named_hashes(std::to_array<std::string_view>({
       "None", "ItemMenu", "EquipmentMenu", "CollectMenu", "SystemMenu", "Save",
       "Load", "Option", "ActionGuide", "ToTitle", "WorldMap", "DungeonMap",
@@ -294,7 +289,6 @@ std::string_view GameData::menu_screen_name() const noexcept {
 }
 
 bool GameData::game_menu_screen() const noexcept {
-  constexpr u32 kMenuScreen = 0x578D41E1u;
   constexpr u32 kMenuScreenNone = "None"_mmh3;
   auto screen = get_enum(kMenuScreen);
   return !screen.has_value() || *screen != kMenuScreenNone;

@@ -35,9 +35,7 @@ class JobQueue {
   bool cancel(JobKey key) noexcept;
 
   void tick() noexcept;
-  void clear() noexcept { jobs_.clear(); }
   bool empty() const noexcept { return jobs_.empty(); }
-  usize size() const noexcept { return jobs_.size(); }
 
  private:
   struct Entry {

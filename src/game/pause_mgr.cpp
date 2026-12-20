@@ -32,7 +32,7 @@ std::optional<PauseTable> locate_table() noexcept {
   if (!env)
     return std::nullopt;
   auto mgr_addr = env.main_ptr<uptr>(env.build->pause_mgr_ptr).read();
-  if (!mgr_addr.has_value() || *mgr_addr == 0 || (*mgr_addr & 7u) != 0)
+  if (!mgr_addr.has_value() || !aligned_ptr(*mgr_addr))
     return std::nullopt;
 
   auto mgr = env.ptr<void>(*mgr_addr);
@@ -41,11 +41,9 @@ std::optional<PauseTable> locate_table() noexcept {
     return std::nullopt;
 
   auto table_addr = mgr.read_at<uptr>(8);
-  if (!table_addr.has_value() || *table_addr == 0 || (*table_addr & 7u) != 0)
-    return std::nullopt;
-
-  if (!env.mem->is_mapped(*table_addr, kNumPauseTypes * kTypeSize, platform::MemPerm::ReadWrite) ||
-      !env.mem->is_mapped(*mgr_addr + kMgrMasksOff, 12, platform::MemPerm::ReadWrite)) {
+  if (!table_addr.has_value() ||
+      !env.aligned_mapped(*table_addr, kNumPauseTypes * kTypeSize, true) ||
+      !env.mapped(*mgr_addr + kMgrMasksOff, 12, true)) {
     return std::nullopt;
   }
 
@@ -75,13 +73,12 @@ void recompute_masks(const PauseTable& pt) noexcept {
     auto cnt = pt.entries.read_at<u32>(base + kTypeCountOff);
     if (!cnt.has_value() || (*cnt & ~kCountFlag) == 0)
       continue;
-    for (u32 k = 0; k < 3; ++k) {
-      if (auto m = pt.entries.read_at<u32>(base + kTypeMasksOff + k * 4u); m.has_value())
-        combined[k] |= *m;
+    if (auto m = pt.entries.read_at<std::array<u32, 3>>(base + kTypeMasksOff)) {
+      for (usize k = 0; k < 3; ++k)
+        combined[k] |= (*m)[k];
     }
   }
-  for (u32 k = 0; k < 3; ++k)
-    (void)pt.mgr.at_offset<u32>(kMgrMasksOff + k * 4u).write(combined[k]);
+  (void)pt.mgr.at_offset<std::array<u32, 3>>(kMgrMasksOff).write(combined);
 }
 
 std::optional<u32> find_entry_offset(const PauseTable& pt, u32 id) noexcept {
@@ -164,17 +161,15 @@ bool pause_set_masks(u32 id, std::array<u32, 3> masks, std::array<u32, 3>* prev_
   auto e = locate_entry(id);
   if (!e.has_value())
     return false;
-  for (u32 k = 0; k < 3; ++k) {
-    auto mp = e->table.entries.at_offset<u32>(e->off + kTypeMasksOff + k * 4u);
-    if (prev_out) {
-      auto old = mp.read();
-      if (!old.has_value())
-        return false;
-      (*prev_out)[k] = *old;
-    }
-    if (!mp.write(masks[k]).has_value())
+  auto mp = e->table.entries.at_offset<std::array<u32, 3>>(e->off + kTypeMasksOff);
+  if (prev_out) {
+    auto old = mp.read();
+    if (!old.has_value())
       return false;
+    *prev_out = *old;
   }
+  if (!mp.write(masks).has_value())
+    return false;
   recompute_masks(e->table);
   return true;
 }
@@ -186,18 +181,12 @@ bool pause_freeze(bool on) noexcept {
   if (!e.has_value())
     return false;
   if (on) {
-    std::array<u32, 3> own{};
-    for (u32 k = 0; k < 3; ++k) {
-      auto m = e->table.entries.read_at<u32>(e->off + kTypeMasksOff + k * 4u);
-      if (!m.has_value())
-        return false;
-      own[k] = *m;
-    }
-    g_saved_freeze_masks = own;
-    const std::array<u32, 3> with{own[0], own[1], own[2] | kFreezeViewBit};
-    if (!pause_set_masks(kPauseDebug, with, nullptr))
+    auto own = e->table.entries.read_at<std::array<u32, 3>>(e->off + kTypeMasksOff);
+    if (!own.has_value())
       return false;
-    if (!pause_add(kPauseDebug, 1))
+    g_saved_freeze_masks = *own;
+    const std::array<u32, 3> with{(*own)[0], (*own)[1], (*own)[2] | kFreezeViewBit};
+    if (!pause_set_masks(kPauseDebug, with, nullptr) || !pause_add(kPauseDebug, 1))
       return false;
   } else {
     (void)pause_add(kPauseDebug, -1);

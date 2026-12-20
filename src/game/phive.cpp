@@ -1,8 +1,10 @@
 #include "game/phive.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <optional>
+#include <span>
 
 #include "core/containers.hpp"
 #include "game/env.hpp"
@@ -61,34 +63,17 @@ using BodyList = FixedVec<uptr, kMaxSavedBodies>;
 constinit FixedVec<SavedBody, kMaxSavedBodies> g_saved{};
 constinit bool g_restore_wait_logged = false;
 
-bool writable(const GameEnv& env, uptr p, usize size) noexcept {
-  return p != 0 && (p & 7u) == 0 && env.mem->is_mapped(p, size, platform::MemPerm::ReadWrite);
-}
-
-bool same_cct(const CctHandles& a, const CctHandles& b) noexcept {
-  return a.actor == b.actor && a.property == b.property && a.body == b.body;
-}
+constexpr u32 kBodiesPerBlock = 42u;
+constexpr usize kHknpBodySize = 0xC0u;
+std::array<u8, kBodiesPerBlock * kHknpBodySize> g_body_block{};
 
 void do_force_no_hit(const GameEnv& env, uptr body, bool enable) noexcept {
   call_game<void(uptr, bool)>(env.main_base, env.build->cct_force_no_hit, body, enable);
 }
 
-void do_set_position(const GameEnv& env, uptr prop, const Vec3* pos) noexcept {
-  call_game<void(uptr, const Vec3*)>(env.main_base, env.build->cct_set_position, prop, pos);
-}
-
-void do_set_velocity(const GameEnv& env, uptr body, const Vec3* vel) noexcept {
-  call_game<void(uptr, const Vec3*)>(env.main_base, env.build->cct_set_velocity, body, vel);
-}
-
 // Actor -> components (off::kActorComponents) -> ... -> CCT property, and its body (+0x20), each checked
 // against its vtable.
-struct CctChain {
-  uptr property = 0;
-  uptr body = 0;
-};
-
-std::optional<CctChain> cct_chain(const GameEnv& env, uptr actor) noexcept {
+std::optional<CctHandles> cct_chain(const GameEnv& env, uptr actor) noexcept {
   const auto prop = env.follow(actor, {off::kActorComponents, 0x50u, 0x20u, 0x10u, 0x08u});
   if (!prop)
     return std::nullopt;
@@ -97,7 +82,21 @@ std::optional<CctChain> cct_chain(const GameEnv& env, uptr actor) noexcept {
       !env.has_vtable(*body, env.build->vt_cct_body)) {
     return std::nullopt;
   }
-  return CctChain{*prop, *body};
+  return CctHandles{actor, *prop, *body};
+}
+
+uptr hknp_pool_at(const GameEnv& env, uptr world, u32 cap_off, u32 blocks_off, u32 index,
+                  u32 per_block, usize elem_size, bool require_positive_cap = false) noexcept {
+  if (!world)
+    return 0;
+  const auto cap = env.read_opt<u32>(world + cap_off);
+  if (!cap || (require_positive_cap && static_cast<i32>(*cap) <= 0) || index >= *cap)
+    return 0;
+  const auto block = env.follow(world, {blocks_off}).and_then(
+      [&](uptr blocks) { return env.follow(blocks, {(index / per_block) * static_cast<u32>(sizeof(uptr))}); });
+  if (!block)
+    return 0;
+  return *block + static_cast<usize>(index % per_block) * elem_size;
 }
 
 bool resolve_cct(CctHandles& out) noexcept {
@@ -111,12 +110,12 @@ bool resolve_cct(CctHandles& out) noexcept {
   if (!chain)
     return false;
   const uptr prop = chain->property, body = chain->body;
-  if (!writable(env, prop, 0x60) || !writable(env, body, 0x320))
+  if (!env.aligned_mapped(prop, 0x60, true) || !env.aligned_mapped(body, 0x320, true))
     return false;
 
   // Validate attached-body lists before trusting the controller.
   auto lists = env.ptr(prop).follow(0x58u);
-  if (!lists.has_value() || !writable(env, lists->addr(), 0x60))
+  if (!lists.has_value() || !env.aligned_mapped(lists->addr(), 0x60, true))
     return false;
   for (u32 off = 0x10; off <= 0x50; off += 0x10) {
     auto count = lists->read_at<u32>(off);
@@ -126,42 +125,29 @@ bool resolve_cct(CctHandles& out) noexcept {
       continue;
     auto entries = lists->follow(off + 8u);
     if (!entries.has_value() ||
-        !env.mem->is_mapped(entries->addr(), static_cast<usize>(*count) * sizeof(uptr),
-                            platform::MemPerm::Read)) {
+        !env.mapped(entries->addr(), static_cast<usize>(*count) * sizeof(uptr))) {
       return false;
     }
     const usize elem_sz = (off == 0x10) ? 0x320u : 0x38u;
     for (u32 i = 0; i < *count; ++i) {
       auto ep = entries->follow(i * sizeof(uptr));
-      if (!ep.has_value() || !writable(env, ep->addr(), elem_sz))
+      if (!ep.has_value() || !env.aligned_mapped(ep->addr(), elem_sz, true))
         return false;
     }
   }
 
   if (auto pending = env.ptr(body).follow(0x60u); pending.has_value()) {
-    if (!writable(env, pending->addr(), 0x108))
+    if (!env.aligned_mapped(pending->addr(), 0x108, true))
       return false;
   }
 
-  out = CctHandles{actor, prop, body};
+  out = *chain;
   return true;
 }
 
 // resolve_cct, but only for the expected actor.
 bool resolve_cct_for(uptr expected_actor, CctHandles& out) noexcept {
   return expected_actor && resolve_cct(out) && out.actor == expected_actor;
-}
-
-bool body_no_hit(const GameEnv& env, uptr body) noexcept {
-  if (auto pending = env.ptr(body).follow(0x60u); pending.has_value()) {
-    auto pflags = pending->read_at<u64>(0x100u);
-    if (pflags.has_value() && (*pflags & (1ull << 19)) != 0) {
-      auto queued = pending->read_at<u32>(0xF8u);
-      return queued.has_value() && (*queued & 1u) != 0;
-    }
-  }
-  auto flags = env.ptr(body).read_at<u64>(0x70u);
-  return flags.has_value() && (*flags & (1ull << 11)) != 0;
 }
 
 BodyList attached_bodies(const GameEnv& env, uptr prop) noexcept {
@@ -190,7 +176,7 @@ void follow_body(const GameEnv& env, const CctHandles& current) noexcept {
                        static_cast<unsigned long>(g_owner.body),
                        static_cast<unsigned long>(current.body));
   g_owner = current;
-  if (!body_no_hit(env, g_owner.body))
+  if (!phive_body_no_hit(env, g_owner.body))
     do_force_no_hit(env, g_owner.body, true);
 }
 
@@ -211,16 +197,26 @@ SetRotationFn* cct_rotation_setter(const GameEnv& env) noexcept {
 
 }  // namespace
 
+bool phive_body_no_hit(const GameEnv& env, uptr body) noexcept {
+  if (auto pending = env.ptr(body).follow(0x60u);
+      pending.has_value() && env.aligned_mapped(pending->addr(), 0x108, false)) {
+    auto pflags = pending->read_at<u64>(0x100u);
+    if (pflags.has_value() && (*pflags & (1ull << 19)) != 0) {
+      auto queued = pending->read_at<u32>(0xF8u);
+      return queued.has_value() && (*queued & 1u) != 0;
+    }
+  }
+  auto flags = env.ptr(body).read_at<u64>(0x70u);
+  return flags.has_value() && (*flags & (1ull << 11)) != 0;
+}
+
 bool cct_teleport(Vec3 position, const f32* rotation) noexcept {
   const auto& env = active_env();
   CctHandles cur{};
-  constexpr f32 kLimit = 100000.0f;
-  if (!env || !resolve_cct(cur) ||
-      !(position.x > -kLimit && position.x < kLimit && position.y > -kLimit && position.y < kLimit &&
-        position.z > -kLimit && position.z < kLimit)) {
+  if (!env || !resolve_cct(cur) || !position.bounded(kMaxWorldCoord))
     return false;
-  }
-  do_set_position(env, cur.property, &position);
+  call_game<void(uptr, const Vec3*)>(env.main_base, env.build->cct_set_position, cur.property,
+                                     &position);
   if (rotation) {
     // After the position: the setter keeps the pending one.
     if (auto* set_rotation = cct_rotation_setter(env))
@@ -246,34 +242,37 @@ uptr phive_world_ptr(u32 world_idx) noexcept {
   return env.follow_main(env.build->phive_mgr_ptr, {0, 0, 0xC0u, slot, 0xE0u}).value_or(0);
 }
 
-uptr phive_hknp_body_at(uptr world, u32 body_idx) noexcept {
+void phive_for_each_body(FnRef<bool(u32 world, uptr body_addr, const u8* body)> fn) noexcept {
   const auto& env = active_env();
-  if (!env || !world)
-    return 0;
-  auto wp = env.ptr(world);
-  auto cap = wp.read_at<u32>(0x130u);
-  if (!cap.has_value() || body_idx >= *cap)
-    return 0;
-  auto block = wp.follow(0x48u).and_then(
-      [&](auto blocks) { return blocks.follow((body_idx / 42u) * sizeof(uptr)); });
-  if (!block.has_value())
-    return 0;
-  return block->addr() + static_cast<usize>(body_idx % 42u) * 0xC0u;
-}
-
-uptr phive_hknp_motion_at(uptr world, u32 motion_id) noexcept {
-  const auto& env = active_env();
-  if (!env || !world || motion_id == 0 || motion_id >= 0x7FFFFFFFu)
-    return 0;
-  auto wp = env.ptr(world);
-  auto cap = wp.read_at<u32>(0x798u);
-  if (!cap.has_value() || static_cast<i32>(*cap) <= 0 || motion_id >= *cap)
-    return 0;
-  auto block = wp.follow(0x708u).and_then(
-      [&](auto blocks) { return blocks.follow((motion_id >> 6) * sizeof(uptr)); });
-  if (!block.has_value())
-    return 0;
-  return block->addr() + static_cast<usize>(motion_id & 0x3Fu) * 0x80u;
+  if (!env)
+    return;
+  for (u32 w = 0; w < 2u; ++w) {
+    const uptr world = phive_world_ptr(w);
+    if (!world)
+      continue;
+    const auto cap = env.read_opt<u32>(world + 0x130u);
+    const auto blocks = env.follow(world, {0x48u});
+    if (!cap || *cap == 0 || !blocks)
+      continue;
+    const u32 n_blocks = (*cap + kBodiesPerBlock - 1u) / kBodiesPerBlock;
+    if (!env.mapped(*blocks, static_cast<usize>(n_blocks) * sizeof(uptr)))
+      continue;
+    for (u32 bi = 0; bi < n_blocks; ++bi) {
+      const uptr block = env.read_ptr(*blocks + static_cast<usize>(bi) * sizeof(uptr));
+      if (!aligned_ptr(block))
+        continue;
+      const u32 base_idx = bi * kBodiesPerBlock;
+      const u32 count = std::min(kBodiesPerBlock, *cap - base_idx);
+      const auto span = std::span(g_body_block).first(static_cast<usize>(count) * kHknpBodySize);
+      if (!env.read_bytes(block, span))
+        continue;
+      for (u32 j = 0; j < count; ++j) {
+        const usize off = static_cast<usize>(j) * kHknpBodySize;
+        if (!fn(w, block + off, g_body_block.data() + off))
+          return;
+      }
+    }
+  }
 }
 
 uptr cct_motion_record() noexcept {
@@ -300,19 +299,19 @@ uptr cct_motion_record() noexcept {
     return 0;
 
   const uptr world = phive_world_ptr(world_idx);
-  const uptr hknp_body = phive_hknp_body_at(world, body_idx);
+  const uptr hknp_body = hknp_pool_at(env, world, 0x130u, 0x48u, body_idx, kBodiesPerBlock, kHknpBodySize);
   if (!hknp_body || env.ptr(hknp_body).read_at<uptr>(0xB8u).value_or(0) != body.addr())
     return 0;
 
   auto motion_id = env.ptr(hknp_body).read_at<u32>(0x80u);
-  if (!motion_id.has_value())
+  if (!motion_id.has_value() || *motion_id == 0 || *motion_id >= 0x7FFFFFFFu)
     return 0;
-  const uptr hknp_motion = phive_hknp_motion_at(world, *motion_id);
+  const uptr hknp_motion = hknp_pool_at(env, world, 0x798u, 0x708u, *motion_id, 64u, 0x80u, true);
   if (!hknp_motion || env.ptr(hknp_motion).read_at<u32>(0x60u).value_or(0) != body_id)
     return 0;
 
   const uptr record = hknp_motion + 0x10u;
-  return writable(env, record, 0x48) ? record : 0;
+  return env.aligned_mapped(record, 0x48, true) ? record : 0;
 }
 
 std::optional<Vec3> cct_velocity(uptr expected_actor) noexcept {
@@ -331,7 +330,7 @@ bool cct_set_velocity(uptr expected_actor, Vec3 vel) noexcept {
   CctHandles cur{};
   if (!env || !vel.bounded(kMaxVelocity) || !resolve_cct_for(expected_actor, cur))
     return false;
-  do_set_velocity(env, cur.body, &vel);
+  call_game<void(uptr, const Vec3*)>(env.main_base, env.build->cct_set_velocity, cur.body, &vel);
   return true;
 }
 
@@ -344,7 +343,7 @@ bool cct_set_vertical_velocity(uptr expected_actor, f32 y) noexcept {
   if (!v.has_value() || !is_bounded(v->x, kMaxVelocity) || !is_bounded(v->z, kMaxVelocity))
     return false;
   v->y = y;
-  do_set_velocity(env, cur.body, &*v);
+  call_game<void(uptr, const Vec3*)>(env.main_base, env.build->cct_set_velocity, cur.body, &*v);
   return true;
 }
 
@@ -354,18 +353,15 @@ bool cct_reset_vertical_velocity(uptr expected_actor) noexcept {
 
 std::optional<Vec3> cct_body_velocity(uptr body) noexcept {
   const auto& env = active_env();
-  if (!env || !writable(env, body, 0x320))
+  if (!env || !env.aligned_mapped(body, 0x320, true))
     return std::nullopt;
-  auto vt = env.ptr<uptr>(body).read();
-  if (!vt.has_value())
+  if (!env.has_vtable(body, env.build->vt_cct_body) &&
+      !env.has_vtable(body, env.build->vt_rigid_body)) {
     return std::nullopt;
-  const bool ok_vt = (*vt == env.main_base + env.build->vt_cct_body) ||
-                     (*vt == env.main_base + env.build->vt_rigid_body);
-  if (!ok_vt)
-    return std::nullopt;
+  }
 
   if (auto pending = env.ptr(body).follow(0x60u); pending.has_value()) {
-    if (!writable(env, pending->addr(), 0x108))
+    if (!env.aligned_mapped(pending->addr(), 0x108, true))
       return std::nullopt;
     auto pflags = pending->read_at<u64>(0x100u);
     if (pflags.has_value() && (*pflags & (1ull << 7)) != 0) {
@@ -391,7 +387,7 @@ bool cct_body_add_vertical_velocity(uptr body, f32 dy, Vec3* before) noexcept {
   if (before)
     *before = *v;
   v->y += dy;
-  do_set_velocity(env, body, &*v);
+  call_game<void(uptr, const Vec3*)>(env.main_base, env.build->cct_set_velocity, body, &*v);
   return true;
 }
 
@@ -422,8 +418,8 @@ bool cct_clear_fall_distance(uptr expected_actor) noexcept {
     return false;
   auto player = comps->follow(off::kCompPlayer);
   auto base = comps->follow(off::kCompBase);
-  if (!player.has_value() || !base.has_value() || !writable(env, player->addr(), 0x1910) ||
-      !writable(env, base->addr(), 0x18A0)) {
+  if (!player.has_value() || !base.has_value() || !env.aligned_mapped(player->addr(), 0x1910, true) ||
+      !env.aligned_mapped(base->addr(), 0x18A0, true)) {
     return false;
   }
   if (player->read_at<uptr>(0x18u).value_or(0) != actor ||
@@ -451,12 +447,12 @@ bool cct_noclip_begin() noexcept {
   if (g_owner.body != 0) {
     if (body_switched(cur))
       follow_body(env, cur);
-    return same_cct(g_owner, cur);
+    return g_owner == cur;
   }
   g_saved.clear();
   for (uptr b : attached_bodies(env, cur.property))
-    g_saved.push_back(SavedBody{b, body_no_hit(env, b)});
-  const bool original = body_no_hit(env, cur.body);
+    g_saved.push_back(SavedBody{b, phive_body_no_hit(env, b)});
+  const bool original = phive_body_no_hit(env, cur.body);
   g_owner = cur;
   g_restore_wait_logged = false;
   if (!original)
@@ -475,11 +471,12 @@ bool cct_noclip_move(Vec3 position) noexcept {
     return false;
   if (body_switched(cur))
     follow_body(env, cur);
-  if (!same_cct(g_owner, cur) || !position.bounded(kMaxWorldCoord))
+  if (g_owner != cur || !position.bounded(kMaxWorldCoord))
     return false;
-  if (!body_no_hit(env, g_owner.body))
+  if (!phive_body_no_hit(env, g_owner.body))
     do_force_no_hit(env, g_owner.body, true);
-  do_set_position(env, g_owner.property, &position);
+  call_game<void(uptr, const Vec3*)>(env.main_base, env.build->cct_set_position, g_owner.property,
+                                     &position);
   return true;
 }
 
@@ -499,11 +496,10 @@ void cct_noclip_end() noexcept {
     usize restored = 0;
     for (int pass = 0; pass < 2; ++pass) {
       for (const SavedBody& saved : g_saved) {
-        for (uptr b : bodies) {
-          if (b == saved.body && body_no_hit(env, saved.body) != saved.no_hit) {
-            do_force_no_hit(env, saved.body, saved.no_hit);
-            ++restored;
-          }
+        if (std::ranges::contains(bodies, saved.body) &&
+            phive_body_no_hit(env, saved.body) != saved.no_hit) {
+          do_force_no_hit(env, saved.body, saved.no_hit);
+          ++restored;
         }
       }
     }
@@ -539,11 +535,8 @@ std::optional<RaycastHit> phive_ground_cast(Vec3 from, Vec3 to) noexcept {
   hit.masks = {kRayMaskA, kRayMaskB, kRayMaskA, kRayMaskB};
   hit.filter_enable = 1u;
 
-  const std::array<f32, 3> f_arr{from.x, from.y, from.z};
-  const std::array<f32, 3> t_arr{to.x, to.y, to.z};
   const bool ok = call_game<bool(const f32*, const f32*, void*, const void*, i32, i32)>(
-      env.main_base, env.build->phive_raycast, f_arr.data(), t_arr.data(), &hit, nullptr,
-      kPhiveLayerGround, 0);
+      env.main_base, env.build->phive_raycast, &from.x, &to.x, &hit, nullptr, kPhiveLayerGround, 0);
   if (!ok)
     return std::nullopt;
 

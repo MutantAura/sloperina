@@ -1,10 +1,8 @@
 #pragma once
 
 #include <array>
-#include <optional>
 #include <string_view>
 
-#include "app/binds.hpp"
 #include "app/feature.hpp"
 #include "core/math.hpp"
 #include "core/string.hpp"
@@ -21,14 +19,10 @@ class LevitateFeature final : public app::Feature {
  public:
   static constexpr f64 kPhysY = 0.585;
 
-  constexpr LevitateFeature() noexcept = default;
-
-  std::string_view name() const noexcept override { return "levitate"; }
   void on_input(platform::InputArbitrator& arb) noexcept override;
   void on_frame(bool menu_open) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& v) noexcept override;
-  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
   bool remote_levitate(std::string_view args, StringSink& out) noexcept;
 
   // Physics record API shared by position, divetest, and remake.

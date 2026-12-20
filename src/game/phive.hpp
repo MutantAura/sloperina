@@ -3,15 +3,20 @@
 #include <array>
 #include <optional>
 
+#include "core/fn_ref.hpp"
 #include "core/math.hpp"
 #include "core/types.hpp"
 
 namespace gz::game {
 
+struct GameEnv;
+
 struct CctHandles {
   uptr actor = 0;
   uptr property = 0;
   uptr body = 0;
+
+  constexpr bool operator==(const CctHandles&) const noexcept = default;
 };
 
 struct RaycastHit {
@@ -47,8 +52,8 @@ uptr cct_motion_record() noexcept;
 
 // Havok world traversal helpers (world_idx: 0 = entities, 1 = sensors).
 uptr phive_world_ptr(u32 world_idx) noexcept;
-uptr phive_hknp_body_at(uptr world, u32 body_idx) noexcept;
-uptr phive_hknp_motion_at(uptr world, u32 motion_id) noexcept;
+void phive_for_each_body(FnRef<bool(u32 world, uptr body_addr, const u8* body)> fn) noexcept;
+bool phive_body_no_hit(const GameEnv& env, uptr body) noexcept;
 
 // Shared terrain / LOS raycast service (used by voidmap, guardview, placer).
 bool phive_raycast_ready() noexcept;

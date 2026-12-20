@@ -109,11 +109,6 @@ struct GameEnv {
       return nullptr;
     return reinterpret_cast<Sig*>(main_base + offset);
   }
-  template <typename Sig>
-    requires std::is_function_v<Sig>
-  Sig* fn(std::optional<u32> offset) const noexcept {
-    return offset.has_value() ? fn<Sig>(*offset) : nullptr;
-  }
 
   // Calls the game function at main_base + offset if there is one. Returns whether it ran (for
   // void functions) or its result.
@@ -135,6 +130,43 @@ struct GameEnv {
   static constexpr uptr kMainCodeSize = 0x3C80000u;
   constexpr bool in_main_code(uptr addr) const noexcept {
     return main_base != 0 && addr >= main_base && addr - main_base < kMainCodeSize;
+  }
+  // Size of the main module's full image (code + rodata + data/bss).
+  static constexpr uptr kMainImageSize = 0x6000000u;
+  constexpr bool in_main(uptr addr) const noexcept {
+    return main_base != 0 && addr >= main_base && addr - main_base < kMainImageSize;
+  }
+
+  bool mapped(uptr addr, usize size, bool write = false) const noexcept {
+    return mem && addr != 0 &&
+           mem->is_mapped(addr, size, write ? platform::MemPerm::ReadWrite : platform::MemPerm::Read);
+  }
+  bool aligned_mapped(uptr addr, usize size, bool write = false) const noexcept {
+    return aligned_ptr(addr) && mapped(addr, size, write);
+  }
+  bool read_bytes(uptr addr, std::span<u8> out) const noexcept {
+    return mem && mem->read_bytes(addr, out).has_value();
+  }
+  bool write_bytes(uptr addr, std::span<const u8> in) const noexcept {
+    return mem && mem->write_bytes(addr, in).has_value();
+  }
+
+  // Offset of `obj`'s vtable relative to main_base, or 0 if unreadable or outside main.
+  u32 vtable_off(uptr obj) const noexcept {
+    if (!mem || !aligned_ptr(obj))
+      return 0;
+    const auto vt = mem->read_ptr(obj);
+    if (!vt || !in_main(*vt))
+      return 0;
+    return static_cast<u32>(*vt - main_base);
+  }
+
+  uptr singleton_addr(u32 off) const noexcept {
+    return (valid() && off != 0) ? follow_main(off, {0, 0}).value_or(0) : 0;
+  }
+
+  uptr actor_comp(uptr actor, u32 slot) const noexcept {
+    return actor ? follow(actor, {0x270u, slot}).value_or(0) : 0;
   }
 
   // The function in `obj`'s vtable at byte offset `slot_off`, if it is a function of the game.

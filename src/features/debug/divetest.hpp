@@ -20,7 +20,6 @@ class DiveTestFeature final : public app::Feature {
 
   constexpr DiveTestFeature() noexcept = default;
 
-  std::string_view name() const noexcept override { return "divetest"; }
   void on_frame(bool menu_open) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
 
@@ -34,7 +33,6 @@ class DiveTestFeature final : public app::Feature {
   void start_surface() noexcept;
   void drop() noexcept;
   void next_drop() noexcept;
-  f32 seconds_since(u64 t) const noexcept;
 
   State state_ = State::Off;
   int test_ = kHeights;

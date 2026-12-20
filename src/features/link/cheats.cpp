@@ -2,33 +2,41 @@
 
 #include <array>
 
+#include "app/remote.hpp"
+#include "app/remote_args.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "core/hash.hpp"
 #include "core/string.hpp"
 #include "game/env.hpp"
 #include "game/gamedata.hpp"
+#include "game/generated/data.h"
 #include "game/link.hpp"
 
 namespace gz::features {
 
 namespace {
 
-struct AmmoField {
-  Cheat cheat;
-  u32 count_hash;
-  u32 cap_hash;
-  i32 fixed_max;
+struct CheatMeta {
+  std::string_view key;
+  std::string_view label;
 };
 
-constexpr std::array<AmmoField, 7> kAmmoFields = {{
-    {Cheat::DekuSticks, 0xB9494411u, 0x457616B0u, 0},
-    {Cheat::DekuNuts, 0xF30D9F54u, 0x735B00F7u, 0},
-    {Cheat::DekuSeeds, 0x5FADF7FCu, 0xAE8CC742u, 0},
-    {Cheat::Bombs, 0xDB1BCD4Fu, 0xE753508Bu, 0},
-    {Cheat::Arrows, 0x518EC74Bu, 0x418DB791u, 0},
-    {Cheat::Bombchus, 0xDF7C517Au, 0, 50},
-    {Cheat::MagicBeans, 0xB003124Du, 0, 10},
+constexpr std::array<CheatMeta, kCheatCount> kCheatMeta = {{
+    {"energy", "energy"},
+    {"rupees", "rupees"},
+    {"magic", "magic"},
+    {"sticks", "deku sticks"},
+    {"nuts", "deku nuts"},
+    {"seeds", "deku seeds"},
+    {"bombs", "bombs"},
+    {"arrows", "arrows"},
+    {"bombchus", "bombchus"},
+    {"beans", "magic beans"},
+    {"speed2x", "2x movement speed"},
+    {"wtw", "walk through walls"},
+    {"scrub_seeds", "business scrub seeds"},
+    {"mute_bgm", "mute bgm"},
 }};
 
 constexpr u32 kHashScrubSeeds = "PouchData.Item_ScrubBusinessSeed.StockNum"_mmh3;
@@ -111,14 +119,10 @@ void CheatsFeature::apply_bgm_mute() noexcept {
     const uptr grp = find_bgm_group(mem, group_mgr, crc);
     if (!grp)
       continue;
-    const uptr vt = env.read_ptr(grp);
-    if (vt < 0x1000u)
+    auto* fn = env.virtual_fn<void(uptr, bool, f32)>(grp, kGroupVtSetMute);
+    if (!fn)
       continue;
-    auto fn = mem.read_ptr(vt + kGroupVtSetMute);
-    if (!fn || !mem.is_mapped(*fn, 4, platform::MemPerm::Read | platform::MemPerm::Exec))
-      continue;
-    using SetMuteFn = void (*)(uptr, bool, f32);
-    reinterpret_cast<SetMuteFn>(*fn)(grp, want != 0, kBgmMuteFadeSec);
+    fn(grp, want != 0, kBgmMuteFadeSec);
     any = true;
   }
   if (any)
@@ -165,17 +169,20 @@ void CheatsFeature::on_frame(bool /*menu_open*/) noexcept {
     }
   }
 
-  for (const auto& a : kAmmoFields) {
-    if (!enabled(a.cheat))
+  const auto ammo = game::data::ammo();
+  for (usize i = 0; i < ammo.size(); ++i) {
+    const auto cheat = static_cast<Cheat>(std::to_underlying(Cheat::DekuSticks) + i);
+    if (!enabled(cheat))
       continue;
-    i32 target = a.fixed_max;
-    if (a.cap_hash) {
-      auto cap = gd->get_int(a.cap_hash);
+    const auto& a = ammo[i];
+    i32 target = a.fixed;
+    if (a.cap) {
+      auto cap = gd->get_int(a.cap);
       if (!cap.has_value())
         continue;
       target = *cap;
     }
-    fill_to(a.count_hash, target);
+    fill_to(a.count, target);
   }
 
   if (enabled(Cheat::ScrubSeeds)) {
@@ -221,15 +228,13 @@ void CheatsFeature::on_settings(app::SettingsVisitor& v) noexcept {
 }
 
 bool CheatsFeature::remote_cheat(std::string_view args, StringSink& out) noexcept {
-
-  const usize sp = args.find(' ');
-  const std::string_view which = (sp == std::string_view::npos) ? args : sv_slice(args, 0, sp);
-  const std::string_view mode =
-      (sp == std::string_view::npos) ? std::string_view{} : trim_ascii(sv_slice(args, sp + 1));
+  app::ArgReader r(args);
+  const std::string_view which = r.word();
+  const std::string_view mode = trim_ascii(r.rest());
 
   bool* target = nullptr;
   for (usize i = 0; i < kCheatCount; ++i) {
-    if (iequals(which, kCheatMeta[i].label) || iequals(which, sv_slice(kCheatMeta[i].key, 6))) {
+    if (iequals(which, kCheatMeta[i].label) || iequals(which, kCheatMeta[i].key)) {
       target = &flags_[i];
       break;
     }
@@ -239,20 +244,9 @@ bool CheatsFeature::remote_cheat(std::string_view args, StringSink& out) noexcep
     return true;
   }
 
-  if (iequals(mode, "on") || mode == "1")
-    *target = true;
-  else if (iequals(mode, "off") || mode == "0")
-    *target = false;
-  else
-    *target = !(*target);
-
+  *target = app::remote_toggle(mode, *target).value_or(!*target);
   out.cat("cheat ", which, *target ? "=on\n" : "=off\n");
   return true;
-}
-
-std::span<const app::FeatureVerb> CheatsFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{app::feature_verb("cheat", &CheatsFeature::remote_cheat)};
-  return kVerbs;
 }
 
 }  // namespace gz::features

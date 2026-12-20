@@ -11,7 +11,9 @@
 #include "core/containers.hpp"
 #include "core/string.hpp"
 #include "features/link/age.hpp"
-#include "features/link/remake.hpp"
+#include "features/link/levitate.hpp"
+#include "features/link/position.hpp"
+#include "features/scene/warp.hpp"
 #include "game/game_patch.hpp"
 #include "game/gamedata.hpp"
 #include "game/link.hpp"
@@ -42,23 +44,20 @@ constexpr u32 kAnchor = 0x79616C50u;  // "Play" LE
 
 constexpr std::array<std::string_view, 3> kModeNames = {{"nothing", "lank", "lonk"}};
 
+constexpr u32 kStartMaxFrames = 1800;
+constexpr u32 kSettleFrames = 30;
+constexpr u32 kPutBackMaxFrames = 120;
+constexpr u32 kPutBackRetry = 20;
+constexpr f32 kPutBackNearSq = 0.3f * 0.3f;
+
 bool string_at(std::span<const u8> data, usize at, std::string_view s) noexcept {
   const usize n = s.size() + 1;
-  if (at > data.size() || n > data.size() - at)
-    return false;
-  for (usize i = 0; i < s.size(); ++i) {
-    if (data[at + i] != static_cast<u8>(s[i]))
-      return false;
-  }
-  return data[at + s.size()] == 0;
+  return at <= data.size() && n <= data.size() - at &&
+         std::memcmp(data.data() + at, s.data(), s.size()) == 0 && data[at + s.size()] == 0;
 }
 
 bool same_prefix(const u8* p, std::string_view prefix) noexcept {
-  for (usize i = 0; i < kPrefixLen; ++i) {
-    if (p[i] != static_cast<u8>(prefix[i]))
-      return false;
-  }
-  return true;
+  return std::memcmp(p, prefix.data(), kPrefixLen) == 0;
 }
 
 bool shared_name_at(std::span<const u8> data, usize at) noexcept {
@@ -76,46 +75,27 @@ i32 fix_lank_patch(const game::GamePatch& patch, std::span<u8> data, bool on) no
   return lank_swap_names(data, static_cast<int>(patch.user), on);
 }
 
+consteval game::GamePatch make_lank_patch(const char* pack, const char* file, int age) noexcept {
+  return {pack, file, fix_lank_patch, kAnchor, 128, 320, 1u << 20, age, false, false, {}};
+}
+
 constinit std::array<game::GamePatch, 2> g_patches = {{
-    {
-        "content:/Pack/Actor/Player_Child.pack.zs",
-        "Component/AnimationParam/Player_Child.engine__component__AnimationParam.bgyml",
-        fix_lank_patch,
-        kAnchor,
-        128,
-        320,
-        1u << 20,
-        kLankChild,
-        false,
-        false,
-        {},
-    },
-    {
-        "content:/Pack/Actor/Player_Adult.pack.zs",
-        "Component/AnimationParam/Player.engine__component__AnimationParam.bgyml",
-        fix_lank_patch,
-        kAnchor,
-        128,
-        320,
-        1u << 20,
-        kLankAdult,
-        false,
-        false,
-        {},
-    },
+    make_lank_patch("content:/Pack/Actor/Player_Child.pack.zs",
+                    "Component/AnimationParam/Player_Child.engine__component__AnimationParam.bgyml",
+                    kLankChild),
+    make_lank_patch("content:/Pack/Actor/Player_Adult.pack.zs",
+                    "Component/AnimationParam/Player.engine__component__AnimationParam.bgyml",
+                    kLankAdult),
 }};
 
 // The age the map Link is in was made for, by its name; the age he is when it has none.
 int current_map_age() noexcept {
   const auto map = game::current_map();
   const std::string_view name = map.view();
-  for (usize i = 0; i < name.size(); ++i) {
-    const std::string_view tail = sv_slice(name, i);
-    if (tail.starts_with("_Child"))
-      return kAgeChild;
-    if (tail.starts_with("_Adult"))
-      return kAgeAdult;
-  }
+  if (name.contains("_Child"))
+    return kAgeChild;
+  if (name.contains("_Adult"))
+    return kAgeAdult;
   return age_feature().current();
 }
 
@@ -172,10 +152,150 @@ void LankFeature::mode_choose(int mode) noexcept {
   }
 }
 
+bool LankFeature::remake_start(int target_age) noexcept {
+  if (remake_pending()) {
+    render::post_notice("link is being made again: wait for it");
+    return false;
+  }
+  const int cur = age_feature().current();
+  if (!game::link_actor() || cur < 0) {
+    render::post_notice("can't make link again: no link here");
+    return false;
+  }
+  remake_target_age_ = (target_age == kAgeChild) ? kAgeChild : kAgeAdult;
+  remake_restore_clothes_ = (cur == remake_target_age_);
+  remake_saved_tunic_.clear();
+  remake_saved_boots_.clear();
+  if (auto t = game::gd_get<FixedString<64>>(game::field::kEquipTunic); t.has_value())
+    remake_saved_tunic_.assign(t->view());
+  if (auto b = game::gd_get<FixedString<64>>(game::field::kEquipBoots); b.has_value())
+    remake_saved_boots_.assign(b->view());
+  if (auto p = game::link_drawn_pos(); p.has_value()) {
+    remake_spot_ = *p;
+    remake_have_spot_ = true;
+  } else {
+    remake_have_spot_ = false;
+  }
+  remake_phase_ = RemakePhase::Starting;
+  remake_start_frame_ = game::frame_counter();
+  return true;
+}
+
+void LankFeature::remake_start_load(int age, bool to_target) noexcept {
+  if (!age_feature().reload_map_as(age)) {
+    remake_phase_ = RemakePhase::Idle;  // reload_map_as said why
+    return;
+  }
+  remake_start_frame_ = game::frame_counter();
+  remake_lost_ = false;
+  remake_found_frame_ = 0;
+  remake_phase_ = to_target ? RemakePhase::ToTarget : RemakePhase::ThroughOther;
+}
+
+void LankFeature::remake_finish() noexcept {
+  remake_phase_ = RemakePhase::Idle;
+  render::post_notice("link made again");
+}
+
+void LankFeature::on_frame(bool /*menu_open*/) noexcept {
+  if (!remake_pending())
+    return;
+  const u32 now = game::frame_counter();
+
+  const auto handle_load_phase = [&](bool is_through_other) {
+    if (warp_feature().abandoned()) {
+      remake_phase_ = RemakePhase::Idle;
+      render::post_notice("link wasn't made again: the map didn't reload");  // age's frame puts the age back
+      return;
+    }
+    if (warp_feature().pending())
+      return;
+    if (levitate_feature().record_status() != LinkRecordStatus::Ready) {
+      remake_lost_ = true;
+      remake_found_frame_ = 0;
+      return;
+    }
+    if (!remake_lost_)
+      return;
+    if (warp_feature().event_running()) {
+      remake_found_frame_ = 0;
+      return;
+    }
+    if (!remake_found_frame_)
+      remake_found_frame_ = now;
+    if (now - remake_found_frame_ < kSettleFrames)
+      return;
+
+    if (is_through_other) {
+      remake_start_load(remake_target_age_, true);
+      return;
+    }
+    if (remake_restore_clothes_) {
+      (void)game::gd_set_str(game::field::kEquipTunic, remake_saved_tunic_.view());
+      (void)game::gd_set_str(game::field::kEquipBoots, remake_saved_boots_.view());
+    }
+    if (!remake_have_spot_) {
+      remake_finish();
+      return;
+    }
+    remake_phase_ = RemakePhase::PutBack;
+    remake_start_frame_ = now;
+  };
+
+  switch (remake_phase_) {
+    case RemakePhase::Idle:
+      break;
+    case RemakePhase::Starting: {
+      const int cur = age_feature().current();
+      if (game::game_patch_searching() || warp_feature().pending() ||
+          warp_feature().event_running() ||
+          levitate_feature().record_status() != LinkRecordStatus::Ready || cur < 0) {
+        if (now - remake_start_frame_ > kStartMaxFrames) {
+          remake_phase_ = RemakePhase::Idle;
+          render::post_notice("link wasn't made again: the game stayed busy");
+        }
+        return;
+      }
+      if (cur != remake_target_age_) {
+        platform::log_printf("remake: one load, to %s",
+                             remake_target_age_ == kAgeChild ? "child" : "adult");
+        remake_start_load(remake_target_age_, true);
+      } else {
+        const int other = (remake_target_age_ == kAgeChild) ? kAgeAdult : kAgeChild;
+        platform::log_printf("remake: two loads, through %s", other == kAgeChild ? "child" : "adult");
+        remake_start_load(other, false);
+      }
+      break;
+    }
+    case RemakePhase::ThroughOther:
+      handle_load_phase(true);
+      break;
+    case RemakePhase::ToTarget:
+      handle_load_phase(false);
+      break;
+    case RemakePhase::PutBack:
+      if (auto at = game::link_drawn_pos(); at.has_value()) {
+        if (dist_sq_xz(*at, remake_spot_) <= kPutBackNearSq && !position_feature().busy()) {
+          remake_finish();
+          return;
+        }
+      }
+      if (now - remake_start_frame_ >= kPutBackMaxFrames) {
+        remake_finish();
+        return;
+      }
+      if ((now - remake_start_frame_) % kPutBackRetry == 0 &&
+          levitate_feature().record_status() == LinkRecordStatus::Ready) {
+        (void)position_feature().goto_pos_quiet(remake_spot_.x, remake_spot_.y, remake_spot_.z);
+      }
+      break;
+  }
+}
+
 bool LankFeature::apply() noexcept {
   if (!game::game_patch_available())
     return false;
-  if (remake_feature().pending()) {
+  if (remake_pending()) {
     render::post_notice("link is being made again: wait for it");
     return false;
   }
@@ -204,7 +324,7 @@ bool LankFeature::apply() noexcept {
     render::post_notice("applied: it shows when a file is loaded");
     return false;
   }
-  return remake_feature().start(age);
+  return remake_start(age);
 }
 
 void LankFeature::on_menu(app::MenuBuilder& root) noexcept {
@@ -222,7 +342,7 @@ void LankFeature::on_menu(app::MenuBuilder& root) noexcept {
           .blank()
           .dynamic_value("", [](StringSink& out) noexcept {
             const FixedString<32> mode(app::tr(kModeNames[static_cast<usize>(g_lank.mode_applied())]));
-            const FixedString<32> reloading(remake_feature().pending() ? app::tr(", reloading") : "");
+            const FixedString<32> reloading(g_lank.remake_pending() ? app::tr(", reloading") : "");
             app::trf(out, "applied: %s%s", mode.c_str(), reloading.c_str());
           });
     });
@@ -246,11 +366,6 @@ bool LankFeature::remote_lank(std::string_view args, StringSink& out) noexcept {
   }
   out.cat("err: lank <off|lank|lonk>\n");
   return true;
-}
-
-std::span<const app::FeatureVerb> LankFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{app::feature_verb("lank", &LankFeature::remote_lank)};
-  return kVerbs;
 }
 
 }  // namespace gz::features

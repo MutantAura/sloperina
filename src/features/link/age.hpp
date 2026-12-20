@@ -13,12 +13,8 @@ inline constexpr int kAgeAdult = 1;
 
 class AgeFeature final : public app::Feature {
  public:
-  constexpr AgeFeature() noexcept = default;
-
-  std::string_view name() const noexcept override { return "age"; }
   void on_frame(bool menu_open) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
-  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
   bool remote_age(std::string_view args, StringSink& out) noexcept;
   bool remote_reload(std::string_view args, StringSink& out) noexcept;
 
@@ -26,21 +22,21 @@ class AgeFeature final : public app::Feature {
   int wanted() const noexcept;
   void want(int age) noexcept;
 
-  int override_age() const noexcept { return override_age_; }
   void set_override(int age) noexcept;
   void prepare_warp() noexcept;
 
-  void set_child(bool child) noexcept;
   // Reloads the current map at the age wanted; false when it can't (the notice says why) or the warp
   // wasn't started.
-  bool reload_scene() noexcept;
+  bool reload_scene() noexcept { return reload_current(std::nullopt); }
   // The menus' "reload map": says so, reloads the map and closes the menu so it can be watched.
   void reload_map() noexcept;
-  bool reload_map_as(int age) noexcept;
+  bool reload_map_as(int age) noexcept { return reload_current(age); }
   bool warp_to_silent(std::string_view map_name, std::string_view last_start,
                       bool have_pos) noexcept;
 
  private:
+  bool reload_current(std::optional<int> forced_age) noexcept;
+  void switch_age(int target_age, int cur_age) noexcept;
   void apply_age(int age) noexcept;
   void remember_age(int current_age) noexcept;
   void hold_override(bool on) noexcept;

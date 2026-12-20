@@ -13,7 +13,7 @@
 #include "app/ui/menu.hpp"
 #include "app/ui/osk.hpp"
 #include "core/containers.hpp"
-#include "features/debug/menu_keys.hpp"
+#include "features/debug/debug_ui.hpp"
 #include "features/debug/placer.hpp"
 #include "features/link/age.hpp"
 #include "game/actors.hpp"
@@ -212,10 +212,8 @@ void full_window(usize g) noexcept {
   Full& f = g_full[g];
   const usize most = f.match.size() > kAllRows ? f.match.size() - kAllRows : 0;
   f.top = std::min(f.top, most);
-  if (auto* p = app::menu_system().page(g_full_page[g])) {
-    p->inner_items = static_cast<i32>(std::max(f.match.size(), full_rows(g)));
-    p->inner_top = static_cast<i32>(f.top);
-  }
+  sync_inner_window(g_full_page[g], static_cast<i32>(std::max(f.match.size(), full_rows(g))),
+                    static_cast<i32>(f.top));
 }
 
 // The line above the names: the arrow up and which show, or (when they all fit) how many.
@@ -227,13 +225,8 @@ void format_count(usize g, StringSink& out) noexcept {
   } else if (f.match.size() <= kAllRows) {
     app::trf(out, "%d found", static_cast<int>(f.match.size()));
   } else {
-    const usize last = std::min(f.top + kAllRows, f.match.size());
-    std::array<char, 40> buf{};
-    const int n = std::snprintf(buf.data(), buf.size(), "%c  %d-%d / %d", render::gfx_icon::kUp,
-                                static_cast<int>(f.top + 1), static_cast<int>(last),
-                                static_cast<int>(f.match.size()));
-    if (n > 0)
-      out.append({buf.data(), std::min(static_cast<usize>(n), buf.size() - 1)});
+    format_scroll_range(out, static_cast<i32>(f.top), static_cast<i32>(kAllRows),
+                        static_cast<i32>(f.match.size()));
   }
 }
 
@@ -333,17 +326,23 @@ bool ActorsMenuFeature::spawn_at(std::string_view name, Vec3 at, f32 yaw) noexce
   return spawn_request(name, at, yaw, placing_own_horse_);
 }
 
-bool ActorsMenuFeature::spawn_near_link(std::string_view name, bool own_horse) noexcept {
+bool ActorsMenuFeature::pose_ahead_of_link(f64 dist, Vec3& at, f32& yaw) noexcept {
   const auto link = game::link_drawn_pos();
-  if (!link) {
+  if (!link)
+    return false;
+  const auto f = game::link_facing().value_or(game::LinkFacing{0.0, 1.0});
+  at = {static_cast<f32>(link->x + f.fx * dist), link->y, static_cast<f32>(link->z + f.fz * dist)};
+  yaw = std::atan2(static_cast<f32>(f.fx), static_cast<f32>(f.fz)) * (180.0f / kPi) + 180.0f;
+  return true;
+}
+
+bool ActorsMenuFeature::spawn_near_link(std::string_view name, bool own_horse) noexcept {
+  Vec3 at{};
+  f32 yaw = 0.0f;
+  if (!pose_ahead_of_link(kSpawnAhead, at, yaw)) {
     render::post_notice("spawn: Link not found");
     return false;
   }
-  const auto f = game::link_facing().value_or(game::LinkFacing{0.0, 1.0});
-  const Vec3 at{link->x + static_cast<f32>(f.fx) * kSpawnAhead, link->y,
-                link->z + static_cast<f32>(f.fz) * kSpawnAhead};
-  const f32 yaw =
-      std::atan2(static_cast<f32>(f.fx), static_cast<f32>(f.fz)) * (180.0f / kPi) + 180.0f;
   return spawn_request(name, at, yaw, own_horse);
 }
 
@@ -357,6 +356,18 @@ std::string_view ActorsMenuFeature::known_actor(std::string_view name) noexcept 
     if (iequals(std::string_view(known), name))
       return known;
   return {};
+}
+
+std::string_view ActorsMenuFeature::require_known_actor(std::string_view verb,
+                                                        std::string_view name,
+                                                        StringSink& out) noexcept {
+  const std::string_view actor = known_actor(name);
+  if (actor.empty()) {
+    (void)app::reply_printf(out, false, "%.*s: %.*s isn't one of the %d actors the game has",
+                            app::pf_len(verb), verb.data(), app::pf_len(name), name.data(),
+                            actor_names_count);
+  }
+  return actor;
 }
 
 void ActorsMenuFeature::spawn_named(std::string_view name, bool own_horse) noexcept {
@@ -443,21 +454,6 @@ void ActorsMenuFeature::on_frame(bool /*menu_open*/) noexcept {
 
 // --- the full lists -----------------------------------------------------------------------------
 
-// Scrolls a row at once, then on with menu select's repeat while it is held.
-void ActorsMenuFeature::start_scroll(usize g, int dir) noexcept {
-  full_scroll(g, dir);
-  app::menu_system().start_edit(
-      [this, g, dir](u32 held, u32, u32) noexcept {
-        if (!menu_select_held(held))
-          return false;
-        if (menu_select_repeated())
-          full_scroll(g, dir);
-        return true;
-      },
-      dir < 0 ? "L: scroll up the list (held: keeps going)"
-              : "L: scroll down the list (held: keeps going)");
-}
-
 // The filter, the count (the arrow up), a row for each name in the window and the arrow down.
 void ActorsMenuFeature::add_full_list(app::MenuBuilder& b, usize g) noexcept {
   if (!kFullLists[g].heading.empty())
@@ -474,19 +470,11 @@ void ActorsMenuFeature::add_full_list(app::MenuBuilder& b, usize g) noexcept {
       .hint("L: type a piece of the name (any case), e.g. wolfos, tsubo, rupee")
       .log_label("");
   g_full_page[g] = b.page_id();
-  // only the arrow shows the cursor
-  constexpr auto arrow_cursor = [](i16& start, i16& len) noexcept {
-    start = 0;
-    len = 1;
-    return true;
-  };
   const bool scrolls = g_full[g].match.size() > kAllRows;
   if (scrolls) {
-    b.dynamic_value("", [g](StringSink& out) noexcept { format_count(g, out); }, true,
-                    [this, g]() noexcept { start_scroll(g, -1); })
-        .cursor(arrow_cursor)
-        .indent(2)  // as the names, the scroll bar left of them
-        .hint("L: scroll up the list (held: keeps going)");
+    add_scroll_arrow(b, 2, "L: scroll up the list (held: keeps going)",
+                     [g](int) noexcept { full_scroll(g, -1); },
+                     [g](StringSink& out) noexcept { format_count(g, out); });
   } else {
     // the count alone: nothing to scroll
     b.dynamic_value("", [g](StringSink& out) noexcept { format_count(g, out); }).indent(2);
@@ -519,14 +507,11 @@ void ActorsMenuFeature::add_full_list(app::MenuBuilder& b, usize g) noexcept {
   b.inner_list(first, static_cast<i32>(full_rows(g)), 0, 0, widest, 2);
   full_window(g);
   if (scrolls) {
-    b.dynamic_value("",
-                    [](StringSink& out) noexcept {
-                      out.push_back(static_cast<char>(render::gfx_icon::kDown));
-                    },
-                    true, [this, g]() noexcept { start_scroll(g, 1); })
-        .cursor(arrow_cursor)
-        .indent(2)
-        .hint("L: scroll down the list (held: keeps going)");
+    add_scroll_arrow(b, 2, "L: scroll down the list (held: keeps going)",
+                     [g](int) noexcept { full_scroll(g, 1); },
+                     [](StringSink& out) noexcept {
+                       out.push_back(static_cast<char>(render::gfx_icon::kDown));
+                     });
   }
 }
 
@@ -600,23 +585,15 @@ void ActorsMenuFeature::on_menu(app::MenuBuilder& root) noexcept {
                        fill_kind(c);
                      fill_list_menu(kFullLists.size() - 1);
                    })
+          .hint("by kind: the likeliest first, then every one the game has with a name "
+                "filter (it loads what it needs)")
           .action("remove spawned", [this]() noexcept { remove_spawned(); })
           .hint("L: delete every actor spawned here that's still in this map")
           .choice("spawn where", spawn_where, kSpawnWhereNames)
           .hint("placed: a beam to move with the left stick, the camera on the right, A spawns, Y "
                 "kills or despawns, B ends");
-      if (auto* p = app::menu_system().page(m.page_id())) {
-        for (auto& it : p->items)
-          if (it.label == "quick spawn")
-            it.hint = "by kind: the likeliest first, then every one the game has with a name "
-                      "filter (it loads what it needs)";
-      }
-    });
-    if (auto* p = app::menu_system().page(d.page_id())) {
-      for (auto& it : p->items)
-        if (it.label == "actors")
-          it.hint = "browse the actors loaded in the scene (go to or kill one), or spawn any actor";
-    }
+    })
+        .hint("browse the actors loaded in the scene (go to or kill one), or spawn any actor");
   });
 }
 
@@ -673,28 +650,19 @@ bool ActorsMenuFeature::remote_spawn(std::string_view args, StringSink& out) noe
   std::string_view rest = args;
   const std::string_view name = next_token(rest);
   const std::string_view metres = next_token(rest);
-  f64 d = kRemoteSpawnAhead;
-  if (!metres.empty()) {
-    const auto m = app::parse_decimal(metres);
-    if (m)
-      d = *m;
-  }
-  if (name.empty() || (!metres.empty() && !app::parse_decimal(metres)))
+  const auto m = metres.empty() ? std::optional<f64>(kRemoteSpawnAhead) : app::parse_decimal(metres);
+  if (name.empty() || !m)
     return app::reply_printf(out, false,
                              "spawn: an actor's name (as debug > actors lists it), then metres in "
                              "front of Link (%.0f unless said)",
                              kRemoteSpawnAhead);
-  const std::string_view actor = known_actor(name);
+  const std::string_view actor = require_known_actor("spawn", name, out);
   if (actor.empty())
-    return app::reply_printf(out, false, "spawn: %.*s isn't one of the %d actors the game has",
-                             app::pf_len(name), name.data(), actor_names_count);
-  const auto me = game::link_drawn_pos();
-  if (!me)
+    return false;
+  Vec3 at{};
+  f32 yaw = 0.0f;
+  if (!pose_ahead_of_link(*m, at, yaw))
     return app::reply_err(out, "spawn: Link not found");
-  const auto f = game::link_facing().value_or(game::LinkFacing{0.0, 1.0});
-  const Vec3 at{static_cast<f32>(me->x + f.fx * d), me->y, static_cast<f32>(me->z + f.fz * d)};
-  const f32 yaw =
-      std::atan2(static_cast<f32>(f.fx), static_cast<f32>(f.fz)) * (180.0f / 3.14159265f) + 180.0f;
   u32 code = 0;
   g_remote_spawn = RemoteSpawn{actor, 0, 0, 0};
   if (!game::actor_spawn_handle(actor, at, yaw, g_remote_spawn.handle, &code))
@@ -702,11 +670,6 @@ bool ActorsMenuFeature::remote_spawn(std::string_view args, StringSink& out) noe
                              actor.data(), code);
   app::remote_controller().wait_for({spawn_step, {}});
   return true;
-}
-
-std::span<const app::FeatureVerb> ActorsMenuFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{app::feature_verb("spawn", &ActorsMenuFeature::remote_spawn)};
-  return kVerbs;
 }
 
 }  // namespace gz::features

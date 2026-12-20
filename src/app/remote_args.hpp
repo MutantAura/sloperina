@@ -21,6 +21,17 @@ class ArgReader {
   constexpr std::optional<i64> dec() noexcept { return parse_i64(word()); }
   constexpr std::optional<u64> hex() noexcept { return parse_u64(word(), 16); }
   constexpr std::optional<f64> real() noexcept { return parse_f64(word()); }
+  constexpr std::optional<i32> opt_i32() noexcept;
+  constexpr std::optional<f64> opt_f64() noexcept { return real(); }
+  constexpr std::optional<u64> opt_hex() noexcept { return hex(); }
+  // Consumes the next token if it matches `name` (case-insensitive).
+  constexpr bool flag(std::string_view name) noexcept {
+    std::string_view probe = rest_;
+    if (!iequals(next_token(probe), name))
+      return false;
+    rest_ = probe;
+    return true;
+  }
 
   // What is left after the words read so far.
   constexpr std::string_view rest() const noexcept { return rest_; }
@@ -30,72 +41,52 @@ class ArgReader {
 };
 
 // "12", "-3", "+4", "0x1f": a whole number up to 2^32 - 1 in size (wrapping to i32 as the scripts'
-// numbers always have); nullopt for anything else.
+// numbers always have); nullopt for anything else (including surrounding whitespace).
 constexpr std::optional<i32> parse_int(std::string_view s) noexcept {
-  usize i = 0;
-  const bool negative = !s.empty() && s[0] == '-';
-  if (!s.empty() && (s[0] == '-' || s[0] == '+'))
-    ++i;
-  u64 value = 0;
-  usize digits = 0;
-  constexpr u64 kMax = 0xFFFFFFFFull;
-  if (i + 1 < s.size() && s[i] == '0' && (s[i + 1] == 'x' || s[i + 1] == 'X')) {
-    for (i += 2; i < s.size(); ++i, ++digits) {
-      const char c = ascii_lower(s[i]);
-      const int d = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1;
-      if (d < 0 || value > kMax)
-        return std::nullopt;
-      value = value * 16 + static_cast<u64>(d);
-    }
-  } else {
-    for (; i < s.size(); ++i, ++digits) {
-      if (s[i] < '0' || s[i] > '9' || value > kMax)
-        return std::nullopt;
-      value = value * 10 + static_cast<u64>(s[i] - '0');
-    }
-  }
-  if (digits == 0 || value > kMax)
+  if (s.empty() || ascii_space(s.front()) || ascii_space(s.back()))
     return std::nullopt;
-  const u32 bits = static_cast<u32>(negative ? 0u - static_cast<u32>(value) : static_cast<u32>(value));
+  const bool negative = s.front() == '-';
+  if (s.front() == '-' || s.front() == '+')
+    s.remove_prefix(1);
+  constexpr u64 kMax = 0xFFFFFFFFull;
+  const auto value = parse_u64_core(s, 0);
+  if (!value || *value > kMax)
+    return std::nullopt;
+  const u32 bits = static_cast<u32>(negative ? 0u - static_cast<u32>(*value) : static_cast<u32>(*value));
   return static_cast<i32>(bits);
 }
 
-// "12.5", "-0.25", "110", ".5": digits with an optional point, no exponent.
+constexpr std::optional<i32> ArgReader::opt_i32() noexcept { return parse_int(word()); }
+
+// Alias for gz::parse_f64 (rejects surrounding whitespace; retained for src/features/ callers).
 constexpr std::optional<f64> parse_decimal(std::string_view s) noexcept {
-  usize i = 0;
-  const bool negative = !s.empty() && s[0] == '-';
-  if (!s.empty() && (s[0] == '-' || s[0] == '+'))
-    ++i;
-  f64 value = 0, scale = 1;
-  usize digits = 0;
-  for (; i < s.size() && s[i] >= '0' && s[i] <= '9'; ++i, ++digits)
-    value = value * 10 + (s[i] - '0');
-  if (i < s.size() && s[i] == '.') {
-    for (++i; i < s.size() && s[i] >= '0' && s[i] <= '9'; ++i, ++digits) {
-      scale /= 10;
-      value += (s[i] - '0') * scale;
-    }
-  }
-  if (i != s.size() || digits == 0)
+  if (s.empty() || ascii_space(s.front()) || ascii_space(s.back()))
     return std::nullopt;
-  return negative ? -value : value;
+  return parse_f64(s);
 }
 
 // The hex digits at the start of `s` (after an optional "0x"), up to the first that isn't one.
 constexpr u64 parse_hex_prefix(std::string_view s) noexcept {
-  usize i = s.size() >= 2 && s[0] == '0' && (s[1] == 'x' || s[1] == 'X') ? 2 : 0;
+  if (s.size() >= 2 && s[0] == '0' && (s[1] == 'x' || s[1] == 'X'))
+    s.remove_prefix(2);
   u64 v = 0;
-  for (; i < s.size(); ++i) {
-    const char c = s[i];
-    const int d = c >= '0' && c <= '9'   ? c - '0'
-                  : c >= 'a' && c <= 'f' ? c - 'a' + 10
-                  : c >= 'A' && c <= 'F' ? c - 'A' + 10
-                                         : -1;
+  for (const char c : s) {
+    const int d = ascii_hex_digit(c);
     if (d < 0)
       break;
     v = v * 16 + static_cast<u64>(d);
   }
   return v;
+}
+
+// Calls `fn(line)` for each '\n'-separated line of `text`.
+template <typename Fn>
+constexpr void for_each_line(std::string_view text, Fn&& fn) noexcept {
+  while (!text.empty()) {
+    const usize nl = text.find('\n');
+    fn(sv_slice(text, 0, nl));
+    text = nl == std::string_view::npos ? std::string_view{} : sv_slice(text, nl + 1);
+  }
 }
 
 // A remote verb's reply is lines of text. Each becomes a result line of the script, "<line> ok

@@ -1,7 +1,6 @@
 #pragma once
 
 #include <array>
-#include <string_view>
 
 #include "app/feature.hpp"
 
@@ -27,45 +26,16 @@ enum class Cheat : u8 {
 
 inline constexpr usize kCheatCount = std::to_underlying(Cheat::Count);
 
-struct CheatMeta {
-  Cheat id;
-  std::string_view key;
-  std::string_view label;
-};
-
-inline constexpr std::array<CheatMeta, kCheatCount> kCheatMeta = {{
-    {Cheat::Energy, "cheat_energy", "energy"},
-    {Cheat::Rupees, "cheat_rupees", "rupees"},
-    {Cheat::Magic, "cheat_magic", "magic"},
-    {Cheat::DekuSticks, "cheat_sticks", "deku sticks"},
-    {Cheat::DekuNuts, "cheat_nuts", "deku nuts"},
-    {Cheat::DekuSeeds, "cheat_seeds", "deku seeds"},
-    {Cheat::Bombs, "cheat_bombs", "bombs"},
-    {Cheat::Arrows, "cheat_arrows", "arrows"},
-    {Cheat::Bombchus, "cheat_bombchus", "bombchus"},
-    {Cheat::MagicBeans, "cheat_beans", "magic beans"},
-    {Cheat::Speed2x, "cheat_speed2x", "2x movement speed"},
-    {Cheat::WalkThroughWalls, "cheat_wtw", "walk through walls"},
-    {Cheat::ScrubSeeds, "cheat_scrub_seeds", "business scrub seeds"},
-    {Cheat::MuteBgm, "cheat_mute_bgm", "mute bgm"},
-}};
-
 class CheatsFeature final : public app::Feature {
  public:
-  constexpr CheatsFeature() noexcept = default;
-
-  std::string_view name() const noexcept override { return "cheats"; }
   void on_frame(bool menu_open) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& v) noexcept override;
-  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
   bool remote_cheat(std::string_view args, StringSink& out) noexcept;
 
   auto& enabled(this auto& self, Cheat c) noexcept { return self.flags_[std::to_underlying(c)]; }
 
   bool& inf_energy = flags_[std::to_underlying(Cheat::Energy)];
-  bool& inf_rupees = flags_[std::to_underlying(Cheat::Rupees)];
-  bool& inf_magic = flags_[std::to_underlying(Cheat::Magic)];
 
  private:
   void apply_bgm_mute() noexcept;

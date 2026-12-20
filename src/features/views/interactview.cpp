@@ -114,12 +114,20 @@ constexpr usize kMaxChoices = 16;
 struct State {
   game::PerActorSet<Choice, kMaxChoices> choices{};
   uptr selected_before = 0;
-  std::array<Shown, kMaxActors> shown{};
-  std::array<Shown, kMaxActors> was{};
+  std::array<std::array<Shown, kMaxActors>, 2> buf{};
+  int cur = 0;
   int n_shown = 0;
   int scan_wait = 0;
   FixedVec<uptr, kMaxActors> found{};
   std::array<game::ActorNear, kNearRead> near{};
+
+  std::array<Shown, kMaxActors>& shown() noexcept { return buf[static_cast<usize>(cur)]; }
+  const std::array<Shown, kMaxActors>& shown() const noexcept {
+    return buf[static_cast<usize>(cur)];
+  }
+  const std::array<Shown, kMaxActors>& prev() const noexcept {
+    return buf[static_cast<usize>(cur ^ 1)];
+  }
 };
 
 constinit State g{};
@@ -660,21 +668,9 @@ bool door_handle(uptr door, uptr& entry, u32& generation) noexcept {
 
 // Its AI's blackboard bool IsOpenDoor, for a door with no Root bone: 1, 0, or -1 unknown.
 int blackboard_open(uptr door) noexcept {
-  const uptr comps = door ? ptr8(door + 0x270) : 0;
-  const uptr first = comps ? ptr8(comps) : 0;
-  const uptr bb = first ? ptr8(first + 0x10) : 0;
-  const u32 n = bb ? mem()->read<u32>(bb + kBbBoolCount).value_or(0) : 0;
-  if (!n || n > 256)
-    return -1;
-  const uptr names = ptr8(bb + kBbBoolNames), values = mem()->read<uptr>(bb + kBbBoolValues).value_or(0);
-  if (!names || values < 0x1000u || !mapped_r(names, n * 8u) || !mapped_r(values, n))
-    return -1;
-  for (u32 i = 0; i < n; ++i) {
-    const auto name = game::active_env().read_cstr<16>(stored_ptr(names + 8u * i));
-    if (name && name->view() == "IsOpenDoor")
-      return mem()->read<u8>(values + i).value_or(0) ? 1 : 0;
-  }
-  return -1;
+  const auto& env = game::active_env();
+  const uptr at = door ? game::actor_blackboard_entry(env, door, kBbBoolCount, 1u, "IsOpenDoor") : 0;
+  return at ? (env.mem->read<u8>(at).value_or(0) ? 1 : 0) : -1;
 }
 
 void open_step() noexcept {
@@ -997,8 +993,9 @@ void InteractViewFeature::on_frame(bool) noexcept {
   const uptr target = attention_actor(kAttentionDoAction);
   const uptr candidate = attention_actor(kAttentionLockOn);
   const int n_was = g.n_shown;
-  for (int i = 0; i < n_was; ++i)
-    g.was[i] = g.shown[i];
+  g.cur ^= 1;
+  const auto& was = g.prev();
+  auto& cur = g.shown();
   g.n_shown = 0;
   for (usize i = 0; i < g.found.size(); ++i) {
     game::ActorInfo a{};
@@ -1007,11 +1004,11 @@ void InteractViewFeature::on_frame(bool) noexcept {
     const interact_actor_t* row = row_of_named(g.found[i], a.name.view());
     if (!row)
       continue;
-    Shown& s = g.shown[g.n_shown];
+    Shown& s = cur[g.n_shown];
     const Shown* before = nullptr;
     for (int k = 0; k < n_was; ++k) {
-      if (g.was[k].actor == g.found[i] && g.was[k].row == row)
-        before = &g.was[k];
+      if (was[k].actor == g.found[i] && was[k].row == row)
+        before = &was[k];
     }
     const Model model = read_model(g.found[i]);
     if (before && same_model(before->model, model)) {
@@ -1067,7 +1064,7 @@ void InteractViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
 
   // Fills first (under the lines).
   for (int i = 0; i < g.n_shown; ++i) {
-    const Shown& s = g.shown[i];
+    const Shown& s = g.shown()[i];
     if (s.row->door_radius > 0.0f && on(s, kDoor)) {
       const Vec3 centre{s.pos.x, s.pos.y + kLift, s.pos.z};
       const u32 rgb = s.holds_door ? render::palette::kDoorIn : render::palette::kDoor;
@@ -1096,11 +1093,11 @@ void InteractViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
 
   // The game's own answer first: no budget cuts it.
   for (int i = 0; i < g.n_shown; ++i) {
-    if (g.shown[i].target || g.shown[i].candidate)
-      target_lines(e, g.shown[i]);
+    if (g.shown()[i].target || g.shown()[i].candidate)
+      target_lines(e, g.shown()[i]);
   }
   for (int i = 0; i < g.n_shown; ++i) {
-    const Shown& s = g.shown[i];
+    const Shown& s = g.shown()[i];
     if (s.row->door_radius > 0.0f && on(s, kDoor))
       door_lines(e, s);
     for (int c = 0; c < s.n_clients; ++c) {
@@ -1223,10 +1220,10 @@ void InteractViewFeature::status_text(StringSink& out) const noexcept {
   const char* target = nullptr;
   const char* candidate = nullptr;
   for (int i = 0; i < g.n_shown; ++i) {
-    if (g.shown[i].target)
-      target = g.shown[i].row->actor;
-    if (g.shown[i].candidate)
-      candidate = g.shown[i].row->actor;
+    if (g.shown()[i].target)
+      target = g.shown()[i].row->actor;
+    if (g.shown()[i].candidate)
+      candidate = g.shown()[i].row->actor;
   }
   if (g.n_shown == 0)
     out.cat(app::tr("nothing to talk to near"));
@@ -1290,15 +1287,7 @@ bool InteractViewFeature::remote_doortimer(std::string_view args, StringSink& ou
 }
 
 bool InteractViewFeature::remote_interactview(std::string_view args, StringSink& out) noexcept {
-  (void)app::remote_toggle_flag("interactview", args, shown, out);
-  return true;
-}
-
-std::span<const app::FeatureVerb> InteractViewFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{
-      app::feature_verb("doortimer", &InteractViewFeature::remote_doortimer),
-      app::feature_verb("interactview", &InteractViewFeature::remote_interactview)};
-  return kVerbs;
+  return app::remote_toggle_flag("interactview", args, shown, out, &xray);
 }
 
 }  // namespace gz::features

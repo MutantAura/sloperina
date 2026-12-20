@@ -142,23 +142,23 @@ void Overlay3D::set_source(OverlaySource source) noexcept {
   tris_at_ = {later_than(tris, face_rank(source)), tris.size(), tris.size()};
 }
 
-void Overlay3D::line(Vec3 a, Vec3 b, u32 rgba, bool depth_test, f32 width, bool xray) noexcept {
+void Overlay3D::line(Vec3 a, Vec3 b, u32 rgba, bool depth_test, f32 /*width*/, bool /*xray*/) noexcept {
   if (!list_.has_camera || !line_on_picture(list_.view_proj, a, b))
     return;
-  const OverlayLine l{a, b, rgba, width, depth_test, xray, hit_, line_rank(source_)};
+  const OverlayLine l{a, b, rgba, depth_test, hit_, line_rank(source_)};
   if (add(list_.lines, lines_at_, l) && source_ == OverlaySource::Walls)
     ++walls_lines_;
 }
 
-void Overlay3D::tri(Vec3 a, Vec3 b, Vec3 c, u32 rgba, bool depth_test, bool xray) noexcept {
+void Overlay3D::tri(Vec3 a, Vec3 b, Vec3 c, u32 rgba, bool depth_test, bool /*xray*/) noexcept {
   add(list_.tris, tris_at_,
-      OverlayTri{a, b, c, rgba, depth_test, xray, false, hit_, face_rank(source_), group_mark_});
+      OverlayTri{a, b, c, rgba, depth_test, false, hit_, face_rank(source_), group_mark_});
 }
 
 void Overlay3D::quad(Vec3 a, Vec3 b, Vec3 /*c*/, Vec3 d, u32 rgba, bool depth_test,
-                     bool xray) noexcept {
+                     bool /*xray*/) noexcept {
   add(list_.tris, tris_at_,
-      OverlayTri{a, b, d, rgba, depth_test, xray, true, hit_, face_rank(source_), group_mark_});
+      OverlayTri{a, b, d, rgba, depth_test, true, hit_, face_rank(source_), group_mark_});
 }
 
 void Overlay3D::box(Vec3 lo, Vec3 hi, u32 rgba, bool depth_test, f32 width, bool xray) noexcept {
@@ -187,21 +187,7 @@ void Overlay3D::ring(Vec3 center, f32 radius, u32 segments, u32 rgba, bool depth
   }
 }
 
-void Overlay3D::beam(Vec3 base, f32 radius, f32 height, u32 rgba, bool depth_test, f32 width,
-                     bool xray) noexcept {
-  ring(base, radius, 16, rgba, depth_test, width, xray);
-  line(base, {base.x, base.y + height, base.z}, rgba, depth_test, width, xray);
-}
-
 void Overlay3D::bar(const OverlayBar& b) noexcept { (void)list_.bars.push_back(b); }
-
-void Overlay3D::label(Vec3 pos, std::string_view text, u32 rgba) noexcept {
-  OverlayLabel l{};
-  l.pos = pos;
-  l.rgba = rgba;
-  l.text.assign(text);
-  (void)list_.labels.push_back(l);
-}
 
 std::optional<Vec2> project_world_point(const Mat44& vp, Vec3 world, i32 screen_w,
                                         i32 screen_h) noexcept {
@@ -220,15 +206,8 @@ std::optional<ProjectedLine> clip_and_project_line(const Mat44& vp, Vec3 a, Vec3
                                                    i32 screen_h) noexcept {
   Vec4 ca = vp.mul({a.x, a.y, a.z, 1.0f});
   Vec4 cb = vp.mul({b.x, b.y, b.z, 1.0f});
-  if (ca.w < kNearClipW && cb.w < kNearClipW)
+  if (!clip_by(ca, cb, [](const Vec4& c) noexcept { return c.w - kNearClipW; }))
     return std::nullopt;
-  if (ca.w < kNearClipW) {
-    const f32 t = (kNearClipW - ca.w) / (cb.w - ca.w);
-    ca = {ca.x + (cb.x - ca.x) * t, ca.y + (cb.y - ca.y) * t, ca.z + (cb.z - ca.z) * t, kNearClipW};
-  } else if (cb.w < kNearClipW) {
-    const f32 t = (kNearClipW - cb.w) / (ca.w - cb.w);
-    cb = {cb.x + (ca.x - cb.x) * t, cb.y + (ca.y - cb.y) * t, cb.z + (ca.z - cb.z) * t, kNearClipW};
-  }
   const f32 inv_a = 1.0f / ca.w;
   const f32 inv_b = 1.0f / cb.w;
   const f32 sw = static_cast<f32>(screen_w);
@@ -236,8 +215,6 @@ std::optional<ProjectedLine> clip_and_project_line(const Mat44& vp, Vec3 a, Vec3
   return ProjectedLine{
       .a = {(ca.x * inv_a * 0.5f + 0.5f) * sw, (0.5f - ca.y * inv_a * 0.5f) * sh},
       .b = {(cb.x * inv_b * 0.5f + 0.5f) * sw, (0.5f - cb.y * inv_b * 0.5f) * sh},
-      .za = ca.z * inv_a,
-      .zb = cb.z * inv_b,
       .wa = ca.w,
       .wb = cb.w,
       .near = std::min(cb.w, ca.w),

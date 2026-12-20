@@ -1,7 +1,6 @@
 #include "platform/memory.hpp"
 
 #include "platform/libc_imports.hpp"
-#include "platform/svc.hpp"
 
 namespace gz::platform {
 
@@ -22,9 +21,9 @@ bool SafeMem::is_mapped(uptr addr, usize size, MemPerms perm) noexcept {
   if (addr < kNullPageEnd || addr + size < addr)
     return false;
 
-  CachedRegion* region = nullptr;
+  Region* region = nullptr;
   for (auto& c : cache_) {
-    if (c.size != 0 && addr >= c.addr && addr + size <= c.addr + c.size) {
+    if (c.size != 0 && addr >= c.base && addr + size <= c.end()) {
       region = &c;
       break;
     }
@@ -32,37 +31,38 @@ bool SafeMem::is_mapped(uptr addr, usize size, MemPerms perm) noexcept {
   if (!region) {
     region = &cache_[next_slot_];
     next_slot_ = (next_slot_ + 1u) % kCacheSlots;
-    svc::MemInfo info{};
-    if (svc::query_memory(&info, addr) != 0) {
+    const auto queried = region_at(addr);
+    if (!queried) {
       region->size = 0;
       return false;
     }
-    region->addr = info.addr;
-    region->size = info.size;
-    region->type = info.type;
-    region->perm = info.perm;
+    *region = *queried;
   }
 
-  if (region->type == kMemTypeUnmapped || (region->perm & perm.raw()) != perm.raw())
+  if (region->type == kMemTypeUnmapped || !region->perm.has(perm))
     return false;
-  return addr + size <= region->addr + region->size;
+  return addr + size <= region->end();
+}
+
+Result<void, MemError> SafeMem::check_access(uptr addr, usize size, MemPerms perm) noexcept {
+  if (addr < kNullPageEnd)
+    return Err(MemError::NullOrLow);
+  if (!is_mapped(addr, size, perm))
+    return Err(MemError::Unmapped);
+  return {};
 }
 
 Result<void, MemError> SafeMem::read_bytes(uptr addr, std::span<u8> out) noexcept {
-  if (addr < kNullPageEnd)
-    return Err(MemError::NullOrLow);
-  if (!is_mapped(addr, out.size(), MemPerm::Read))
-    return Err(MemError::Unmapped);
+  if (auto r = check_access(addr, out.size(), MemPerm::Read); !r.has_value())
+    return r;
   if (!out.empty())
     memcpy(out.data(), reinterpret_cast<const void*>(addr), out.size());
   return {};
 }
 
 Result<void, MemError> SafeMem::write_bytes(uptr addr, std::span<const u8> in) noexcept {
-  if (addr < kNullPageEnd)
-    return Err(MemError::NullOrLow);
-  if (!is_mapped(addr, in.size(), MemPerm::ReadWrite))
-    return Err(MemError::Unmapped);
+  if (auto r = check_access(addr, in.size(), MemPerm::ReadWrite); !r.has_value())
+    return r;
   if (!in.empty())
     memcpy(reinterpret_cast<void*>(addr), in.data(), in.size());
   return {};

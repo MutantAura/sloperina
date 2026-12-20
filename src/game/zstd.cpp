@@ -5,6 +5,7 @@
 #include <cstring>
 #include <utility>
 
+#include "core/binary.hpp"
 #include "core/jump.hpp"
 #include "platform/libc_imports.hpp"
 #include "platform/log.hpp"
@@ -78,12 +79,6 @@ struct Arena {
   int big_live = 0;  // blocks in the big part
 };
 constinit Arena* g_arena = nullptr;  // the stream's during its calls, else none
-
-void arena_clear(Arena& a) noexcept {
-  a.small_used = 0;
-  a.big_at = 0;
-  a.big_live = 0;
-}
 
 void free_live() noexcept {
   while (g_live_count)
@@ -174,15 +169,10 @@ namespace {
 constexpr u32 kFrameMagic = 0xFD2FB528u;
 constexpr usize kMaxContent = 64u << 20;  // nothing read whole is this big; a larger size is a bad header
 
-u32 magic_of(std::span<const u8> s) noexcept {
-  return static_cast<u32>(s[0]) | static_cast<u32>(s[1]) << 8 | static_cast<u32>(s[2]) << 16 |
-         static_cast<u32>(s[3]) << 24;
-}
-
 }  // namespace
 
 usize zstd_content_size(std::span<const u8> src) noexcept {
-  if (src.size() < 6 || magic_of(src) != kFrameMagic)
+  if (src.size() < 6 || load_le<u32>(src.data()) != kFrameMagic)
     return 0;
   g_live_count = 0;
   if (GZ_JUMP_SET(g_jump) != 0) {
@@ -196,7 +186,7 @@ usize zstd_content_size(std::span<const u8> src) noexcept {
 
 u32 zstd_frame_dict_id(std::span<const u8> src) noexcept {
   // frame header: magic, descriptor, the window byte unless single segment, then 0/1/2/4 bytes
-  if (src.size() < 5 || magic_of(src) != kFrameMagic)
+  if (src.size() < 5 || load_le<u32>(src.data()) != kFrameMagic)
     return 0;
   const u8 descriptor = src[4];
   constexpr std::array<int, 4> kIdBytes = {0, 1, 2, 4};
@@ -254,8 +244,8 @@ usize decompress_into(u8* dst, usize cap, std::span<const u8> src, const ZstdDic
 
 }  // namespace
 
-GameBuf zstd_decompress(std::span<const u8> src, usize size, const ZstdDict* dict,
-                        const char** why) noexcept {
+GameBuf zstd_decompress(std::span<const u8> src, const ZstdDict* dict, const char** why) noexcept {
+  const usize size = zstd_content_size(src);
   if (!size || size > kMaxContent) {
     if (why)
       *why = size ? "its frame header claims too much" : "no size in its frame header";
@@ -275,10 +265,6 @@ GameBuf zstd_decompress(std::span<const u8> src, usize size, const ZstdDict* dic
     return {};
   }
   return dst;
-}
-
-GameBuf zstd_decompress(std::span<const u8> src, const ZstdDict* dict, const char** why) noexcept {
-  return zstd_decompress(src, zstd_content_size(src), dict, why);
 }
 
 // --- a frame a block at a time --------------------------------------------------------------------
@@ -346,7 +332,11 @@ void stream_fill(ZstdStream* s, usize need) noexcept {
   }
 }
 
-void stream_release(ZstdStream* s) noexcept {
+}  // namespace
+
+void zstd_stream_free(ZstdStream* s) noexcept {
+  if (!s)
+    return;
   stream_enter(s);
   free_live();  // what the decoder took from the heap
   stream_leave(s);
@@ -356,8 +346,6 @@ void stream_release(ZstdStream* s) noexcept {
   free(s->out);
   free(s);
 }
-
-}  // namespace
 
 ZstdStream* zstd_stream_new(ZstdRead read, void* user, const char** why) noexcept {
   auto* s = static_cast<ZstdStream*>(aligned_alloc(kAlign, sizeof(ZstdStream)));
@@ -381,7 +369,7 @@ ZstdStream* zstd_stream_new(ZstdRead read, void* user, const char** why) noexcep
   if (GZ_JUMP_SET(g_jump) != 0) {
     const char* reason = failed_why();
     stream_leave(s);  // what the header's decoding allocated, freed with the rest
-    stream_release(s);
+    zstd_stream_free(s);
     *why = reason;
     return nullptr;
   }
@@ -415,7 +403,9 @@ int zstd_stream_step(ZstdStream* s, usize budget, ZstdSink sink, void* user, con
   if (GZ_JUMP_SET(g_jump) != 0) {
     *why = failed_why();
     free_live();  // the decoder's tables too: the stream is over
-    arena_clear(s->arena);
+    s->arena.small_used = 0;
+    s->arena.big_at = 0;
+    s->arena.big_live = 0;
     stream_leave(s);
     s->failed = true;
     return -1;
@@ -460,11 +450,11 @@ int zstd_stream_step(ZstdStream* s, usize budget, ZstdSink sink, void* user, con
     }
     u8* dst = s->out + s->out_pos;
     usize n = size;
-    if (type == 0) {
-      std::memcpy(dst, head + 3, size);
-      zstd_glue_add_output(s->ctx, size);
-    } else if (type == 1) {
-      std::memset(dst, head[3], size);
+    if (type == 0 || type == 1) {
+      if (type == 0)
+        std::memcpy(dst, head + 3, size);
+      else
+        std::memset(dst, head[3], size);
       zstd_glue_add_output(s->ctx, size);
     } else {
       n = zstd_glue_block(s->ctx, dst, s->out_cap - s->out_pos, head + 3, size);
@@ -480,11 +470,6 @@ int zstd_stream_step(ZstdStream* s, usize budget, ZstdSink sink, void* user, con
   }
   stream_leave(s);
   return s->done ? 0 : 1;
-}
-
-void zstd_stream_free(ZstdStream* s) noexcept {
-  if (s)
-    stream_release(s);
 }
 
 }  // namespace gz::game

@@ -4,6 +4,7 @@
 #include <array>
 #include <bit>
 #include <concepts>
+#include <cstdarg>
 #include <cstring>
 #include <optional>
 #include <span>
@@ -16,11 +17,12 @@ namespace gz {
 
 // Formatting tags for StringSink::cat.
 // Hex digits of `v`, zero-padded to `width`.
-template <std::unsigned_integral T>
 struct Hex {
-  T v;
+  u64 v = 0;
   usize width = 0;
   bool upper = true;
+  template <std::unsigned_integral T>
+  constexpr Hex(T val, usize w = 0, bool up = true) noexcept : v(val), width(w), upper(up) {}
 };
 // `v` with exactly `decimals` digits after the point (0..9), as printf's "%.*f".
 struct Fixed {
@@ -28,21 +30,21 @@ struct Fixed {
   int decimals;
 };
 // Decimal `v` right-aligned in `width` columns; fill '0' zero-pads after any '-' sign.
-template <std::integral T>
 struct Pad {
-  T v;
-  usize width;
+  u64 mag = 0;
+  bool neg = false;
+  usize width = 0;
   char fill = ' ';
+  template <std::integral T>
+    requires(!std::same_as<T, bool>)
+  constexpr Pad(T val, usize w, char f = ' ') noexcept
+      : mag(std::signed_integral<T> && val < 0
+                ? u64{0} - static_cast<u64>(static_cast<i64>(val))
+                : static_cast<u64>(static_cast<std::make_unsigned_t<T>>(val))),
+        neg(std::signed_integral<T> && val < 0),
+        width(w),
+        fill(f) {}
 };
-
-template <typename T>
-inline constexpr bool kIsHex = false;
-template <typename T>
-inline constexpr bool kIsHex<Hex<T>> = true;
-template <typename T>
-inline constexpr bool kIsPad = false;
-template <typename T>
-inline constexpr bool kIsPad<Pad<T>> = true;
 
 // Non-owning, fixed-capacity, null-terminated string builder view over any char buffer.
 class StringSink {
@@ -55,12 +57,6 @@ class StringSink {
 
   constexpr StringSink(char* buf, usize cap, usize* external_len) noexcept
       : data_(buf), cap_(cap), len_(external_len) {}
-
-  constexpr void clear() noexcept {
-    *len_ = 0;
-    if (cap_ > 0)
-      data_[0] = '\0';
-  }
 
   constexpr bool push_back(char c) noexcept {
     if (cap_ == 0 || *len_ + 1 >= cap_)
@@ -85,120 +81,42 @@ class StringSink {
     }
   }
 
+  // Appends `val` in `base` (2..36).
   template <std::integral T>
     requires(!std::same_as<T, bool>)
   constexpr usize append_int(T val, int base = 10) noexcept {
-    return append_int_padded(val, 0, ' ', base);
-  }
-
-  // Right-aligns `val` in at least `width` columns: fill ' ' matches printf("%*d"), fill '0'
-  // zero-pads the magnitude after any '-' sign (printf("%0*d")). `base` is 2..36.
-  template <std::integral T>
-    requires(!std::same_as<T, bool>)
-  constexpr usize append_int_padded(T val, usize width, char fill = ' ', int base = 10) noexcept {
     const bool neg = std::signed_integral<T> && val < 0;
     const u64 wide = static_cast<u64>(static_cast<std::make_unsigned_t<T>>(val));
     const u64 mag = neg ? u64{0} - static_cast<u64>(static_cast<i64>(val)) : wide;
-    return append_number(mag, neg, static_cast<u32>(base), width, fill, false);
+    return append_number(mag, neg, static_cast<u32>(base), 0, ' ', false);
   }
 
-  template <std::unsigned_integral T>
-  constexpr usize append_hex(T val, usize min_width = 0, bool uppercase = true) noexcept {
-    return append_number(val, false, 16, min_width, '0', uppercase);
+  GZ_OUTLINE usize append_vprintf(const char* fmt, std::va_list ap) noexcept {
+    if (cap_ == 0 || *len_ + 1 >= cap_)
+      return 0;
+    const usize avail = cap_ - *len_;
+    const int n = __builtin_vsnprintf(data_ + *len_, avail, fmt, ap);
+    if (n <= 0) {
+      data_[*len_] = '\0';
+      return 0;
+    }
+    const usize wrote = std::min(static_cast<usize>(n), avail - 1);
+    *len_ += wrote;
+    data_[*len_] = '\0';
+    return wrote;
   }
 
-  // printf's "%.<decimals>f": the exact binary value rounded half to even, "-" for any negative
-  // value (one that rounds to 0 and -0 included), every digit of a large one, "inf" and "nan".
-  GZ_OUTLINE constexpr usize append_fixed(f64 val, int decimals) noexcept {
-    decimals = std::clamp(decimals, 0, 9);
-    const u64 bits = std::bit_cast<u64>(val);
-    usize written = 0;
-    if (bits >> 63)
-      written += push_back('-') ? 1u : 0u;
-    const u32 biased = static_cast<u32>(bits >> 52) & 0x7FFu;
-    u64 mant = bits & ((u64{1} << 52) - 1);
-    if (biased == 0x7FFu)
-      return written + append(mant ? "nan" : "inf");
-    i32 e2 = -1074;
-    if (biased) {
-      mant |= u64{1} << 52;
-      e2 = static_cast<i32>(biased) - 1075;
-    }
-    // val = mant * 2^e2: the integer part's bits, and the fraction's as frac / 2^k.
-    constexpr usize kLimbs = 36;  // 1024 + 53 bits, or 1074 + 4
-    std::array<u32, kLimbs> whole{}, frac{};
-    const usize k = e2 < 0 ? static_cast<usize>(-e2) : 0;
-    for (u32 b = 0; b < 53; ++b) {
-      if (!(mant >> b & 1u))
-        continue;
-      const i64 pos = static_cast<i64>(b) + e2;
-      if (pos >= 0)
-        whole[static_cast<usize>(pos) / 32] |= u32{1} << (pos % 32);
-      else
-        frac[b / 32] |= u32{1} << (b % 32);
-    }
-    // The fraction's digits, one past those kept: frac * 10, the bits from k on the digit.
-    const auto next_digit = [&]() noexcept {
-      u64 carry = 0;
-      for (u32& l : frac) {
-        const u64 v = u64{l} * 10u + carry;
-        l = static_cast<u32>(v);
-        carry = v >> 32;
-      }
-      u32 digit = 0;
-      for (usize i = k; i < k + 4; ++i) {
-        if (frac[i / 32] >> (i % 32) & 1u) {
-          digit |= 1u << (i - k);
-          frac[i / 32] &= ~(u32{1} << (i % 32));
-        }
-      }
-      return digit;
-    };
-    std::array<char, 10> fd{};
-    for (int i = 0; i < decimals; ++i)
-      fd[static_cast<usize>(i)] = static_cast<char>('0' + (k ? next_digit() : 0));
-    const u32 next = k ? next_digit() : 0;
-    bool rest = false;
-    for (const u32 l : frac)
-      rest = rest || l != 0;
-    const bool odd = decimals ? (fd[static_cast<usize>(decimals - 1)] - '0') & 1 : whole[0] & 1u;
-    if (next > 5 || (next == 5 && (rest || odd))) {
-      int i = decimals - 1;
-      for (; i >= 0 && fd[static_cast<usize>(i)] == '9'; --i)
-        fd[static_cast<usize>(i)] = '0';
-      if (i >= 0) {
-        ++fd[static_cast<usize>(i)];
-      } else {
-        for (u32& l : whole)
-          if (++l != 0)
-            break;
-      }
-    }
-    // The integer part in chunks of 9 digits, the lowest first.
-    std::array<u32, 40> chunks{};
-    usize n_chunks = 0;
-    usize top = kLimbs;
-    while (top > 0 && whole[top - 1] == 0)
-      --top;
-    do {
-      u64 rem = 0;
-      for (usize i = top; i-- > 0;) {
-        const u64 v = rem << 32 | whole[i];
-        whole[i] = static_cast<u32>(v / 1000000000u);
-        rem = v % 1000000000u;
-      }
-      chunks[n_chunks++] = static_cast<u32>(rem);
-      while (top > 0 && whole[top - 1] == 0)
-        --top;
-    } while (top > 0 && n_chunks < chunks.size());
-    written += append_int(chunks[n_chunks - 1]);
-    for (usize i = n_chunks - 1; i-- > 0;)
-      written += append_int_padded(chunks[i], 9, '0');
-    if (decimals > 0) {
-      written += push_back('.') ? 1u : 0u;
-      written += append({fd.data(), static_cast<usize>(decimals)});
-    }
-    return written;
+  usize printf(const char* fmt, ...) noexcept __attribute__((format(printf, 2, 3))) {
+    std::va_list ap;
+    va_start(ap, fmt);
+    const usize wrote = append_vprintf(fmt, ap);
+    va_end(ap);
+    return wrote;
+  }
+
+  // printf's "%.<decimals>f".
+  usize append_fixed(f64 val, int decimals) noexcept {
+    return printf("%.*f", std::clamp(decimals, 0, 9), val);
   }
 
   // Appends each argument in order; returns the total chars written. Accepts strings (anything
@@ -235,10 +153,10 @@ class StringSink {
       return put_unsigned(v);
     } else if constexpr (std::is_same_v<T, Fixed>) {
       return append_fixed(v.v, v.decimals);
-    } else if constexpr (kIsHex<T>) {
-      return append_hex(v.v, v.width, v.upper);
-    } else if constexpr (kIsPad<T>) {
-      return append_int_padded(v.v, v.width, v.fill);
+    } else if constexpr (std::is_same_v<T, Hex>) {
+      return append_number(v.v, false, 16, v.width, '0', v.upper);
+    } else if constexpr (std::is_same_v<T, Pad>) {
+      return append_number(v.mag, v.neg, 10, v.width, v.fill, false);
     } else {
       return append(std::string_view(v));
     }
@@ -324,13 +242,7 @@ class FixedString {
     buf_[len_] = '\0';
   }
 
-  constexpr bool push_back(char c) noexcept {
-    if (len_ + 1 >= Capacity)
-      return false;
-    buf_[len_++] = c;
-    buf_[len_] = '\0';
-    return true;
-  }
+  constexpr bool push_back(char c) noexcept { return sink().push_back(c); }
 
   constexpr void pop_back() noexcept {
     if (len_ > 0)
@@ -387,6 +299,16 @@ constexpr std::string_view cstr_view(const char* s, usize cap) noexcept {
   return {s, n};
 }
 
+constexpr int ascii_hex_digit(char c) noexcept {
+  if (c >= '0' && c <= '9')
+    return c - '0';
+  if (c >= 'a' && c <= 'f')
+    return c - 'a' + 10;
+  if (c >= 'A' && c <= 'F')
+    return c - 'A' + 10;
+  return -1;
+}
+
 constexpr char ascii_lower(char c) noexcept {
   return (c >= 'A' && c <= 'Z') ? static_cast<char>(c + ('a' - 'A')) : c;
 }
@@ -425,14 +347,12 @@ constexpr bool icontains(std::string_view hay, std::string_view needle) noexcept
 constexpr std::optional<u64> parse_u64_core(std::string_view s, u32 base = 10) noexcept {
   if (s.empty())
     return std::nullopt;
+  const bool has_hex_prefix = s.size() >= 2 && s[0] == '0' && (s[1] == 'x' || s[1] == 'X');
   if (base == 0) {
-    if (s.size() >= 2 && s[0] == '0' && (s[1] == 'x' || s[1] == 'X')) {
-      base = 16;
+    base = has_hex_prefix ? 16u : 10u;
+    if (has_hex_prefix)
       s.remove_prefix(2);
-    } else {
-      base = 10;
-    }
-  } else if (base == 16 && s.size() >= 2 && s[0] == '0' && (s[1] == 'x' || s[1] == 'X')) {
+  } else if (base == 16 && has_hex_prefix) {
     s.remove_prefix(2);
   }
   if (s.empty() || base < 2 || base > 16)
@@ -440,15 +360,10 @@ constexpr std::optional<u64> parse_u64_core(std::string_view s, u32 base = 10) n
 
   u64 acc = 0;
   for (char c : s) {
-    u32 d = 0;
-    if (c >= '0' && c <= '9')
-      d = static_cast<u32>(c - '0');
-    else if (c >= 'a' && c <= 'f')
-      d = static_cast<u32>(c - 'a' + 10);
-    else if (c >= 'A' && c <= 'F')
-      d = static_cast<u32>(c - 'A' + 10);
-    else
+    const int d_signed = ascii_hex_digit(c);
+    if (d_signed < 0)
       return std::nullopt;
+    const u32 d = static_cast<u32>(d_signed);
     if (d >= base)
       return std::nullopt;
     if (acc > (UINT64_MAX - d) / base)
@@ -488,36 +403,66 @@ constexpr std::optional<i64> parse_i64(std::string_view s, u32 base = 10) noexce
   return -static_cast<i64>(*mag);
 }
 
-// Parses a plain decimal real ("-12", "3.5", "+.25"); no exponents, inf or nan. Whitespace around
-// the number is ignored; anything else fails.
-constexpr std::optional<f64> parse_f64(std::string_view s) noexcept {
-  s = trim_ascii(s);
+// Consumes a plain decimal real ("-12", "3.5", "+.25") from the front of `s`; no exponents, inf
+// or nan. Exact-mantissa division avoids binary 0.1 accumulation drift.
+constexpr std::optional<f64> consume_f64(std::string_view& s) noexcept {
+  std::string_view t = s;
   bool neg = false;
-  if (!s.empty() && (s.front() == '-' || s.front() == '+')) {
-    neg = s.front() == '-';
-    s.remove_prefix(1);
+  if (!t.empty() && (t.front() == '-' || t.front() == '+')) {
+    neg = t.front() == '-';
+    t.remove_prefix(1);
   }
-  f64 val = 0.0;
-  f64 place = 0.0;  // 0 until the '.' has been seen
+  u64 mant = 0;
+  u32 mant_digits = 0;
+  u32 frac_digits = 0;
+  u32 extra_frac = 0;
+  bool seen_dot = false;
   bool any_digit = false;
-  for (char c : s) {
-    if (c == '.' && place == 0.0) {
-      place = 0.1;
+  f64 extra_int = 1.0;
+  while (!t.empty()) {
+    const char c = t.front();
+    if (c == '.' && !seen_dot) {
+      seen_dot = true;
+      t.remove_prefix(1);
     } else if (c >= '0' && c <= '9') {
       any_digit = true;
-      if (place == 0.0) {
-        val = val * 10.0 + static_cast<f64>(c - '0');
-      } else {
-        val += static_cast<f64>(c - '0') * place;
-        place *= 0.1;
+      const u32 d = static_cast<u32>(c - '0');
+      if (mant_digits < 18) {
+        mant = mant * 10 + d;
+        if (mant_digits > 0 || d != 0)
+          ++mant_digits;
+        if (seen_dot) {
+          if (frac_digits < 15)
+            ++frac_digits;
+          else
+            ++extra_frac;
+        }
+      } else if (!seen_dot) {
+        extra_int *= 10.0;
       }
+      t.remove_prefix(1);
     } else {
-      return std::nullopt;
+      break;
     }
   }
   if (!any_digit)
     return std::nullopt;
+  constexpr std::array<f64, 16> kTens = {
+      1.0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15,
+  };
+  f64 val = (static_cast<f64>(mant) * extra_int) / kTens[frac_digits];
+  for (u32 i = 0; i < extra_frac; ++i)
+    val /= 10.0;
+  s = t;
   return neg ? -val : val;
+}
+
+// Parses a plain decimal real ("-12", "3.5", "+.25"); no exponents, inf or nan. Whitespace around
+// the number is ignored; anything else fails.
+constexpr std::optional<f64> parse_f64(std::string_view s) noexcept {
+  s = trim_ascii(s);
+  const auto val = consume_f64(s);
+  return (val.has_value() && s.empty()) ? val : std::nullopt;
 }
 
 // Pops the next whitespace-separated token off the front of `rest` (empty when none remain).

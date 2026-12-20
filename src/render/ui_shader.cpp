@@ -34,21 +34,19 @@ struct BfshaFile {
       bad = true;
       return 0;
     }
-    u64 v = 0;
-    for (int i = bytes; i-- > 0;)
-      v = (v << 8) | d[at + static_cast<u64>(i)];
-    return v;
+    switch (bytes) {
+      case 1: return d[at];
+      case 2: return load_le<u16>(d + at);
+      case 4: return load_le<u32>(d + at);
+      case 8: return load_le<u64>(d + at);
+      default: bad = true; return 0;
+    }
   }
 
   bool name_is(u64 at, std::string_view name) noexcept {
     const u64 len = rd(at, 2);
-    if (bad || len != name.size() || !in_file(at + 2, len))
-      return false;
-    for (u64 i = 0; i < len; ++i) {
-      if (d[at + 2 + i] != static_cast<u8>(name[static_cast<usize>(i)]))
-        return false;
-    }
-    return true;
+    return !bad && len == name.size() && in_file(at + 2, len) &&
+           std::memcmp(d + at + 2, name.data(), static_cast<usize>(len)) == 0;
   }
 };
 
@@ -174,20 +172,22 @@ bool ui_shader_load() noexcept {
   }
 
   usize used = 0;
+  auto copy_chunk = [&](u64 off, u64 size) noexcept -> u8* {
+    u8* dst = g_kept.data() + used;
+    std::memcpy(dst, data.data() + off, static_cast<usize>(size));
+    used += (static_cast<usize>(size) + 15u) & ~usize{15u};
+    return dst;
+  };
   for (int i = 0; i < 2; ++i) {
     const std::array<UiShaderStage*, 2> stages = {&g_programs[static_cast<usize>(i)].vertex,
                                                   &g_programs[static_cast<usize>(i)].fragment};
     for (int s = 0; s < 2; ++s) {
-      u8* control = g_kept.data() + used;
-      std::memcpy(control, data.data() + at[i][s].control,
-                  static_cast<usize>(at[i][s].control_size));
-      used += (static_cast<usize>(at[i][s].control_size) + 15u) & ~usize{15u};
-      u8* code = g_kept.data() + used;
-      std::memcpy(code, data.data() + at[i][s].code, static_cast<usize>(at[i][s].code_size));
-      used += (static_cast<usize>(at[i][s].code_size) + 15u) & ~usize{15u};
+      const auto& st = at[i][s];
+      u8* control = copy_chunk(st.control, st.control_size);
+      u8* code = copy_chunk(st.code, st.code_size);
       *stages[s] = UiShaderStage{
-          control, static_cast<u32>(at[i][s].control_size),
-          code, static_cast<u32>(at[i][s].code_size),
+          control, static_cast<u32>(st.control_size),
+          code, static_cast<u32>(st.code_size),
       };
     }
   }

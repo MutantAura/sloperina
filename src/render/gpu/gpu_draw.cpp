@@ -1,7 +1,6 @@
 #include <array>
 
 #include "render/gpu/gpu_state.hpp"
-#include "render/ui_curves.hpp"
 
 namespace gz::render {
 
@@ -13,10 +12,7 @@ namespace gpu {
 
 namespace detail {
 
-f32 clip_z(f32 d) noexcept {
-  const bool gl = !g.depth_mode || g.depth_mode(g_dev) == kDepthModeNearIsMinusW;
-  return gl ? 2.0f * d - 1.0f : d;
-}
+f32 clip_z(f32 d) noexcept { return g_gl_depth ? 2.0f * d - 1.0f : d; }
 
 }  // namespace detail
 
@@ -54,10 +50,6 @@ void push_quad(const Quad& q) noexcept {
 
 bool icon_is_uploaded(i32 slot) noexcept {
   return slot >= 0 && slot < kIconAtlasSlots && g_icon_uploaded[static_cast<usize>(slot)];
-}
-
-bool ctrl_tex_ready(int dev) noexcept {
-  return dev >= 0 && dev < 3 && g_ctrl_ok[dev];
 }
 
 namespace {

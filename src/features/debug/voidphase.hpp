@@ -20,7 +20,6 @@ class VoidPhaseFeature final : public app::Feature {
 
   constexpr VoidPhaseFeature() noexcept = default;
 
-  std::string_view name() const noexcept override { return "voidphase"; }
   void on_frame(bool menu_open) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
 

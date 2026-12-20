@@ -19,12 +19,10 @@ class FreecamFeature final : public app::Feature {
  public:
   constexpr FreecamFeature() noexcept = default;
 
-  std::string_view name() const noexcept override { return "freecam"; }
   void on_frame(bool menu_open) noexcept override;
   void on_input(platform::InputArbitrator& arb) noexcept override;
   void on_ui_frame(render::UiFrame& ui) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
-  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
   bool remote_freecam(std::string_view args, StringSink& out) noexcept;
 
   // On or off; false when it couldn't go on (no camera, or not one known).
@@ -54,6 +52,7 @@ class FreecamFeature final : public app::Feature {
   void back_to_link() noexcept;
   void follow_frame() noexcept;
   void keep_follow_off() noexcept;
+  void aim_at(f64 tx, f64 ty, f64 tz) noexcept;
   void look_from_angles() noexcept;
   void push_view() noexcept;
 

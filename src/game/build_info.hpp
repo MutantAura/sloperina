@@ -93,7 +93,6 @@ struct BuildOffsets {
   ReqOff camera_ptr;
   ReqOff frame_counter;
   ReqOff actor_mgr_ptr;
-  ReqOff vt_life;
 
   ReqOff vt_cct_property;
   ReqOff vt_cct_body;

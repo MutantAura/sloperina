@@ -1,6 +1,7 @@
 #pragma once
 
 #include <span>
+#include <utility>
 
 #include "core/alloc.hpp"
 #include "core/types.hpp"
@@ -20,12 +21,11 @@ class ZstdDict {
   ZstdDict(const ZstdDict&) = delete;
   ZstdDict& operator=(const ZstdDict&) = delete;
 
-  ZstdDict(ZstdDict&& o) noexcept : dict_(o.dict_) { o.dict_ = nullptr; }
+  ZstdDict(ZstdDict&& o) noexcept : dict_(std::exchange(o.dict_, nullptr)) {}
   ZstdDict& operator=(ZstdDict&& o) noexcept {
     if (this != &o) {
       reset();
-      dict_ = o.dict_;
-      o.dict_ = nullptr;
+      dict_ = std::exchange(o.dict_, nullptr);
     }
     return *this;
   }
@@ -50,12 +50,8 @@ usize zstd_content_size(std::span<const u8> src) noexcept;
 // The dictionary ID a frame asks for; 0 = none.
 u32 zstd_frame_dict_id(std::span<const u8> src) noexcept;
 
-// Decompresses a frame of `size` bytes (its header's content size) with `dict` (nullptr: none).
-// Empty unless exactly `size` bytes came out, with *why set; nothing is left allocated either way.
-GameBuf zstd_decompress(std::span<const u8> src, usize size, const ZstdDict* dict,
-                        const char** why = nullptr) noexcept;
-
-// The same with the size from the frame's header.
+// Decompresses a frame using the content size from its header with `dict` (nullptr: none).
+// Empty unless the full header size came out, with *why set; nothing is left allocated either way.
 GameBuf zstd_decompress(std::span<const u8> src, const ZstdDict* dict = nullptr,
                         const char** why = nullptr) noexcept;
 

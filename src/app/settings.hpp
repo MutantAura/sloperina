@@ -1,7 +1,10 @@
 #pragma once
 
+#include <array>
+#include <initializer_list>
 #include <limits>
 #include <optional>
+#include <span>
 #include <string_view>
 #include <type_traits>
 #include <utility>
@@ -33,6 +36,10 @@ class SettingsVisitor {
              i32 max = std::numeric_limits<i32>::max()) noexcept;
   // Bit masks, written in decimal.
   void visit(std::string_view key, u32& value) noexcept;
+  // Packs/unpacks up to 32 bools as a decimal bitmask.
+  void visit_bits(std::string_view key, std::span<bool> bits) noexcept;
+  // Visits a list of (key, bool*) settings.
+  void visit_bools(std::initializer_list<std::pair<std::string_view, bool*>> pairs) noexcept;
 
   template <typename Enum>
     requires std::is_enum_v<Enum>
@@ -80,6 +87,11 @@ struct CoreSettings {
   bool input_display_while_exploring = false;
   bool watch_box_header = true;
 };
+
+inline constexpr std::array<i32, 4> kMenuScales = {0, 32, 40, 48};  // menu_size 0..3
+constexpr i32 menu_size_of(i32 scale) noexcept {
+  return (scale == 32 || scale == 2) ? 1 : scale == 40 ? 2 : (scale == 48 || scale == 3) ? 3 : 0;
+}
 
 CoreSettings& core_settings() noexcept;
 

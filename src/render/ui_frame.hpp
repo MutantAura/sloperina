@@ -16,6 +16,9 @@ inline constexpr i32 kScaleOne = 16;  // 1.0x scale in 1/16th steps
 // Inline menu/HUD icon codes.
 namespace gfx_icon {
 inline constexpr u8 kNone = 0;
+inline constexpr u8 kCheckOff = 0x01;
+inline constexpr u8 kCheckOn = 0x02;
+inline constexpr u8 kWideRest = 0x03;
 inline constexpr u8 kRemove = 0x04;
 inline constexpr u8 kFolder = 0x05;
 inline constexpr u8 kWrench = 0x06;
@@ -24,6 +27,7 @@ inline constexpr u8 kDown = 0x08;
 inline constexpr u8 kAdd = 0x09;
 inline constexpr u8 kRight = 0x0B;
 inline constexpr u8 kLeft = 0x0C;
+inline constexpr u8 kPicture = 0x0E;
 inline constexpr u8 kFolderAdd = 0x10;
 inline constexpr u8 kFolderRemove = 0x11;
 inline constexpr u8 kFolderUp = 0x12;
@@ -43,11 +47,8 @@ enum class RowKind : u8 {
   ToggleOn,
   ToggleOff,
   Back,
-  Hint,
   Gap,
   Line,
-  Caption,
-  Watch,
 };
 
 struct RowMeta {
@@ -96,7 +97,7 @@ struct TextPanel {
   std::array<char, 256> hint{};
   std::array<char, 64> inner_widest{};  // a list inside: its longest line (on screen or not) ...
   u8 inner_indent = 0;                  // ... at this indent
-  // The menu panel: the GPU UI's own words (render/gpu/ui_text.hpp kUiWords) in the menu's language.
+  // The menu panel: the GPU UI's own words (gpu::kUiWords) in the menu's language.
   std::array<std::array<char, 48>, 5> ui_words{};
   bool translated = false;  // a language other than English is in use
   std::array<RowMeta, kPanelRows> row_meta{};
@@ -162,7 +163,7 @@ struct LogNoticeEntry {
 
 struct LogFrame {
   usize count = 0;
-  std::array<LogNoticeEntry, 8> entries{};
+  std::array<LogNoticeEntry, 4> entries{};
 };
 
 struct InputDisplayFrame {
@@ -215,6 +216,11 @@ struct UiFrame {
   GuideFrame guide{};
   PauseIconState pause_icon{};
   SplashState splash{};
+
+  bool has_visible() const noexcept {
+    return menu.visible || watches.visible || log_notices.count > 0 || input_display.visible ||
+           guide.visible || pause_icon.visible || splash.visible;
+  }
 };
 
 // Publishes text panels from the game thread to the NVN render thread without locks.
@@ -255,5 +261,28 @@ struct PanelPlace {
 PanelPlace panel_drawn_at(MovedPanel panel) noexcept;
 void set_panel_drawn_at(MovedPanel panel, i32 x, i32 y) noexcept;
 void reset_panel_drawn_at(MovedPanel panel) noexcept;
+
+namespace gpu {
+
+// In a menu row's value: what follows here is drawn after the value's chevrons (a number's
+// "/ max").
+inline constexpr char kValueAfter = '\x1F';
+
+// The words the GPU UI draws itself (the watches' header, the menu's controls bar, a
+// command with no buttons).
+inline constexpr std::array<std::string_view, 5> kUiWords = {"watches", "select", "return", "close", "unbound"};
+
+using UiTranslate = std::string_view (*)(std::string_view en) noexcept;
+void set_ui_translator(UiTranslate fn) noexcept;
+// Game thread: kUiWords translated into `panel`.
+void translate_ui_words(TextPanel& panel) noexcept;
+// Render thread: the panel whose words ui_tr gives (the frame being drawn), or none: English.
+void use_ui_words(const TextPanel* panel) noexcept;
+// One of kUiWords in the language of the frame being drawn; any other text as it is.
+std::string_view ui_tr(std::string_view en) noexcept;
+// The frame being drawn is in a language other than English.
+bool ui_translated() noexcept;
+
+}  // namespace gpu
 
 }  // namespace gz::render

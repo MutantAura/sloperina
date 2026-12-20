@@ -11,6 +11,7 @@
 
 #include "core/alloc.hpp"
 #include "core/containers.hpp"
+#include "core/fn_ref.hpp"
 #include "core/string.hpp"
 #include "core/types.hpp"
 #include "platform/sd_ipc.hpp"
@@ -87,7 +88,7 @@ enum class DirEntryType : i8 {
 struct DirEntry {
   char name[769]{};
   u8 pad0[3]{};
-  DirEntryType type = DirEntryType::File;
+  DirEntryType type = DirEntryType::Directory;
   u8 pad1[3]{};
   i64 size = 0;
 
@@ -122,10 +123,10 @@ class IFileSystem {
   virtual bool mount() noexcept = 0;
   virtual bool is_mounted() const noexcept = 0;
 
-  // One-shot helpers
+  // One-shot helpers (default implementations delegate to open_file/create_file/delete_file)
   [[nodiscard]] virtual Result<void, FsError> create_dir(std::string_view path) noexcept = 0;
-  [[nodiscard]] virtual Result<usize, FsError> read_file(std::string_view path, std::span<u8> out) noexcept = 0;
-  [[nodiscard]] virtual Result<void, FsError> write_file(std::string_view path, std::span<const u8> data) noexcept = 0;
+  [[nodiscard]] virtual Result<usize, FsError> read_file(std::string_view path, std::span<u8> out) noexcept;
+  [[nodiscard]] virtual Result<void, FsError> write_file(std::string_view path, std::span<const u8> data) noexcept;
   [[nodiscard]] virtual Result<void, FsError> delete_file(std::string_view path) noexcept = 0;
 
   // Streaming / offset file operations
@@ -237,16 +238,50 @@ inline Result<ScopedDir, FsError> IFileSystem::open_scoped_dir(std::string_view 
   return fs.create_dir(path);
 }
 
+// Creates a new empty file at `path` and opens it for writing (with append enabled).
+[[nodiscard]] inline Result<ScopedFile, FsError> open_new_file(IFileSystem& fs,
+                                                               std::string_view path) noexcept {
+  if (auto made = fs.create_file(path, 0); !made.has_value())
+    return Err(made.error());
+  return fs.open_scoped_file(path, OpenMode::Write | OpenMode::AllowAppend);
+}
+
+// Ensures directory `dir` exists, deletes any existing file at `path`, creates and opens `path`.
+[[nodiscard]] inline Result<ScopedFile, FsError> create_write_file(IFileSystem& fs,
+                                                                   std::string_view dir,
+                                                                   std::string_view path) noexcept {
+  if (auto made = ensure_dir_path(fs, dir); !made.has_value())
+    return Err(made.error());
+  (void)fs.delete_file(path);
+  return open_new_file(fs, path);
+}
+
+// True when `path` can be opened for reading.
+inline bool file_exists(IFileSystem& fs, std::string_view path) noexcept {
+  return fs.open_scoped_file(path, OpenMode::Read).has_value();
+}
+
+// Enumerates entries in directory `path`, calling `fn(entry)` for each until it returns false.
+[[nodiscard]] inline Result<void, FsError> for_each_dir_entry(
+    IFileSystem& fs, std::string_view path, FnRef<bool(const DirEntry&)> fn,
+    OpenDirMode mode = OpenDirMode::All) noexcept {
+  GZ_TRY(dir, fs.open_scoped_dir(path, mode));
+  DirEntry entry{};
+  for (;;) {
+    GZ_TRY(n, dir.read(std::span(&entry, 1)));
+    if (n == 0 || !fn(entry))
+      break;
+  }
+  return {};
+}
+
 // Appends `data` to the end of `path`, creating the file if needed.
 [[nodiscard]] inline Result<void, FsError> append_file(IFileSystem& fs, std::string_view path,
                                          std::span<const u8> data) noexcept {
   constexpr auto kMode = OpenMode::Write | OpenMode::AllowAppend;
   auto file = fs.open_scoped_file(path, kMode);
-  if (!file.has_value()) {
-    if (auto made = fs.create_file(path, 0); !made.has_value())
-      return Err(made.error());
-    file = fs.open_scoped_file(path, kMode);
-  }
+  if (!file.has_value())
+    file = open_new_file(fs, path);
   if (!file.has_value())
     return Err(file.error());
   GZ_TRY(size, file->size());
@@ -264,6 +299,24 @@ using SdWirePath = std::array<char, 0x301>;
 
 inline bool is_sd_mount_path(std::string_view path) noexcept {
   return path.starts_with("ootgz:") || path.starts_with("sd:");
+}
+
+inline Result<usize, FsError> IFileSystem::read_file(std::string_view path,
+                                                     std::span<u8> out) noexcept {
+  GZ_TRY(sf, open_scoped_file(path, OpenMode::Read));
+  GZ_TRY(fsize, sf.size());
+  if (static_cast<usize>(fsize) > out.size())
+    return Err(FsError::BufferTooSmall);
+  return sf.read_at(0, out.subspan(0, static_cast<usize>(fsize)));
+}
+
+inline Result<void, FsError> IFileSystem::write_file(std::string_view path,
+                                                     std::span<const u8> data) noexcept {
+  (void)delete_file(path);
+  if (auto cr = create_file(path, static_cast<i64>(data.size())); !cr.has_value())
+    return cr;
+  GZ_TRY(sf, open_scoped_file(path, OpenMode::Write | OpenMode::AllowAppend));
+  return sf.write_at(0, data, true);
 }
 
 // Validates and strips "ootgz:" / "sd:" prefix for kaiHEN private SD fallback
@@ -323,8 +376,6 @@ class SdFs final : public IFileSystem {
   bool is_mounted() const noexcept override { return mounted_; }
 
   [[nodiscard]] Result<void, FsError> create_dir(std::string_view path) noexcept override;
-  [[nodiscard]] Result<usize, FsError> read_file(std::string_view path, std::span<u8> out) noexcept override;
-  [[nodiscard]] Result<void, FsError> write_file(std::string_view path, std::span<const u8> data) noexcept override;
   [[nodiscard]] Result<void, FsError> delete_file(std::string_view path) noexcept override;
 
   [[nodiscard]] Result<void, FsError> create_file(std::string_view path, i64 size) noexcept override;
@@ -364,6 +415,11 @@ class SdFs final : public IFileSystem {
   // The shared prologue of every path operation: an SD path needs the SD card mounted (tried once),
   // then picks the route (filling `wire` for PrivateSd); Rejected becomes InvalidPath.
   [[nodiscard]] Result<PathRoute, FsError> route(std::string_view path, SdWirePath& wire) noexcept;
+  // Routes `path` and dispatches to either kaiHEN `command` or `sdk_fn(cpath)`, noting the rc.
+  template <typename SdkFn>
+  [[nodiscard]] Result<u32, FsError> path_rc(std::string_view path, u32 command, SdkFn&& sdk_fn,
+                                             const void* input = nullptr,
+                                             usize input_size = 0) noexcept;
   // kaiHEN path command `command` on `wire`, under the lock.
   u32 private_path_call(u32 command, const SdWirePath& wire, const void* input = nullptr,
                         usize input_size = 0, u32* out_handle = nullptr) noexcept;

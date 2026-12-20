@@ -2,7 +2,6 @@
 
 #include <array>
 #include <cmath>
-#include <cstdio>
 
 #include "app/remote_args.hpp"
 #include "app/remote_menu.hpp"
@@ -24,13 +23,12 @@ constinit std::array<game::ActorNear, kNearSearch> g_near{};
 
 // "vy=6.125 hs=5.000", or "vy=- hs=-" where Link's velocity isn't known.
 FixedString<48> motion_text(const game::LinkState& s) noexcept {
-  std::array<char, 48> buf{};
+  FixedString<48> out;
   if (s.has_velocity)
-    std::snprintf(buf.data(), buf.size(), "vy=%.3f hs=%.3f", static_cast<double>(s.velocity.y),
-                  static_cast<double>(std::hypot(s.velocity.x, s.velocity.z)));
+    out.cat("vy=", Fixed{s.velocity.y, 3}, " hs=", Fixed{std::hypot(s.velocity.x, s.velocity.z), 3});
   else
-    std::snprintf(buf.data(), buf.size(), "vy=- hs=-");
-  return FixedString<48>(std::string_view(buf.data()));
+    out.assign("vy=- hs=-");
+  return out;
 }
 
 // A menu item's value ("10 (bug)", "on", "250") is the one wanted: the whole of it, its number,
@@ -51,20 +49,13 @@ bool value_is(std::string_view now, std::string_view want) noexcept {
 }
 
 Until until_kind(std::string_view w) noexcept {
-  struct Name {
-    std::string_view name;
-    Until kind;
+  static constexpr std::array<std::string_view, 15> kNames{
+      "control", "dialog", "nodialog", "choice", "event", "noevent", "paused", "unpaused",
+      "map",     "moved",  "zr",       "still",  "actor", "value",   "wheel",
   };
-  static constexpr std::array<Name, 15> kNames{{
-      {"control", Until::Control}, {"dialog", Until::Dialog},     {"nodialog", Until::NoDialog},
-      {"choice", Until::Choice},   {"event", Until::Event},       {"noevent", Until::NoEvent},
-      {"paused", Until::Paused},   {"unpaused", Until::Unpaused}, {"map", Until::Map},
-      {"moved", Until::Moved},     {"zr", Until::Zr},             {"still", Until::Still},
-      {"actor", Until::Actor},     {"value", Until::Value},       {"wheel", Until::Wheel},
-  }};
-  for (const auto& n : kNames) {
-    if (iequals(w, n.name))
-      return n.kind;
+  for (usize i = 0; i < kNames.size(); ++i) {
+    if (iequals(w, kNames[i]))
+      return static_cast<Until>(i + 1);
   }
   return Until::None;
 }
@@ -140,7 +131,7 @@ bool parse_condition(std::string_view args, Condition& c, i32& max) noexcept {
     case Until::Moved:  // an optional distance first
       c.metres = 1.0f;
       if (starts_with_digit(rest)) {
-        const auto m = parse_decimal(next_token(rest));
+        const auto m = parse_f64(next_token(rest));
         if (!m || *m <= 0.0)
           return false;
         c.metres = static_cast<f32>(*m);
@@ -165,7 +156,7 @@ bool parse_condition(std::string_view args, Condition& c, i32& max) noexcept {
         return false;
       max = *n;
     } else if (iequals(word, "within") && c.kind == Until::Actor) {
-      const auto m = parse_decimal(next_token(rest));
+      const auto m = parse_f64(next_token(rest));
       if (!m || *m <= 0.0)
         return false;
       c.metres = static_cast<f32>(*m);
@@ -265,34 +256,29 @@ void status_text(StringSink& out, bool held) noexcept {
   const auto motion = motion_text(s);
   game::Dialog d;
   (void)game::read_dialog(d);
-  std::array<char, 24> dialog{};
+  FixedString<24> dialog;
   if (d.state == game::DialogState::Choice)
-    std::snprintf(dialog.data(), dialog.size(), "choice:%d", d.cursor);
+    dialog.cat("choice:", d.cursor);
   else if (d.state == game::DialogState::Other)
-    std::snprintf(dialog.data(), dialog.size(), "other:%d", d.raw);
+    dialog.cat("other:", d.raw);
   else
-    std::snprintf(dialog.data(), dialog.size(), "%.*s", pf_len(game::dialog_state_name(d.state)),
-                  game::dialog_state_name(d.state).data());
+    dialog.assign(game::dialog_state_name(d.state));
   FixedString<64> event = game::current_event_flow_name();
   if (event.empty())
     event.assign(game::event_running() ? "?" : "-");
   std::string_view screen = gd.has_value() ? gd->menu_screen_name() : std::string_view{};
   if (screen.empty())
     screen = "-";
-  static constexpr std::array<const char*, 3> kWheel{"closed", "opening", "open"};
+  static constexpr std::array<std::string_view, 3> kWheel{"closed", "opening", "open"};
   const i32 wheel = game::wheel_phase();
-  // whole, as long as they are: a line too long for the reply loses its end
-  reply_printf(out, true,
-               "screen=%.*s wheel=%s dialog=%s msg=%s event=%s frame=%u map=%s link=%s x=%.3f "
-               "y=%.3f z=%.3f facing=%.1f %s hand=%d zr=%d lock=%d ground=%d act=%d wpn=%d "
-               "held=%d menu=%d game_paused=%d warp=%s",
-               pf_len(screen), screen.data(), wheel >= 0 && wheel <= 2 ? kWheel[wheel] : "-",
-               dialog.data(), d.msg.empty() ? "-" : d.msg.c_str(), event.c_str(),
-               static_cast<unsigned>(game::frame_counter()), map.c_str(), at ? "yes" : "no",
-               static_cast<double>(pos.x), static_cast<double>(pos.y), static_cast<double>(pos.z),
-               static_cast<double>(s.facing), motion.c_str(), s.hand, s.zr, s.lock, s.ground,
-               s.action, s.weapon, held ? 1 : 0, menu_system().is_open() ? 1 : 0,
-               game_paused() ? 1 : 0, warp.c_str());
+  out.cat("screen=", screen, " wheel=", wheel >= 0 && wheel <= 2 ? kWheel[wheel] : "-",
+          " dialog=", dialog.view(), " msg=", d.msg.empty() ? std::string_view("-") : d.msg.view(),
+          " event=", event.view(), " frame=", game::frame_counter(), " map=", map.view(),
+          " link=", at ? "yes" : "no", " x=", Fixed{pos.x, 3}, " y=", Fixed{pos.y, 3},
+          " z=", Fixed{pos.z, 3}, " facing=", Fixed{s.facing, 1}, ' ', motion.view(),
+          " hand=", s.hand, " zr=", s.zr, " lock=", s.lock, " ground=", s.ground, " act=", s.action,
+          " wpn=", s.weapon, " held=", held ? 1 : 0, " menu=", menu_system().is_open() ? 1 : 0,
+          " game_paused=", game_paused() ? 1 : 0, " warp=", warp.view(), '\n');
 }
 
 }  // namespace gz::app::remote

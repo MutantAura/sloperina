@@ -40,11 +40,9 @@ struct OverlayLine {
   Vec3 a{};
   Vec3 b{};
   u32 rgba = 0;
-  f32 width = 0.0f;
   bool depth_test = false;  // hidden where the scenery is nearer
-  bool xray = false;
-  bool hit = false;  // drawn at the list's hit_fade
-  u8 rank = 0;       // its place in the list (OverlaySource)
+  bool hit = false;         // drawn at the list's hit_fade
+  u8 rank = 0;              // its place in the list (OverlaySource)
 };
 
 // A triangle a, b, c; with `parallelogram`, the parallelogram a, b, b + c - a, c.
@@ -54,11 +52,10 @@ struct OverlayTri {
   Vec3 c{};
   u32 rgba = 0;
   bool depth_test = false;  // hidden where the scenery is nearer
-  bool xray = false;
   bool parallelogram = false;
-  bool hit = false;  // drawn at the list's hit_fade
-  u8 rank = 0;       // its place in the list (OverlaySource)
-  u16 mark = 0;      // a void area's: the walls' lines in the list before its own
+  bool hit = false;         // drawn at the list's hit_fade
+  u8 rank = 0;              // its place in the list (OverlaySource)
+  u16 mark = 0;             // a void area's: the walls' lines in the list before its own
 };
 
 struct OverlayBar {
@@ -74,12 +71,6 @@ struct OverlayBar {
   FixedString<32> label{};
 };
 
-struct OverlayLabel {
-  Vec3 pos{};
-  u32 rgba = 0;
-  FixedString<32> text{};
-};
-
 // Link's box on the picture: x and y 0..1 (y down) round it, and its front, back and floor as
 // depth planes, depth = p[0] x + p[1] y + p[2].
 struct OverlayLinkBox {
@@ -92,7 +83,6 @@ inline constexpr usize kMaxOverlayLines = 2048;
 // interaction ranges 900, hitboxes 2400, cucco trail 384.
 inline constexpr usize kMaxOverlayTris = 960 + 160 + 1200 + 900 + 2400 + 384;
 inline constexpr usize kMaxOverlayBars = 32;
-inline constexpr usize kMaxOverlayLabels = 64;
 
 struct Overlay3DList {
   Mat44 view_proj = Mat44::zero();
@@ -101,10 +91,11 @@ struct Overlay3DList {
   FixedVec<OverlayLine, kMaxOverlayLines> lines{};
   FixedVec<OverlayTri, kMaxOverlayTris> tris{};
   FixedVec<OverlayBar, kMaxOverlayBars> bars{};
-  FixedVec<OverlayLabel, kMaxOverlayLabels> labels{};
   // Every alpha is multiplied by fade, and that of the `hit` lines and faces by hit_fade too.
   f32 fade = 0.0f;
   f32 hit_fade = 0.0f;
+
+  bool has_any() const noexcept { return !lines.empty() || !tris.empty() || !bars.empty(); }
 
   void clear() noexcept {
     has_camera = false;
@@ -112,7 +103,6 @@ struct Overlay3DList {
     lines.clear();
     tris.clear();
     bars.clear();
-    labels.clear();
   }
 
   // Copies o, its lists' elements only.
@@ -123,7 +113,6 @@ struct Overlay3DList {
     lines.assign_active(o.lines);
     tris.assign_active(o.tris);
     bars.assign_active(o.bars);
-    labels.assign_active(o.labels);
     fade = o.fade;
     hit_fade = o.hit_fade;
   }
@@ -132,8 +121,6 @@ struct Overlay3DList {
 struct ProjectedLine {
   Vec2 a{};
   Vec2 b{};
-  f32 za = 0.0f;
-  f32 zb = 0.0f;
   f32 wa = 0.0f;    // clip-space w of each end (distance ahead of the camera)
   f32 wb = 0.0f;
   f32 near = 0.0f;  // the smaller of the two
@@ -161,8 +148,6 @@ class Overlay3D {
            bool xray = false) noexcept;
   void ring(Vec3 center, f32 radius, u32 segments, u32 rgba, bool depth_test = false,
             f32 width = 2.0f, bool xray = false) noexcept;
-  void beam(Vec3 base, f32 radius, f32 height, u32 rgba, bool depth_test = false,
-            f32 width = 2.0f, bool xray = false) noexcept;
   void set_link_box(std::optional<OverlayLinkBox> box) noexcept { list_.link_box = box; }
   // Marks the lines and faces added from now on as `hit`, and as OverlaySource::Other's until
   // set_source. The runtime calls set_hit(false) before each feature draws.
@@ -178,12 +163,8 @@ class Overlay3D {
   void begin_group() noexcept { group_mark_ = walls_lines_; }
   const Mat44* view_proj() const noexcept { return list_.has_camera ? &list_.view_proj : nullptr; }
   void bar(const OverlayBar& b) noexcept;
-  void label(Vec3 pos, std::string_view text, u32 rgba) noexcept;
 
   usize line_count() const noexcept { return list_.lines.size(); }
-  usize tri_count() const noexcept { return list_.tris.size(); }
-  usize bar_count() const noexcept { return list_.bars.size(); }
-  usize label_count() const noexcept { return list_.labels.size(); }
 
  private:
   // Since the list was last put in order: [later, evict) holds the later sources' items (in order),

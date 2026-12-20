@@ -1,17 +1,16 @@
 #include "game/nav_state.hpp"
 
 #include <algorithm>
+#include <array>
 
 #include "game/env.hpp"
 #include "game/offsets.hpp"
+#include "game/pouch.hpp"
 
 namespace gz::game {
 
 namespace {
 
-constexpr u32 kUiMgrScreenCountOff = 0x08;
-constexpr u32 kUiMgrScreensOff = 0x10;
-constexpr u32 kUiMaxScreens = 256;
 constexpr std::string_view kWheelName = "ShortCut_00";
 
 constexpr std::string_view kDialogName = "MessageDialog_00";
@@ -20,57 +19,16 @@ constexpr std::string_view kMsgPrefix = "EventFlowMsg/";
 constinit uptr g_cached_wheel = 0;
 constinit uptr g_cached_dialog = 0;
 
-template <usize N>
-bool read_cstr(uptr addr, FixedString<N>& out) noexcept {
-  out.clear();
-  if (addr < 0x1000u)
-    return false;
-  const auto& env = active_env();
-  auto p = env.ptr<char>(addr);
-  for (usize i = 0; i + 1 < N; ++i) {
-    auto ch = p.read_at<char>(static_cast<u32>(i));
-    if (!ch.has_value())
-      break;
-    if (*ch == '\0')
-      break;
-    out.push_back(*ch);
-  }
-  return !out.empty();
-}
-
 bool screen_is_named(uptr screen_addr, std::string_view want) noexcept {
   const auto& env = active_env();
-  auto name_ptr = env.ptr<void>(screen_addr).read_at<uptr>(off::kUiScreenName);
-  if (!name_ptr.has_value())
-    return false;
-  FixedString<40> name;
-  return read_cstr(*name_ptr, name) && name.view() == want;
-}
-
-uptr find_screen_by_name(std::string_view want) noexcept {
-  const auto& env = active_env();
-  if (!env)
-    return 0;
-  auto mgr = env.singleton(env.build->ui_mgr_ptr);
-  if (!mgr.has_value())
-    return 0;
-  auto count = mgr->read_at<u32>(kUiMgrScreenCountOff);
-  auto screens = mgr->follow<void>(kUiMgrScreensOff);
-  if (!count.has_value() || !screens.has_value())
-    return 0;
-  const u32 n = std::min(*count, kUiMaxScreens);
-  for (u32 i = 0; i < n; ++i) {
-    auto scr = screens->read_at<uptr>(i * 8u);
-    if (scr.has_value() && *scr >= 0x1000u && screen_is_named(*scr, want))
-      return *scr;
-  }
-  return 0;
+  const auto name = env.read_cstr<40>(env.read_ptr(screen_addr + off::kUiScreenName));
+  return name.has_value() && !name->empty() && name->view() == want;
 }
 
 uptr cached_screen(uptr& cache, std::string_view want) noexcept {
   if (cache != 0 && screen_is_named(cache, want))
     return cache;
-  cache = find_screen_by_name(want);
+  cache = ui_find_screen([want](uptr scr) noexcept { return screen_is_named(scr, want); });
   return cache;
 }
 
@@ -116,9 +74,9 @@ bool read_dialog(Dialog& out) noexcept {
     out.cursor = static_cast<i32>(*cursor & 0xFFu);
   if (out.state == DialogState::Closed)
     return true;
-  FixedString<112> full;
-  if (auto m = w.read_at<uptr>(off::kMsgDlgMessage); m.has_value() && read_cstr(*m, full)) {
-    std::string_view s = full.view();
+  if (const auto full = env.read_cstr<112>(env.read_ptr(scr + off::kMsgDlgMessage));
+      full.has_value() && !full->empty()) {
+    std::string_view s = full->view();
     if (s.starts_with(kMsgPrefix))
       s.remove_prefix(kMsgPrefix.size());
     out.msg.assign(s);
@@ -127,17 +85,11 @@ bool read_dialog(Dialog& out) noexcept {
 }
 
 std::string_view dialog_state_name(DialogState state) noexcept {
-  switch (state) {
-    case DialogState::Closed: return "closed";
-    case DialogState::Typing: return "typing";
-    case DialogState::Waiting: return "waiting";
-    case DialogState::Turning: return "turning";
-    case DialogState::ChoiceOpening: return "choices";
-    case DialogState::Choice: return "choice";
-    case DialogState::Other: return "other";
-    case DialogState::Unknown: break;
-  }
-  return "?";
+  static constexpr std::array<std::string_view, 8> kNames = {
+      "?", "closed", "typing", "waiting", "turning", "choices", "choice", "other",
+  };
+  const auto idx = static_cast<usize>(state);
+  return idx < kNames.size() ? kNames[idx] : "?";
 }
 
 }  // namespace gz::game

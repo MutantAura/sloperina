@@ -92,7 +92,6 @@ constexpr std::array<const char*, 3> kFaceFiles = {
 
 constinit stbtt_fontinfo g_faces[3]{};
 constinit std::array<GameBuf, 3> g_face_data{};
-constinit std::array<bool, 3> g_face_loaded{};
 constinit GameBuf g_arena{};
 constinit usize g_arena_used = 0;
 // The glyph cache (render thread): open addressing by face, size and character. It's flushed only
@@ -124,10 +123,10 @@ constinit std::atomic<bool> g_ready{false};
 
 u32 load_be32(const u8* p) noexcept { return std::byteswap(load_le<u32>(p)); }
 
-// Loaded face for `face`, or -1.
+// Loaded face for `face`, or -1 (all 3 faces load together before g_ready is set).
 int loaded_face(FontFace face) noexcept {
   const int fi = std::to_underlying(face);
-  return (fi >= 0 && fi < 3 && g_face_loaded[fi]) ? fi : -1;
+  return (fi >= 0 && fi < 3 && g_ready.load(std::memory_order_acquire)) ? fi : -1;
 }
 
 // BFOTF: big-endian words XORed with a key derived from the header. XORing each word's raw bytes
@@ -169,15 +168,12 @@ bool game_font_load() noexcept {
       ok = false;
     } else {
       g_face_data[i] = std::move(d);
-      g_face_loaded[i] = true;
     }
   }
   game::romfs_release();  // the zstd dictionary is only needed for loading
   if (!ok) {
-    for (int i = 0; i < 3; ++i) {
+    for (int i = 0; i < 3; ++i)
       g_face_data[i] = GameBuf{};
-      g_face_loaded[i] = false;
-    }
     g_arena = GameBuf{};
     g_scratch = GameBuf{};
     return false;
@@ -185,8 +181,7 @@ bool game_font_load() noexcept {
   flush_cache();
   g_ready.store(true, std::memory_order_release);
   platform::log_printf("game fonts: Clarimo UD PE and the button glyphs loaded (%u ms)",
-                       static_cast<unsigned>((platform::monotonic_ticks() - start) * 1000u /
-                                             platform::tick_frequency()));
+                       static_cast<unsigned>(platform::ticks_to_ms(platform::monotonic_ticks() - start)));
   return true;
 }
 
@@ -310,7 +305,6 @@ const RasterGlyph* game_font_glyph(FontFace face, u32 codepoint, i32 pixel_heigh
                         .h = h > 0 ? h : 0,
                         .xoff = x0,
                         .yoff = y0,
-                        .advance = static_cast<i32>(static_cast<f32>(adv) * scale + 0.5f),
                         .advance64 = static_cast<i32>(static_cast<f32>(adv) * scale * 64.0f + 0.5f),
                         .key = (static_cast<u32>(fi) << 28) | (static_cast<u32>(pixel_height) << 20) |
                                (codepoint & 0xFFFFFu)};

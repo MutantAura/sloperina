@@ -8,7 +8,6 @@
 #include "core/string.hpp"
 #include "platform/buttons.hpp"
 #include "platform/time.hpp"
-#include "render/gpu/ui_text.hpp"
 
 // The menu in the game's style: the menu's rows are
 // first set on gz's grid of cells as gz's menu sets them (an item's line, its checkbox, icon, picture and
@@ -43,14 +42,17 @@ struct StyleDef {
   u32 rgb;
   FontFace face;
 };
-constexpr std::array<StyleDef, kStyles> kStyleDefs = {{{0xECE8DEu, FontFace::Regular},
-                                                       {0xFFFFFFu, FontFace::Bold},
-                                                       {0xF5D685u, FontFace::Bold},
-                                                       {0x969187u, FontFace::Regular},
-                                                       {0x5A5752u, FontFace::Regular}}};
+constexpr std::array<StyleDef, kStyles> kStyleDefs = {{{kNormalRgb, FontFace::Regular},
+                                                       {kSelectedRgb, FontFace::Bold},
+                                                       {kTitleRgb, FontFace::Bold},
+                                                       {kDimRgb, FontFace::Regular},
+                                                       {kFaintRgb, FontFace::Regular}}};
 constexpr u32 kBandLightRgb = 0xFFF4DCu;
 
-constexpr u8 kCheckOff = 0x01, kCheckOn = 0x02, kWideRest = 0x03, kPicture = 0x0E, kFiller = 0x7F;
+using gfx_icon::kCheckOff;
+using gfx_icon::kCheckOn;
+using gfx_icon::kPicture;
+using gfx_icon::kWideRest;
 
 constexpr f32 kTitleGapFp = 11.0f;
 constexpr f32 kMenuPadFp = 9.0f;
@@ -502,7 +504,6 @@ u32 colour_at(const MRow& r, int col, int style) noexcept {
   return kStyleDefs[style].rgb;
 }
 
-void chevron(int dir, f32 h, f32 x, f32 y, GpuColor col) noexcept { draw_gz_chevron(dir, h, x, y, col); }
 enum { kRight, kLeft, kUp, kDown };
 
 void draw_run(const MRow& r, const char* s, int n, FontFace face, f32 x, u32 rgb) noexcept {
@@ -519,9 +520,9 @@ f32 text_word(const MRow& r, const char* w, int n, int c, int style, f32 x, bool
   if (n == 1 && (w[0] == '<' || w[0] == '>') && (r.kind == kTitle || (r.kind == kItem && c >= r.switch_from))) {
     const f32 cw = chev * 0.56f;
     if (draw)
-      chevron(w[0] == '<' ? kLeft : kRight, chev, gpu_x + x + cw / 2.0f,
-              gpu_y + static_cast<f32>(r.baseline) - icon_mid(r),
-              colour(r.kind == kTitle ? kStyleDefs[kDim].rgb : rgb));
+      draw_gz_chevron(w[0] == '<' ? kLeft : kRight, chev, gpu_x + x + cw / 2.0f,
+                      gpu_y + static_cast<f32>(r.baseline) - icon_mid(r),
+                      colour(r.kind == kTitle ? kStyleDefs[kDim].rgb : rgb));
     return cw;
   }
   int pre = 0, post = 0;
@@ -552,15 +553,12 @@ f32 text_word(const MRow& r, const char* w, int n, int c, int style, f32 x, bool
       width += button_glyph(r, other, x + width, draw, kStyleDefs[kNormal].rgb);
     }
     const bool colon = post > 0 && w[n - post] == ':';  // a ':' after a button is the glyph's to say
-    const int shown = post - colon;
-    if (colon) {
-      if (draw && shown > 0)
-        draw_run(r, w + n - post + 1, shown, face, x + width, rgb);
-      width += shown > 0 ? measure(face, r.em, std::string_view(w + n - post + 1, static_cast<usize>(shown))) : 0.0f;
-    } else if (post) {
+    const int tail_off = n - post + (colon ? 1 : 0);
+    const int shown = post - (colon ? 1 : 0);
+    if (shown > 0) {
       if (draw)
-        draw_run(r, w + n - post, post, face, x + width, rgb);
-      width += measure(face, r.em, std::string_view(w + n - post, static_cast<usize>(post)));
+        draw_run(r, w + tail_off, shown, face, x + width, rgb);
+      width += measure(face, r.em, std::string_view(w + tail_off, static_cast<usize>(shown)));
     }
     return width;
   }
@@ -618,40 +616,10 @@ void draw_picture(GamePic pic, f32 cx, f32 cy, f32 max_w, f32 max_h) noexcept {
 
 int checkbox_size(const MRow& r) noexcept { return static_cast<int>(static_cast<f32>(r.em) * 0.8f + 0.5f); }
 
-// an icon cell (or two) at left: a checkbox, a chevron, a cross, the gear, or gz's art as a shape
+// an icon cell (or two) at left: delegates to unified draw_text_icon
 void menu_icon(const MRow& r, u8 k, f32 left, int cells, int style) noexcept {
-  const f32 width = static_cast<f32>(cells) * kCellW * static_cast<f32>(g_scale) / kScaleOne;
   const f32 mid = static_cast<f32>(r.baseline) - icon_mid(r);
-  const u32 rgb = kStyleDefs[style].rgb;
-  const f32 em = static_cast<f32>(r.em);
-  if (k == kCheckOff || k == kCheckOn) {
-    const int size = checkbox_size(r);
-    draw_gz_checkbox(gpu_x + left + width - static_cast<f32>(size) - em * 0.4f,
-                     gpu_y + mid - static_cast<f32>(size) / 2.0f, size, k == kCheckOn, colour(rgb));
-    return;
-  }
-  const f32 cx = gpu_x + left + width / 2.0f, cy = gpu_y + mid;
-  const int dir = k == gfx_icon::kUp     ? kUp
-                  : k == gfx_icon::kDown ? kDown
-                  : k == gfx_icon::kLeft ? kLeft
-                  : k == gfx_icon::kRight ? kRight
-                                          : -1;
-  if (dir >= 0) {
-    chevron(dir, em * 0.62f, cx, cy, colour(rgb));
-    return;
-  }
-  if (k == gfx_icon::kRemove || k == gfx_icon::kAdd) {
-    const int size = static_cast<int>(em * 0.5f + 0.5f);
-    draw_gz_cross(k == gfx_icon::kAdd, size, cx, cy, colour(rgb));
-    return;
-  }
-  if (k == gfx_icon::kWrench) {  // the game's gear, as big as the text's capitals
-    draw_gz_centred_glyph(glyph::kGear, static_cast<i32>(em * 1.25f), cx, cy, colour(rgb));
-    return;
-  }
-  const int h = static_cast<int>(10.0f * fp_px + 0.5f);
-  draw_gz_boxed_icon(k, gpu_x + left, gpu_y + mid - static_cast<f32>(h) / 2.0f, static_cast<f32>(static_cast<int>(width + 0.5f)),
-                     static_cast<f32>(h), colour(rgb));
+  draw_text_icon(k, cells, gpu_x + left, gpu_y + mid, r.em, colour(kStyleDefs[style].rgb), true);
 }
 
 // where the selected part of the last row measured is drawn (menu_cells)
@@ -675,7 +643,7 @@ f32 menu_cells(const MRow& r, int from, bool draw) noexcept {
   for (int c = from; c < r.cols;) {
     const u8 k = static_cast<u8>(ch[c]);
     const int style = style_of(*r.g, c);
-    if (!k || k == ' ' || k == kWideRest || k == kFiller || c == r.opens_at) {
+    if (!k || k == ' ' || k == kWideRest || c == r.opens_at) {
       ++c;
       continue;
     }
@@ -858,7 +826,7 @@ bool row_setup(MRow& r) noexcept {
   int first_text = -1, last_text = -1, first_sel = -1, last_sel = -1;
   for (int c = 0; c < r.cols; ++c) {
     const u8 k = static_cast<u8>(ch[c]);
-    if (!k || k == ' ' || k == kFiller)
+    if (!k || k == ' ')
       continue;
     if (first_text < 0)
       first_text = c;
@@ -886,7 +854,7 @@ bool row_setup(MRow& r) noexcept {
           r.opens_at = c;
           break;
         }
-        if (ch[c] && ch[c] != ' ' && static_cast<u8>(ch[c]) != kFiller)
+        if (ch[c] && ch[c] != ' ')
           break;
       }
     }
@@ -1046,7 +1014,7 @@ f32 row_text(const MRow& r, int force, f32 alpha, f32 s, f32 ox, f32 oy) noexcep
   if (r.opens_at >= 0) {
     const int style = style_of(*r.g, r.opens_at);
     const f32 a = style == kSelected ? 1.0f : 0.55f;
-    chevron(kRight, static_cast<f32>(r.em) * 0.62f, gpu_x + r.right - static_cast<f32>(r.em) * 0.2f,
+    draw_gz_chevron(kRight, static_cast<f32>(r.em) * 0.62f, gpu_x + r.right - static_cast<f32>(r.em) * 0.2f,
             gpu_y + static_cast<f32>(r.baseline) - icon_mid(r), colour(kStyleDefs[style].rgb, a));
   }
   if (s != 1.0f)
@@ -1369,11 +1337,8 @@ bool ornament_line(f32 x0, f32 x1, f32 y, f32 h, GpuColor colour) noexcept {
   const f32 cap = 240.0f * kLineCap * h / 43.0f, top = y - kLineAt * h;
   if (!game_pic_ready(GamePic::Line) || 2.0f * cap > x1 - x0)
     return false;
-  const std::array<f32, 4> left = {0.0f, 0.0f, kLineCap, 1.0f}, line = {0.75f, 0.0f, 0.9f, 1.0f},
-                           right = {kLineCap, 0.0f, 0.0f, 1.0f};
-  push_game_pic(GamePic::Line, x0, top, cap, h, left, colour);
-  push_game_pic(GamePic::Line, x0 + cap, top, x1 - x0 - 2.0f * cap, h, line, colour);
-  push_game_pic(GamePic::Line, x1 - cap, top, cap, h, right, colour);
+  push_game_pic_3slice(GamePic::Line, x0, top, x1 - x0, h, cap, kLineCap, 0.3f, 0.0f, 1.0f, true,
+                       colour);
   return true;
 }
 

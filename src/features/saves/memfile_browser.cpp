@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cstdio>
 #include <span>
 #include <string_view>
 
@@ -14,6 +13,8 @@
 #include "app/ui/osk.hpp"
 #include "core/containers.hpp"
 #include "core/string.hpp"
+#include "features/saves/memfile_internal.hpp"
+#include "features/saves/sd_browser.hpp"
 #include "platform/fs.hpp"
 #include "platform/log.hpp"
 #include "render/ui_frame.hpp"
@@ -22,42 +23,9 @@ namespace gz::features {
 
 namespace {
 
-char lower(char c) noexcept { return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c; }
-
-// Case-insensitive, as the SD card's names compare.
-int compare_names(std::string_view a, std::string_view b) noexcept {
-  usize i = 0;
-  while (i < a.size() && i < b.size() && lower(a[i]) == lower(b[i]))
-    i++;
-  const u8 ca = i < a.size() ? static_cast<u8>(lower(a[i])) : 0;
-  const u8 cb = i < b.size() ? static_cast<u8>(lower(b[i])) : 0;
-  return static_cast<int>(ca) - static_cast<int>(cb);
-}
-
-// The name typed, as a file name: no characters the SD card can't hold, no spaces or dots at
-// either end.
-FixedString<kMemfileNameMax + 1> clean_file_name(std::string_view typed) noexcept {
-  FixedString<kMemfileNameMax + 1> out{};
-  usize i = 0;
-  while (i < typed.size() && typed[i] == ' ')
-    i++;
-  usize n = 0;
-  std::array<char, kMemfileNameMax> buf{};
-  for (; i < typed.size() && typed[i] && n < kMemfileNameMax; i++) {
-    const char c = typed[i];
-    buf[n++] = (c == '/' || c == '\\' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' ||
-                c == '|' || static_cast<u8>(c) < 0x20)
-                   ? '_'
-                   : c;
-  }
-  while (n > 0 && (buf[n - 1] == ' ' || buf[n - 1] == '.'))
-    n--;
-  out.assign(std::string_view(buf.data(), n));
-  return out;
-}
-
-bool dir_exists(platform::IFileSystem& fs, std::string_view path) noexcept {
-  return fs.open_scoped_dir(path, platform::OpenDirMode::All).has_value();
+bool reject(std::string_view msg) noexcept {
+  render::post_notice(msg);
+  return false;
 }
 
 }  // namespace
@@ -83,26 +51,19 @@ i32 MemfileFeature::list_files(platform::IFileSystem& fs) noexcept {
     return 0;
   FixedString<256> dir{};
   build_sd_path(dir, {}, {});
-  auto dh = fs.open_dir(dir.view(), platform::OpenDirMode::All);
-  if (!dh.has_value())
-    return 0;
-  platform::ScopedDir guard(fs, *dh);
-
   auto& names = store().file_names;
-  platform::DirEntry e{};
-  while (file_count_ < static_cast<i32>(kMemfileFilesMax)) {
-    auto got = fs.read_dir(guard.handle(), {&e, 1});
-    if (!got.has_value() || *got != 1)
-      break;
+  (void)platform::for_each_dir_entry(fs, dir.view(), [&](const platform::DirEntry& e) noexcept {
+    if (file_count_ >= static_cast<i32>(kMemfileFilesMax))
+      return false;
     auto name = e.name_view();
     const bool folder = e.type == platform::DirEntryType::Directory;
     if (folder) {
       if (name.size() > kMemfileNameMax)
-        continue;
+        return true;
     } else if (e.type != platform::DirEntryType::File || name.size() <= kSzmExt.size() ||
                name.size() - kSzmExt.size() > kMemfileNameMax ||
-               compare_names(sv_slice(name, name.size() - kSzmExt.size(), kSzmExt.size()), kSzmExt) != 0) {
-      continue;
+               !iequals(sv_slice(name, name.size() - kSzmExt.size(), kSzmExt.size()), kSzmExt)) {
+      return true;
     } else {
       name = sv_slice(name, 0, name.size() - kSzmExt.size());
     }
@@ -113,10 +74,11 @@ i32 MemfileFeature::list_files(platform::IFileSystem& fs) noexcept {
       names[static_cast<usize>(k)] = names[static_cast<usize>(k - 1)];
     file_count_++;
     folder_count_ += folder ? 1 : 0;
-    for (; i > lo && compare_names(names[static_cast<usize>(i - 1)].view(), name) > 0; i--)
+    for (; i > lo && compare_sd_names(names[static_cast<usize>(i - 1)].view(), name) > 0; i--)
       names[static_cast<usize>(i)] = names[static_cast<usize>(i - 1)];
     names[static_cast<usize>(i)].assign(name);
-  }
+    return true;
+  });
   return file_count_;
 }
 
@@ -129,15 +91,8 @@ std::string_view MemfileFeature::file_name(i32 i) const noexcept {
 bool MemfileFeature::browse_into(i32 i, platform::IFileSystem& fs) noexcept {
   if (i < 0 || i >= folder_count_)
     return false;
-  const auto sub = store().file_names[i].view();
-  const usize need = browsing_.size() + (browsing_.empty() ? 0 : 1) + sub.size();
-  if (need >= kMemfileFolderLen) {
-    render::post_notice("that folder is too deep to open here");
-    return false;
-  }
-  if (!browsing_.empty())
-    browsing_.push_back('/');
-  browsing_.cat(sub);
+  if (!sd_browse_push(browsing_, store().file_names[i].view()))
+    return reject("that folder is too deep to open here");
   (void)list_files(fs);
   return true;
 }
@@ -145,12 +100,7 @@ bool MemfileFeature::browse_into(i32 i, platform::IFileSystem& fs) noexcept {
 void MemfileFeature::browse_up(platform::IFileSystem& fs) noexcept {
   if (browsing_.empty())
     return;
-  const auto sv = browsing_.view();
-  const usize slash = sv.rfind('/');
-  if (slash != std::string_view::npos)
-    browsing_.assign(sv_slice(sv, 0, slash));
-  else
-    browsing_.clear();
+  sd_browse_up(browsing_);
   (void)list_files(fs);
 }
 
@@ -160,31 +110,24 @@ void MemfileFeature::browse_top(platform::IFileSystem& fs) noexcept {
 }
 
 bool MemfileFeature::make_folder(std::string_view typed, platform::IFileSystem& fs) noexcept {
-  if (!fs.is_mounted()) {
-    render::post_notice("no SD card: no folder made");
-    return false;
-  }
-  const auto name = clean_file_name(typed);
-  if (name.empty()) {
-    render::post_notice("no name: no folder made");
-    return false;
-  }
-  if (browsing_.size() + 1 + name.size() >= kMemfileFolderLen) {
-    render::post_notice("that folder would be too deep");
-    return false;
-  }
+  if (!fs.is_mounted())
+    return reject("no SD card: no folder made");
+  const auto name = clean_sd_name<kMemfileNameMax>(typed);
+  if (name.empty())
+    return reject("no name: no folder made");
+  if (browsing_.size() + 1 + name.size() >= kMemfileFolderLen)
+    return reject("that folder would be too deep");
   FixedString<256> path{};
   build_sd_path(path, name.view(), {});
-  if (dir_exists(fs, path.view())) {
+  if (sd_dir_exists(fs, path.view())) {
     render::post_noticef("%s is already a folder here", name.c_str());
     return false;
   }
   (void)platform::ensure_dir_path(fs, kSzmDir);
   (void)fs.create_dir(path.view());
-  if (!dir_exists(fs, path.view())) {
+  if (!sd_dir_exists(fs, path.view())) {
     platform::log_printf("memfiles: couldn't make the folder %s", path.c_str());
-    render::post_notice("folder not made (see the log)");
-    return false;
+    return reject("folder not made (see the log)");
   }
   platform::log_printf("memfiles: made the folder %s", path.c_str());
   (void)list_files(fs);
@@ -193,20 +136,15 @@ bool MemfileFeature::make_folder(std::string_view typed, platform::IFileSystem& 
 }
 
 bool MemfileFeature::delete_folder(platform::IFileSystem& fs) noexcept {
-  if (browsing_.empty()) {
-    render::post_notice("the top folder can't be deleted");
-    return false;
-  }
-  if (!fs.is_mounted() || !fs.can_delete_tree()) {
-    render::post_notice("no SD card: folder not deleted");
-    return false;
-  }
+  if (browsing_.empty())
+    return reject("the top folder can't be deleted");
+  if (!fs.is_mounted() || !fs.can_delete_tree())
+    return reject("no SD card: folder not deleted");
   FixedString<256> path{};
   build_sd_path(path, {}, {});
   if (!fs.delete_tree(path.view()).has_value()) {
     platform::log_printf("memfiles: couldn't delete the folder %s (0x%x)", path.c_str(), fs.last_result());
-    render::post_notice("folder not deleted (see the log)");
-    return false;
+    return reject("folder not deleted (see the log)");
   }
   platform::log_printf("memfiles: deleted the folder %s", path.c_str());
   browse_up(fs);
@@ -215,23 +153,15 @@ bool MemfileFeature::delete_folder(platform::IFileSystem& fs) noexcept {
 }
 
 bool MemfileFeature::export_named(usize idx, std::string_view typed, platform::IFileSystem& fs) noexcept {
-  if (idx >= kMemfileSlots || !slot(idx).occupied || !slot(idx).save_buf) {
-    render::post_notice("that memfile is empty");
-    return false;
-  }
-  if (busy()) {
-    render::post_notice("memfile is busy");
-    return false;
-  }
-  if (!fs.is_mounted()) {
-    render::post_notice("no SD card: memfiles can't be exported");
-    return false;
-  }
-  const auto name = clean_file_name(typed);
-  if (name.empty()) {
-    render::post_notice("a memfile needs a name to export");
-    return false;
-  }
+  if (idx >= kMemfileSlots || !slot(idx).occupied || !slot(idx).save_buf)
+    return reject("that memfile is empty");
+  if (busy())
+    return reject("memfile is busy");
+  if (!fs.is_mounted())
+    return reject("no SD card: memfiles can't be exported");
+  const auto name = clean_sd_name<kMemfileNameMax>(typed);
+  if (name.empty())
+    return reject("a memfile needs a name to export");
   FixedString<256> path{};
   build_sd_path(path, name.view(), kSzmExt);
   return export_slot(idx, fs, path.view(), name.view());
@@ -240,14 +170,10 @@ bool MemfileFeature::export_named(usize idx, std::string_view typed, platform::I
 bool MemfileFeature::import_listed(i32 i, usize idx, platform::IFileSystem& fs) noexcept {
   if (i < folder_count_ || i >= file_count_ || idx >= kMemfileSlots)
     return false;
-  if (busy()) {
-    render::post_notice("memfile is busy");
-    return false;
-  }
-  if (!fs.is_mounted()) {
-    render::post_notice("no SD card: memfiles can't be imported");
-    return false;
-  }
+  if (busy())
+    return reject("memfile is busy");
+  if (!fs.is_mounted())
+    return reject("no SD card: memfiles can't be imported");
   FixedString<256> path{};
   build_sd_path(path, store().file_names[i].view(), kSzmExt);
   const bool ok = import_slot(idx, fs, path.view());
@@ -260,18 +186,15 @@ bool MemfileFeature::import_listed(i32 i, usize idx, platform::IFileSystem& fs) 
 bool MemfileFeature::delete_listed(i32 i, platform::IFileSystem& fs) noexcept {
   if (i < folder_count_ || i >= file_count_)
     return false;
-  if (!fs.is_mounted()) {
-    render::post_notice("no SD card: memfile not deleted");
-    return false;
-  }
+  if (!fs.is_mounted())
+    return reject("no SD card: memfile not deleted");
   FixedString<kMemfileNameMax + 1> deleted_name{};
   deleted_name.assign(store().file_names[i].view());
   FixedString<256> path{};
   build_sd_path(path, store().file_names[i].view(), kSzmExt);
   if (!fs.delete_file(path.view()).has_value()) {
     platform::log_printf("memfiles: couldn't delete %s (0x%x)", path.c_str(), fs.last_result());
-    render::post_notice("memfile not deleted (see the log)");
-    return false;
+    return reject("memfile not deleted (see the log)");
   }
   platform::log_printf("memfiles: deleted %s", path.c_str());
   render::post_noticef("deleted %s", deleted_name.c_str());
@@ -290,9 +213,9 @@ constexpr std::array<std::string_view, kMfButtons> kMfButtonHints = {{
 }};
 constexpr std::array<u8, kMfButtons> kMfIcons = {
     {render::gfx_icon::kFolderAdd, render::gfx_icon::kSaveAdd, render::gfx_icon::kFolderRemove}};
-constexpr char kWideRest = '\x03';  // the second cell of a two-cell icon
 constinit FixedVec<MfButton, kMfButtons> g_mf_buttons{};
 constinit std::array<std::string_view, kMfButtons> g_mf_hints{};
+constinit std::array<FixedString<160>, 3> g_mf_delete_text{};
 
 // A file's row: its name (L: import), then an x (L: delete).
 enum MfFilePart : u8 { kMfPartImport, kMfPartDelete, kMfFileParts };
@@ -303,16 +226,8 @@ constexpr std::array<std::string_view, kMfFileParts> kMfFileHints = {{
 // On the grid, so its x is in the same column on every row: "- <name, kMemfileNameMax wide> x".
 constexpr i16 kMfNameCol = 2;  // after "- "
 constexpr i16 kMfXCol = kMfNameCol + static_cast<i16>(kMemfileNameMax) + 1;
-constexpr usize kMfDeleteNo = 4;  // the delete page's: three lines of warning, a blank, then no
 
 constinit usize g_mf_first_entry = 0;  // the browser's row of its first folder or file
-
-// "memfiles" or "memfiles/<folder>".
-void memfile_path_text(std::string_view rel, StringSink& out) noexcept {
-  out.cat("memfiles");  // not menu text
-  if (!rel.empty())
-    out.cat("/", rel);
-}
 
 // The browser's row now selected, and its part.
 bool mf_selected(usize row, u8 part) noexcept {
@@ -328,52 +243,33 @@ bool mf_selected(usize row, u8 part) noexcept {
 void MemfileFeature::rebuild_delete_page() noexcept {
   if (delete_page_id_ == 0xFFFFu)
     return;
-  auto& ms = app::menu_system();
-  auto* page = ms.page(delete_page_id_);
-  if (!page)
-    return;
-  page->items.clear();
-  app::MenuBuilder b(ms, delete_page_id_);
-  for (int line = 0; line < 3; ++line) {
-    b.dynamic_value("", [this, line](StringSink& out) noexcept {
-      const i32 files = file_count_ - folder_count_;
-      if (line == 0) {
-        FixedString<kMemfileFolderLen + 16> where;
-        auto ws = where.sink();
-        memfile_path_text(browsing_.view(), ws);
-        app::trf(out, "delete %s", where.c_str());
-      } else if (line == 1) {
-        app::trf(out, "and everything in it: %d memfile%s, %d folder%s (with what they hold)",
-                 static_cast<int>(files), files == 1 ? "" : "s", static_cast<int>(folder_count_),
-                 folder_count_ == 1 ? "" : "s");
-      } else {
-        out.cat(app::tr("this can't be undone"));
-      }
-    });
-    if (auto* dv = std::get_if<app::DynamicValueData>(&page->items.back().data))
-      dv->plain = true;
+  const i32 files = file_count_ - folder_count_;
+  for (auto& line : g_mf_delete_text)
+    line.clear();
+  {
+    FixedString<kMemfileFolderLen + 16> where;
+    auto ws = where.sink();
+    sd_format_rel_path(ws, "memfiles", browsing_.view());  // not menu text
+    auto s = g_mf_delete_text[0].sink();
+    app::trf(s, "delete %s", where.c_str());
   }
-  b.blank()
-      .action("no, keep it",
-              []() noexcept {
-                render::post_notice("folder kept");
-                app::menu_system().go_back();
-              })
-      .hint("L: back to the folder, nothing deleted")
-      .log_label("")
-      .action("yes, delete it",
-              [this]() noexcept {
-                // then up a folder, or (failed) still on it; its notice says which
-                (void)delete_folder(platform::sd_fs());
-                rebuild_browser_page();
-                if (auto* p = app::menu_system().page(browser_page_id_))
-                  p->cursor = 1;
-                app::menu_system().go_back();
-              })
-      .hint("L: delete the folder and everything in it from the SD card")
-      .log_label("");
-  page->cursor = kMfDeleteNo;
-  ms.refresh_page(delete_page_id_);
+  {
+    auto s = g_mf_delete_text[1].sink();
+    app::trf(s, "and everything in it: %d memfile%s, %d folder%s (with what they hold)",
+             static_cast<int>(files), files == 1 ? "" : "s", static_cast<int>(folder_count_),
+             folder_count_ == 1 ? "" : "s");
+  }
+  g_mf_delete_text[2].assign(app::tr("this can't be undone"));
+  const std::array<std::string_view, 3> lines = {
+      g_mf_delete_text[0].view(), g_mf_delete_text[1].view(), g_mf_delete_text[2].view()};
+  open_delete_folder_confirm(delete_page_id_, lines, [this]() noexcept {
+    // then up a folder, or (failed) still on it; its notice says which
+    (void)delete_folder(platform::sd_fs());
+    rebuild_browser_page();
+    if (auto* p = app::menu_system().page(browser_page_id_))
+      p->cursor = 1;
+    app::menu_system().go_back();
+  });
 }
 
 // new folder, export here and (in a folder) delete this folder, as gz's buttons in a row.
@@ -385,57 +281,47 @@ void MemfileFeature::add_browser_actions(app::MenuBuilder& b, bool top) noexcept
     g_mf_buttons.push_back(kMfDelete);
   for (usize i = 0; i < g_mf_buttons.size(); ++i)
     g_mf_hints[i] = kMfButtonHints[g_mf_buttons[i]];
-  b.buttons(
-       "", static_cast<u8>(g_mf_buttons.size()),
-       [this](int part) noexcept {
-         switch (static_cast<usize>(part) < g_mf_buttons.size() ? g_mf_buttons[static_cast<usize>(part)]
-                                                                 : kMfNew) {
-           case kMfExport: {
-             if (!store().slots[active_slot_].occupied) {
-               render::post_notice("that memfile is empty");
-               return;
-             }
-             const std::string_view def = store().slots[active_slot_].map.view();
-             app::ui::open_text_input("memfile name", def, kMemfileNameMax,
-                                      app::core_settings().system_keyboard, [this]() noexcept {
-                                        if (export_named(active_slot_, app::ui::osk().text(),
-                                                         platform::sd_fs()))
-                                          rebuild_browser_page();  // the new file in the list
-                                      });
-             return;
-           }
-           case kMfDelete:
-             rebuild_delete_page();
-             app::menu_system().goto_page(delete_page_id_);
-             return;
-           default:
-             app::ui::open_text_input("folder name", "", kMemfileNameMax,
-                                      app::core_settings().system_keyboard, [this]() noexcept {
-                                        if (make_folder(app::ui::osk().text(), platform::sd_fs()))
-                                          rebuild_browser_page();
-                                      });
-             return;
-         }
-       },
-       [](StringSink& out) noexcept {
-         for (usize i = 0; i < g_mf_buttons.size(); ++i) {
-           if (i)
-             out.push_back(' ');
-           out.push_back(static_cast<char>(kMfIcons[g_mf_buttons[i]]));
-           out.push_back(kWideRest);
-         }
-       })
-      .part_hints(std::span<const std::string_view>(g_mf_hints).first(g_mf_buttons.size()))
-      .start_part(0)  // on new folder
-      .item_cursor([](const app::MenuItem& it, i16& start, i16& len) noexcept {
-        const auto* bd = std::get_if<app::ButtonsData>(&it.data);
-        start = static_cast<i16>(3 * (bd ? bd->part : 0));  // each two cells and a space
-        len = 2;
-        return true;
-      })
-      .grid()  // the icons on gz's grid, so the cursor's columns are theirs
-      .hint(g_mf_hints[0])
-      .log_label("");
+  add_icon_button_bar(
+      b, static_cast<u8>(g_mf_buttons.size()),
+      [this](int part) noexcept {
+        switch (static_cast<usize>(part) < g_mf_buttons.size() ? g_mf_buttons[static_cast<usize>(part)]
+                                                                : kMfNew) {
+          case kMfExport: {
+            if (!store().slots[active_slot_].occupied) {
+              render::post_notice("that memfile is empty");
+              return;
+            }
+            const std::string_view def = store().slots[active_slot_].map.view();
+            app::ui::open_text_input("memfile name", def, kMemfileNameMax,
+                                     app::core_settings().system_keyboard, [this]() noexcept {
+                                       if (export_named(active_slot_, app::ui::osk().text(),
+                                                        platform::sd_fs()))
+                                         rebuild_browser_page();  // the new file in the list
+                                     });
+            return;
+          }
+          case kMfDelete:
+            rebuild_delete_page();
+            app::menu_system().goto_page(delete_page_id_);
+            return;
+          default:
+            app::ui::open_text_input("folder name", "", kMemfileNameMax,
+                                     app::core_settings().system_keyboard, [this]() noexcept {
+                                       if (make_folder(app::ui::osk().text(), platform::sd_fs()))
+                                         rebuild_browser_page();
+                                     });
+            return;
+        }
+      },
+      [](StringSink& out) noexcept {
+        for (usize i = 0; i < g_mf_buttons.size(); ++i) {
+          if (i)
+            out.push_back(' ');
+          out.push_back(static_cast<char>(kMfIcons[g_mf_buttons[i]]));
+          out.push_back(kIconWideRest);
+        }
+      },
+      std::span<const std::string_view>(g_mf_hints).first(g_mf_buttons.size()), 0);
 }
 
 // One listed memfile: its name (L: import, L again if the slot is used) and an x (L, L again:
@@ -486,14 +372,11 @@ void MemfileFeature::add_file_row(app::MenuBuilder& b, i32 i) noexcept {
            ns.cat(store().file_names[i].view());
          else
            app::binds().expand(app::tr(armed), ns);
-         std::array<char, 128> buf{};
-         constexpr int kW = static_cast<int>(kMemfileNameMax);
-         const int n = std::snprintf(buf.data(), buf.size(), "- %-*.*s %c", kW, kW, name.c_str(),
-                                     render::gfx_icon::kRemove);
-         if (n > 0) {
-           const usize len = std::min(static_cast<usize>(n), buf.size() - 1);
-           out.append({buf.data(), len});
-         }
+         out.cat("- ", sv_slice(name.view(), 0, kMemfileNameMax));
+         for (usize pad = std::min(name.size(), kMemfileNameMax); pad < kMemfileNameMax; ++pad)
+           out.push_back(' ');
+         out.push_back(' ');
+         out.push_back(static_cast<char>(render::gfx_icon::kRemove));
        })
       .part_hints(kMfFileHints, false, true)  // on its name, never straight onto the x from above
       .item_cursor([](const app::MenuItem& it, i16& start, i16& len) noexcept {
@@ -566,10 +449,8 @@ void MemfileFeature::rebuild_browser_page() noexcept {
   if (browser_page_id_ == 0xFFFFu)
     return;
   auto& ms = app::menu_system();
-  auto* page = ms.page(browser_page_id_);
-  if (!page)
+  if (!ms.page(browser_page_id_))
     return;
-  page->items.clear();
   armed_import_ = -1;
   armed_delete_ = -1;
   (void)list_files(platform::sd_fs());
@@ -579,7 +460,7 @@ void MemfileFeature::rebuild_browser_page() noexcept {
   s_path.clear();
   {
     auto ps = s_path.sink();
-    memfile_path_text(browsing_.view(), ps);
+    sd_format_rel_path(ps, "memfiles", browsing_.view());  // not menu text
   }
   FixedString<48> folder;
   if (top) {
@@ -590,23 +471,23 @@ void MemfileFeature::rebuild_browser_page() noexcept {
     folder.assign(slash == std::string_view::npos ? sv : sv_slice(sv, slash + 1));
   }
 
-  app::MenuBuilder b(ms, browser_page_id_);
-  b.label(s_path.view(), true);
-  add_browser_actions(b, top);
-  b.dynamic_value("", [this](StringSink& out) noexcept {
-    app::trf(out, "slot %d: L on a file imports it, export here writes it",
-             static_cast<int>(active_slot_ + 1));
+  ms.rebuild_page(browser_page_id_, [&](app::MenuBuilder& b) noexcept {
+    b.label(s_path.view(), true);
+    add_browser_actions(b, top);
+    b.dynamic_value("", [this](StringSink& out) noexcept {
+       app::trf(out, "slot %d: L on a file imports it, export here writes it",
+                static_cast<int>(active_slot_ + 1));
+     })
+        .plain();
+    b.heading("files").end_group();
+    add_browser_entries(b, top, folder.view());
+    b.back("return");
+    // the folder's path, its buttons, the slot line, the rule and the folder's own row stay at the
+    // top and its return at the bottom; what's in it scrolls between
+    b.pinned(5, 1);
   });
-  if (auto* dv = std::get_if<app::DynamicValueData>(&page->items.back().data))
-    dv->plain = true;
-  b.heading("files").end_group();
-  add_browser_entries(b, top, folder.view());
-  b.back("return");
-  // the folder's path, its buttons, the slot line, the rule and the folder's own row stay at the
-  // top and its return at the bottom; what's in it scrolls between
-  b.pinned(5, 1);
-  page->scroll = 0;
-  ms.refresh_page(browser_page_id_);
+  if (auto* page = ms.page(browser_page_id_))
+    page->scroll = 0;
 }
 
 void MemfileFeature::on_menu(app::MenuBuilder& root) noexcept {
@@ -614,7 +495,6 @@ void MemfileFeature::on_menu(app::MenuBuilder& root) noexcept {
 
   root.submenu("save / memfile management", [this](app::MenuBuilder& sm) {
     sm.submenu("memfiles", [this](app::MenuBuilder& m) {
-      slot_page_id_ = m.page_id();
       browser_page_id_ =
           app::menu_system().create_page("import/export").value_or(app::MenuBuilder::kNoPage);
       delete_page_id_ =

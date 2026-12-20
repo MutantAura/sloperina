@@ -198,6 +198,11 @@ class BindManager {
   void update(u32 held_buttons) noexcept;
   void update(u32 held_buttons, u32 pressed_buttons, u32 released_buttons) noexcept;
 
+  template <typename Self>
+  constexpr auto&& at(this Self&& self, Command cmd) noexcept {
+    return self.cmds_[std::to_underlying(cmd)];
+  }
+
   void set_enabled(Command cmd, bool enabled) noexcept { at(cmd).disabled = !enabled; }
 
   u32 bind(Command cmd) const noexcept { return at(cmd).bind; }
@@ -228,16 +233,6 @@ class BindManager {
     c.pressed_now = true;
     c.repeat_now = true;
     c.fired = static_cast<u16>(1 + std::min(hold_frames, kFireMax));
-  }
-  void cancel(Command cmd) noexcept {
-    if (std::to_underlying(cmd) >= kCommandCount)
-      return;
-    CmdState& c = at(cmd);
-    c.pressed_now = false;
-    c.repeat_now = false;
-    c.cancelled_now = false;
-    c.active_frames = 0;
-    c.fired = 0;
   }
 
   // Menu text as shown: "{key}" (a command's key without "bind_", e.g. "{savepos}"; "{bind_savepos}"
@@ -276,11 +271,6 @@ class BindManager {
     Capturing,     // accumulating pressed buttons until everything is released
     Confirm,       // MenuSelect keeps the captured bind, MenuBack/Return cancels
   };
-
-  constexpr CmdState& at(Command cmd) noexcept { return cmds_[std::to_underlying(cmd)]; }
-  constexpr const CmdState& at(Command cmd) const noexcept {
-    return cmds_[std::to_underlying(cmd)];
-  }
 
   bool raw_press(Command cmd, u32 held_buttons, u32 pressed_buttons) const noexcept;
   bool finish_record(std::string_view how) noexcept;

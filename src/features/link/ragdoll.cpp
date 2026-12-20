@@ -2,13 +2,16 @@
 
 #include <array>
 #include <cstdio>
+#include <optional>
 
 #include "app/binds.hpp"
+#include "app/remote.hpp"
 #include "app/remote_args.hpp"
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
 #include "features/debug/freecam.hpp"
 #include "features/debug/placer.hpp"
+#include "features/link/age.hpp"
 #include "features/link/levitate.hpp"
 #include "game/env.hpp"
 #include "game/gamedata.hpp"
@@ -66,11 +69,11 @@ struct RagdollStore {
 constinit RagdollStore g_store{};
 
 uptr next(const game::GameEnv& env, uptr p, u32 off) noexcept {
-  return p ? env.read_ptr(p + off) : 0;
+  return p ? env.follow(p, {off}).value_or(0) : 0;
 }
 
 bool writable(const game::GameEnv& env, uptr p, usize size) noexcept {
-  return p && (p & 7u) == 0 && env.mem->is_mapped(p, size, platform::MemPerm::ReadWrite);
+  return env.aligned_mapped(p, size, true);
 }
 
 u32 u32_at(const game::GameEnv& env, uptr a) noexcept { return env.read_or<u32>(a); }
@@ -124,6 +127,89 @@ const char* ground_text(bool on_ground) noexcept { return on_ground ? "on ground
 
 void on_menu_set(bool on) noexcept { (void)g_ragdoll.set(on); }
 
+constexpr u32 kComponentsAs = 0x40;
+constexpr u32 kAsNext = 0x18;  // twice: [[components+0x40]+0x18]+0x18
+constexpr u32 kSlotsCount = 0x18;
+constexpr u32 kSlotsEntries = 0x20;
+constexpr u32 kSlotEntrySize = 0x48;
+constexpr i32 kMaxSlots = 16;
+constexpr u32 kTablePtr = 0x17198;
+constexpr u32 kTableInner = 0x08;
+constexpr u32 kInnerCap = 0x08;
+constexpr u32 kInnerFlags = 0x10;
+constexpr u32 kInnerBones = 0x28;
+constexpr u64 kMinCapacity = 2;
+constexpr u64 kMaxCapacity = 64;
+constexpr u8 kFlagIn = 0x80;
+constexpr u8 kFlagOut = 0x83;
+constexpr u32 kBoneHalf = 2;  // the bone is the u16 at +2 of each u32 entry
+constexpr u16 kFaceRoot = 0x6B;
+constexpr u16 kSpine2Child = 0x0B;
+constexpr u16 kSpine2Adult = 0x06;
+
+struct Face {
+  uptr b1 = 0;  // entry 1's bone half
+  bool glitched = false;
+};
+
+// Table T is the Face layer's, with either mask (spine_2: this age's Spine_2).
+std::optional<Face> face_table(const game::GameEnv& env, uptr t, u16 spine_2) noexcept {
+  auto& mem = *env.mem;
+  const uptr inner = t ? env.follow(t, {kTableInner}).value_or(0) : 0;
+  if (!inner || !mem.is_mapped(inner, kInnerBones + 8, platform::MemPerm::Read))
+    return std::nullopt;
+  const u64 capacity = env.read_or<u64>(inner + kInnerCap);
+  if (capacity < kMinCapacity || capacity > kMaxCapacity)
+    return std::nullopt;
+  const uptr flags = env.read_ptr(inner + kInnerFlags);
+  const uptr bones = env.read_ptr(inner + kInnerBones);
+  if (!flags || !bones || (bones & 3u) != 0 || !mem.is_mapped(flags, 2, platform::MemPerm::Read) ||
+      !mem.is_mapped(bones, 2 * 4, platform::MemPerm::ReadWrite)) {
+    return std::nullopt;
+  }
+  if (env.read_or<u8>(flags) != kFlagOut || env.read_or<u8>(flags + 1) != kFlagIn ||
+      env.read_or<u16>(bones + kBoneHalf, 1) != 0) {
+    return std::nullopt;
+  }
+  const u16 b1 = env.read_or<u16>(bones + 4 + kBoneHalf);
+  if (b1 != kFaceRoot && b1 != spine_2)
+    return std::nullopt;
+  return Face{bones + 4 + kBoneHalf, b1 == spine_2};
+}
+
+// The Face layer's mask table and this age's Spine_2.
+std::optional<Face> find_face(u16& spine_2, uptr& reported) noexcept {
+  const int age = age_feature().current();
+  if (age < 0)
+    return std::nullopt;
+  spine_2 = age == kAgeChild ? kSpine2Child : kSpine2Adult;
+  const auto& env = game::active_env();
+  if (!env)
+    return std::nullopt;
+  const uptr actor = game::link_actor();
+  const uptr slots =
+      actor ? env.follow(actor, {game::off::kActorComponents, kComponentsAs, kAsNext, kAsNext}).value_or(0) : 0;
+  if (!slots || !env.mapped(slots + kSlotsCount, 4))
+    return std::nullopt;
+  const i32 count = env.read_or<i32>(slots + kSlotsCount);
+  const uptr entries = env.follow(slots, {kSlotsEntries}).value_or(0);
+  if (count <= 0 || count > kMaxSlots || !entries ||
+      !env.mapped(entries, static_cast<usize>(count) * kSlotEntrySize)) {
+    return std::nullopt;
+  }
+  for (i32 i = 0; i < count; ++i) {
+    const uptr object = env.read_ptr(entries + static_cast<uptr>(i) * kSlotEntrySize);
+    const uptr table = object ? env.follow(object, {kTablePtr}).value_or(0) : 0;
+    if (const auto face = face_table(env, table, spine_2))
+      return face;
+  }
+  if (reported != actor) {  // once per Link, not every frame
+    reported = actor;
+    platform::log_raw("tpose: no Face mask table found");
+  }
+  return std::nullopt;
+}
+
 }  // namespace
 
 constinit RagdollFeature g_ragdoll{};
@@ -140,8 +226,7 @@ void RagdollFeature::record(const Held& l) noexcept {
   const uptr h = hit_component(env, l.actor);
   const u32 reaction = u32_at(env, l.controller + kCReaction);
   const bool on_ground = (u32_at(env, l.player + kPFlags) & 1u) != 0;
-  const auto gd = game::active_gamedata();
-  const auto m = gd.has_value() ? gd->get_str(game::field::kCurrentMap) : std::nullopt;
+  const auto m = game::gd_get<FixedString<64>>(game::field::kCurrentMap);
   if (m.has_value() && m->view() != map_.view()) {
     platform::log_printf("ragdoll: map %s -> %s: reaction %u, state %u, %s, void-out %u",
                          map_.empty() ? "-" : map_.c_str(), m->c_str(), static_cast<unsigned>(reaction),
@@ -287,7 +372,25 @@ void RagdollFeature::carry_momentum(const Held& l, u32 reaction) noexcept {
   }
 }
 
+void RagdollFeature::apply_tpose(bool force_on, bool clear_if_glitched) noexcept {
+  u16 spine_2 = 0;
+  const auto face = find_face(spine_2, tpose_reported_);
+  if (!face.has_value())
+    return;
+  if (force_on && !face->glitched)
+    (void)game::active_env().mem->write<u16>(face->b1, spine_2);
+  else if (clear_if_glitched && face->glitched)
+    (void)game::active_env().mem->write<u16>(face->b1, kFaceRoot);
+}
+
+void RagdollFeature::set_tpose(bool on) noexcept {
+  tpose_enabled = on;
+  apply_tpose(on, !on);
+}
+
 void RagdollFeature::on_frame(bool menu_open) noexcept {
+  if (tpose_enabled)
+    apply_tpose(true, false);
   // The actor placer's and the free camera's controller count as the menu's.
   const bool controls_taken = menu_open || placer_feature().mode != PlacerMode::Off || freecam_feature().enabled;
   if (!controls_taken && !levitate_feature().floating() && app::binds().triggered(app::Command::Ragdoll)) {
@@ -371,9 +474,20 @@ void RagdollFeature::on_menu(app::MenuBuilder& root) noexcept {
     link.submenu("actions", [&](app::MenuBuilder& sub) {
       sub.check("ragdoll ({ragdoll})", [this]() noexcept { return active(); }, on_menu_set)
           .hint("knock Link over, as a bomb does; he gets up by himself")
-          .log_label("ragdoll:");
+          .log_label("ragdoll:")
+          .check("bomb t-pose", [this]() noexcept { return tpose_enabled; },
+                 [this](bool on) noexcept { set_tpose(on); })
+          .hint("the ocarina breath glitch: Link t-poses running with a bomb; untick also clears the real one");
     });
   });
+}
+
+bool RagdollFeature::remote_tpose(std::string_view args, StringSink& out) noexcept {
+  bool on = tpose_enabled;
+  (void)app::remote_toggle_flag("tpose", args, on, out);
+  if (on != tpose_enabled)
+    set_tpose(on);
+  return true;
 }
 
 bool RagdollFeature::remote_ragdoll(std::string_view args, StringSink& out) noexcept {
@@ -381,11 +495,6 @@ bool RagdollFeature::remote_ragdoll(std::string_view args, StringSink& out) noex
     return app::reply_err(out, "ragdoll takes no arguments");
   out.cat(set(true) ? "ragdoll=ok\n" : "err: ragdoll not started\n");
   return true;
-}
-
-std::span<const app::FeatureVerb> RagdollFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{app::feature_verb("ragdoll", &RagdollFeature::remote_ragdoll)};
-  return kVerbs;
 }
 
 }  // namespace gz::features

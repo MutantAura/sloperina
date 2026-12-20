@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cstdio>
 #include <span>
 
 #include "app/settings.hpp"
@@ -110,10 +109,8 @@ bool medium_hit() noexcept {
   const uptr h = actor ? env.follow(actor, {game::off::kActorComponents, game::off::kCompBase}).value_or(0) : 0;
   const auto pos = actor ? env.read_opt<Vec3>(actor + game::off::kActorPos) : std::nullopt;
   const auto facing = game::link_facing();
-  if (!h || (h & 7u) != 0 || !env.mem->is_mapped(h, kHSize, platform::MemPerm::ReadWrite) || !pos ||
-      !facing) {
+  if (!env.aligned_mapped(h, kHSize, true) || !pos || !facing)
     return false;
-  }
   // the turn that takes the recorded direction (x, z) onto his facing
   f32 tx = kRecDir.x;
   f32 tz = kRecDir.z;
@@ -155,16 +152,8 @@ bool medium_hit() noexcept {
   return true;
 }
 
-bool finite3(Vec3 v) noexcept {
-  for (const f32 c : {v.x, v.y, v.z}) {
-    if (!(c == c) || c > 1e6f || c < -1e6f)
-      return false;
-  }
-  return true;
-}
-
 bool near_link(Vec3 p, Vec3 link) noexcept {
-  return finite3(p) && !(p.x == 0.0f && p.y == 0.0f && p.z == 0.0f) &&
+  return p.bounded(1e6f) && !(p.x == 0.0f && p.y == 0.0f && p.z == 0.0f) &&
          (p - link).len_sq() < kNearLink * kNearLink;
 }
 
@@ -186,7 +175,12 @@ std::optional<Vec3> hook_out_pos() noexcept {
   return std::nullopt;
 }
 
-void on_force_set(bool on) noexcept { g_hsstore.force_storage = on && g_hsstore.force_available(); }
+std::optional<usize> find_track(u32 weapon_key) noexcept {
+  for (usize i = 0; i < game::kHookshotWeapons.size(); ++i)
+    if (game::kHookshotWeapons[i].key == weapon_key)
+      return i;
+  return std::nullopt;
+}
 
 }  // namespace
 
@@ -200,11 +194,8 @@ int HsStoreFeature::have() const noexcept {
 }
 
 bool HsStoreFeature::storage_held(u32 weapon_key) const noexcept {
-  for (usize i = 0; i < game::kHookshotWeapons.size(); ++i) {
-    if (game::kHookshotWeapons[i].key == weapon_key)
-      return track_[i].have > 0;
-  }
-  return false;
+  const auto i = find_track(weapon_key);
+  return i.has_value() && track_[*i].have > 0;
 }
 
 bool HsStoreFeature::force_available() const noexcept {
@@ -217,16 +208,14 @@ bool HsStoreFeature::set_storage_available() const noexcept {
 }
 
 void HsStoreFeature::sync_storage_state(u32 weapon_key, bool stored) noexcept {
-  for (usize i = 0; i < game::kHookshotWeapons.size(); ++i) {
-    if (game::kHookshotWeapons[i].key != weapon_key)
-      continue;
-    Track& w = track_[i];
-    w.stored = stored;
-    w.have = stored ? 1 : 0;
-    w.last_active = false;
-    w.shot_on = false;
-    break;
-  }
+  const auto i = find_track(weapon_key);
+  if (!i.has_value())
+    return;
+  Track& w = track_[*i];
+  w.stored = stored;
+  w.have = stored ? 1 : 0;
+  w.last_active = false;
+  w.shot_on = false;
 }
 
 Result<void, game::HookshotError> HsStoreFeature::set_storage_at(Vec3 pos) noexcept {
@@ -365,22 +354,6 @@ void HsStoreFeature::on_overlay(render::Overlay3D& ov) noexcept {
     line({p.x, p.y - r, p.z}, {p.x, p.y + r, p.z}, col);
     line({p.x, p.y, p.z - r}, {p.x, p.y, p.z + r}, col);
   };
-  auto box = [&](Vec3 p, f32 r, u32 col) noexcept {
-    const std::array<f32, 3> c = {p.x, p.y, p.z};
-    for (int axis = 0; axis < 3; ++axis) {  // the 4 edges along each axis
-      for (int s = 0; s < 4; ++s) {
-        const int u = (axis + 1) % 3;
-        const int v = (axis + 2) % 3;
-        std::array<f32, 3> a;
-        std::array<f32, 3> b;
-        a[axis] = c[axis] - r;
-        b[axis] = c[axis] + r;
-        a[u] = b[u] = c[u] + ((s & 1) ? r : -r);
-        a[v] = b[v] = c[v] + ((s & 2) ? r : -r);
-        line({a[0], a[1], a[2]}, {b[0], b[1], b[2]}, col);
-      }
-    }
-  };
 
   // each weapon's start and aimed spot, while a shot runs or storage holds it
   Vec3 start{};
@@ -414,7 +387,11 @@ void HsStoreFeature::on_overlay(render::Overlay3D& ov) noexcept {
       if (!near_link(p, *link))
         continue;
       if (hook_out) {
-        box(p, kHookBox, kColHook);
+        if (lines + 12 <= kMaxLines) {
+          ov.box({p.x - kHookBox, p.y - kHookBox, p.z - kHookBox},
+                 {p.x + kHookBox, p.y + kHookBox, p.z + kHookBox}, kColHook, false);
+          lines += 12;
+        }
         if (have_start)  // the chain
           line(start, p, kColHook);
       } else {
@@ -433,7 +410,8 @@ void HsStoreFeature::on_menu(app::MenuBuilder& root) noexcept {
     // 1.0.0 only: hidden where the trick doesn't work.
     if (force_available()) {
       link.submenu("actions", [&](app::MenuBuilder& sub) {
-        sub.check("force hookshot storage", [this]() noexcept { return force_storage; }, on_force_set)
+        sub.check("force hookshot storage", [this]() noexcept { return force_storage; },
+                  [this](bool on) noexcept { force_storage = on && force_available(); })
             .hint("a bomb's medium hit the moment a hookshot shot starts");
       });
     }
@@ -450,17 +428,15 @@ bool HsStoreFeature::remote_hsstore(std::string_view /*args*/, StringSink& out) 
     out.cat("hsstore=N/A\n");
     return true;
   }
-  std::array<char, 96> buf{};
-  std::snprintf(buf.data(), buf.size(), "hsstore active=%d stored=%d state=%u aim=(%.1f,%.1f,%.1f)\n",
-                st->active ? 1 : 0, st->stored ? 1 : 0, st->hook_state, static_cast<double>(st->aim_pos.x),
-                static_cast<double>(st->aim_pos.y), static_cast<double>(st->aim_pos.z));
-  out.cat(buf.data());
+  out.cat("hsstore active=", st->active ? 1 : 0, " stored=", st->stored ? 1 : 0,
+          " state=", static_cast<u32>(st->hook_state), " aim=(");
+  out.append_fixed(st->aim_pos.x, 1);
+  out.cat(",");
+  out.append_fixed(st->aim_pos.y, 1);
+  out.cat(",");
+  out.append_fixed(st->aim_pos.z, 1);
+  out.cat(")\n");
   return true;
-}
-
-std::span<const app::FeatureVerb> HsStoreFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{app::feature_verb("hsstore", &HsStoreFeature::remote_hsstore)};
-  return kVerbs;
 }
 
 }  // namespace gz::features

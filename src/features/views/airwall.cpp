@@ -5,14 +5,13 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstdio>
-
 #include "app/lang.hpp"
 #include "app/remote.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "core/math.hpp"
 #include "game/camera.hpp"
+#include "game/data_lookup.hpp"
 #include "game/gamedata.hpp"
 #include "game/link.hpp"
 #include "platform/log.hpp"
@@ -49,13 +48,7 @@ Vec3 WallFrame::to_local(Vec3 world) const noexcept {
 }
 
 const airmap_t* find_airmap(std::span<const airmap_t> maps, std::string_view map) noexcept {
-  if (map.empty())
-    return nullptr;
-  for (const airmap_t& m : maps) {
-    if (std::string_view(m.map) == map)
-      return &m;
-  }
-  return nullptr;
+  return game::data::find_by_map(maps, map);
 }
 
 f32 shape_penetration(const WallFrame& f, const airshape_t& sh, Vec3 lp, f32 margin) noexcept {
@@ -309,75 +302,44 @@ void update_map() noexcept {
     g.n_walls = 0;
 }
 
-// How deep `p` is inside wall `i`'s boxes (0 if outside), and which way its nearest face points.
-f32 depth_inside(usize i, Vec3 p, int& up) noexcept {
+// How deep `p` is inside wall `i`'s shapes (0 if outside), and which way its nearest box face points.
+// When `include_cylinders` is true (void areas), cylinders also match with `depth > 0`.
+f32 depth_inside(usize i, Vec3 p, int& up, bool include_cylinders) noexcept {
   const airwall_t& w = map_wall(i);
   const auto& R = g.walls[i].R;
-  const Vec3 d{p.x - w.t[0], p.y - w.t[1], p.z - w.t[2]};
-  const std::array<f32, 3> rotated = {R[0] * d.x + R[3] * d.y + R[6] * d.z,
-                                      R[1] * d.x + R[4] * d.y + R[7] * d.z,
-                                      R[2] * d.x + R[5] * d.y + R[8] * d.z};
-  for (const airshape_t& box : game::data::airshapes_for(w)) {
-    if (box.type != SHAPE_BOX)
-      continue;
-    f32 best = 1e9f;
-    f32 normal_y = 0.0f;
-    bool in = true;
-    for (usize axis = 0; axis < 3; ++axis) {
-      const f32 scale = std::max(std::abs(w.s[axis]), kMinScale);
-      const f32 local = rotated[axis] / scale - box.a[axis];
-      if (local <= -box.b[axis] || local >= box.b[axis]) {
-        in = false;
-        break;
-      }
-      for (int sign = -1; sign <= 1; sign += 2) {
-        const f32 depth = (box.b[axis] - static_cast<f32>(sign) * local) * scale;
-        if (depth < best) {
-          best = depth;
-          normal_y = R[3 + axis] * static_cast<f32>(sign);
+  const WallFrame f{.R = R, .t = {w.t[0], w.t[1], w.t[2]}, .s = {w.s[0], w.s[1], w.s[2]}};
+  const Vec3 lp = f.to_local(p);
+  for (const airshape_t& sh : game::data::airshapes_for(w)) {
+    if (sh.type == SHAPE_BOX) {
+      f32 best = 1e9f;
+      f32 normal_y = 0.0f;
+      bool in = true;
+      for (usize axis = 0; axis < 3; ++axis) {
+        const f32 scale = std::max(std::abs(w.s[axis]), kMinScale);
+        const f32 local = (axis == 0 ? lp.x : axis == 1 ? lp.y : lp.z) - sh.a[axis];
+        if (local <= -sh.b[axis] || local >= sh.b[axis]) {
+          in = false;
+          break;
+        }
+        for (int sign = -1; sign <= 1; sign += 2) {
+          const f32 depth = (sh.b[axis] - static_cast<f32>(sign) * local) * scale;
+          if (depth < best) {
+            best = depth;
+            normal_y = R[3 + axis] * static_cast<f32>(sign);
+          }
         }
       }
-    }
-    if (in) {
-      up = normal_y > kFaceUpright ? 1 : normal_y < -kFaceUpright ? -1 : 0;
-      return best;
+      if (in) {
+        up = normal_y > kFaceUpright ? 1 : normal_y < -kFaceUpright ? -1 : 0;
+        return best;
+      }
+    } else if (include_cylinders) {
+      const f32 d = shape_penetration(f, sh, lp, 0.0f);
+      if (d > 0.0f)
+        return d;
     }
   }
   return 0.0f;
-}
-
-// Whether `p` is in one of wall `i`'s cylinders: in the wall's own unscaled space, between the
-// ends along the axis and within the radius of it.
-bool in_cylinder(usize i, Vec3 p) noexcept {
-  const airwall_t& w = map_wall(i);
-  const auto& R = g.walls[i].R;
-  const std::array<f32, 3> d = {p.x - w.t[0], p.y - w.t[1], p.z - w.t[2]};
-  std::array<f32, 3> local{};
-  for (usize a = 0; a < 3; ++a) {
-    const f32 scale = std::abs(w.s[a]);
-    local[a] = (R[a] * d[0] + R[3 + a] * d[1] + R[6 + a] * d[2]) / std::max(scale, kMinScale);
-  }
-  for (const airshape_t& cyl : game::data::airshapes_for(w)) {
-    if (cyl.type == SHAPE_BOX)
-      continue;
-    std::array<f32, 3> axis{}, from_a{};
-    f32 along = 0.0f, length2 = 0.0f, off2 = 0.0f;
-    for (usize a = 0; a < 3; ++a) {
-      axis[a] = cyl.b[a] - cyl.a[a];
-      from_a[a] = local[a] - cyl.a[a];
-      along += from_a[a] * axis[a];
-      length2 += axis[a] * axis[a];
-    }
-    if (length2 <= 0.0f || along <= 0.0f || along >= length2)
-      continue;
-    for (usize a = 0; a < 3; ++a) {
-      const f32 off = from_a[a] - axis[a] * along / length2;
-      off2 += off * off;
-    }
-    if (off2 < cyl.radius * cyl.radius)
-      return true;
-  }
-  return false;
 }
 
 // The ticked wall Link's physics position is deepest in, and the void area it is in (the last in
@@ -401,9 +363,9 @@ void check_link(const AirwallFeature& a) noexcept {
     if (d.x * d.x + d.y * d.y + d.z * d.z > r * r)
       continue;
     int up = 0;
-    const f32 depth = depth_inside(i, p, up);
+    const f32 depth = depth_inside(i, p, up, area);
     if (area) {
-      if (depth > 0.0f || in_cylinder(i, p))
+      if (depth > 0.0f)
         lc.link_area = static_cast<int>(i);
       continue;
     }
@@ -566,12 +528,9 @@ void AirwallFeature::on_menu(app::MenuBuilder& root) noexcept {
                      if (!g.map) {
                        ss.cat(app::tr("no air walls in this map"));
                      } else {
-                       std::array<char, 48> buf{};
-                       const int n = std::snprintf(buf.data(), buf.size(), "%d walls here, %d within %.0f",
-                                                   static_cast<int>(g.n_air_walls),
-                                                   static_cast<int>(lc.n_air_walls_near),
-                                                   static_cast<double>(kRange));
-                       ss.append(std::string_view(buf.data(), n > 0 ? static_cast<usize>(n) : 0));
+                       ss.printf("%d walls here, %d within %.0f", static_cast<int>(g.n_air_walls),
+                                 static_cast<int>(lc.n_air_walls_near),
+                                 static_cast<double>(kRange));
                      }
                      app::trf(out, "count  %s", summary.c_str());
                    })
@@ -598,18 +557,7 @@ void AirwallFeature::on_settings(app::SettingsVisitor& s) noexcept {
 }
 
 bool AirwallFeature::remote_airwalls(std::string_view args, StringSink& out) noexcept {
-  if (args == "xray") {
-    xray = !xray;
-    out.cat(xray ? "xray=on" : "xray=off");
-  } else {
-    (void)app::remote_toggle_flag("airwalls", args, shown, out);
-  }
-  return true;
-}
-
-std::span<const app::FeatureVerb> AirwallFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{app::feature_verb("airwalls", &AirwallFeature::remote_airwalls)};
-  return kVerbs;
+  return app::remote_toggle_flag("airwalls", args, shown, out, &xray);
 }
 
 }  // namespace gz::features

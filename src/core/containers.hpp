@@ -28,18 +28,16 @@ class FixedVec {
       --count_;
   }
 
-  constexpr bool push_back(const T& v) noexcept {
-    if (count_ >= Capacity)
-      return false;
-    data_[count_++] = v;
-    return true;
+  template <typename U = T>
+  constexpr bool push_back(U&& v) noexcept {
+    return emplace_back(std::forward<U>(v)) != nullptr;
   }
 
-  constexpr bool push_back(T&& v) noexcept {
-    if (count_ >= Capacity)
-      return false;
-    data_[count_++] = std::move(v);
-    return true;
+  constexpr bool push_unique(const T& v) noexcept {
+    for (usize i = 0; i < count_; ++i)
+      if (data_[i] == v)
+        return false;
+    return push_back(v);
   }
 
   template <typename... Args>
@@ -70,17 +68,6 @@ class FixedVec {
   constexpr void truncate(usize n) noexcept {
     if (n < count_)
       count_ = n;
-  }
-
-  // Makes the size n: drops the elements from index n on, or appends value-initialized ones.
-  // False (and nothing changed) when n is over the capacity.
-  constexpr bool resize(usize n) noexcept {
-    if (n > Capacity)
-      return false;
-    for (usize i = count_; i < n; ++i)
-      data_[i] = T{};
-    count_ = n;
-    return true;
   }
 
   // Removes every element matching `pred` (order preserved); returns how many were removed.
@@ -145,20 +132,13 @@ class BitFlags {
   constexpr BitFlags(Enum bit) noexcept : bits_(std::to_underlying(bit)) {}
 
   constexpr Raw raw() const noexcept { return bits_; }
-  constexpr bool any() const noexcept { return bits_ != 0; }
-  constexpr explicit operator bool() const noexcept { return any(); }
-  constexpr bool has(Enum bit) const noexcept {
-    const auto m = std::to_underlying(bit);
-    return (bits_ & m) == m;
-  }
+  constexpr explicit operator bool() const noexcept { return bits_ != 0; }
   constexpr bool has(BitFlags mask) const noexcept { return (bits_ & mask.bits_) == mask.bits_; }
   constexpr void set(Enum bit) noexcept { bits_ |= std::to_underlying(bit); }
-  constexpr void clear(Enum bit) noexcept { bits_ &= ~std::to_underlying(bit); }
   constexpr void toggle(Enum bit) noexcept { bits_ ^= std::to_underlying(bit); }
 
   constexpr BitFlags operator|(BitFlags o) const noexcept { return BitFlags(bits_ | o.bits_); }
   constexpr BitFlags operator&(BitFlags o) const noexcept { return BitFlags(bits_ & o.bits_); }
-  constexpr BitFlags operator^(BitFlags o) const noexcept { return BitFlags(bits_ ^ o.bits_); }
   constexpr BitFlags operator~() const noexcept { return BitFlags(static_cast<Raw>(~bits_)); }
   constexpr BitFlags& operator|=(BitFlags o) noexcept {
     bits_ |= o.bits_;
@@ -166,10 +146,6 @@ class BitFlags {
   }
   constexpr BitFlags& operator&=(BitFlags o) noexcept {
     bits_ &= o.bits_;
-    return *this;
-  }
-  constexpr BitFlags& operator^=(BitFlags o) noexcept {
-    bits_ ^= o.bits_;
     return *this;
   }
   constexpr bool operator==(const BitFlags&) const noexcept = default;

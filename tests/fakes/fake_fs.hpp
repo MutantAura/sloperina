@@ -34,24 +34,6 @@ class FakeFileSystem final : public platform::IFileSystem {
     return {};
   }
 
-  Result<usize, platform::FsError> read_file(std::string_view path,
-                                             std::span<u8> out) noexcept override {
-    auto it = files_.find(normalize(path));
-    if (it == files_.end())
-      return Err(platform::FsError::NotFound);
-    if (it->second.size() > out.size())
-      return Err(platform::FsError::BufferTooSmall);
-    if (!it->second.empty())
-      std::memcpy(out.data(), it->second.data(), it->second.size());
-    return it->second.size();
-  }
-
-  Result<void, platform::FsError> write_file(std::string_view path,
-                                             std::span<const u8> data) noexcept override {
-    files_[normalize(path)].assign(data.begin(), data.end());
-    return {};
-  }
-
   Result<void, platform::FsError> delete_file(std::string_view path) noexcept override {
     auto it = files_.find(normalize(path));
     if (it == files_.end())

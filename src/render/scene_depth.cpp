@@ -15,17 +15,9 @@ namespace gz::render {
 
 namespace {
 
-constexpr int kNvnFmtDepth32F = 0x34;
-constexpr int kNvnTarget2D = 1;
-constexpr int kNvnTextureCompressible = 0x8;
-constexpr int kNvnPoolCpuNoAccess = 0x1;
-constexpr int kNvnPoolCompressible = 0x80;
 constexpr u32 kLinesKeep = 30;              // presents the copy goes on after the overlay last asked
 constexpr u32 kLinesFresh = 2;              // presents a copy is good for
 constexpr i32 kLinesPixels = 1536 * 864;    // the copy's most pixels (the game's scene resolution)
-constexpr int kNvnSyncFlushForCpu = 0x1;
-constexpr int kNvnSyncTimeoutExpired = 2;
-constexpr int kNvnOriginLowerLeft = 0;
 
 constexpr usize kPageSize = 0x1000;
 constexpr i32 kMinSceneW = 256;
@@ -48,27 +40,23 @@ using CopyTexToTexFn = void (*)(NvnCommandBuffer*, const NvnTexture*, const void
                                 const NvnRegion*, const NvnTexture*, const void*,
                                 const NvnRegion*, int);
 
+#define DEPTH_NVN_PROCS(X) \
+  X(tex_format, "nvnTextureGetFormat", int, (const NvnTexture*)) \
+  X(tex_width, "nvnTextureGetWidth", int, (const NvnTexture*)) \
+  X(tex_height, "nvnTextureGetHeight", int, (const NvnTexture*)) \
+  X(copy_to_buffer, "nvnCommandBufferCopyTextureToBuffer", void, \
+    (NvnCommandBuffer*, const NvnTexture*, const void*, const NvnRegion*, u64, int)) \
+  X(sync_init, "nvnSyncInitialize", bool, (NvnSync*, NvnDevice*)) \
+  X(queue_fence, "nvnQueueFenceSync", void, (NvnQueue*, NvnSync*, int, int)) \
+  X(sync_wait, "nvnSyncWait", int, (const NvnSync*, u64)) \
+  X(window_origin, "nvnDeviceGetWindowOriginMode", int, (const NvnDevice*))
+
 struct DepthNvnFns {
   NvnPoolProcs pool;
-  int (*tex_format)(const NvnTexture*) = nullptr;
-  int (*tex_width)(const NvnTexture*) = nullptr;
-  int (*tex_height)(const NvnTexture*) = nullptr;
-  void (*copy_to_buffer)(NvnCommandBuffer*, const NvnTexture*, const void*, const NvnRegion*, u64,
-                         int) = nullptr;
-  bool (*sync_init)(NvnSync*, NvnDevice*) = nullptr;
-  void (*queue_fence)(NvnQueue*, NvnSync*, int, int) = nullptr;
-  int (*sync_wait)(const NvnSync*, u64) = nullptr;
-  int (*window_origin)(const NvnDevice*) = nullptr;
-  void (*tb_device)(void*, NvnDevice*) = nullptr;
-  void (*tb_defaults)(void*) = nullptr;
-  void (*tb_target)(void*, int) = nullptr;
-  void (*tb_format)(void*, int) = nullptr;
-  void (*tb_size)(void*, int, int) = nullptr;
-  void (*tb_flags)(void*, int) = nullptr;
-  usize (*tb_storage_size)(const void*) = nullptr;
-  usize (*tb_storage_align)(const void*) = nullptr;
-  void (*tb_storage)(void*, const NvnMemoryPool*, isize) = nullptr;
-  bool (*texture_init)(void*, const void*) = nullptr;
+  NvnTexBuilderProcs tb;
+#define X(n, str, ret, args) ret(*n) args = nullptr;
+  DEPTH_NVN_PROCS(X)
+#undef X
 };
 
 struct AskBatch {
@@ -135,10 +123,7 @@ constinit std::atomic<bool> g_line_any{false};
 constinit u64 g_last_result = 0;
 
 f32 ms_between(u64 then, u64 now) noexcept {
-  const u64 freq = platform::tick_frequency();
-  if (freq == 0 || now <= then)
-    return 0.0f;
-  return static_cast<f32>(now - then) * 1000.0f / static_cast<f32>(freq);
+  return now > then ? platform::ticks_to_ms_f(now - then) : 0.0f;
 }
 
 volatile u32* result_at(usize slot, usize i) noexcept {
@@ -157,31 +142,20 @@ bool init_depth_nvn(NvnGetProcFn get_proc, NvnDevice* dev) noexcept {
     return dst != nullptr;
   };
   auto& f = g_fns;
-  if (!(f.pool.load(dev, get_proc, &missing) && fetch(f.tex_format, "nvnTextureGetFormat") &&
-        fetch(f.tex_width, "nvnTextureGetWidth") && fetch(f.tex_height, "nvnTextureGetHeight") &&
-        fetch(f.copy_to_buffer, "nvnCommandBufferCopyTextureToBuffer") &&
-        fetch(f.sync_init, "nvnSyncInitialize") && fetch(f.queue_fence, "nvnQueueFenceSync") &&
-        fetch(f.sync_wait, "nvnSyncWait") &&
-        fetch(f.window_origin, "nvnDeviceGetWindowOriginMode") &&
-        fetch(f.tb_device, "nvnTextureBuilderSetDevice") &&
-        fetch(f.tb_defaults, "nvnTextureBuilderSetDefaults") &&
-        fetch(f.tb_target, "nvnTextureBuilderSetTarget") &&
-        fetch(f.tb_format, "nvnTextureBuilderSetFormat") &&
-        fetch(f.tb_size, "nvnTextureBuilderSetSize2D") &&
-        fetch(f.tb_flags, "nvnTextureBuilderSetFlags") &&
-        fetch(f.tb_storage_size, "nvnTextureBuilderGetStorageSize") &&
-        fetch(f.tb_storage_align, "nvnTextureBuilderGetStorageAlignment") &&
-        fetch(f.tb_storage, "nvnTextureBuilderSetStorage") &&
-        fetch(f.texture_init, "nvnTextureInitialize"))) {
+  bool ok = f.pool.load(dev, get_proc, &missing);
+#define X(n, str, ret, args) ok = ok && fetch(f.n, str);
+  DEPTH_NVN_PROCS(X)
+#undef X
+  if (!(ok && f.tb.load(dev, get_proc, &missing, false))) {
     platform::log_printf("scene depth: NVN has no %s; the lines and bars show through as before", missing);
     g_failed = true;
     return false;
   }
 
   g_result_mem = GameBuf::alloc(kResultSize, kPageSize);
-  bool ok = static_cast<bool>(g_result_mem) &&
-            g_fns.pool.make_pool(dev, &g_result_pool, g_result_mem.data(), kResultSize,
-                                 kNvnPoolCpuUncached | kNvnPoolGpuUncached);
+  ok = static_cast<bool>(g_result_mem) &&
+       g_fns.pool.make_pool(dev, &g_result_pool, g_result_mem.data(), kResultSize,
+                            (NvnPoolFlag::CpuUncached | NvnPoolFlag::GpuUncached).raw());
   for (usize s = 0; s < kSlots && ok; ++s) {
     ok = g_fns.sync_init(&g_slot_sync[s], dev);
     g_slot_state[s].store(kSlotFree, std::memory_order_relaxed);
@@ -316,28 +290,16 @@ bool read_slot(usize s, u64 now) noexcept {
 }
 
 bool make_line_texture(i32 w, i32 h) noexcept {
-  NvnObj tb{};
-  g_fns.tb_device(&tb, g_device);
-  g_fns.tb_defaults(&tb);
-  g_fns.tb_target(&tb, kNvnTarget2D);
-  g_fns.tb_format(&tb, kNvnFmtDepth32F);
-  g_fns.tb_size(&tb, w, h);
-  g_fns.tb_flags(&tb, kNvnTextureCompressible);
-  const usize align = std::max(g_fns.tb_storage_align(&tb), kPageSize);
-  const usize size = (g_fns.tb_storage_size(&tb) + align - 1) / align * align;
-  g_line_mem = GameBuf::alloc(size, align);
-  if (!g_line_mem ||
-      !g_fns.pool.make_pool(g_device, &g_line_pool, g_line_mem.data(), size,
-                            kNvnPoolCpuNoAccess | kNvnPoolGpuCached | kNvnPoolCompressible)) {
-    platform::log_printf("scene depth: no memory for the lines' depth (%u KiB); they show through Link",
-                         static_cast<unsigned>(size / 1024));
-    g_notice_later.store("air walls: no memory to hide them behind Link", std::memory_order_release);
-    g_line_mem = {};
-    return false;
-  }
-  g_fns.tb_storage(&tb, &g_line_pool, 0);
-  if (!g_fns.texture_init(&g_line_texture, &tb)) {
-    platform::log_printf("scene depth: the lines' depth texture didn't initialise");
+  usize size = 0;
+  if (!g_fns.tb.make_compressible_2d(g_device, g_fns.pool, &g_line_pool, &g_line_texture, g_line_mem,
+                                     kNvnFmtDepth32F, w, h, &size)) {
+    if (!g_line_mem) {
+      platform::log_printf("scene depth: no memory for the lines' depth (%u KiB); they show through Link",
+                           static_cast<unsigned>(size / 1024));
+      g_notice_later.store("air walls: no memory to hide them behind Link", std::memory_order_release);
+    } else {
+      platform::log_printf("scene depth: the lines' depth texture didn't initialise");
+    }
     return false;
   }
   g_line_w = w;
@@ -356,9 +318,10 @@ std::optional<SceneDepthLines> scene_depth_lines(i32 area_w, i32 area_h) noexcep
       area_w <= 0 || area_h <= 0)
     return std::nullopt;
   if (!g_line_mem) {
-    f32 k = 1.0f;
-    while (static_cast<f32>(area_w) * k * static_cast<f32>(area_h) * k > static_cast<f32>(kLinesPixels))
-      k *= 0.99f;
+    const f32 pixels = static_cast<f32>(area_w) * static_cast<f32>(area_h);
+    const f32 k = pixels > static_cast<f32>(kLinesPixels)
+                      ? fast_sqrtf(static_cast<f32>(kLinesPixels) / pixels)
+                      : 1.0f;
     if (!make_line_texture(static_cast<i32>(static_cast<f32>(area_w) * k) & ~7,
                            static_cast<i32>(static_cast<f32>(area_h) * k) & ~7)) {
       g_line_failed.store(true, std::memory_order_relaxed);

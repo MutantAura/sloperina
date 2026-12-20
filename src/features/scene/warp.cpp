@@ -1,6 +1,5 @@
 #include "features/scene/warp.hpp"
 
-#include <algorithm>
 #include <array>
 
 #include "app/remote_args.hpp"
@@ -9,6 +8,7 @@
 #include "app/ui/menu.hpp"
 #include "core/string.hpp"
 #include "features/link/age.hpp"
+#include "game/data_lookup.hpp"
 #include "game/events.hpp"
 #include "game/gamedata.hpp"
 #include "game/generated/data.h"
@@ -26,28 +26,8 @@ constexpr u32 kWarpTimeoutFrames = 300 * kGameFps;    // how long an armed fallb
 constexpr u32 kRequestTimeoutFrames = 3 * kGameFps;   // the event reserves the map within this
 
 bool is_dungeon_map(std::string_view map_name) noexcept {
-  for (int i = 0; i < data_n_warp_maps; ++i) {
-    if (data_warp_maps[i].dungeon && map_name == data_warp_maps[i].name)
-      return true;
-  }
-  return false;
-}
-
-const spawn_t* find_spawn(std::string_view map, std::string_view spawn) noexcept {
-  for (const warp_map_t& m : game::data::warp_maps()) {
-    if (map != m.name)
-      continue;
-    for (const spawn_t& s : game::data::spawns_for(m))
-      if (spawn == s.pos)
-        return &s;
-  }
-  return nullptr;
-}
-
-// Whether the warp list names map. The remote verb warps only there: a name the game has no map
-// for, handed to the warp event, crashes the game once it loads.
-bool is_listed_map(std::string_view map) noexcept {
-  return std::ranges::any_of(game::data::warp_maps(), [&](const warp_map_t& m) { return map == m.name; });
+  const warp_map_t* m = game::data::find_warp_map(map_name);
+  return m && m->dungeon;
 }
 
 void trigger_spawn_warp(int map_idx, int spawn_idx) noexcept {
@@ -62,25 +42,11 @@ void trigger_spawn_warp(int map_idx, int spawn_idx) noexcept {
   app::menu_system().set_open(false);
 }
 
-bool set_str(u32 hash, std::string_view value) noexcept {
-  auto gd = game::active_gamedata();
-  return gd.has_value() && gd->set_str(hash, value);
-}
-
 }  // namespace
 
 constinit WarpFeature g_warp{};
 
 bool WarpFeature::event_running() const noexcept { return game::event_running(); }
-
-bool WarpFeature::request_event(std::string_view event_name) noexcept {
-  return game::request_event(event_name);
-}
-
-bool WarpFeature::request_event_from(std::string_view event_name, const Mat34& starter_mtx,
-                                     uptr actor) noexcept {
-  return game::request_event_from(event_name, starter_mtx, actor);
-}
 
 void WarpFeature::format_state(StringSink& out) const noexcept {
   static constexpr std::array<std::string_view, 7> kNames{
@@ -90,13 +56,8 @@ void WarpFeature::format_state(StringSink& out) const noexcept {
     return;
   }
   out.cat(kNames[static_cast<usize>(state_)], ": ");
-  for (int i = 0; i < data_n_warp_maps; ++i) {
-    if (target_.map.view() == data_warp_maps[i].name) {
-      out.cat(data_warp_maps[i].label);
-      return;
-    }
-  }
-  out.cat(target_.map.view());
+  const warp_map_t* m = game::data::find_warp_map(target_.map.view());
+  out.cat(m ? std::string_view(m->label) : target_.map.view());
 }
 
 bool WarpFeature::deadline_passed() const noexcept {
@@ -113,20 +74,16 @@ std::string_view WarpFeature::arrival_event(const Target& t) const noexcept {
 // without a starter (Dm_SY_BancChangeGo always names the spawn as the starter), or a silent
 // arrival (no arrival event or camera).
 void WarpFeature::fix_reservation() noexcept {
-  if (silent_arrival_) {
-    (void)set_str(game::field::kReservedStarter.hash, "");
-    (void)set_str(game::field::kReservedEvent.hash, "");
+  if (!silent_arrival_ && target_.starter)
     return;
-  }
-  if (target_.starter)
-    return;
-  (void)set_str(game::field::kReservedStarter.hash, "");
-  (void)set_str(game::field::kReservedEvent.hash, kNoStarterArrival);
+  (void)game::gd_set_str(game::field::kReservedStarter.hash, "");
+  (void)game::gd_set_str(game::field::kReservedEvent.hash,
+                         silent_arrival_ ? std::string_view{} : kNoStarterArrival);
 }
 
 // Fallback: clear the reserved map and wait for an exit to fill it in.
 void WarpFeature::arm_exit_swap(const Target& t) noexcept {
-  if (!set_str(game::field::kReservedNextMap.hash, "")) {
+  if (!game::gd_set_str(game::field::kReservedNextMap.hash, "")) {
     render::post_notice("can't warp: game data not found");
     return;
   }
@@ -142,7 +99,8 @@ bool WarpFeature::start_warp(std::string_view map, std::string_view spawn, bool 
   Target t{};
   t.map.assign(map);
   t.spawn.assign(spawn);
-  if (const spawn_t* listed = find_spawn(map, spawn)) {
+  const warp_map_t* wm = game::data::find_warp_map(map);
+  if (const spawn_t* listed = wm ? game::data::find_spawn(*wm, spawn) : nullptr) {
     t.starter = listed->starter != 0;
     t.event.assign(listed->event ? std::string_view(listed->event) : kStandardArrival);
   } else {
@@ -153,7 +111,7 @@ bool WarpFeature::start_warp(std::string_view map, std::string_view spawn, bool 
     state_ = State::Cancelled;
   silent_arrival_ = silent;
   if (game::request_banc_change(map, spawn, arrival_event(t))) {
-    (void)set_str(game::field::kReservedNextMap.hash, "");
+    (void)game::gd_set_str(game::field::kReservedNextMap.hash, "");
     target_ = t;
     state_ = State::Requested;
     deadline_frame_ = game::frame_counter() + kRequestTimeoutFrames;
@@ -183,8 +141,7 @@ void WarpFeature::cancel() noexcept {
 // Instant warp: wait for the event's EventReserveBancChange to write our map into
 // Sequence_ReservedNextBanc.
 void WarpFeature::wait_for_reservation() noexcept {
-  auto gd = game::active_gamedata();
-  const auto next = gd ? gd->get_str(game::field::kReservedNextMap.hash) : std::nullopt;
+  const auto next = game::gd_get<FixedString<64>>(game::field::kReservedNextMap.hash);
   if (next && next->view() == target_.map.view()) {
     fix_reservation();
     state_ = State::Done;
@@ -219,8 +176,7 @@ void WarpFeature::swap_exit_destination() noexcept {
     render::post_notice("warp timed out");
     return;
   }
-  auto gd = game::active_gamedata();
-  const auto next = gd ? gd->get_str(game::field::kReservedNextMap.hash) : std::nullopt;
+  const auto next = game::gd_get<FixedString<64>>(game::field::kReservedNextMap.hash);
   if (!next || next->empty())
     return;
   if (is_dungeon_map(next->view())) {
@@ -230,11 +186,11 @@ void WarpFeature::swap_exit_destination() noexcept {
     return;
   }
   const FixedString<64> was = *next;
-  (void)set_str(game::field::kReservedNextMap.hash, target_.map.view());
-  (void)set_str(game::field::kReservedSpawn.hash, target_.spawn.view());
-  (void)set_str(game::field::kReservedStarter.hash,
-                target_.starter ? target_.spawn.view() : std::string_view{});
-  (void)set_str(game::field::kReservedEvent.hash, arrival_event(target_));
+  (void)game::gd_set_str(game::field::kReservedNextMap.hash, target_.map.view());
+  (void)game::gd_set_str(game::field::kReservedSpawn.hash, target_.spawn.view());
+  (void)game::gd_set_str(game::field::kReservedStarter.hash,
+                         target_.starter ? target_.spawn.view() : std::string_view{});
+  (void)game::gd_set_str(game::field::kReservedEvent.hash, arrival_event(target_));
   state_ = State::Done;
   platform::log_printf("warp: %s replaced by %s / %s", was.c_str(), target_.map.c_str(),
                        target_.spawn.c_str());
@@ -297,7 +253,7 @@ bool WarpFeature::remote_warp(std::string_view args, StringSink& out) noexcept {
   }
   const std::string_view map = sv_slice(args, 0, sp);
   const std::string_view spawn = trim_ascii(sv_slice(args, sp + 1));
-  if (!is_listed_map(map))
+  if (!game::data::find_warp_map(map))
     return app::reply_printf(out, false, "warp: %.*s isn't a map of the warp list", app::pf_len(map), map.data());
   age_feature().prepare_warp();
   if (!start_warp(map, spawn, true, {}, false))
@@ -305,11 +261,6 @@ bool WarpFeature::remote_warp(std::string_view args, StringSink& out) noexcept {
   // The game refused the warp's event: it waits for an exit instead.
   out.cat("warp ", map, " ", spawn, requested() ? "\n" : " armed: the next exit Link takes leads there\n");
   return true;
-}
-
-std::span<const app::FeatureVerb> WarpFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{app::feature_verb("warp", &WarpFeature::remote_warp)};
-  return kVerbs;
 }
 
 }  // namespace gz::features

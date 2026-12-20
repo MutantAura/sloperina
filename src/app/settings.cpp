@@ -27,8 +27,6 @@ constexpr u32 kSaveGapFrames = 2 * 60;
 constexpr u32 kLogGapFrames = 60;
 constexpr usize kLogChunk = 8192;  // the most log text written at once
 
-constexpr std::array<i32, 4> kMenuScales = {0, 32, 40, 48};  // menu_size 0..3
-
 // The order the keys are written in; the binds follow (in command order), then watch_label_<n>,
 // then keys of settings it doesn't have.
 constexpr auto kFileOrder = std::to_array<std::string_view>({
@@ -85,13 +83,7 @@ constinit std::array<char, kTextMax> g_stage{};
 constinit usize g_stage_len = 0;
 constinit FixedVec<StagedLine, 256> g_stage_lines{};
 
-bool not_written(std::string_view key) noexcept {
-  for (const std::string_view k : kNotWritten) {
-    if (k == key)
-      return true;
-  }
-  return false;
-}
+bool not_written(std::string_view key) noexcept { return std::ranges::contains(kNotWritten, key); }
 
 class LoadVisitor final : public SettingsVisitor {
  public:
@@ -177,10 +169,6 @@ class SaveVisitor final : public SettingsVisitor {
   }
 };
 
-i32 menu_size_of(i32 scale) noexcept {
-  return (scale == 32 || scale == 2) ? 1 : scale == 40 ? 2 : (scale == 48 || scale == 3) ? 3 : 0;
-}
-
 // What load_settings needs after visiting (only read).
 struct LoadExtras {
   i32 frame_advance_button = 0;
@@ -193,35 +181,34 @@ void visit_core(SettingsVisitor& v, LoadExtras& extras) noexcept {
     v.visit("frame_advance_button", extras.frame_advance_button);
     if (auto code = v.read("language"))
       cs.lang_index = lang_index_of(sv_slice(*code, 0, 7));
-    i32 size = -1;
-    v.visit("menu_size", size, 0, static_cast<i32>(kMenuScales.size()) - 1);
-    if (size >= 0)
-      cs.menu_scale = kMenuScales[static_cast<usize>(size)];
-    i32 opacity = -1;
-    v.visit("opacity", opacity, 0, 100);
-    if (opacity >= 0)
-      cs.menu_opacity = opacity / 10 * 10;
   } else {
     i32 version = kSettingsVersion;
     v.visit("settings_version", version);
     const bool known = cs.lang_index >= 0 && static_cast<usize>(cs.lang_index) < kLangCodes.size();
     v.write("language", kLangCodes[known ? static_cast<usize>(cs.lang_index) : 0]);
-    i32 size = menu_size_of(cs.menu_scale);
-    v.visit("menu_size", size);
-    v.visit("opacity", cs.menu_opacity);
     v.write("menu_style", "0");  // the game's style, the only one
   }
-  v.visit("frame_advance", cs.frame_advance);
-  v.visit("frame_advance_in_pause", cs.frame_advance_in_pause);
-  v.visit("pause_display", cs.pause_display);
-  v.visit("remote_control", cs.remote_control);
-  v.visit("system_keyboard", cs.system_keyboard);
-  v.visit("hide_in_game_menus", cs.hide_in_game_menus);
-  v.visit("hide_over_item_wheel", cs.hide_over_item_wheel);
-  v.visit("hide_world_over_item_wheel", cs.hide_world_over_item_wheel);
-  v.visit("watches_while_exploring", cs.watches_while_exploring);
-  v.visit("input_display_while_exploring", cs.input_display_while_exploring);
-  v.visit("watches_header", cs.watch_box_header);
+  i32 size = v.is_loading() ? -1 : menu_size_of(cs.menu_scale);
+  v.visit("menu_size", size, 0, static_cast<i32>(kMenuScales.size()) - 1);
+  if (v.is_loading() && size >= 0)
+    cs.menu_scale = kMenuScales[static_cast<usize>(size)];
+  i32 opacity = v.is_loading() ? -1 : cs.menu_opacity;
+  v.visit("opacity", opacity, 0, 100);
+  if (v.is_loading() && opacity >= 0)
+    cs.menu_opacity = opacity / 10 * 10;
+  v.visit_bools({
+      {"frame_advance", &cs.frame_advance},
+      {"frame_advance_in_pause", &cs.frame_advance_in_pause},
+      {"pause_display", &cs.pause_display},
+      {"remote_control", &cs.remote_control},
+      {"system_keyboard", &cs.system_keyboard},
+      {"hide_in_game_menus", &cs.hide_in_game_menus},
+      {"hide_over_item_wheel", &cs.hide_over_item_wheel},
+      {"hide_world_over_item_wheel", &cs.hide_world_over_item_wheel},
+      {"watches_while_exploring", &cs.watches_while_exploring},
+      {"input_display_while_exploring", &cs.input_display_while_exploring},
+      {"watches_header", &cs.watch_box_header},
+  });
   for (const CommandMeta& meta : kCommandMeta) {
     u32 b = binds().bind(meta.id);
     v.visit_bind(meta.key, b);
@@ -261,22 +248,6 @@ bool binds_changed() noexcept {
   return false;
 }
 
-void write_file(platform::IFileSystem& fs, std::string_view text) noexcept {
-  (void)fs.create_dir(kSettingsDir);  // fails harmlessly if it exists
-  (void)fs.delete_file(kSettingsPath);
-  auto file = fs.create_file(kSettingsPath, static_cast<i64>(text.size()))
-                  .and_then([&]() noexcept {
-                    return fs.open_scoped_file(kSettingsPath, platform::OpenMode::Write);
-                  });
-  if (!file.has_value()) {
-    platform::log_printf("settings: couldn't write %.*s", static_cast<int>(kSettingsPath.size()),
-                         kSettingsPath.data());
-    return;
-  }
-  const bool ok = file->write_at(0, bytes_of(text.data(), text.size()), true).has_value();
-  platform::log_printf("%s", ok ? "settings: saved" : "settings: write failed");
-}
-
 // Saves the settings if they differ from what the file holds (written or not, they are then what it
 // is taken to hold: a failed write isn't retried until something changes).
 Result<void, platform::FsError> save_if_changed(platform::IFileSystem& fs) noexcept {
@@ -285,7 +256,9 @@ Result<void, platform::FsError> save_if_changed(platform::IFileSystem& fs) noexc
   if (!g_force_save && !stage_differs_from_saved())
     return {};
   g_force_save = false;
-  write_file(fs, {g_text.data(), sv.emit(g_text)});
+  (void)fs.create_dir(kSettingsDir);  // fails harmlessly if it exists
+  const bool ok = fs.write_file(kSettingsPath, bytes_of(g_text.data(), sv.emit(g_text))).has_value();
+  platform::log_printf("%s", ok ? "settings: saved" : "settings: write failed");
   remember_saved();
   g_frames_since_save = 0;
   return {};
@@ -296,18 +269,16 @@ Result<void, platform::FsError> save_if_changed(platform::IFileSystem& fs) noexc
 usize read_settings_text(platform::IFileSystem& fs, std::string_view& from, bool& old) noexcept {
   from = {};
   old = false;
-  auto file = fs.open_scoped_file(kSettingsPath, platform::OpenMode::Read);
-  if (file.has_value()) {
-    from = kSettingsPath;
-  } else {
-    file = fs.open_scoped_file(kLegacySettingsPath, platform::OpenMode::Read);
+  for (const std::string_view path : {kSettingsPath, kLegacySettingsPath}) {
+    auto file = fs.open_scoped_file(path, platform::OpenMode::Read);
     if (!file.has_value())
-      return 0;
-    from = kLegacySettingsPath;
-    old = true;
+      continue;
+    from = path;
+    old = (path == kLegacySettingsPath);
+    const i64 size = std::clamp(file->size().value_or(0), i64{0}, static_cast<i64>(kTextMax - 1));
+    return file->read_at(0, bytes_of(g_text.data(), static_cast<usize>(size))).value_or(0);
   }
-  const i64 size = std::clamp(file->size().value_or(0), i64{0}, static_cast<i64>(kTextMax - 1));
-  return file->read_at(0, bytes_of(g_text.data(), static_cast<usize>(size))).value_or(0);
+  return 0;
 }
 
 }  // namespace
@@ -356,6 +327,29 @@ void SettingsVisitor::visit(std::string_view key, u32& value) noexcept {
     FixedString<16> text;
     text.cat(value);
     write(key, text.view());
+  }
+}
+
+void SettingsVisitor::visit_bits(std::string_view key, std::span<bool> bits) noexcept {
+  const usize count = std::min<usize>(bits.size(), 32);
+  u32 mask = 0;
+  if (!is_loading()) {
+    for (usize i = 0; i < count; ++i)
+      if (bits[i])
+        mask |= u32{1} << i;
+  }
+  visit(key, mask);
+  if (is_loading()) {
+    for (usize i = 0; i < count; ++i)
+      bits[i] = (mask & (u32{1} << i)) != 0;
+  }
+}
+
+void SettingsVisitor::visit_bools(
+    std::initializer_list<std::pair<std::string_view, bool*>> pairs) noexcept {
+  for (const auto& [key, ptr] : pairs) {
+    if (ptr)
+      visit(key, *ptr);
   }
 }
 
@@ -462,16 +456,7 @@ void settings_log_frame(platform::IFileSystem& fs) noexcept {
   const usize n = platform::log_take_pending(g_log_chunk);
   if (n == 0)
     return;
-  constexpr auto kAppend = platform::OpenMode::Write | platform::OpenMode::AllowAppend;
-  auto file = fs.open_scoped_file(kLogFilePath, kAppend);
-  if (!file.has_value()) {
-    (void)fs.create_file(kLogFilePath, 0);
-    file = fs.open_scoped_file(kLogFilePath, kAppend);
-    if (!file.has_value())
-      return;
-  }
-  const i64 size = file->size().value_or(0);
-  (void)file->write_at(size, bytes_of(std::as_const(g_log_chunk).data(), n), true);
+  (void)platform::append_file(fs, kLogFilePath, bytes_of(std::as_const(g_log_chunk).data(), n));
 }
 
 }  // namespace gz::app

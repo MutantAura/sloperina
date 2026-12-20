@@ -10,17 +10,20 @@ namespace gz::features {
 // the game's own reaction starts (FINDINGS 9.9).
 class RagdollFeature final : public app::Feature {
  public:
-  constexpr std::string_view name() const noexcept override { return "ragdoll"; }
   void on_frame(bool menu_open) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
-  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
   bool remote_ragdoll(std::string_view args, StringSink& out) noexcept;
+  bool remote_tpose(std::string_view args, StringSink& out) noexcept;
 
   bool known() const noexcept;
   // A reaction we forced is on, or the hit is still being forced.
   bool active() const noexcept { return active_ || forcing_ > 0; }
   // Starts it (false with a notice when it can't), or takes back a hit not yet taken.
   bool set(bool on) noexcept;
+  // Sets the t-pose bone at once; turning it off also clears a t-pose the game made.
+  void set_tpose(bool on) noexcept;
+
+  bool tpose_enabled = false;
 
   struct Held {
     uptr actor = 0;
@@ -33,6 +36,7 @@ class RagdollFeature final : public app::Feature {
   void unforce() noexcept;
   void record(const Held& l) noexcept;
   void carry_momentum(const Held& l, u32 reaction) noexcept;
+  void apply_tpose(bool force_on, bool clear_if_glitched) noexcept;
 
   bool active_ = false;
   i32 forcing_ = 0;  // frames left to see the forced hit take; 0: not forcing
@@ -49,9 +53,9 @@ class RagdollFeature final : public app::Feature {
   i32 carry_ = 0;
   i32 trace_ = 0;
   FixedString<64> map_{};
+  uptr tpose_reported_ = 0;  // the Link the Face mask table was last reported missing for
 };
 
 extern constinit RagdollFeature g_ragdoll;
-inline RagdollFeature& ragdoll_feature() noexcept { return g_ragdoll; }
 
 }  // namespace gz::features

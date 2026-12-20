@@ -2,7 +2,6 @@
 
 #include <array>
 #include <concepts>
-#include <cstring>
 #include <optional>
 #include <span>
 #include <type_traits>
@@ -51,8 +50,6 @@ std::optional<Region> region_at(uptr addr) noexcept;
 inline std::span<u8> span_at(uptr addr, usize n) noexcept {
   return {reinterpret_cast<u8*>(addr), n};
 }
-
-// True when addr lies in an executable region.
 
 // Calls fn for each region overlapping [from, to) whose perms include need, in address order,
 // until fn returns false or a query fails.
@@ -184,14 +181,10 @@ class SafeMem final : public IMemory {
   [[nodiscard]] Result<void, MemError> write_bytes(uptr addr, std::span<const u8> in) noexcept override;
 
  private:
-  struct CachedRegion {
-    u64 addr = 0;
-    u64 size = 0;
-    u32 type = 0;
-    u32 perm = 0;
-  };
+  [[nodiscard]] Result<void, MemError> check_access(uptr addr, usize size, MemPerms perm) noexcept;
+
   static constexpr usize kCacheSlots = 4;
-  std::array<CachedRegion, kCacheSlots> cache_{};
+  std::array<Region, kCacheSlots> cache_{};
   usize next_slot_ = 0;
 };
 

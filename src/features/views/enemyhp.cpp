@@ -231,18 +231,7 @@ void EnemyHpFeature::on_settings(app::SettingsVisitor& s) noexcept {
 }
 
 bool EnemyHpFeature::remote_enemyhp(std::string_view args, StringSink& out) noexcept {
-  if (args == "xray") {
-    xray = !xray;
-    out.cat(xray ? "xray=on" : "xray=off");
-  } else {
-    (void)app::remote_toggle_flag("enemyhp", args, shown, out);
-  }
-  return true;
-}
-
-std::span<const app::FeatureVerb> EnemyHpFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{app::feature_verb("enemyhp", &EnemyHpFeature::remote_enemyhp)};
-  return kVerbs;
+  return app::remote_toggle_flag("enemyhp", args, shown, out, &xray);
 }
 
 }  // namespace gz::features

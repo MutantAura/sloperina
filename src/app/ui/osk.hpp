@@ -9,12 +9,6 @@
 
 namespace gz::app::ui {
 
-enum class OskResult : u8 {
-  Active = 0,
-  Confirmed = 1,
-  Cancelled = 2,
-};
-
 // In-menu on-screen keyboard and swkbd bridge.
 class OskState {
  public:
@@ -27,7 +21,7 @@ class OskState {
   void suspend(bool s) noexcept { suspended_ = active_ && s; }
   constexpr bool active() const noexcept { return active_ && !suspended_; }
 
-  OskResult update_binds(BindManager& bm) noexcept;
+  void update_binds(BindManager& bm) noexcept;
   void render(render::TextPanel& panel) const noexcept;
 
   constexpr std::string_view text() const noexcept { return text_.view(); }
@@ -37,7 +31,6 @@ class OskState {
   constexpr i32 row() const noexcept { return nav_row_; }
   constexpr bool on_return() const noexcept { return nav_row_ == kReturnRow; }
   void row_line(StringSink& out) const noexcept;
-  constexpr usize cursor() const noexcept { return cursor_; }
 
  private:
   static constexpr i32 kKeyRows = 4;
@@ -47,14 +40,10 @@ class OskState {
 
   void replace_range(usize pos, usize len, std::string_view repl) noexcept;
   void insert_char(char ch) noexcept;
-  void erase_before_cursor() noexcept;
-  void erase_at_cursor() noexcept;
-  void move_row(i32 delta) noexcept;
-  void move_col(i32 delta) noexcept;
-  void move_cursor(i32 delta) noexcept;
-  void type_selected_key() noexcept;
+  void format_row(i32 r, StringSink& out) const noexcept;
+  static i32 row_width(i32 r) noexcept;
   i32 column() const noexcept;
-  OskResult confirm() noexcept;
+  void confirm() noexcept;
 
   bool active_ = false;
   bool suspended_ = false;

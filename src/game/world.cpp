@@ -13,8 +13,7 @@ constexpr u32 kClockGetTimeSlot = 0x30;
 
 uptr world_manager() noexcept {
   const auto& env = active_env();
-  const auto wm = env.singleton(env ? u32{env.build->wm_ptr} : 0u);
-  return wm ? wm->addr() : 0;
+  return env ? env.singleton_addr(env.build->wm_ptr) : 0;
 }
 
 uptr world_clock() noexcept {
@@ -36,7 +35,7 @@ bool set_world_time_seconds(u32 seconds) noexcept {
   const auto& env = active_env();
   const uptr wm = world_manager();
   // (only a manager whose clock slot can be read, as the read)
-  return wm && env.mem->is_mapped(wm + kWmClock, 8, platform::MemPerm::Read) &&
+  return wm && env.mapped(wm + kWmClock, 8) &&
          env.call<void(uptr, u32)>(env.build->wm_set_time, wm, seconds % kDaySeconds);
 }
 

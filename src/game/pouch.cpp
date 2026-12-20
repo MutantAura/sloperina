@@ -20,32 +20,25 @@ namespace {
 struct PouchName {
   char* top;
   i32 size;
-  char buf[0x80];
+  std::array<char, 0x80> buf;
 
   void set(std::string_view item) noexcept {
-    const usize n = std::min(item.size(), sizeof(buf) - 1);
-    if (n > 0)
-      memcpy(buf, item.data(), n);
-    buf[n] = '\0';
-    top = buf;
-    size = static_cast<i32>(sizeof(buf));
+    copy_to_array(buf, item);
+    top = buf.data();
+    size = static_cast<i32>(buf.size());
   }
 };
 
 uptr pouch_manager() noexcept {
   const auto& env = active_env();
-  if (!env || !env.build->pouch_mgr_ptr)
-    return 0;
-  auto mgr = env.singleton(env.build->pouch_mgr_ptr);
-  return mgr.has_value() ? mgr->addr() : 0;
+  return env ? env.singleton_addr(env.build->pouch_mgr_ptr) : 0;
 }
 
 bool call_screen_refresh(const GameEnv& env, uptr screen) noexcept {
-  const auto fn = env.follow(screen, {0, static_cast<u32>(kUiRefreshSlot) * 8u});
+  auto* fn = env.virtual_fn<void(uptr)>(screen, static_cast<u32>(kUiRefreshSlot) * 8u);
   if (!fn)
     return false;
-  using RefreshFn = void (*)(uptr);
-  reinterpret_cast<RefreshFn>(*fn)(screen);
+  fn(screen);
   return true;
 }
 
@@ -63,7 +56,7 @@ i32 pouch_stock(std::string_view item) noexcept {
 bool pouch_add_now(std::string_view item, bool equip_direct) noexcept {
   const auto& env = active_env();
   const uptr mgr = pouch_manager();
-  if (!mgr || !env || !env.build->pouch_add)
+  if (!mgr || !env)
     return false;
 
   PouchName name{};
@@ -88,7 +81,7 @@ bool pouch_add_now(std::string_view item, bool equip_direct) noexcept {
 bool pouch_remove_now(std::string_view item) noexcept {
   const auto& env = active_env();
   const uptr mgr = pouch_manager();
-  if (!mgr || !env || !env.build->pouch_remove)
+  if (!mgr || !env)
     return false;
 
   PouchName name{};
@@ -105,37 +98,31 @@ constexpr u32 kUiMgrScreens = 0x10;
 constexpr u32 kUiMaxScreens = 256;
 constexpr u32 kHudDpadWidget = 0x330;  // the HUD screen's D-pad widget pointer
 
-namespace {
-
-// The first of the UI manager's screens `pick` accepts, or 0.
-template <typename Pick>
-uptr find_screen(const GameEnv& env, Pick pick) noexcept {
-  auto ui_mgr = env.singleton(env.build->ui_mgr_ptr);
-  if (!ui_mgr.has_value())
+uptr ui_find_screen(FnRef<bool(uptr)> pred) noexcept {
+  const auto& env = active_env();
+  if (!env)
     return 0;
-  auto count = ui_mgr->read_at<u32>(kUiMgrScreenCount);
-  auto arr = ui_mgr->follow(kUiMgrScreens);
-  if (!count.has_value() || !arr.has_value())
+  const uptr ui_mgr = env.singleton_addr(env.build->ui_mgr_ptr);
+  if (!ui_mgr)
     return 0;
-  for (u32 i = 0; i < *count && i < kUiMaxScreens; ++i) {
-    auto scr = arr->follow(static_cast<isize>(i) * 8);
-    if (scr.has_value() && scr->addr() && pick(*scr))
-      return scr->addr();
+  const auto count = env.read_opt<u32>(ui_mgr + kUiMgrScreenCount);
+  const auto arr = env.follow(ui_mgr, {kUiMgrScreens});
+  if (!count || !arr)
+    return 0;
+  const u32 n = std::min(*count, kUiMaxScreens);
+  for (u32 i = 0; i < n; ++i) {
+    const uptr scr = env.read_ptr(*arr + static_cast<usize>(i) * 8u);
+    if (scr && pred(scr))
+      return scr;
   }
   return 0;
 }
-
-}  // namespace
 
 uptr ui_find_screen(u32 vtable_off) noexcept {
   const auto& env = active_env();
   if (!env || !vtable_off)
     return 0;
-  const uptr want_vt = env.main_base + vtable_off;
-  return find_screen(env, [want_vt](const auto& scr) noexcept {
-    auto vt = scr.template read_at<uptr>(0);
-    return vt.has_value() && *vt == want_vt;
-  });
+  return ui_find_screen([&](uptr scr) noexcept { return env.has_vtable(scr, vtable_off); });
 }
 
 bool ui_refresh_now(u32 vtable_off) noexcept {
@@ -151,13 +138,8 @@ bool hud_refresh_now() noexcept {
   const auto& env = active_env();
   if (!env)
     return false;
-  const uptr want_vt = env.main_base + env.build->vt_dpad;
-  const uptr scr = find_screen(env, [want_vt](const auto& screen) noexcept {
-    auto widget = screen.follow(kHudDpadWidget);
-    if (!widget.has_value() || !widget->addr())
-      return false;
-    auto vt = widget->template read_at<uptr>(0);
-    return vt.has_value() && *vt == want_vt;
+  const uptr scr = ui_find_screen([&](uptr screen) noexcept {
+    return env.has_vtable(env.read_ptr(screen + kHudDpadWidget), env.build->vt_dpad);
   });
   return scr != 0 && call_screen_refresh(env, scr);
 }
@@ -185,7 +167,7 @@ bool pouch_equip_shield_now(std::string_view item) noexcept {
   auto gd = active_gamedata();
   if (!gd.has_value())
     return false;
-  return gd->set(field::kEquipShield, item) && gear_reapply_now();
+  return gd->set_str(field::kEquipShield, item) && gear_reapply_now();
 }
 
 bool pouch_button(usize slot, std::string_view choice, u32* prev_out) noexcept {
@@ -292,10 +274,7 @@ constexpr u32 kEquipOwnerComponent = 0x470;
 uptr pouch_equip_owner() noexcept {
   const auto& env = active_env();
   const uptr owner = pouch_manager();
-  if (!owner)
-    return 0;
-  const auto vt = env.mem->read_ptr(owner);
-  return vt.has_value() && *vt == env.main_base + env.build->vt_equip_owner ? owner : 0;
+  return (owner && env.has_vtable(owner, env.build->vt_equip_owner)) ? owner : 0;
 }
 
 }  // namespace
@@ -308,15 +287,12 @@ uptr link_equip_component() noexcept {
   const uptr owner = pouch_equip_owner();
   if (!owner)
     return 0;
-  const auto component = env.mem->read_ptr(owner + kEquipOwnerComponent);
-  if (!component.has_value() || !*component)
+  const uptr component = env.read_ptr(owner + kEquipOwnerComponent);
+  if (!env.has_vtable(component, env.build->vt_equip) ||
+      env.read_ptr(component + kEquipComponentLink) != link) {
     return 0;
-  const auto vt = env.mem->read_ptr(*component);
-  const auto actor = env.mem->read_ptr(*component + kEquipComponentLink);
-  if (!vt.has_value() || *vt != env.main_base + env.build->vt_equip || !actor.has_value() ||
-      *actor != link)
-    return 0;
-  return *component;
+  }
+  return component;
 }
 
 uptr link_equip_owner() noexcept { return link_equip_component() ? pouch_equip_owner() : 0; }

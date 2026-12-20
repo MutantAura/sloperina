@@ -18,12 +18,10 @@ struct HookshotState {
 
 class HsStoreFeature final : public app::Feature {
  public:
-  constexpr std::string_view name() const noexcept override { return "hsstore"; }
   void on_frame(bool menu_open) noexcept override;
   void on_overlay(render::Overlay3D& ov) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& v) noexcept override;
-  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
   bool remote_hsstore(std::string_view args, StringSink& out) noexcept;
 
   // -1 no record, 0 no storage, 1 storage (the most of the longshot's and the hookshot's).

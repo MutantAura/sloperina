@@ -7,6 +7,7 @@
 
 #include "features/saves/memfile.hpp"
 #include "features/views/drownview.hpp"
+#include "features/views/view_common.hpp"
 #include "game/actors.hpp"
 #include "game/env.hpp"
 #include "game/patch_abi.hpp"
@@ -34,7 +35,6 @@ constexpr int kMaxSteps = 128;
 constexpr f32 kNodeSize = 0.06f;
 constexpr f64 kJumpMin = 0.01;
 constexpr int kGraceFrames = 30;
-constexpr int kRebindFrames = 60;
 constexpr usize kOwnMax = 4;
 constexpr f32 kContactMin = 20.0f;
 constexpr f32 kDiscR = 0.08f;
@@ -44,11 +44,6 @@ constexpr f32 kNormalLen = 0.25f;
 constexpr usize kMaxContacts = 32;
 constexpr f32 kTargetR = 0.25f;
 
-constexpr u32 kWorldBodyBlocks = 0x48;
-constexpr u32 kWorldBodyCapacity = 0x130;
-constexpr u32 kBodySize = 0xC0;
-constexpr u32 kBodiesPerBlock = 42;
-constexpr u32 kMaxBodies = 20000;
 constexpr u32 kBodyPos = 0x30;
 constexpr u32 kBodyMotion = 0x80;
 constexpr u32 kBodyOwner = 0xB8;
@@ -78,13 +73,6 @@ struct Contact {
   Vec3 at{};
 };
 
-struct Own {
-  uptr actor = 0;  // 0 while it's being found again after a memfile load
-  u64 id = 0;
-  FixedString<64> pack{};
-  int rebind = 0;
-};
-
 struct Shared {
   std::array<Step, kMaxSteps> steps{};
   std::atomic<int> n_steps{0};
@@ -108,8 +96,7 @@ struct Local {
   uptr armed_cucco = 0;
   uptr capture_cucco = 0;
   u64 capture_id = 0;
-  std::array<Own, kOwnMax> own{};
-  usize n_own = 0;
+  view::RebindSet<kOwnMax> own{};
   bool was_loading = false;
   u32 last_frame = 0;
   int last_logged = kIdle;
@@ -119,7 +106,6 @@ struct Local {
 
 constinit Shared s{};
 constinit Local l{};
-constinit std::array<u8, kBodiesPerBlock * kBodySize> g_block{};
 
 u32 raw_frame() noexcept { return *reinterpret_cast<const volatile u32*>(s.frame_addr); }
 
@@ -192,36 +178,21 @@ void trail_step(uptr motion, f64 x, f64 y, f64 z) noexcept {
 uptr find_cucco_body(const game::GameEnv& env, uptr actor) noexcept {
   uptr found = 0;
   int shown = 0;
-  for (u32 w = 0; w < 2; ++w) {
-    const uptr world = game::phive_world_ptr(w);
-    const u32 capacity = world ? env.mem->read<u32>(world + kWorldBodyCapacity).value_or(0) : 0;
-    if (!capacity || capacity > kMaxBodies)
-      continue;
-    const uptr blocks = env.read_ptr(world + kWorldBodyBlocks);
-    const u32 n_blocks = (capacity + kBodiesPerBlock - 1) / kBodiesPerBlock;
-    if (!blocks || !env.mem->is_mapped(blocks, n_blocks * 8u, MemPerm::Read))
-      continue;
-    for (u32 b = 0; b < n_blocks; ++b) {
-      const uptr block = env.read_ptr(blocks + b * 8u);
-      if (!block || !env.mem->read_bytes(block, g_block))
-        continue;
-      for (u32 i = 0; i < kBodiesPerBlock && b * kBodiesPerBlock + i < capacity; ++i) {
-        const u8* body = g_block.data() + i * kBodySize;
-        const uptr owner = load_le<uptr>(body + kBodyOwner);
-        if (!owner || env.read_ptr(env.read_ptr(owner + kOwnerActor) + 8) != actor)
-          continue;
-        const auto p = load_le<std::array<f32, 3>>(body + kBodyPos);
-        if (shown++ < 8)
-          platform::log_printf("trail: cucco body %#lx world %u motion %u at (%.3f, %.3f, %.3f)",
-                               static_cast<unsigned long>(block + i * kBodySize), w,
-                               static_cast<unsigned>(load_le<u32>(body + kBodyMotion)),
-                               static_cast<double>(p[0]), static_cast<double>(p[1]),
-                               static_cast<double>(p[2]));
-        if (w == 0 && !found)
-          found = block + i * kBodySize;
-      }
-    }
-  }
+  game::phive_for_each_body([&](u32 w, uptr body_addr, const u8* body) noexcept -> bool {
+    const uptr owner = load_le<uptr>(body + kBodyOwner);
+    if (!owner || env.read_ptr(env.read_ptr(owner + kOwnerActor) + 8) != actor)
+      return true;
+    const auto p = load_le<std::array<f32, 3>>(body + kBodyPos);
+    if (shown++ < 8)
+      platform::log_printf("trail: cucco body %#lx world %u motion %u at (%.3f, %.3f, %.3f)",
+                           static_cast<unsigned long>(body_addr), w,
+                           static_cast<unsigned>(load_le<u32>(body + kBodyMotion)),
+                           static_cast<double>(p[0]), static_cast<double>(p[1]),
+                           static_cast<double>(p[2]));
+    if (w == 0 && !found)
+      found = body_addr;
+    return true;
+  });
   if (!found)
     platform::log_printf("trail: cucco %#lx: no body found", static_cast<unsigned long>(actor));
   return found;
@@ -234,48 +205,16 @@ void set_slot(const game::GameEnv& env, uptr fn) noexcept {
     l.slot_now = fn;
 }
 
-uptr find_again(u64 id, std::string_view pack) noexcept {
-  if (id)
-    return game::actor_find_instance(id);
-  if (pack.empty())
-    return 0;
-  std::array<game::ActorNear, 16> near{};
-  const usize n = game::actors_near(15.0f, near);
-  for (const game::ActorNear& a : std::span(near).first(n)) {
-    FixedString<64> p{};
-    if (game::actor_pack_name(a.ptr, p) && p.view() == pack)
-      return a.ptr;
-  }
-  return 0;
-}
-
 // Gone ones dropped, or found again after a memfile load.
 void keep_own() noexcept {
-  const bool loading = memfile_feature().loading(), in_load = loading || l.was_loading;
-  for (usize i = 0; i < l.n_own; ++i) {
-    Own& o = l.own[i];
-    if (o.actor) {
-      game::ActorInfo a{};
-      if (!game::actor_read(o.actor, a) || a.state >= 7u) {
-        if (in_load && (o.id || !o.pack.empty())) {
-          o.actor = 0;
-          o.rebind = kRebindFrames;
-        } else {
-          l.own[i--] = l.own[--l.n_own];
-        }
-      }
-    } else if (!loading) {
-      const uptr found = find_again(o.id, o.pack.view());
-      if (found && drownview_feature().kind(found) == kDrownCucco) {
-        o.actor = found;
-        o.rebind = 0;
+  const bool loading = memfile_feature().loading();
+  l.own.keep(
+      loading, l.was_loading,
+      [](uptr found) noexcept { return drownview_feature().kind(found) == kDrownCucco; },
+      [](uptr found, u64 id) noexcept {
         platform::log_printf("trail: rebound %#lx (id %#lx)", static_cast<unsigned long>(found),
-                             static_cast<unsigned long>(o.id));
-      } else if (--o.rebind <= 0) {
-        l.own[i--] = l.own[--l.n_own];
-      }
-    }
-  }
+                             static_cast<unsigned long>(id));
+      });
   l.was_loading = loading;
 }
 
@@ -336,8 +275,8 @@ void log_capture() noexcept {
 
 // The kept capture's cucco is switched on (found again by its InstanceId after a memfile load).
 bool capture_shown() noexcept {
-  for (usize i = 0; i < l.n_own; ++i)
-    if (l.own[i].actor && (l.own[i].actor == l.capture_cucco || (l.capture_id && l.own[i].id == l.capture_id)))
+  for (const view::RebindSlot& o : l.own.items)
+    if (o.actor && (o.actor == l.capture_cucco || (l.capture_id && o.id == l.capture_id)))
       return true;
   return false;
 }
@@ -378,32 +317,16 @@ const char* TrailFeature::on_module_init(uptr /*main_base*/) noexcept {
   return nullptr;
 }
 
-bool TrailFeature::own(uptr actor) const noexcept {
-  for (usize i = 0; actor && i < l.n_own; ++i)
-    if (l.own[i].actor == actor)
-      return true;
-  return false;
-}
+bool TrailFeature::own(uptr actor) const noexcept { return l.own.has(actor); }
 
 void TrailFeature::toggle(uptr actor) noexcept {
   if (!actor)
     return;
-  for (usize i = 0; i < l.n_own; ++i)
-    if (l.own[i].actor == actor) {
-      l.own[i] = l.own[--l.n_own];
-      platform::log_printf("trail: %#lx off", static_cast<unsigned long>(actor));
-      return;
-    }
-  if (l.n_own == kOwnMax) {
-    for (usize i = 1; i < kOwnMax; ++i)
-      l.own[i - 1] = l.own[i];
-    --l.n_own;
+  if (l.own.remove(actor)) {
+    platform::log_printf("trail: %#lx off", static_cast<unsigned long>(actor));
+    return;
   }
-  Own& e = l.own[l.n_own++];
-  e = Own{};
-  e.actor = actor;
-  e.id = game::actor_instance_id(actor).value_or(0);
-  (void)game::actor_pack_name(actor, e.pack);
+  l.own.add(actor, true);
   platform::log_printf("trail: %#lx on%s", static_cast<unsigned long>(actor),
                        l.hooked ? "" : " (no hook in this game version or patch)");
 }
@@ -434,8 +357,8 @@ void TrailFeature::on_frame(bool /*menu_open*/) noexcept {
   // watches follow one animal: a switched-on cucco when they follow none.
   auto& drown = drownview_feature();
   uptr watched = drown.watched();
-  if (!watched && l.n_own && l.own[0].actor) {
-    drown.watch(l.own[0].actor);
+  if (!watched && !l.own.items.empty() && l.own.items[0].actor) {
+    drown.watch(l.own.items[0].actor);
     watched = drown.watched();
   }
   const f32 back = own(watched) ? drown.cucco_respawn_in(watched) : -1.0f;
@@ -529,10 +452,8 @@ void TrailFeature::on_overlay(render::Overlay3D& ov) noexcept {
   for (usize i = 0; i < nc; ++i) {
     const Contact& c = contacts[i];
     ov.line(c.at, c.at + c.n * kNormalLen, kBounce);
-    const Vec3 up = c.n.y > 0.9f || c.n.y < -0.9f ? Vec3{1, 0, 0} : Vec3{0, 1, 0};
-    Vec3 u = c.n.cross(up);
-    u = u.normalized();
-    const Vec3 w = c.n.cross(u);
+    Vec3 u{}, w{};
+    orthonormal_basis(c.n, u, w);
     for (int k = 0; k < kDiscSides; ++k) {
       const f32 a0 = static_cast<f32>(k) * (kTwoPi / kDiscSides);
       const f32 a1 = static_cast<f32>(k + 1) * (kTwoPi / kDiscSides);

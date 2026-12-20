@@ -104,17 +104,6 @@ struct ToggleData {
       set(on);
   }
 };
-struct IntRangeData {
-  i32* ptr = nullptr;
-  i32 min_val = 0;
-  i32 max_val = 0;
-  i32 step = 1;
-  bool wrap = true;
-  i32 big_step = 10;
-  SmallAction<> on_change{};
-  SmallAction<> on_fill{};
-  void (*format)(i32 val, StringSink& out) noexcept = nullptr;
-};
 struct ActionData {
   SmallAction<> fn{};
   // A value shown after the label ("label  value"), or none.
@@ -169,16 +158,13 @@ struct DynamicValueData {
   bool plain = false;
   // L activates the row when pressed, even with on_change set.
   bool activate_on_press = false;
-  // While selected on a grid row: sets the cursor to `len` characters from `start` of the row's
-  // text and returns true, or returns false for the usual cursor.
-  bool (*cursor)(i16& start, i16& len) noexcept = nullptr;
   SmallAction<> on_activate{};
   SmallFn<void(int)> on_change{};
 };
 
-using MenuItemPayload = std::variant<LabelData, HeadingData, SubmenuData, ToggleData, IntRangeData,
-                                     ActionData, BackData, BindData, ChoiceData, DynamicValueData,
-                                     NumberData, ButtonsData>;
+using MenuItemPayload = std::variant<LabelData, HeadingData, SubmenuData, ToggleData, ActionData,
+                                     BackData, BindData, ChoiceData, DynamicValueData, NumberData,
+                                     ButtonsData>;
 
 // Under -fno-exceptions a non-trivial alternative makes std::visit emit the
 // valueless_by_exception -> abort() path (rejected by the lib/imports.txt link check).
@@ -203,7 +189,7 @@ struct MenuItem {
   bool grid = false;
   u8 squeeze_from = 0;
   render::GamePic icon = render::GamePic::None;
-  MenuCursorFn cursor = nullptr;
+  SmallFn<bool(const MenuItem&, i16&, i16&), sizeof(void*)> cursor{};
   // d-up/down on the row: true if it used them (a list inside the row scrolled).
   SmallFn<bool(int), 16> on_move{};
   MenuItemPayload data = LabelData{};
@@ -234,8 +220,10 @@ class MenuItems {
   bool empty() const noexcept { return count_ == 0; }
   // At kMaxItemsPerPage, or the next item needs a chunk and the pool has none left.
   bool full() const noexcept;
-  MenuItem& operator[](usize i) noexcept;
-  const MenuItem& operator[](usize i) const noexcept;
+  template <typename Self>
+  auto&& operator[](this Self&& self, usize i) noexcept {
+    return item_at(self, i);
+  }
   MenuItem& back() noexcept { return (*this)[count_ - 1]; }
   bool push_back(const MenuItem& it) noexcept;
   // Empties the page, giving its chunks back to the pool.
@@ -249,6 +237,8 @@ class MenuItems {
   Iter<const MenuItem> end() const noexcept { return {this, count_}; }
 
  private:
+  static MenuItem& item_at(MenuItems& self, usize i) noexcept;
+  static const MenuItem& item_at(const MenuItems& self, usize i) noexcept;
   std::array<u16, kMaxItemsPerPage / kMenuChunkItems> chunks_{};  // pool chunk + 1, 0 for none
   u16 count_ = 0;
 };
@@ -268,8 +258,6 @@ struct MenuPage {
   usize pinned = 0;
   usize pinned_end = 0;
   usize footer = 0;
-  // A page of text: d-up/down scroll it, L presses the selected row (its return).
-  bool scroll_text = false;
   // A list inside this page (the watches): rows [inner_first, + inner_rows) show inner_items
   // things from inner_top on, with a scroll bar of their own beside them; the panel is kept as
   // wide as inner_widest (at inner_indent) as it scrolls.
@@ -318,8 +306,9 @@ class MenuSystem {
   void start_edit(MenuEditFn fn) noexcept;
   void stop_edit() noexcept;
 
-  // An item's line on the menu's grid (the log's copy of the menu, the widths).
-  static void item_line(const MenuItem& it, StringSink& out) noexcept;
+  // An item's line on the menu's grid (the log's copy of the menu, the widths; raw_glyphs for the
+  // remote control's exact glyph bytes).
+  static void item_line(const MenuItem& it, StringSink& out, bool raw_glyphs = false) noexcept;
   // The layout of a menu shown over the pages (the keyboard): its lines' widest (from column 0) and its
   // hints give its hint rows, its width in cells and its breadcrumb (the pages on screen, then `title`),
   // as a page's are set when it is drawn; the crumb's lines '\n' apart.
@@ -369,7 +358,7 @@ class MenuSystem {
     usize avail = 1;
   };
   ScrollLayout compute_scroll_layout(const MenuPage& p) const noexcept;
-  void render_rows(render::TextPanel& out, i32 scale) const noexcept;
+  void render_rows(render::TextPanel& out) const noexcept;
   // stack_ again from current_ and the parents.
   void rebuild_chain() noexcept;
   // The breadcrumb's rows and the most rows any hint of the page takes, in the grid's cells.
@@ -389,9 +378,7 @@ class MenuSystem {
   void ensure_valid_cursor(MenuPage& p) noexcept;
   void update_scroll(MenuPage& p) noexcept;
   void move_cursor(int delta) noexcept;
-  void adjust_item(int delta, bool big = false) noexcept;
-  void activate_item() noexcept;
-  void change(int delta, bool big) noexcept;
+  void change(int delta, bool big = false) noexcept;
   void activate() noexcept;
 
   // The panel's rows that fit under the HUD's D-pad: what the render thread found at its scale,
@@ -419,5 +406,8 @@ class MenuSystem {
 };
 
 MenuSystem& menu_system() noexcept;
+
+// Initializes the shared fields of a menu-style TextPanel (used by MenuSystem and OskState).
+void init_menu_panel(render::TextPanel& out) noexcept;
 
 }  // namespace gz::app

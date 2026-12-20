@@ -26,53 +26,31 @@ enum class GdKind : u8 {
   Vec3 = 5,
 };
 
-template <typename T>
-struct GdTraits;
-
-template <>
-struct GdTraits<i32> { static constexpr GdKind kind = GdKind::Int; };
-template <>
-struct GdTraits<bool> { static constexpr GdKind kind = GdKind::Bool; };
-template <>
-struct GdTraits<f32> { static constexpr GdKind kind = GdKind::Float; };
-template <>
-struct GdTraits<u32> { static constexpr GdKind kind = GdKind::Enum; };
-template <>
-struct GdTraits<FixedString<64>> { static constexpr GdKind kind = GdKind::String64; };
-template <>
-struct GdTraits<Vec3> { static constexpr GdKind kind = GdKind::Vec3; };
-
-// Strongly typed GameData field handle: prevents type/hash mismatches at compile time.
-template <typename T>
-  requires requires { GdTraits<T>::kind; }
-struct GdField {
-  using ValueType = T;
+// Compile-time GameData field hashes (zero runtime cost).
+// Note: FieldHash shim preserves `.hash` compatibility for callers in src/features/ until that layer
+// is updated to use bare u32 directly.
+namespace field {
+struct FieldHash {
   u32 hash;
-
-  constexpr explicit GdField(u32 h) noexcept : hash(h) {}
-  consteval explicit GdField(std::string_view name) noexcept : hash(murmur3(name)) {}
+  constexpr explicit FieldHash(u32 h) noexcept : hash(h) {}
+  consteval explicit FieldHash(std::string_view name) noexcept : hash(murmur3(name)) {}
   constexpr operator u32() const noexcept { return hash; }
 };
-
-// Compile-time GameData field hashes (zero runtime cost, impossible to mistype).
-namespace field {
-inline constexpr GdField<i32> kRupees{"PlayerStatus.CurrentRupee"};
-inline constexpr GdField<i32> kWalletCap{0xE0010A50u};
-inline constexpr GdField<i32> kMagic{"PlayerStatus.MP"};
-inline constexpr GdField<i32> kMagicCap{0x12D63A97u};
-inline constexpr GdField<FixedString<64>> kCurrentMap{"Sequence_CurrentBanc"};
-inline constexpr GdField<FixedString<64>> kReservedEvent{0xA242CCC2u};
-inline constexpr GdField<bool> kReservedStarter{0x3AD1FD51u};
-inline constexpr GdField<FixedString<64>> kReservedNextMap{0xEE27BF71u};
-inline constexpr GdField<FixedString<64>> kReservedSpawn{0x0B570AB2u};
-inline constexpr GdField<bool> kIsLoadingBanc{"Sequence_IsLoadingBanc"};
-inline constexpr GdField<bool> kIsChildhood{"Sequence_IsChildhood"};
-inline constexpr GdField<FixedString<64>> kEquipWeapon{0xA95A3521u};
-inline constexpr GdField<FixedString<64>> kEquipShield{0xEE463235u};
-inline constexpr GdField<FixedString<64>> kEquipTunic{0x008D7F0Cu};
-inline constexpr GdField<FixedString<64>> kEquipBoots{0xD107A85Du};
-inline constexpr GdField<FixedString<64>> kEquipArrow{0x3615E379u};
-inline constexpr GdField<FixedString<64>> kEquipOcarina{0xB72CD3FCu};
+inline constexpr FieldHash kRupees{"PlayerStatus.CurrentRupee"};
+inline constexpr FieldHash kWalletCap{0xE0010A50u};
+inline constexpr FieldHash kMagic{"PlayerStatus.MP"};
+inline constexpr FieldHash kMagicCap{0x12D63A97u};
+inline constexpr FieldHash kCurrentMap{"Sequence_CurrentBanc"};
+inline constexpr FieldHash kReservedEvent{0xA242CCC2u};
+inline constexpr FieldHash kReservedStarter{0x3AD1FD51u};
+inline constexpr FieldHash kReservedNextMap{0xEE27BF71u};
+inline constexpr FieldHash kReservedSpawn{0x0B570AB2u};
+inline constexpr FieldHash kIsLoadingBanc{"Sequence_IsLoadingBanc"};
+inline constexpr FieldHash kIsChildhood{"Sequence_IsChildhood"};
+inline constexpr FieldHash kEquipWeapon{0xA95A3521u};
+inline constexpr FieldHash kEquipShield{0xEE463235u};
+inline constexpr FieldHash kEquipTunic{0x008D7F0Cu};
+inline constexpr FieldHash kEquipBoots{0xD107A85Du};
 }  // namespace field
 
 struct GdTypeEntry {
@@ -93,45 +71,6 @@ class GameData {
 
   uptr manager() const noexcept;
   bool ready() const noexcept;
-
-  // Strongly typed generic accessors using GdField<T>.
-  template <typename T>
-  std::optional<T> get(GdField<T> f) const noexcept {
-    if constexpr (std::is_same_v<T, i32>)
-      return get_int(f.hash);
-    else if constexpr (std::is_same_v<T, bool>)
-      return get_bool(f.hash);
-    else if constexpr (std::is_same_v<T, f32>)
-      return get_float(f.hash);
-    else if constexpr (std::is_same_v<T, u32>)
-      return get_enum(f.hash);
-    else if constexpr (std::is_same_v<T, FixedString<64>>)
-      return get_str(f.hash);
-    else if constexpr (std::is_same_v<T, Vec3>)
-      return get_vec3(f.hash);
-  }
-
-  template <typename T>
-  bool set(GdField<T> f, const T& value) const noexcept {
-    if constexpr (std::is_same_v<T, i32>) {
-      set_int(f.hash, value);
-      return true;
-    } else if constexpr (std::is_same_v<T, bool>) {
-      return set_bool(f.hash, value);
-    } else if constexpr (std::is_same_v<T, f32>) {
-      return set_float(f.hash, value);
-    } else if constexpr (std::is_same_v<T, u32>) {
-      return set_enum(f.hash, value);
-    } else if constexpr (std::is_same_v<T, FixedString<64>>) {
-      return set_str(f.hash, value.view());
-    } else if constexpr (std::is_same_v<T, Vec3>) {
-      return set_vec3(f.hash, value);
-    }
-  }
-
-  bool set(GdField<FixedString<64>> f, std::string_view value) const noexcept {
-    return set_str(f.hash, value);
-  }
 
   std::optional<i32> get_int(u32 hash) const noexcept;
   bool poke_int(u32 hash, i32 value) const noexcept;
@@ -185,6 +124,7 @@ class GameData {
   bool write_shadowed(GdKind kind, u32 hash, const T& value) const noexcept;
   std::optional<uptr> string_text(uptr field) const noexcept;
   std::optional<FixedString<64>> read_string_at(uptr field) const noexcept;
+  struct GameEnv env() const noexcept;
 
   platform::IMemory& mem_;
   uptr main_;
@@ -193,6 +133,51 @@ class GameData {
 
 // Convenience accessor for the active runtime GameData on Switch 2.
 std::optional<GameData> active_gamedata() noexcept;
+
+template <typename T>
+inline std::optional<T> gd_get(u32 hash) noexcept {
+  const auto gd = active_gamedata();
+  if (!gd)
+    return std::nullopt;
+  if constexpr (std::is_same_v<T, i32>)
+    return gd->get_int(hash);
+  else if constexpr (std::is_same_v<T, bool>)
+    return gd->get_bool(hash);
+  else if constexpr (std::is_same_v<T, f32>)
+    return gd->get_float(hash);
+  else if constexpr (std::is_same_v<T, u32>)
+    return gd->get_enum(hash);
+  else if constexpr (std::is_same_v<T, FixedString<64>>)
+    return gd->get_str(hash);
+  else if constexpr (std::is_same_v<T, Vec3>)
+    return gd->get_vec3(hash);
+}
+
+template <typename T>
+inline bool gd_set(u32 hash, const T& val) noexcept {
+  const auto gd = active_gamedata();
+  if (!gd)
+    return false;
+  if constexpr (std::is_same_v<T, i32>) {
+    gd->set_int(hash, val);
+    return true;
+  } else if constexpr (std::is_same_v<T, bool>) {
+    return gd->set_bool(hash, val);
+  } else if constexpr (std::is_same_v<T, f32>) {
+    return gd->set_float(hash, val);
+  } else if constexpr (std::is_same_v<T, u32>) {
+    return gd->set_enum(hash, val);
+  } else if constexpr (std::is_same_v<T, FixedString<64>>) {
+    return gd->set_str(hash, val.view());
+  } else if constexpr (std::is_same_v<T, Vec3>) {
+    return gd->set_vec3(hash, val);
+  }
+}
+
+inline bool gd_set_str(u32 hash, std::string_view val) noexcept {
+  const auto gd = active_gamedata();
+  return gd.has_value() && gd->set_str(hash, val);
+}
 
 // Sequence_CurrentBanc: the loaded map's name ("" while unknown).
 FixedString<64> current_map() noexcept;

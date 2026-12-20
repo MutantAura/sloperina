@@ -8,6 +8,8 @@
 
 namespace gz::game {
 
+struct GameEnv;
+
 uptr active_camera() noexcept;
 std::optional<Mat44> camera_view_proj() noexcept;
 
@@ -47,7 +49,6 @@ class CameraSteer {
     pose_.eye = eye;
     pose_.at = at;
   }
-  const CameraPose& pose() const noexcept { return pose_; }
 
   // Keeps render camera `cam`'s view as the game left it (put back when steering ends).
   void keep_game_view(uptr cam) noexcept;
@@ -66,6 +67,7 @@ class CameraSteer {
  private:
   static void on_build_matrix(uptr cam, f32* out) noexcept;
   bool still_hooked() const noexcept;
+  void apply_pose_and_build(const GameEnv& env, const CameraPose& pose) const noexcept;
 
   uptr hooked_cam_ = 0;
   uptr own_vt_ = 0;

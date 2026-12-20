@@ -12,6 +12,7 @@
 #include "app/remote.hpp"
 #include "app/remote_args.hpp"
 #include "features/saves/memfile.hpp"
+#include "features/views/view_common.hpp"
 #include "features/views/watches.hpp"
 #include "game/actors.hpp"
 #include "game/env.hpp"
@@ -345,18 +346,7 @@ f32 per_frame() noexcept {
 }
 
 uptr find_rebind_actor(u64 id, std::string_view pack) noexcept {
-  if (id)
-    return game::actor_find_instance(id);
-  if (pack.empty())
-    return 0;
-  std::array<game::ActorNear, 16> near{};
-  const usize n = game::actors_near(15.0f, near);
-  for (const game::ActorNear& a : std::span(near).first(n)) {
-    FixedString<64> p{};
-    if (game::actor_pack_name(a.ptr, p) && p.view() == pack)
-      return a.ptr;
-  }
-  return 0;
+  return game::actor_find_by_id_or_pack(id, pack);
 }
 
 bool actor_gone(uptr actor, bool* running = nullptr) noexcept {
@@ -519,23 +509,7 @@ bool home_of(const game::GameEnv& env, uptr actor, Vec3& out) noexcept {
 
 // Where a Vec3f of the actor's blackboard is kept, by name ("WarpPos"), or 0.
 uptr blackboard_vec3_at(const game::GameEnv& env, uptr actor, std::string_view name) noexcept {
-  const uptr comps = env.read_ptr(actor + 0x270);
-  const uptr first = game::aligned_ptr(comps) ? env.read_ptr(comps) : 0;
-  const uptr bb = game::aligned_ptr(first) && mapped(env, first, 0x18) ? env.read_ptr(first + 0x10) : 0;
-  if (!game::aligned_ptr(bb) || !mapped(env, bb, kBbVec3Values + 8))
-    return 0;
-  const u32 n = env.read_or<u32>(bb + kBbVec3Count);
-  if (!n || n > 64)
-    return 0;
-  const uptr names = env.read_ptr(bb + kBbVec3Names), values = env.read_ptr(bb + kBbVec3Values);
-  if (!game::aligned_ptr(names) || values < 0x1000u || !mapped(env, names, n * 8u) || !mapped(env, values, n * 12u))
-    return 0;
-  for (u32 i = 0; i < n; ++i) {
-    const auto s = env.read_cstr<32>(env.read_ptr(names + 8u * i));
-    if (s && s->view() == name)
-      return values + 12u * i;
-  }
-  return 0;
+  return game::actor_blackboard_entry(env, actor, kBbVec3Count, 12u, name);
 }
 
 bool blackboard_vec3(const game::GameEnv& env, uptr actor, std::string_view name, Vec3& out) noexcept {
@@ -914,19 +888,8 @@ void DrownViewFeature::on_overlay(render::Overlay3D& ov) noexcept {
     const DrownAt at = respawn(s.actor, p);
     if (at == kAtNone || at == kAtSafeSpot)
       continue;
-    Vec3 prev{};
-    for (u32 i = 0; i <= kRingSegments; ++i) {
-      const f32 ang = static_cast<f32>(i) * (2 * kPi / kRingSegments);
-      const Vec3 q{p.x + std::sin(ang) * kRingRadius, p.y + 0.03f, p.z + std::cos(ang) * kRingRadius};
-      if (i)
-        ov.line(prev, q, kRespawnRgba);
-      prev = q;
-    }
-    for (u32 i = 0; i < 3; ++i) {
-      const f32 ang = static_cast<f32>(i) * (2 * kPi / 3);
-      const Vec3 bottom{p.x + std::sin(ang) * kBeamWidth, p.y, p.z + std::cos(ang) * kBeamWidth};
-      ov.line(bottom, {bottom.x, p.y + kBeamHeight, bottom.z}, kRespawnRgba);
-    }
+    ov.ring({p.x, p.y + 0.03f, p.z}, kRingRadius, kRingSegments, kRespawnRgba, false, 2.0f);
+    view::prism_beam(ov, p, kBeamWidth, kBeamHeight, 3, kRespawnRgba, false, 2.0f);
     game::ActorInfo a{};
     if (game::actor_read(s.actor, a) && (a.pos - p).len_sq() > 1.0f)
       ov.line({p.x, p.y + kBeamHeight, p.z}, a.pos, kRespawnRgba);
@@ -1005,13 +968,6 @@ bool DrownViewFeature::remote_drown(std::string_view args, StringSink& out) noex
       kKinds[k].data(), state.c_str(), drown.c_str(), fade.c_str(), back.c_str(),
       app::pf_len(kAts[at]), kAts[at].data(), static_cast<double>(p.x), static_cast<double>(p.y),
       static_cast<double>(p.z));
-}
-
-std::span<const app::FeatureVerb> DrownViewFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{
-      app::feature_verb("drown", &DrownViewFeature::remote_drown),
-      app::feature_verb("aidump", &DrownViewFeature::remote_aidump)};
-  return kVerbs;
 }
 
 }  // namespace gz::features

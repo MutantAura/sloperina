@@ -12,10 +12,8 @@ class FrameTraceFeature final : public app::Feature {
  public:
   constexpr FrameTraceFeature() noexcept = default;
 
-  std::string_view name() const noexcept override { return "frametrace"; }
   void on_init() noexcept override;
   void on_frame(bool menu_open) noexcept override;
-  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
   bool remote_frametrace(std::string_view args, StringSink& out) noexcept;
   bool remote_rtlist(std::string_view args, StringSink& out) noexcept;
 

@@ -16,10 +16,8 @@ class ActorsMenuFeature final : public app::Feature {
  public:
   constexpr ActorsMenuFeature() noexcept = default;
 
-  std::string_view name() const noexcept override { return "actors_menu"; }
   void on_frame(bool menu_open) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
-  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
   bool remote_spawn(std::string_view args, StringSink& out) noexcept;
 
   // The game's death request for `actor`, or its delete request for one with no death; despawned
@@ -34,6 +32,11 @@ class ActorsMenuFeature final : public app::Feature {
   bool place(std::string_view name, bool own_horse) noexcept;
   // The game's own spelling of the actor `name` (any case), or empty when the game has none.
   static std::string_view known_actor(std::string_view name) noexcept;
+  // Looks up `name` via known_actor(); on failure replies with an error naming `verb`.
+  static std::string_view require_known_actor(std::string_view verb, std::string_view name,
+                                                StringSink& out) noexcept;
+  // Position and yaw (degrees) `dist` metres ahead of Link, facing him; false if Link isn't found.
+  static bool pose_ahead_of_link(f64 dist, Vec3& at, f32& yaw) noexcept;
 
   // 0: placed with the sticks, 1: in front of Link.
   i32 spawn_where = 0;
@@ -53,7 +56,6 @@ class ActorsMenuFeature final : public app::Feature {
   void fill_kind(usize c) noexcept;
   void fill_list_menu(usize g) noexcept;
   void add_full_list(app::MenuBuilder& b, usize g) noexcept;
-  void start_scroll(usize g, int dir) noexcept;
 
   std::array<u16, kKinds> kind_pages_{0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu};
   u16 equipment_page_ = 0xFFFFu;

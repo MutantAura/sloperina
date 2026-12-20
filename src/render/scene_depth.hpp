@@ -35,8 +35,6 @@ f32 scene_depth_bar_alpha(uptr id, u64 now_ticks) noexcept;
 // it is; the bars' probes go on as usual.
 void scene_depth_set_keep_last(bool keep) noexcept;
 
-// Forgets every bar's depth results (host tests).
-
 // Our copy of the scene's depth (Depth32F, the area's shape at most the game's scene resolution),
 // for hiding 3D overlay lines and faces behind the scenery.
 struct SceneDepthLines {

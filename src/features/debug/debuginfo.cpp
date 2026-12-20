@@ -11,6 +11,7 @@
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
+#include "features/debug/debug_ui.hpp"
 #include "features/debug/flaglog.hpp"
 #include "features/debug/memview.hpp"
 #include "game/gamedata.hpp"
@@ -98,30 +99,23 @@ void format_heap_line(int line, StringSink& out) noexcept {
 
 // --- pause research -------------------------------------------------------------------------------
 
-struct PauseField {
-  std::string_view name;
-  u32 hash;
-  bool is_int;
-};
-constexpr std::array<PauseField, 9> kPauseFields = {{
-    {"IsPause", 0x604AEBE1u, false},
-    {"GamePauseRequestCount", 0x64A61098u, true},
-    {"PreGamePauseRequestCount", 0xEF935C2Du, true},
-    {"PostGamePauseRequestCount", 0xE8D033EAu, true},
-    {"IsPreGamePause", 0xBF5BF25Fu, false},
-    {"IsPostGamePause", 0xC2F987DBu, false},
-    {"IsSceneTransitionPause", 0x9A9506E7u, false},
-    {"IsEventBancChangePause", 0xF96989B6u, false},
-    {"IsChangingBancFromRequestToPause", 0xF8633C7Fu, false},
-}};
-
-// Logged with them, not in the menu. 'b' Bool, 'e' Enum (its hash), 'f' Float.
-struct ExtraField {
+// 'i' Int, 'b' Bool, 'e' Enum (its hash), 'f' Float. Only the first kPauseMenuCount appear in the menu.
+struct ResearchField {
   std::string_view name;
   u32 hash;
   char type;
 };
-constexpr std::array<ExtraField, 6> kExtraFields = {{
+constexpr usize kPauseMenuCount = 9;
+constexpr std::array<ResearchField, 15> kResearchFields = {{
+    {"IsPause", 0x604AEBE1u, 'b'},
+    {"GamePauseRequestCount", 0x64A61098u, 'i'},
+    {"PreGamePauseRequestCount", 0xEF935C2Du, 'i'},
+    {"PostGamePauseRequestCount", 0xE8D033EAu, 'i'},
+    {"IsPreGamePause", 0xBF5BF25Fu, 'b'},
+    {"IsPostGamePause", 0xC2F987DBu, 'b'},
+    {"IsSceneTransitionPause", 0x9A9506E7u, 'b'},
+    {"IsEventBancChangePause", 0xF96989B6u, 'b'},
+    {"IsChangingBancFromRequestToPause", 0xF8633C7Fu, 'b'},
     {"UI_IsNeedOpenShortCut", 0xE596D2BBu, 'b'},
     {"UI_IsShortCutBCancel", 0x16BF1503u, 'b'},
     {"UI_CurrentShortCutCategory", 0x2852C25Cu, 'e'},
@@ -130,27 +124,19 @@ constexpr std::array<ExtraField, 6> kExtraFields = {{
     {"menu screen (0x578D41E1)", 0x578D41E1u, 'e'},
 }};
 
-constinit std::array<std::optional<i32>, kPauseFields.size()> g_pause_last{};
-constinit std::array<std::optional<u32>, kExtraFields.size()> g_extra_last{};
+constinit std::array<std::optional<u32>, kResearchFields.size()> g_research_last{};
 constinit bool g_pause_seen = false;  // the last values are held
 
-std::optional<i32> pause_value(const PauseField& f) noexcept {
-  const auto gd = game::active_gamedata();
-  if (!gd)
-    return std::nullopt;
-  if (f.is_int)
-    return gd->get_int(f.hash);
-  if (auto b = gd->get_bool(f.hash))
-    return *b ? 1 : 0;
-  return std::nullopt;
-}
-
 // The raw bits (a float's too).
-std::optional<u32> extra_value(const ExtraField& f) noexcept {
+std::optional<u32> research_value(const ResearchField& f) noexcept {
   const auto gd = game::active_gamedata();
   if (!gd)
     return std::nullopt;
   switch (f.type) {
+    case 'i':
+      if (auto v = gd->get_int(f.hash))
+        return static_cast<u32>(*v);
+      return std::nullopt;
     case 'b':
       if (auto b = gd->get_bool(f.hash))
         return *b ? 1u : 0u;
@@ -164,9 +150,11 @@ std::optional<u32> extra_value(const ExtraField& f) noexcept {
   }
 }
 
-void format_extra(const ExtraField& f, std::optional<u32> raw, StringSink& out) noexcept {
+void format_research(const ResearchField& f, std::optional<u32> raw, StringSink& out) noexcept {
   if (!raw)
-    out.cat("??");
+    out.cat(f.type == 'i' || f.type == 'b' ? "-1" : "??");
+  else if (f.type == 'i')
+    out.cat(static_cast<i32>(*raw));
   else if (f.type == 'e')
     out.cat(Hex{*raw, 8, false});
   else if (f.type == 'f')
@@ -177,27 +165,18 @@ void format_extra(const ExtraField& f, std::optional<u32> raw, StringSink& out) 
 
 void research_frame() noexcept {
   const u32 frame = app::runtime_state().frames_run;
-  for (usize i = 0; i < kPauseFields.size(); ++i) {
-    const auto value = pause_value(kPauseFields[i]);
-    if (g_pause_seen && value != g_pause_last[i]) {
-      platform::log_printf("pause research: frame %u: %.*s %d -> %d", frame,
-                           static_cast<int>(kPauseFields[i].name.size()), kPauseFields[i].name.data(),
-                           g_pause_last[i].value_or(-1), value.value_or(-1));
-    }
-    g_pause_last[i] = value;
-  }
-  for (usize i = 0; i < kExtraFields.size(); ++i) {
-    const auto value = extra_value(kExtraFields[i]);
-    if (g_pause_seen && value != g_extra_last[i]) {
+  for (usize i = 0; i < kResearchFields.size(); ++i) {
+    const auto value = research_value(kResearchFields[i]);
+    if (g_pause_seen && value != g_research_last[i]) {
       std::array<char, 24> was{}, now{};
       StringSink was_out(was), now_out(now);
-      format_extra(kExtraFields[i], g_extra_last[i], was_out);
-      format_extra(kExtraFields[i], value, now_out);
+      format_research(kResearchFields[i], g_research_last[i], was_out);
+      format_research(kResearchFields[i], value, now_out);
       platform::log_printf("pause research: frame %u: %.*s %s -> %s", frame,
-                           static_cast<int>(kExtraFields[i].name.size()), kExtraFields[i].name.data(),
-                           was.data(), now.data());
+                           static_cast<int>(kResearchFields[i].name.size()),
+                           kResearchFields[i].name.data(), was.data(), now.data());
     }
-    g_extra_last[i] = value;
+    g_research_last[i] = value;
   }
   g_pause_seen = true;
 }
@@ -294,12 +273,6 @@ std::string_view log_nth(int n, int* count = nullptr) noexcept {
   return found;
 }
 
-int log_count() noexcept {
-  int count = 0;
-  (void)log_nth(0, &count);
-  return count;
-}
-
 int max_top(int count) noexcept { return count > kLogRows ? count - kLogRows : 0; }
 
 constinit u16 g_log_page = app::MenuBuilder::kNoPage;  // set when the page is built
@@ -310,12 +283,10 @@ constinit FixedString<160> g_log_hint{};
 // Keeps the window on the matching messages in range, and the scroll bar beside it told where it
 // is; how many match.
 int log_window() noexcept {
-  const int count = log_count();
+  int count = 0;
+  (void)log_nth(0, &count);
   g_log_top = std::clamp(g_log_top, 0, max_top(count));
-  if (auto* p = app::menu_system().page(g_log_page)) {
-    p->inner_items = std::max(count, kLogRows);
-    p->inner_top = g_log_top;
-  }
+  sync_inner_window(g_log_page, std::max(count, kLogRows), g_log_top);
   return count;
 }
 
@@ -354,37 +325,25 @@ void set_log_filter(i32 filter) noexcept {
 // The up arrow (with which messages show) or the down arrow.
 void format_log_arrow(int dir, StringSink& out) noexcept {
   const int count = log_window();
-  const int last = std::min(g_log_top + kLogRows, count);
-  std::array<char, 40> buf{};
-  const int n = dir < 0 ? std::snprintf(buf.data(), buf.size(), "%c  %d-%d / %d", render::gfx_icon::kUp,
-                                        count ? g_log_top + 1 : 0, last, count)
-                        : std::snprintf(buf.data(), buf.size(), "%c", render::gfx_icon::kDown);
-  if (n > 0) {
-    out.append({buf.data(), std::min(static_cast<usize>(n), buf.size() - 1)});
-  }
+  if (dir < 0)
+    format_scroll_range(out, g_log_top, kLogRows, count);
+  else
+    out.push_back(static_cast<char>(render::gfx_icon::kDown));
 }
 
 void scroll_log(int dir) noexcept {
-  g_log_top = std::clamp(g_log_top + dir, 0, max_top(log_count()));
+  int count = 0;
+  (void)log_nth(0, &count);
+  g_log_top = std::clamp(g_log_top + dir, 0, max_top(count));
   (void)log_window();
 }
 
-// Only gz's arrow shows the cursor.
-bool arrow_cursor(const app::MenuItem&, i16& start, i16& len) noexcept {
-  start = 0;
-  len = 1;
-  return true;
-}
-
 void add_log_arrow(app::MenuBuilder& m, int dir) noexcept {
-  static constexpr std::array<std::string_view, 0> kNoParts{};
-  m.buttons("", 1, [dir](int) noexcept { scroll_log(dir); },
-            [dir](StringSink& out) noexcept { format_log_arrow(dir, out); })
-      .part_hints(kNoParts, true)
-      .item_cursor(arrow_cursor)
-      .indent(1)  // as the messages, the scroll bar left of them
-      .hint(dir < 0 ? "L: scroll to newer (held: keeps going)"
-                    : "L: scroll to older (held: keeps going)");
+  add_scroll_arrow(m, 1,  // as the messages, the scroll bar left of them
+                   dir < 0 ? "L: scroll to newer (held: keeps going)"
+                           : "L: scroll to older (held: keeps going)",
+                   [dir](int) noexcept { scroll_log(dir); },
+                   [dir](StringSink& out) noexcept { format_log_arrow(dir, out); });
 }
 
 // A log message, cut at a word with "..." when it's longer than a row holds.
@@ -428,7 +387,7 @@ void DebugInfoFeature::on_menu(app::MenuBuilder& root) noexcept {
       for (int line = 0; line < kHeapLines; ++line)
         m.dynamic_value("", [line](StringSink& out) noexcept { format_heap_line(line, out); });
     });
-    d.submenu("memory", [](app::MenuBuilder&) {});
+    (void)d.submenu("memory");
     d.submenu("pause research", [this](app::MenuBuilder& m) {
       m.check(
            "log changes", [this]() noexcept { return pause_log; },
@@ -439,18 +398,22 @@ void DebugInfoFeature::on_menu(app::MenuBuilder& root) noexcept {
           .hint("every change of these to the log, also with the menu closed (open the game's pause "
                 "screen)")
           .heading("Sequence_");
-      for (const PauseField& f : kPauseFields) {
-        const PauseField* p = &f;
-        if (f.is_int) {
+      for (usize i = 0; i < kPauseMenuCount; ++i) {
+        const ResearchField* p = &kResearchFields[i];
+        if (p->type == 'i') {
           m.number(
-              f.name, [p]() noexcept { return pause_value(*p).value_or(app::kNumUnknown); },
+              p->name,
+              [p]() noexcept {
+                const auto v = research_value(*p);
+                return v ? static_cast<i32>(*v) : app::kNumUnknown;
+              },
               [p](i32 value) noexcept {
                 if (auto gd = game::active_gamedata(); gd.has_value())
                   (void)gd->set_int(p->hash, value);
               });
         } else {
           m.check(
-              f.name, [p]() noexcept { return pause_value(*p).value_or(0) == 1; },
+              p->name, [p]() noexcept { return research_value(*p).value_or(0) == 1; },
               [p](bool on) noexcept {
                 if (auto gd = game::active_gamedata(); gd.has_value())
                   (void)gd->set_bool(p->hash, on);
@@ -460,7 +423,7 @@ void DebugInfoFeature::on_menu(app::MenuBuilder& root) noexcept {
       }
       m.end_group();
     });
-    d.submenu("flag logging", [](app::MenuBuilder&) {});
+    (void)d.submenu("flag logging");
     d.submenu("log", [](app::MenuBuilder& m) {
       g_log_page = m.page_id();
       m.heading("log history");

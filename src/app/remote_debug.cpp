@@ -3,7 +3,6 @@
 #include <array>
 #include <bit>
 #include <cmath>
-#include <cstdio>
 
 #include "app/remote_args.hpp"
 #include "core/binary.hpp"
@@ -61,14 +60,15 @@ bool run_actor(std::string_view args, StringSink& out) noexcept {
   platform::IMemory* mem = memory();
   for (usize i = 0; i < n; ++i) {
     // The instance id as stored ([[actor+0x3D8]+0x88]), not-set values included.
-    const uptr pre = mem ? game::read_ptr(mem, g_named[i] + kActorPre) : 0;
-    const u64 instance = pre && !(pre & 7) ? game::read_or<u64>(mem, pre + kPreInstance) : 0;
-    reply_printf(out, true, "actor: %.*s %#lx instance %llu rails %d", pf_len(name), name.data(),
-                 static_cast<unsigned long>(g_named[i]), static_cast<unsigned long long>(instance),
-                 static_cast<int>(features::guardview_feature().rails_of(g_named[i])));
+    const uptr pre = mem ? rd_ptr(*mem, g_named[i] + kActorPre) : 0;
+    const u64 instance = pre ? game::read_or<u64>(mem, pre + kPreInstance) : 0;
+    out.cat("actor: ", name, " 0x", Hex(g_named[i], 0, false), " instance ", instance, " rails ",
+            features::guardview_feature().rails_of(g_named[i]), '\n');
   }
-  return reply_printf(out, n > 0, "actor: %d named %.*s", static_cast<int>(n), pf_len(name),
-                      name.data());
+  if (n == 0)
+    out.cat("err: ");
+  out.cat("actor: ", n, " named ", name, '\n');
+  return n > 0;
 }
 
 // "attention": Link, his attention object ([[link+0x270]+0x578]) and what its do-action slot
@@ -194,44 +194,12 @@ constexpr std::optional<u64> parse_poke_int(std::string_view s, usize size) noex
   return (negative ? 0 - *v : *v) & bits;
 }
 
-// A poke float: the digits as one integer divided once by a power of ten, which rounds correctly
-// (both are exact doubles) for up to 15 digits. parse_decimal's digit-by-digit sum can be off in
-// the last place, which an f64 shows; longer numbers fall back to it.
-constexpr std::optional<f64> parse_poke_float(std::string_view s) noexcept {
-  constexpr std::array<f64, 16> kTens{1e0, 1e1, 1e2,  1e3,  1e4,  1e5,  1e6,  1e7,
-                                      1e8, 1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15};
-  const bool negative = !s.empty() && s[0] == '-';
-  u64 mantissa = 0;
-  usize digits = 0, decimals = 0;
-  bool point = false;
-  for (const char c : sv_slice(s, !s.empty() && (s[0] == '-' || s[0] == '+') ? 1 : 0)) {
-    if (c == '.' && !point) {
-      point = true;
-      continue;
-    }
-    if (c < '0' || c > '9')
-      return std::nullopt;
-    if (++digits > 15)
-      return parse_decimal(s);
-    decimals += point;
-    mantissa = mantissa * 10 + static_cast<u64>(c - '0');
-  }
-  if (!digits)
-    return std::nullopt;
-  const f64 d = static_cast<f64>(mantissa) / kTens[decimals];
-  return negative ? -d : d;
-}
-
 static_assert(parse_poke_int("0xff", 1) == 0xffu && !parse_poke_int("0x100", 1) &&
               !parse_poke_int("0x", 4) && !parse_poke_int("-0x1", 4));
 static_assert(parse_poke_int("-128", 1) == 0x80u && !parse_poke_int("-129", 1) &&
               parse_poke_int("255", 1) == 0xffu && !parse_poke_int("256", 1));
 static_assert(parse_poke_int("-1", 8) == ~u64{0} && !parse_poke_int("18446744073709551616", 8) &&
               !parse_poke_int("", 4) && !parse_poke_int("-", 4) && !parse_poke_int("+-1", 4));
-static_assert(parse_poke_float("0.3") == 0.3 && parse_poke_float("-.25") == -0.25 &&
-              parse_poke_float("123456.789") == 123456.789 && parse_poke_float("1") == 1.0 &&
-              !parse_poke_float("") && !parse_poke_float("-") && !parse_poke_float(".") &&
-              !parse_poke_float("1.2.3") && !parse_poke_float("1e5"));
 
 // "poke <hex address> <u8|u16|u32|u64|f32|f64> <value>...": writes up to 16 values one after
 // another from that address, aligned to the type, where the memory is writable; nothing is written
@@ -240,24 +208,39 @@ static_assert(parse_poke_float("0.3") == 0.3 && parse_poke_float("-.25") == -0.2
 bool run_poke(std::string_view args, StringSink& out) noexcept {
   static constexpr std::string_view kUsage =
       "poke: a hex address, a type (u8 u16 u32 u64 f32 f64), then 1 to 16 values";
+  struct PokeType {
+    std::string_view name;
+    usize size;
+    bool is_float;
+  };
+  static constexpr std::array<PokeType, 6> kTypes{{
+      {"u8", 1, false},
+      {"u16", 2, false},
+      {"u32", 4, false},
+      {"u64", 8, false},
+      {"f32", 4, true},
+      {"f64", 8, true},
+  }};
   platform::IMemory* mem = memory();
   const auto addr = parse_u64(next_token(args), 16);
   const std::string_view type = next_token(args);
-  const bool is_f32 = iequals(type, "f32"), is_f64 = iequals(type, "f64");
-  const usize size = iequals(type, "u8")                ? 1
-                     : iequals(type, "u16")             ? 2
-                     : iequals(type, "u32") || is_f32   ? 4
-                     : iequals(type, "u64") || is_f64   ? 8
-                                                        : 0;
-  if (!addr || !size)
+  const PokeType* pt = nullptr;
+  for (const PokeType& t : kTypes) {
+    if (iequals(type, t.name))
+      pt = &t;
+  }
+  if (!addr || !pt)
     return reply_err(out, kUsage);
+  const usize size = pt->size;
+  const bool is_f32 = pt->is_float && size == 4;
+  const bool is_f64 = pt->is_float && size == 8;
   std::array<u64, kPokeMax> values{};
   usize n = 0;
   for (std::string_view word = next_token(args); !word.empty(); word = next_token(args)) {
     if (n == kPokeMax)
       return reply_err(out, kUsage);
-    if (is_f32 || is_f64) {
-      const auto d = parse_poke_float(word);
+    if (pt->is_float) {
+      const auto d = parse_f64(word);
       if (!d)
         return reply_err(out, "poke: ", word, " isn't a number");
       values[n++] = is_f64 ? std::bit_cast<u64>(*d) : std::bit_cast<u32>(static_cast<f32>(*d));
@@ -376,19 +359,13 @@ bool run_rtbinds(std::string_view /*args*/, StringSink& out) noexcept {
   std::array<int, 16> runs{};
   const usize n = render::nvn_hud_binds(cmds, runs);
   for (usize i = 0; i < n; ++i)
-    reply_printf(out, true, "rtbinds: cmd %#lx: %d binds", static_cast<unsigned long>(cmds[i]),
-                 runs[i]);
-  reply_printf(out, true, "rtbinds: %d command buffers", static_cast<int>(n));
+    out.cat("rtbinds: cmd 0x", Hex(cmds[i], 0, false), ": ", runs[i], " binds\n");
+  out.cat("rtbinds: ", n, " command buffers\n");
   static constinit FixedString<3072> log{};
   log.clear();
   auto ls = log.sink();
   render::nvn_hud_bind_log(ls);
-  std::string_view text = log.view();
-  while (!text.empty()) {
-    const usize nl = text.find('\n');
-    out.cat("rtbinds: ", sv_slice(text, 0, nl), '\n');
-    text = nl == std::string_view::npos ? std::string_view{} : sv_slice(text, nl + 1);
-  }
+  for_each_line(log.view(), [&](std::string_view line) noexcept { out.cat("rtbinds: ", line, '\n'); });
   return true;
 }
 

@@ -7,8 +7,6 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstdarg>
-#include <cstdio>
 #include <cstring>
 #include <string_view>
 
@@ -20,8 +18,8 @@
 #include "core/string.hpp"
 #include "core/version.hpp"
 #include "features/link/age.hpp"
-#include "features/saves/memfile_actors.hpp"
-#include "features/scene/eventskip.hpp"
+#include "features/saves/memfile_internal.hpp"
+#include "features/scene/scene.hpp"
 #include "features/scene/quests.hpp"
 #include "features/scene/warp.hpp"
 #include "game/actors.hpp"
@@ -113,7 +111,6 @@ constexpr uptr kMainCodeSize = 0x3C80000u;
 constexpr std::array<const char*, static_cast<usize>(SessionKind::Count)> kKindNames = {
     "int", "bool", "float", "enum", "string", "uint", "vector3",
 };
-constexpr std::array<u8, static_cast<usize>(SessionKind::Count)> kKindWidth = {4, 1, 4, 4, kGdStrLen, 4, 12};
 
 constexpr u32 kGdUintType = 0x788u;
 constexpr u32 kGdUintStride = 0x28u;
@@ -197,18 +194,15 @@ constinit std::array<SessionStr, kSessionStrsMax> g_cap_strs{};
 
 // --- small helpers -------------------------------------------------------------------------------
 
-platform::IMemory& mem() noexcept { return *game::active_env().mem; }
-
-uptr ptr(uptr addr) noexcept { return mem().read_ptr(addr).value_or(0); }
-
-bool mapped(uptr addr, usize n, bool write = false) noexcept {
-  return mem().is_mapped(addr, n, write ? platform::MemPerms{MemPerm::ReadWrite} : MemPerm::Read);
+bool reject(std::string_view msg) noexcept {
+  render::post_notice(msg);
+  return false;
 }
 
 bool bytes_equal(const void* a, const void* b, usize n) noexcept { return std::memcmp(a, b, n) == 0; }
 
 bool finite_vec3(const std::array<f32, 3>& v) noexcept {
-  return std::ranges::all_of(v, [](f32 f) { return f == f && f <= 1e30f && f >= -1e30f; });
+  return std::ranges::all_of(v, [](f32 f) { return is_bounded(f, 1e30f); });
 }
 
 uptr link_actor() noexcept { return g_hooks && g_hooks->link_actor ? g_hooks->link_actor() : game::link_actor(); }
@@ -272,13 +266,13 @@ bool teleport(Vec3 to, const f32* rotation) noexcept {
 uptr gd_file0_desc(uptr* mgr_out, u32* buf_size_out) noexcept {
   const auto gd = game::active_gamedata();
   const uptr mgr = gd ? gd->manager() : 0;
-  if (!mgr || !mapped(mgr + kGdMgrFileCount, 0x58))
+  if (!mgr || !memfile_mapped(mgr + kGdMgrFileCount, 0x58))
     return 0;
-  const u32 count = mem().read<u32>(mgr + kGdMgrFileCount).value_or(0);
-  const uptr files = ptr(mgr + kGdMgrFilesPtr);
-  if (!count || !files || (files & 7u) || !mapped(files, kGdDescStride, true))
+  const u32 count = memfile_mem().read<u32>(mgr + kGdMgrFileCount).value_or(0);
+  const uptr files = memfile_ptr(mgr + kGdMgrFilesPtr);
+  if (!count || !memfile_aligned(files) || !memfile_mapped(files, kGdDescStride, true))
     return 0;
-  const u32 buf_size = mem().read<u32>(files + kGdDescBufSize).value_or(0);
+  const u32 buf_size = memfile_mem().read<u32>(files + kGdDescBufSize).value_or(0);
   if (buf_size < 64u || buf_size > kGdMaxSaveBuf)
     return 0;
   if (mgr_out)
@@ -288,13 +282,13 @@ uptr gd_file0_desc(uptr* mgr_out, u32* buf_size_out) noexcept {
   return files;
 }
 
-u8 desc_u8(uptr desc0, u32 off) noexcept { return mem().read<u8>(desc0 + off).value_or(0); }
+u8 desc_u8(uptr desc0, u32 off) noexcept { return memfile_mem().read<u8>(desc0 + off).value_or(0); }
 
 // --- WorldMgr & NaviMgr --------------------------------------------------------------------------
 
 uptr world_manager() noexcept {
   const uptr wm = game::world_manager();
-  return wm && mapped(wm + 0x578u, 8) ? wm : 0;
+  return wm && memfile_mapped(wm + 0x578u, 8) ? wm : 0;
 }
 
 void world_hook(u32 fn_off) noexcept {
@@ -307,12 +301,12 @@ void navi_on_load() noexcept {
   const auto& env = game::active_env();
   if (!env.build->navi_scene_ptr || !env.build->navi_get || !env.build->navi_on_load)
     return;
-  const uptr holder = ptr(env.main_base + env.build->navi_scene_ptr);
-  const uptr scene = holder ? ptr(holder) : 0;
-  if (!scene || !mapped(scene, 0x4A0))
+  const uptr holder = memfile_ptr(env.main_base + env.build->navi_scene_ptr);
+  const uptr scene = holder ? memfile_ptr(holder) : 0;
+  if (!scene || !memfile_mapped(scene, 0x4A0))
     return;
   const uptr navi = game::call_game<uptr(uptr)>(env.main_base, env.build->navi_get, scene);
-  if (navi && mapped(navi, 8))
+  if (navi && memfile_mapped(navi, 8))
     game::call_game<void(uptr)>(env.main_base, env.build->navi_on_load, navi);
 }
 
@@ -354,10 +348,10 @@ std::optional<KindTable> kind_type(const game::GameData& gd, SessionKind k) noex
     kt.value_off = lay.value_off;
   }
   if (!t || !t->count || t->count > kMaxObjects ||
-      !mapped(t->objects, static_cast<usize>(t->count) * kt.stride, true)) {
+      !memfile_mapped(t->objects, static_cast<usize>(t->count) * kt.stride, true)) {
     return std::nullopt;
   }
-  if (t->count > 1 && ptr(t->objects) != ptr(t->objects + kt.stride))
+  if (t->count > 1 && memfile_ptr(t->objects) != memfile_ptr(t->objects + kt.stride))
     return std::nullopt;
   kt.t = *t;
   return kt;
@@ -371,25 +365,17 @@ uptr value_at(SessionKind k, const KindTable& kt, u32 i) noexcept {
     return 0;
   const auto lay = game::GameData::layout(game::GdKind::String64);
   const uptr field = kt.t.objects + static_cast<usize>(i) * lay.stride + lay.value_off;
-  const uptr text = ptr(field);
-  const u32 capacity = mem().read<u32>(field + sizeof(uptr)).value_or(0);
-  if (!text || capacity < kGdStrLen || !mapped(text, kGdStrLen, true))
+  const uptr text = memfile_ptr(field);
+  const u32 capacity = memfile_mem().read<u32>(field + sizeof(uptr)).value_or(0);
+  if (!text || capacity < kGdStrLen || !memfile_mapped(text, kGdStrLen, true))
     return 0;
   return text;
 }
 
 const memfilefield_t* find_memfile_field(u32 hash) noexcept {
-  int lo = 0, hi = memfilefields_count - 1;
-  while (lo <= hi) {
-    const int mid = (lo + hi) / 2;
-    if (memfilefields[mid].hash == hash)
-      return &memfilefields[mid];
-    if (memfilefields[mid].hash < hash)
-      lo = mid + 1;
-    else
-      hi = mid - 1;
-  }
-  return nullptr;
+  const std::span fields(memfilefields, memfilefields_count > 0 ? static_cast<usize>(memfilefields_count) : 0u);
+  const auto it = std::ranges::lower_bound(fields, hash, {}, &memfilefield_t::hash);
+  return (it != fields.end() && it->hash == hash) ? &*it : nullptr;
 }
 
 const char* field_name(u32 hash) noexcept {
@@ -419,10 +405,10 @@ Cap capture_session(MemfileSlot& st) noexcept {
       return Cap::BadGameData;
     }
     for (u32 s_i = 0; s_i < kt->t.table_size; s_i++) {
-      const u32 hash = mem().read<u32>(kt->t.table + 8u * s_i).value_or(0);
-      const u32 idx = mem().read<u32>(kt->t.table + 8u * s_i + 4u).value_or(~0u);
+      const u32 hash = memfile_mem().read<u32>(kt->t.table + 8u * s_i).value_or(0);
+      const u32 idx = memfile_mem().read<u32>(kt->t.table + 8u * s_i + 4u).value_or(~0u);
       if (!hash || idx >= kt->t.count ||
-          mem().read<i32>(kt->t.objects + static_cast<usize>(idx) * kt->stride + kGdFieldSaveFile).value_or(0) != -1 ||
+          memfile_mem().read<i32>(kt->t.objects + static_cast<usize>(idx) * kt->stride + kGdFieldSaveFile).value_or(0) != -1 ||
           !find_memfile_field(hash)) {
         continue;
       }
@@ -433,7 +419,7 @@ Cap capture_session(MemfileSlot& st) noexcept {
         if (str_n < kSessionStrsMax) {
           auto& e = g_cap_strs[str_n++];
           e.hash = hash;
-          (void)mem().read_bytes(v, {reinterpret_cast<u8*>(e.val.data()), kGdStrLen});
+          (void)memfile_mem().read_bytes(v, {reinterpret_cast<u8*>(e.val.data()), kGdStrLen});
           e.val[kGdStrLen - 1] = 0;
         }
       } else if (scalar_n < scalar_cap) {
@@ -442,34 +428,24 @@ Cap capture_session(MemfileSlot& st) noexcept {
         e.kind = ki;
         e.width = kKindWidth[ki];
         e.val.fill(0);
-        (void)mem().read_bytes(v, {e.val.data(), e.width});
+        (void)memfile_mem().read_bytes(v, {e.val.data(), e.width});
       }
     }
   }
-  if (scalar_n) {
-    const usize bytes = scalar_n * sizeof(SessionScalar);
-    st.s_scalars = MemfileBuf::alloc(g_memfile_pool, bytes);
-    if (!st.s_scalars) {
-      platform::log_printf("memfile save: out of pool memory for %u session scalars (%u bytes, %u KiB free)",
-                           static_cast<unsigned>(scalar_n), static_cast<unsigned>(bytes),
-                           static_cast<unsigned>(g_memfile_pool.free_bytes() >> 10));
-      return Cap::OutOfMemory;
-    }
-    std::memcpy(st.s_scalars.data(), g_cap_scalars.data(), bytes);
-    st.s_scalar_count = scalar_n;
+  if (!alloc_copy_pool<SessionScalar>(g_memfile_pool, st.s_scalars, std::span(g_cap_scalars).first(scalar_n))) {
+    platform::log_printf("memfile save: out of pool memory for %u session scalars (%u bytes, %u KiB free)",
+                         static_cast<unsigned>(scalar_n), static_cast<unsigned>(scalar_n * sizeof(SessionScalar)),
+                         static_cast<unsigned>(g_memfile_pool.free_bytes() >> 10));
+    return Cap::OutOfMemory;
   }
-  if (str_n) {
-    const usize bytes = str_n * sizeof(SessionStr);
-    st.s_strs = MemfileBuf::alloc(g_memfile_pool, bytes);
-    if (!st.s_strs) {
-      platform::log_printf("memfile save: out of pool memory for %u session strings (%u bytes, %u KiB free)",
-                           static_cast<unsigned>(str_n), static_cast<unsigned>(bytes),
-                           static_cast<unsigned>(g_memfile_pool.free_bytes() >> 10));
-      return Cap::OutOfMemory;
-    }
-    std::memcpy(st.s_strs.data(), g_cap_strs.data(), bytes);
-    st.s_str_count = str_n;
+  st.s_scalar_count = scalar_n;
+  if (!alloc_copy_pool<SessionStr>(g_memfile_pool, st.s_strs, std::span(g_cap_strs).first(str_n))) {
+    platform::log_printf("memfile save: out of pool memory for %u session strings (%u bytes, %u KiB free)",
+                         static_cast<unsigned>(str_n), static_cast<unsigned>(str_n * sizeof(SessionStr)),
+                         static_cast<unsigned>(g_memfile_pool.free_bytes() >> 10));
+    return Cap::OutOfMemory;
   }
+  st.s_str_count = str_n;
   return Cap::Ok;
 }
 
@@ -505,10 +481,10 @@ u32 restore_session(const MemfileSlot& st, usize slot_idx) noexcept {
       continue;
     const uptr v = value_at(static_cast<SessionKind>(e.kind), kt, *idx);
     std::array<u8, 12> now{};
-    if (!v || !mem().read_bytes(v, {now.data(), e.width}) || bytes_equal(now.data(), e.val.data(), e.width))
+    if (!v || !memfile_mem().read_bytes(v, {now.data(), e.width}) || bytes_equal(now.data(), e.val.data(), e.width))
       continue;
-    (void)mem().write_bytes(v, {e.val.data(), e.width});
-    (void)mem().write_bytes(v + e.width, {e.val.data(), e.width});
+    (void)memfile_mem().write_bytes(v, {e.val.data(), e.width});
+    (void)memfile_mem().write_bytes(v + e.width, {e.val.data(), e.width});
     log_restored_field(e.kind, e.hash, logged);
     total++;
   }
@@ -522,13 +498,13 @@ u32 restore_session(const MemfileSlot& st, usize slot_idx) noexcept {
         continue;
       const uptr v = value_at(SessionKind::Str, *types[kStr], *idx);
       std::array<char, kGdStrLen> now{};
-      if (!v || !mem().read_bytes(v, {reinterpret_cast<u8*>(now.data()), kGdStrLen}) ||
+      if (!v || !memfile_mem().read_bytes(v, {reinterpret_cast<u8*>(now.data()), kGdStrLen}) ||
           bytes_equal(now.data(), e.val.data(), kGdStrLen)) {
         continue;
       }
       std::array<char, kGdStrLen> val = e.val;
       val[kGdStrLen - 1] = 0;
-      (void)mem().write_bytes(v, {reinterpret_cast<const u8*>(val.data()), kGdStrLen});
+      (void)memfile_mem().write_bytes(v, {reinterpret_cast<const u8*>(val.data()), kGdStrLen});
       log_restored_field(std::to_underlying(SessionKind::Str), e.hash, logged);
       total++;
     }
@@ -579,18 +555,16 @@ void clear_boot_event() noexcept {
 // Its time left lives in the player component, which a fast load never rebuilds, and a frame
 // copies it over the GameData mirror the deserializer just restored: so it's put back here.
 uptr player_component() noexcept {
-  const uptr link = link_actor();
-  const uptr comps = link ? ptr(link + game::off::kActorComponents) : 0;
-  const uptr c = comps ? ptr(comps + game::off::kCompPlayer) : 0;
-  return c && mapped(c + kNayruLeft, 12, true) ? c : 0;
+  const uptr c = memfile_follow_aligned(link_actor(), {game::off::kActorComponents, game::off::kCompPlayer});
+  return c && memfile_mapped(c + kNayruLeft, 12, true) ? c : 0;
 }
 
 bool nayru_get(f32& left, f32& total) noexcept {
   const uptr c = player_component();
   if (!c)
     return false;
-  left = mem().read<f32>(c + kNayruLeft).value_or(0);
-  total = mem().read<f32>(c + kNayruTotal).value_or(0);
+  left = memfile_mem().read<f32>(c + kNayruLeft).value_or(0);
+  total = memfile_mem().read<f32>(c + kNayruTotal).value_or(0);
   if (!(left > kNayruEps))
     left = total = 0;
   return true;
@@ -601,22 +575,22 @@ void restore_nayru(const MemfileSlot& st, usize slot_idx) noexcept {
   const uptr c = st.have_nayru ? player_component() : 0;
   if (!c)
     return;
-  const bool on = mem().read<f32>(c + kNayruLeft).value_or(0) > kNayruEps;
+  const bool on = memfile_mem().read<f32>(c + kNayruLeft).value_or(0) > kNayruEps;
   if (st.nayru_left > kNayruEps) {
     if (!on)
       platform::log_printf("memfile %d load: Nayru's Love on, %d frames left", static_cast<int>(slot_idx + 1),
                            static_cast<int>(st.nayru_left));
-    (void)mem().write<f32>(c + kNayruLeft, st.nayru_left);
-    (void)mem().write<f32>(c + kNayruTotal, st.nayru_total);
-    (void)mem().write<f32>(c + kNayruMark, -1.0f);
+    (void)memfile_mem().write<f32>(c + kNayruLeft, st.nayru_left);
+    (void)memfile_mem().write<f32>(c + kNayruTotal, st.nayru_total);
+    (void)memfile_mem().write<f32>(c + kNayruMark, -1.0f);
   } else if (on) {
     platform::log_printf("memfile %d load: Nayru's Love off", static_cast<int>(slot_idx + 1));
     if (env.build->player_nayru_reset) {
       game::call_game<void(uptr)>(env.main_base, env.build->player_nayru_reset, c);
     } else {
-      (void)mem().write<f32>(c + kNayruLeft, 0.0f);
-      (void)mem().write<f32>(c + kNayruTotal, 0.0f);
-      (void)mem().write<f32>(c + kNayruMark, -1.0f);
+      (void)memfile_mem().write<f32>(c + kNayruLeft, 0.0f);
+      (void)memfile_mem().write<f32>(c + kNayruTotal, 0.0f);
+      (void)memfile_mem().write<f32>(c + kNayruMark, -1.0f);
     }
   }
 }
@@ -661,30 +635,25 @@ uptr find_autosave_mgr() noexcept {
   if (!env.build->vt_autosave)
     return 0;
   const uptr m = scene_component(kSceneAutoSave);
-  if (!m || (m & 7u) || !mapped(m, kAutoSaveSlotA + kSavePosSlotBytes, true))
+  if (!memfile_aligned(m) || !memfile_mapped(m, kAutoSaveSlotA + kSavePosSlotBytes, true))
     return 0;
-  return ptr(m) == env.main_base + env.build->vt_autosave ? m : 0;
+  return memfile_ptr(m) == env.main_base + env.build->vt_autosave ? m : 0;
 }
 
 bool player_and_base_components(uptr& player_out, uptr& base_out) noexcept {
   const uptr link = link_actor();
-  const uptr comps = link ? ptr(link + game::off::kActorComponents) : 0;
-  const uptr player = comps ? ptr(comps + game::off::kCompPlayer) : 0;
-  const uptr base = comps ? ptr(comps + game::off::kCompBase) : 0;
-  if (!player || !base || (player & 7u) || (base & 7u) || !mapped(player, 0x1914, true) ||
-      !mapped(base, 0x18A4, true) || ptr(player + 0x18) != link || ptr(base + 0x1340) != link) {
+  const uptr player = memfile_follow_aligned(link, {game::off::kActorComponents, game::off::kCompPlayer}, 0x1914, true);
+  const uptr base = memfile_follow_aligned(link, {game::off::kActorComponents, game::off::kCompBase}, 0x18A4, true);
+  if (!player || !base || memfile_ptr(player + 0x18) != link || memfile_ptr(base + 0x1340) != link)
     return false;
-  }
   player_out = player;
   base_out = base;
   return true;
 }
 
 uptr probe_component() noexcept {
-  const uptr link = link_actor();
-  const uptr comps = link ? ptr(link + game::off::kActorComponents) : 0;
-  const uptr probe = comps ? ptr(comps + game::off::kCompProbe) : 0;
-  return probe && !(probe & 7u) && mapped(probe, kProbeMapSize, true) ? probe : 0;
+  return memfile_follow_aligned(link_actor(), {game::off::kActorComponents, game::off::kCompProbe}, kProbeMapSize,
+                                true);
 }
 
 bool near_saved_pos(const MemfileSlot& st) noexcept {
@@ -698,27 +667,31 @@ bool near_saved_pos(const MemfileSlot& st) noexcept {
 void clear_far_flag() noexcept {
   uptr player = 0, base = 0;
   if (player_and_base_components(player, base)) {
-    if (const auto f = mem().read<u32>(player + kPlayerGndFlags))
-      (void)mem().write<u32>(player + kPlayerGndFlags, *f & ~kPlayerGndFar);
+    if (const auto f = memfile_mem().read<u32>(player + kPlayerGndFlags))
+      (void)memfile_mem().write<u32>(player + kPlayerGndFlags, *f & ~kPlayerGndFar);
   }
 }
 
-void probe_reset_records(uptr probe) noexcept {
+void probe_reset_common(uptr probe) noexcept {
   static constexpr std::array<u8, kProbeCRecBytes> kZero{};
-  (void)mem().write_bytes(probe + kProbeCRecords, kZero);
-  (void)mem().write<i32>(probe + kProbeCMaxLevel, -1);
+  (void)memfile_mem().write_bytes(probe + kProbeCRecords, kZero);
+  (void)memfile_mem().write<i32>(probe + kProbeCMaxLevel, -1);
+  (void)memfile_mem().write<u32>(probe + kProbeCExtraFlg, 0);
+  (void)memfile_mem().write<i32>(probe + kProbeCExtraCnt, -1);
+}
+
+void probe_clear_anchor(uptr probe) noexcept {
+  (void)memfile_mem().write<u8>(probe + kProbeCHit, 0);
+  (void)memfile_mem().write<u32>(probe + kProbeCDist3, kProbeFltMax);
+  (void)memfile_mem().write<u32>(probe + kProbeCDist2, kProbeFltMax);
+  (void)memfile_mem().write<u32>(probe + kProbeCPhase, 0);
 }
 
 // Clears Probe C's held anchor: with has_point 0 the game runs all 64 rays on its next tick.
 void clear_void_ring() noexcept {
   if (const uptr probe = probe_component()) {
-    probe_reset_records(probe);
-    (void)mem().write<u8>(probe + kProbeCHit, 0);
-    (void)mem().write<u32>(probe + kProbeCExtraFlg, 0);
-    (void)mem().write<i32>(probe + kProbeCExtraCnt, -1);
-    (void)mem().write<u32>(probe + kProbeCDist3, kProbeFltMax);
-    (void)mem().write<u32>(probe + kProbeCDist2, kProbeFltMax);
-    (void)mem().write<u32>(probe + kProbeCPhase, 0);
+    probe_reset_common(probe);
+    probe_clear_anchor(probe);
   }
   clear_far_flag();
 }
@@ -733,46 +706,36 @@ void restore_void_ring(const MemfileSlot& st) noexcept {
   const uptr probe = probe_component();
   if (!probe)
     return;
-  probe_reset_records(probe);
-  (void)mem().write<u32>(probe + kProbeCExtraFlg, 0);
-  (void)mem().write<i32>(probe + kProbeCExtraCnt, -1);
+  probe_reset_common(probe);
   if (st.void_ring_hit && finite_vec3(st.void_ring_point)) {
-    (void)write_pod(mem(), probe + kProbeCOrigin, st.void_ring_origin);
-    (void)write_pod(mem(), probe + kProbeCPoint, st.void_ring_point);
-    (void)write_pod(mem(), probe + kProbeCCell, st.void_ring_cell);
-    (void)mem().write<i32>(probe + kProbeCFace, st.void_ring_face);
-    (void)mem().write<u8>(probe + kProbeCHit, 1);
-    (void)mem().write<u32>(probe + kProbeCPhase, st.void_ring_phase % 10u);
+    (void)write_pod(memfile_mem(), probe + kProbeCOrigin, st.void_ring_origin);
+    (void)write_pod(memfile_mem(), probe + kProbeCPoint, st.void_ring_point);
+    (void)write_pod(memfile_mem(), probe + kProbeCCell, st.void_ring_cell);
+    (void)memfile_mem().write<i32>(probe + kProbeCFace, st.void_ring_face);
+    (void)memfile_mem().write<u8>(probe + kProbeCHit, 1);
+    (void)memfile_mem().write<u32>(probe + kProbeCPhase, st.void_ring_phase % 10u);
     std::array<f32, 3> q{};
     if (!st.have_pos || near_saved_pos(st))
-      (void)read_pod(mem(), probe + kProbePos, q);
+      (void)read_pod(memfile_mem(), probe + kProbePos, q);
     else
       q = {static_cast<f32>(st.x), static_cast<f32>(st.y) + kProbeDefaultDy, static_cast<f32>(st.z)};
     const f32 dx = q[0] - st.void_ring_point[0];
     const f32 dy = q[1] - st.void_ring_point[1];
     const f32 dz = q[2] - st.void_ring_point[2];
     const f32 d2_sq = dx * dx + dz * dz;
-    const f32 d3_sq = d2_sq + dy * dy;
-    (void)mem().write<f32>(probe + kProbeCDist3, fast_sqrtf(d3_sq));
-    (void)mem().write<f32>(probe + kProbeCDist2, fast_sqrtf(d2_sq));
+    (void)memfile_mem().write<f32>(probe + kProbeCDist3, fast_sqrtf(d2_sq + dy * dy));
+    (void)memfile_mem().write<f32>(probe + kProbeCDist2, fast_sqrtf(d2_sq));
   } else {
-    (void)mem().write<u8>(probe + kProbeCHit, 0);
-    (void)mem().write<u32>(probe + kProbeCDist3, kProbeFltMax);
-    (void)mem().write<u32>(probe + kProbeCDist2, kProbeFltMax);
-    (void)mem().write<u32>(probe + kProbeCPhase, 0);
+    probe_clear_anchor(probe);
   }
   clear_far_flag();
 }
 
 void sync_void_ring_during_load(const MemfileSlot& st, bool on_move_start) noexcept {
-  if (st.have_void_ring) {
-    if (near_saved_pos(st))
-      restore_void_ring(st);
-    else if (on_move_start)
-      clear_void_ring();
-  } else if (on_move_start) {
+  if (st.have_void_ring && near_saved_pos(st))
+    restore_void_ring(st);
+  else if (on_move_start)
     clear_void_ring();
-  }
 }
 
 // sead::GlobalRandom's xorshift128 state, through its holder.
@@ -780,15 +743,15 @@ uptr global_random() noexcept {
   const auto& env = game::active_env();
   if (!env.build->global_random_ptr)
     return 0;
-  const uptr holder = ptr(env.main_base + env.build->global_random_ptr);
-  const uptr rng = holder ? ptr(holder) : 0;
-  return rng && !(rng & 3u) && mapped(rng, 16, true) ? rng : 0;
+  const uptr holder = memfile_ptr(env.main_base + env.build->global_random_ptr);
+  const uptr rng = holder ? memfile_ptr(holder) : 0;
+  return rng && !(rng & 3u) && memfile_mapped(rng, 16, true) ? rng : 0;
 }
 
 // Slot 6 of the vtable at `vt` when it is main's code (a component's "GameData changed"), or 0.
 uptr gd_changed_fn(uptr vt) noexcept {
   const auto& env = game::active_env();
-  const uptr slot6 = ptr(vt + 6 * 8);
+  const uptr slot6 = memfile_ptr(vt + 6 * 8);
   return slot6 >= env.main_base && slot6 < env.main_base + kMainCodeSize ? slot6 : 0;
 }
 
@@ -803,7 +766,7 @@ void resync_scene_gd_component(u32 idx, u32 vt_off, const char* label) noexcept 
     return;
   const uptr m = scene_component(idx);
   const uptr vt = env.main_base + vt_off;
-  if (!m || (m & 7u) || !mapped(m, 8) || ptr(m) != vt)
+  if (!memfile_aligned(m) || !memfile_mapped(m, 8) || memfile_ptr(m) != vt)
     return;
   const uptr fn = gd_changed_fn(vt);
   if (!fn)
@@ -831,26 +794,26 @@ void capture_link_extra(MemfileSlot& st) noexcept {
     const std::array<uptr, 6> at = {player + kPlayerFallOrig, player + kPlayerFallPeak, player + kPlayerJsHeight,
                                     player + kPlayerFallDist, base + kBaseFallOrig,     base + kBaseFallDist};
     for (usize i = 0; i < at.size(); i++)
-      st.fall[i] = mem().read<f32>(at[i]).value_or(0.0f);
+      st.fall[i] = memfile_mem().read<f32>(at[i]).value_or(0.0f);
     st.have_fall = true;
-    st.have_restart = mem().read_bytes(player + kPlayerRestart, st.player_restart).has_value();
+    st.have_restart = memfile_mem().read_bytes(player + kPlayerRestart, st.player_restart).has_value();
   }
   if (const uptr autosave = find_autosave_mgr()) {
-    (void)mem().read_bytes(autosave + kAutoSaveSlotA, st.savepos_a);
-    (void)mem().read_bytes(autosave + kAutoSaveSlotB, st.savepos_b);
+    (void)memfile_mem().read_bytes(autosave + kAutoSaveSlotA, st.savepos_a);
+    (void)memfile_mem().read_bytes(autosave + kAutoSaveSlotB, st.savepos_b);
     st.have_savepos = true;
   }
   if (const uptr rng = global_random()) {
-    (void)read_pod(mem(), rng, st.rng);
+    (void)read_pod(memfile_mem(), rng, st.rng);
     st.have_rng = (st.rng[0] | st.rng[1] | st.rng[2] | st.rng[3]) != 0;
   }
   if (const uptr probe = probe_component()) {
-    st.void_ring_hit = mem().read<u8>(probe + kProbeCHit).value_or(0) & 1u;
-    (void)read_pod(mem(), probe + kProbeCPoint, st.void_ring_point);
-    (void)read_pod(mem(), probe + kProbeCOrigin, st.void_ring_origin);
-    (void)read_pod(mem(), probe + kProbeCCell, st.void_ring_cell);
-    st.void_ring_face = mem().read<i32>(probe + kProbeCFace).value_or(0);
-    st.void_ring_phase = mem().read<u32>(probe + kProbeCPhase).value_or(0) % 10u;
+    st.void_ring_hit = memfile_mem().read<u8>(probe + kProbeCHit).value_or(0) & 1u;
+    (void)read_pod(memfile_mem(), probe + kProbeCPoint, st.void_ring_point);
+    (void)read_pod(memfile_mem(), probe + kProbeCOrigin, st.void_ring_origin);
+    (void)read_pod(memfile_mem(), probe + kProbeCCell, st.void_ring_cell);
+    st.void_ring_face = memfile_mem().read<i32>(probe + kProbeCFace).value_or(0);
+    st.void_ring_phase = memfile_mem().read<u32>(probe + kProbeCPhase).value_or(0) % 10u;
     st.have_void_ring =
         !st.void_ring_hit || (finite_vec3(st.void_ring_point) && finite_vec3(st.void_ring_origin));
   }
@@ -859,9 +822,9 @@ void capture_link_extra(MemfileSlot& st) noexcept {
 // A WarpMgr as its constructor leaves it: its vtable, and a listener's vtable at +0xB8.
 bool is_warp_mgr(uptr m, uptr vt) noexcept {
   const auto& env = game::active_env();
-  if (!mapped(m, 0xD0, true) || ptr(m) != vt)
+  if (!memfile_mapped(m, 0xD0, true) || memfile_ptr(m) != vt)
     return false;
-  const uptr listener = ptr(m + 0xB8);
+  const uptr listener = memfile_ptr(m + 0xB8);
   return listener >= env.main_base && listener < env.main_base + 0x5000000u;
 }
 
@@ -871,7 +834,7 @@ void refresh_warp_mgr(const MemfileSlot& st) noexcept {
   const auto& env = game::active_env();
   const uptr vt = env.build->vt_warp_mgr ? env.main_base + env.build->vt_warp_mgr : 0;
   const uptr m = vt ? scene_component(kSceneWarpMgr) : 0;
-  if (!m || (m & 7u) || !is_warp_mgr(m, vt)) {
+  if (!memfile_aligned(m) || !is_warp_mgr(m, vt)) {
     platform::log_printf("memfiles: WarpMgr not found: Farore's Wind sparkle not refreshed");
     return;
   }
@@ -895,17 +858,17 @@ void refresh_warp_mgr(const MemfileSlot& st) noexcept {
 // is Main.module.
 bool patch_main_ainb(uptr f) noexcept {
   std::array<u8, kMainAinbHead.size()> head{};
-  if (!mapped(f, kMainAinbSize, true) || !mem().read_bytes(f, head) || head != kMainAinbHead)
+  if (!memfile_mapped(f, kMainAinbSize, true) || !memfile_mem().read_bytes(f, head) || head != kMainAinbHead)
     return false;
   std::array<u8, 12> plug{};
-  if (!mem().read_bytes(f + kMainAinbResetTo, plug))
+  if (!memfile_mem().read_bytes(f + kMainAinbResetTo, plug))
     return false;
   if (!bytes_equal(plug.data() + 4, kMainAinbResetPlug.data() + 4, 8) || (plug[0] != 15 && plug[0] != 23) ||
       plug[1] || plug[2] || plug[3]) {
     return false;
   }
   if (plug[0] != 23) {
-    (void)mem().write<u8>(f + kMainAinbResetTo, 23);
+    (void)memfile_mem().write<u8>(f + kMainAinbResetTo, 23);
     platform::log_printf("memfiles: Main.module at %lx: ResetGimmick now returns to the root",
                          static_cast<unsigned long>(f));
   }
@@ -920,20 +883,20 @@ bool patch_main_ainb(uptr f) noexcept {
 // each holding the file's bytes at +0x10.
 void patch_main_module() noexcept {
   const uptr sequence = scene_component(kSceneSequence);
-  const uptr holders = sequence ? ptr(sequence + kSeqHolders) : 0;
-  const auto n_holders = holders ? to_optional(mem().read<u32>(holders)) : std::nullopt;
+  const uptr holders = sequence ? memfile_ptr(sequence + kSeqHolders) : 0;
+  const auto n_holders = holders ? to_optional(memfile_mem().read<u32>(holders)) : std::nullopt;
   if (n_holders && *n_holders <= kSeqHoldersMax) {
-    const uptr holder_list = ptr(holders + 8);
+    const uptr holder_list = memfile_ptr(holders + 8);
     for (u32 i = 0; holder_list && i < *n_holders; i++) {
-      const uptr holder = ptr(holder_list + i * sizeof(uptr));
-      const uptr ctrl = holder ? ptr(holder + kHolderController) : 0;
-      const auto n_defs = ctrl ? to_optional(mem().read<u32>(ctrl + kCtrlDefCount)) : std::nullopt;
+      const uptr holder = memfile_ptr(holder_list + i * sizeof(uptr));
+      const uptr ctrl = holder ? memfile_ptr(holder + kHolderController) : 0;
+      const auto n_defs = ctrl ? to_optional(memfile_mem().read<u32>(ctrl + kCtrlDefCount)) : std::nullopt;
       if (!n_defs || *n_defs > kCtrlDefsMax)
         continue;
-      const uptr defs = ptr(ctrl + kCtrlDefs);
+      const uptr defs = memfile_ptr(ctrl + kCtrlDefs);
       for (u32 k = 0; defs && k < *n_defs; k++) {
-        const uptr def = ptr(defs + k * sizeof(uptr));
-        if (def && patch_main_ainb(ptr(def + kDefFile)))
+        const uptr def = memfile_ptr(defs + k * sizeof(uptr));
+        if (def && patch_main_ainb(memfile_ptr(def + kDefFile)))
           return;
       }
     }
@@ -975,16 +938,6 @@ bool pool_would_fit_reclaiming(usize n, const MemfileSlot& reclaim) noexcept {
   return g_memfile_pool.would_fit(n, [&](const void* p) noexcept {
     return std::ranges::contains(bufs, p);
   });
-}
-
-void long_log(const char* fmt, ...) noexcept __attribute__((format(printf, 1, 2)));
-void long_log(const char* fmt, ...) noexcept {
-  std::array<char, 320> buf{};
-  va_list ap;
-  va_start(ap, fmt);
-  std::vsnprintf(buf.data(), buf.size(), fmt, ap);
-  va_end(ap);
-  platform::log_printf("%s", buf.data());
 }
 
 std::string_view active_game_version() noexcept {
@@ -1035,19 +988,19 @@ void memfile_restore_link_extra(const MemfileSlot& st) noexcept {
     const std::array<uptr, 6> at = {player + kPlayerFallOrig, player + kPlayerFallPeak, player + kPlayerJsHeight,
                                     player + kPlayerFallDist, base + kBaseFallOrig,     base + kBaseFallDist};
     for (usize i = 0; i < at.size(); i++)
-      (void)mem().write<f32>(at[i], st.fall[i]);
+      (void)memfile_mem().write<f32>(at[i], st.fall[i]);
   } else if (link) {
     (void)game::cct_clear_fall_distance(link);
   }
   if (st.have_restart && have_pb)
-    (void)mem().write_bytes(player + kPlayerRestart, st.player_restart);
+    (void)memfile_mem().write_bytes(player + kPlayerRestart, st.player_restart);
   if (const uptr autosave = st.have_savepos ? find_autosave_mgr() : 0) {
-    (void)mem().write_bytes(autosave + kAutoSaveSlotA, st.savepos_a);
-    (void)mem().write_bytes(autosave + kAutoSaveSlotB, st.savepos_b);
+    (void)memfile_mem().write_bytes(autosave + kAutoSaveSlotA, st.savepos_a);
+    (void)memfile_mem().write_bytes(autosave + kAutoSaveSlotB, st.savepos_b);
   }
   if (st.have_rng && (st.rng[0] | st.rng[1] | st.rng[2] | st.rng[3])) {
     if (const uptr rng = global_random())
-      (void)write_pod(mem(), rng, st.rng);
+      (void)write_pod(memfile_mem(), rng, st.rng);
   }
   restore_void_ring(st);
   if (st.have_vel && link)
@@ -1058,6 +1011,8 @@ void memfile_restore_link_extra(const MemfileSlot& st) noexcept {
 
 constinit MemfileFeature g_memfile{};
 MemfileStore& MemfileFeature::store() noexcept { return g_memfile_store; }
+const MemfileSlot& MemfileFeature::slot(usize idx) const noexcept { return store().slots[idx % kMemfileSlots]; }
+MemfileSlot& MemfileFeature::slot_mut(usize idx) noexcept { return store().slots[idx % kMemfileSlots]; }
 
 MemfilePool& MemfileFeature::pool() noexcept { return g_memfile_pool; }
 
@@ -1068,10 +1023,9 @@ void MemfileFeature::set_phase(Phase p) noexcept {
 }
 
 void MemfileFeature::set_statusf(const char* fmt, usize idx) noexcept {
-  std::array<char, 96> buf{};
-  std::snprintf(buf.data(), buf.size(), app::lang_table().translate_fmt(fmt).data(),
-                static_cast<int>(idx + 1));
-  status_.assign(std::string_view(buf.data()));
+  status_.clear();
+  auto ss = status_.sink();
+  app::trf(ss, fmt, static_cast<int>(idx + 1));
 }
 
 void MemfileFeature::clear_slot(usize idx) noexcept {
@@ -1098,7 +1052,7 @@ void MemfileFeature::retire_inflight_buf() noexcept {
     return;
   const uptr desc0 = gd_file0_desc(nullptr, nullptr);
   if (!desc0 || !(desc_u8(desc0, kGdDescFlags) & kGdFlagSaveWork) ||
-      ptr(desc0 + kGdDescSaveBuf) != reinterpret_cast<uptr>(inflight_save_buf_.data())) {
+      memfile_ptr(desc0 + kGdDescSaveBuf) != reinterpret_cast<uptr>(inflight_save_buf_.data())) {
     inflight_save_buf_.reset();
   }
 }
@@ -1118,7 +1072,7 @@ void MemfileFeature::save_fail(std::string_view notice) noexcept {
   auto& staging = store().staging;
   const uptr desc0 = gd_file0_desc(nullptr, nullptr);
   if (staging.save_buf && desc0 && (desc_u8(desc0, kGdDescFlags) & kGdFlagSaveWork) &&
-      ptr(desc0 + kGdDescSaveBuf) == reinterpret_cast<uptr>(staging.save_buf.data())) {
+      memfile_ptr(desc0 + kGdDescSaveBuf) == reinterpret_cast<uptr>(staging.save_buf.data())) {
     inflight_save_buf_ = std::move(staging.save_buf);
   }
   staging.clear();
@@ -1129,7 +1083,7 @@ void MemfileFeature::save_fail(std::string_view notice) noexcept {
 void MemfileFeature::finish_save(uptr desc0) noexcept {
   auto& staging = store().staging;
   auto& slot = store().slots[load_slot_];
-  const u32 written = mem().read<u32>(desc0 + kGdDescWritten).value_or(0);
+  const u32 written = memfile_mem().read<u32>(desc0 + kGdDescWritten).value_or(0);
   const u32 magic = load_le<u32>(staging.save_buf.data());
   if (magic != kGdSaveMagic || written < 16u || written > staging.save_buf.size()) {
     save_fail("can't save a memfile: game data not readable");
@@ -1160,15 +1114,16 @@ void MemfileFeature::finish_save(uptr desc0) noexcept {
   status_.clear();
   set_phase(Phase::Idle);
   const auto& st = slot;
-  long_log("memfile %d saved: %s at \"%s\", %.2f %.2f %.2f facing %.3f,%.3f, life %d, magic %d, time %02u:%02u, "
-           "%u/%u bytes binary (%u KiB pool free), %u scalars + %u strings session, %u actors%s%s%s",
-           static_cast<int>(load_slot_ + 1), st.map.c_str(), st.start.c_str(), st.x, st.y, st.z, st.fx, st.fz,
-           static_cast<int>(st.life), static_cast<int>(st.magic), st.have_time ? st.time_sec / 3600u : 99u,
-           st.have_time ? st.time_sec / 60u % 60u : 99u, static_cast<unsigned>(written),
-           static_cast<unsigned>(orig_cap), static_cast<unsigned>(g_memfile_pool.free_bytes() >> 10),
-           static_cast<unsigned>(st.s_scalar_count), static_cast<unsigned>(st.s_str_count),
-           static_cast<unsigned>(st.actor_count), st.actors_truncated ? " (capped)" : "",
-           st.held.valid ? ", holding " : "", st.held.valid ? st.held.pack_name.data() : "");
+  platform::log_printf(
+      "memfile %d saved: %s at \"%s\", %.2f %.2f %.2f facing %.3f,%.3f, life %d, magic %d, time %02u:%02u, "
+      "%u/%u bytes binary (%u KiB pool free), %u scalars + %u strings session, %u actors%s%s%s",
+      static_cast<int>(load_slot_ + 1), st.map.c_str(), st.start.c_str(), st.x, st.y, st.z, st.fx, st.fz,
+      static_cast<int>(st.life), static_cast<int>(st.magic), st.have_time ? st.time_sec / 3600u : 99u,
+      st.have_time ? st.time_sec / 60u % 60u : 99u, static_cast<unsigned>(written),
+      static_cast<unsigned>(orig_cap), static_cast<unsigned>(g_memfile_pool.free_bytes() >> 10),
+      static_cast<unsigned>(st.s_scalar_count), static_cast<unsigned>(st.s_str_count),
+      static_cast<unsigned>(st.actor_count), st.actors_truncated ? " (capped)" : "",
+      st.held.valid ? ", holding " : "", st.held.valid ? st.held.pack_name.data() : "");
   render::post_noticef("memfile %d saved", static_cast<int>(load_slot_ + 1));
 }
 
@@ -1176,43 +1131,29 @@ bool MemfileFeature::save_slot(usize s) noexcept {
   if (s >= kMemfileSlots)
     return false;
   end_camera_guard();
-  if (phase_ != Phase::Idle) {
-    render::post_notice("memfile is busy");
-    return false;
-  }
-  if (gd_flag(kFIsLoadingBanc) || warp_pending()) {
-    render::post_notice("can't save a memfile while a map is loading");
-    return false;
-  }
-  const bool game_over = gd_flag(kFIsGameOver);
-  if (in_cutscene() || game_over) {
-    render::post_notice(game_over ? "can't save a memfile during a game over"
-                                  : "can't save a memfile during a cutscene");
-    return false;
-  }
-  if (pause_menu_up()) {
-    render::post_notice("can't save a memfile while the game is paused");
-    return false;
-  }
+  if (phase_ != Phase::Idle)
+    return reject("memfile is busy");
+  if (gd_flag(kFIsLoadingBanc) || warp_pending())
+    return reject("can't save a memfile while a map is loading");
+  if (const bool game_over = gd_flag(kFIsGameOver); in_cutscene() || game_over)
+    return reject(game_over ? "can't save a memfile during a game over"
+                            : "can't save a memfile during a cutscene");
+  if (pause_menu_up())
+    return reject("can't save a memfile while the game is paused");
   retire_inflight_buf();
-  if (inflight_save_buf_) {
-    render::post_notice("memfile is busy");
-    return false;
-  }
+  if (inflight_save_buf_)
+    return reject("memfile is busy");
   const auto& env = game::active_env();
   const auto gd = game::active_gamedata();
   uptr mgr = 0;
   u32 buf_size = 0;
   if (!env.valid() || !gd || !gd->ready() || !gd_file0_desc(&mgr, &buf_size) ||
       (!env.build->gd_request_save && !(g_hooks && g_hooks->request_save))) {
-    render::post_notice("can't save a memfile: game data not found");
-    return false;
+    return reject("can't save a memfile: game data not found");
   }
   const auto map = gd->get_str(game::field::kCurrentMap);
-  if (!map || map->empty()) {
-    render::post_notice("can't save a memfile: the map isn't known");
-    return false;
-  }
+  if (!map || map->empty())
+    return reject("can't save a memfile: the map isn't known");
 
   auto& staging = store().staging;
   staging.clear();
@@ -1302,8 +1243,8 @@ void MemfileFeature::step_saving(uptr mgr, uptr desc0) noexcept {
     return;
   }
   const u8 flags = desc_u8(desc0, kGdDescFlags);
-  const u8 busy = mem().read<u8>(mgr + kGdMgrSyncBusy).value_or(1);
-  const i32 active = mem().read<i32>(mgr + kGdMgrActiveSaves).value_or(1);
+  const u8 busy = memfile_mem().read<u8>(mgr + kGdMgrSyncBusy).value_or(1);
+  const i32 active = memfile_mem().read<i32>(mgr + kGdMgrActiveSaves).value_or(1);
   if (!(flags & (kGdFlagSaveReq | kGdFlagSaveWork)) && active <= 0 && !busy)
     finish_save(desc0);
   else if (phase_frames_ > kSaveWaitTimeout)
@@ -1344,10 +1285,8 @@ bool MemfileFeature::start_load_now(usize s, uptr mgr) noexcept {
   const auto& st = store().slots[s];
   load_slot_ = s;
   if (can_fast_reload(st)) {
-    if (!request_gd_load(mgr, st.save_buf.data())) {
-      render::post_notice("can't load a memfile now: game data is busy");
-      return false;
-    }
+    if (!request_gd_load(mgr, st.save_buf.data()))
+      return reject("can't load a memfile now: game data is busy");
     platform::log_printf("memfile %d load (fast ResetGimmick): %s", static_cast<int>(s + 1), st.map.c_str());
     fast_load_ = true;
     set_statusf("loading memfile %d", s);
@@ -1361,9 +1300,8 @@ bool MemfileFeature::start_load_now(usize s, uptr mgr) noexcept {
                          ? g_hooks->warp_silent(st.map.view(), st.start.view(), st.have_pos)
                          : age_feature().warp_to_silent(st.map.view(), st.start.view(), st.have_pos);
   if (!asked) {
-    render::post_notice("can't load a memfile now: the game refused the map change");
     platform::log_printf("memfile %d load: refused before GameData touched", static_cast<int>(s + 1));
-    return false;
+    return reject("can't load a memfile now: the game refused the map change");
   }
   old_actor_ = link_actor();
   saw_unload_ = false;
@@ -1378,39 +1316,28 @@ bool MemfileFeature::load_slot(usize s) noexcept {
   if (s >= kMemfileSlots)
     return false;
   const auto& st = store().slots[s];
-  if (!st.occupied || !st.save_buf) {
-    render::post_notice("that memfile is empty");
-    return false;
-  }
+  if (!st.occupied || !st.save_buf)
+    return reject("that memfile is empty");
   end_camera_guard();
-  if (phase_ != Phase::Idle) {
-    render::post_notice("memfile is busy");
-    return false;
-  }
-  if (gd_flag(kFIsLoadingBanc) || warp_pending()) {
-    render::post_notice("a map is already loading");
-    return false;
-  }
-  if (pause_menu_up()) {
-    render::post_notice("can't load a memfile while the game is paused");
-    return false;
-  }
+  if (phase_ != Phase::Idle)
+    return reject("memfile is busy");
+  if (gd_flag(kFIsLoadingBanc) || warp_pending())
+    return reject("a map is already loading");
+  if (pause_menu_up())
+    return reject("can't load a memfile while the game is paused");
   const auto& env = game::active_env();
   const auto gd = game::active_gamedata();
   uptr mgr = 0;
   u32 buf_size = 0;
   if (!env.valid() || !gd || !gd->ready() || !gd_file0_desc(&mgr, &buf_size) ||
       (!env.build->gd_request_load && !(g_hooks && g_hooks->request_load)) || buf_size < st.save_buf.size()) {
-    render::post_notice("can't load that memfile: game data not found");
-    return false;
+    return reject("can't load that memfile: game data not found");
   }
   if (in_cutscene()) {
     const bool skipped =
-        g_hooks && g_hooks->eventskip_start ? g_hooks->eventskip_start() : eventskip_feature().skip_now();
-    if (!skipped) {
-      render::post_notice("can't load a memfile during a cutscene");
-      return false;
-    }
+        g_hooks && g_hooks->eventskip_start ? g_hooks->eventskip_start() : scene_feature().skip_now();
+    if (!skipped)
+      return reject("can't load a memfile during a cutscene");
     platform::log_printf("memfile %d load: ending cutscene before loading", static_cast<int>(s + 1));
     load_slot_ = s;
     set_statusf("loading memfile %d", s);
@@ -1435,27 +1362,36 @@ void MemfileFeature::trigger_reset_gimmick() noexcept {
   set_phase(Phase::FastWaitReset);
 }
 
+bool MemfileFeature::poll_gd_load(uptr desc0, Phase next_phase) noexcept {
+  if (!desc0) {
+    fail("memfile load: game data not readable");
+    return false;
+  }
+  if (desc_u8(desc0, kGdDescFlags) & kGdFlagLoadReq) {
+    if (phase_frames_ > kGdLoadTimeout)
+      fail("memfile load: game data timed out");
+    return false;
+  }
+  if (!desc_u8(desc0, kGdDescLoadOk)) {
+    fail("memfile load: game data rejected");
+    return false;
+  }
+  const auto& st = store().slots[load_slot_];
+  (void)restore_session(st, load_slot_);
+  world_hook(game::active_env().build->wm_on_load);
+  if (next_phase == Phase::WaitArrival && st.have_time && world_manager())
+    (void)game::set_world_time_seconds(st.time_sec % kDaySeconds);
+  navi_on_load();
+  quests_resync();
+  resync_scene_mgrs();
+  return true;
+}
+
 void MemfileFeature::step_fast_load(const MemfileSlot& st, uptr desc0) noexcept {
   switch (phase_) {
     case Phase::FastWaitGd:
-      if (!desc0) {
-        fail("memfile load: game data not readable");
+      if (!poll_gd_load(desc0, Phase::FastMovePre))
         return;
-      }
-      if (desc_u8(desc0, kGdDescFlags) & kGdFlagLoadReq) {
-        if (phase_frames_ > kGdLoadTimeout)
-          fail("memfile load: game data timed out");
-        return;
-      }
-      if (!desc_u8(desc0, kGdDescLoadOk)) {
-        fail("memfile load: game data rejected");
-        return;
-      }
-      (void)restore_session(st, load_slot_);
-      world_hook(game::active_env().build->wm_on_load);
-      navi_on_load();
-      quests_resync();
-      resync_scene_mgrs();
       restore_vitals_and_gear(st, load_slot_);
       if (st.have_pos && memfile_move_link(st)) {
         sync_void_ring_during_load(st, true);
@@ -1485,12 +1421,12 @@ void MemfileFeature::step_fast_load(const MemfileSlot& st, uptr desc0) noexcept 
       if ((phase_frames_ >= 2 || saw_reset_req_) && !req) {
         clear_overrides();
         restore_vitals_and_gear(st, load_slot_);
-        begin_move_or_camera(st);
+        advance_load_phase(st, Phase::Moving);
       } else if (reset_unpaused_frames_ > kResetTimeout) {
         clear_overrides();
         platform::log_printf("memfile %d load: ResetGimmick timed out", static_cast<int>(load_slot_ + 1));
         restore_vitals_and_gear(st, load_slot_);
-        begin_move_or_camera(st);
+        advance_load_phase(st, Phase::Moving);
       }
       break;
     }
@@ -1529,27 +1465,8 @@ void MemfileFeature::step_full_load(const MemfileSlot& st, uptr mgr, uptr desc0,
       }
       break;
     case Phase::FullWaitGd:
-      if (!desc0) {
-        fail("memfile load: game data not readable");
-        return;
-      }
-      if (desc_u8(desc0, kGdDescFlags) & kGdFlagLoadReq) {
-        if (phase_frames_ > kGdLoadTimeout)
-          fail("memfile load: game data timed out");
-        return;
-      }
-      if (!desc_u8(desc0, kGdDescLoadOk)) {
-        fail("memfile load: game data rejected");
-        return;
-      }
-      (void)restore_session(st, load_slot_);
-      world_hook(game::active_env().build->wm_on_load);
-      if (st.have_time && world_manager())
-        (void)game::set_world_time_seconds(st.time_sec % kDaySeconds);
-      navi_on_load();
-      quests_resync();
-      resync_scene_mgrs();
-      set_phase(Phase::WaitArrival);
+      if (poll_gd_load(desc0, Phase::WaitArrival))
+        set_phase(Phase::WaitArrival);
       break;
     case Phase::WaitArrival: {
       const auto gd = game::active_gamedata();
@@ -1579,7 +1496,7 @@ void MemfileFeature::step_full_load(const MemfileSlot& st, uptr mgr, uptr desc0,
           platform::log_printf("memfile %d load: an event still runs, moving Link anyway",
                                static_cast<int>(load_slot_ + 1));
         restore_vitals_and_gear(st, load_slot_);
-        begin_move_or_camera(st);
+        advance_load_phase(st, Phase::Moving);
       }
       break;
     default:
@@ -1595,52 +1512,55 @@ void MemfileFeature::finish_load() noexcept {
   set_phase(Phase::Idle);
 }
 
-void MemfileFeature::begin_camera_or_finish(const MemfileSlot& st) noexcept {
-  if (st.have_camera) {
-    camera_frames_ = camera_guard_ = 0;
-    set_phase(Phase::Camera);
-  } else {
-    finish_load();
-  }
-}
-
-void MemfileFeature::begin_hookshot_or_camera(const MemfileSlot& st) noexcept {
-  if (begin_hookshot_restore(st))
-    set_phase(Phase::Hookshot);
-  else
-    begin_camera_or_finish(st);
-}
-
-void MemfileFeature::begin_held_or_camera(const MemfileSlot& st) noexcept {
-  if (held_restore_possible(st)) {
-    begin_held_restore();
-    set_phase(Phase::Held);
-  } else {
-    begin_hookshot_or_camera(st);
-  }
-}
-
-void MemfileFeature::begin_actors_or_camera(const MemfileSlot& st) noexcept {
-  const auto& env = game::active_env();
-  if (st.have_actors && env.valid() && env.build->actor_mgr_ptr)
-    set_phase(Phase::Actors);
-  else
-    begin_held_or_camera(st);
-}
-
-void MemfileFeature::begin_move_or_camera(const MemfileSlot& st) noexcept {
-  if (st.have_pos && memfile_move_link(st)) {
-    sync_void_ring_during_load(st, true);
-    set_phase(Phase::Moving);
-  } else if (st.have_pos) {
-    platform::log_printf("memfile %d load: Link couldn't be moved to its position", static_cast<int>(load_slot_ + 1));
-    render::post_notice("memfile loaded, but Link couldn't be moved to its position");
-    status_.clear();
-    set_phase(Phase::Idle);
-  } else {
-    if (!st.have_camera && !st.have_actors)
-      platform::log_printf("memfile %d loaded (no position)", static_cast<int>(load_slot_ + 1));
-    begin_actors_or_camera(st);
+void MemfileFeature::advance_load_phase(const MemfileSlot& st, Phase from) noexcept {
+  switch (from) {
+    case Phase::Moving:
+      if (st.have_pos && memfile_move_link(st)) {
+        sync_void_ring_during_load(st, true);
+        set_phase(Phase::Moving);
+        return;
+      }
+      if (st.have_pos) {
+        platform::log_printf("memfile %d load: Link couldn't be moved to its position",
+                             static_cast<int>(load_slot_ + 1));
+        render::post_notice("memfile loaded, but Link couldn't be moved to its position");
+        status_.clear();
+        set_phase(Phase::Idle);
+        return;
+      }
+      if (!st.have_camera && !st.have_actors)
+        platform::log_printf("memfile %d loaded (no position)", static_cast<int>(load_slot_ + 1));
+      [[fallthrough]];
+    case Phase::Actors:
+      if (const auto& env = game::active_env(); st.have_actors && env.valid() && env.build->actor_mgr_ptr) {
+        set_phase(Phase::Actors);
+        return;
+      }
+      [[fallthrough]];
+    case Phase::Held:
+      if (held_restore_possible(st)) {
+        begin_held_restore();
+        set_phase(Phase::Held);
+        return;
+      }
+      [[fallthrough]];
+    case Phase::Hookshot:
+      if (begin_hookshot_restore(st)) {
+        set_phase(Phase::Hookshot);
+        return;
+      }
+      [[fallthrough]];
+    case Phase::Camera:
+      if (st.have_camera) {
+        camera_frames_ = camera_guard_ = 0;
+        set_phase(Phase::Camera);
+        return;
+      }
+      finish_load();
+      return;
+    default:
+      finish_load();
+      return;
   }
 }
 
@@ -1652,7 +1572,7 @@ void MemfileFeature::step_post_move(const MemfileSlot& st) noexcept {
       const auto f = link_facing().value_or(game::LinkFacing{});
       platform::log_printf("memfile %d loaded (Link placed after %d frames, facing %.3f,%.3f, saved %.3f,%.3f)", n,
                            phase_frames_, f.fx, f.fz, st.fx, st.fz);
-      begin_actors_or_camera(st);
+      advance_load_phase(st, Phase::Actors);
     } else if (phase_frames_ > kMoveTimeout) {
       fail("memfile loaded, but Link couldn't be moved to its position");
     } else {
@@ -1669,19 +1589,19 @@ void MemfileFeature::step_post_move(const MemfileSlot& st) noexcept {
       (void)memfile_move_link(st);
     restore_actors_pass(st, load_slot_, phase_frames_ == 1, phase_frames_ >= kActorRestoreFrames);
     if (phase_frames_ >= kActorRestoreFrames)
-      begin_held_or_camera(st);
+      advance_load_phase(st, Phase::Held);
     return;
   }
 
   if (phase_ == Phase::Held) {
     if (step_held_restore(st, load_slot_, phase_frames_))
-      begin_hookshot_or_camera(st);
+      advance_load_phase(st, Phase::Hookshot);
     return;
   }
 
   if (phase_ == Phase::Hookshot) {
     if (step_hookshot_restore(st, load_slot_, phase_frames_, fast_load_))
-      begin_camera_or_finish(st);
+      advance_load_phase(st, Phase::Camera);
     return;
   }
 
@@ -1747,13 +1667,14 @@ void MemfileFeature::step_post_move(const MemfileSlot& st) noexcept {
   if ((camera_frames_ >= kCameraWriteFrames && settled) || camera_frames_ >= kCameraSettleMax) {
     std::array<f32, 6> v{};
     if (memfile_camera_view(v)) {
-      long_log("memfile %d loaded: camera eye %.2f %.2f %.2f at %.2f %.2f %.2f (saved %.2f %.2f %.2f at %.2f %.2f "
-               "%.2f), %d frames, look-at %.3f off%s",
-               n, static_cast<f64>(v[0]), static_cast<f64>(v[1]), static_cast<f64>(v[2]), static_cast<f64>(v[3]),
-               static_cast<f64>(v[4]), static_cast<f64>(v[5]), static_cast<f64>(st.view[0]),
-               static_cast<f64>(st.view[1]), static_cast<f64>(st.view[2]), static_cast<f64>(st.view[3]),
-               static_cast<f64>(st.view[4]), static_cast<f64>(st.view[5]), camera_frames_, static_cast<f64>(gap),
-               settled ? "" : " (still moving)");
+      platform::log_printf(
+          "memfile %d loaded: camera eye %.2f %.2f %.2f at %.2f %.2f %.2f (saved %.2f %.2f %.2f at %.2f %.2f "
+          "%.2f), %d frames, look-at %.3f off%s",
+          n, static_cast<f64>(v[0]), static_cast<f64>(v[1]), static_cast<f64>(v[2]), static_cast<f64>(v[3]),
+          static_cast<f64>(v[4]), static_cast<f64>(v[5]), static_cast<f64>(st.view[0]),
+          static_cast<f64>(st.view[1]), static_cast<f64>(st.view[2]), static_cast<f64>(st.view[3]),
+          static_cast<f64>(st.view[4]), static_cast<f64>(st.view[5]), camera_frames_, static_cast<f64>(gap),
+          settled ? "" : " (still moving)");
     }
     if (fast_load_) {
       finish_load();
@@ -1839,31 +1760,24 @@ void MemfileFeature::on_frame(bool menu_open) noexcept {
 
 bool MemfileFeature::export_slot(usize idx, platform::IFileSystem& fs, std::string_view path,
                                  std::string_view name) noexcept {
-  if (idx >= kMemfileSlots || !store().slots[idx].occupied || !store().slots[idx].save_buf) {
-    render::post_notice("that memfile is empty");
-    return false;
-  }
+  if (idx >= kMemfileSlots || !store().slots[idx].occupied || !store().slots[idx].save_buf)
+    return reject("that memfile is empty");
   retire_inflight_buf();
-  if (busy() || inflight_save_buf_) {
-    render::post_notice("memfile is busy");
-    return false;
-  }
+  if (busy() || inflight_save_buf_)
+    return reject("memfile is busy");
   FixedString<kMemfileNameMax + 1> nbuf{};
   nbuf.assign(name);
   (void)platform::ensure_dir_path(fs, kSzmDir);
-  if (auto f = fs.open_scoped_file(path, platform::OpenMode::Read); f.has_value()) {
+  if (platform::file_exists(fs, path)) {
     render::post_noticef("%s is already a memfile on the SD card", nbuf.c_str());
     return false;
   }
   auto buf = encode_szm_alloc(store().slots[idx], name, active_game_version(), kBuildVersion, g_memfile_pool);
-  if (!buf) {
-    render::post_notice("not enough memory to export that memfile");
-    return false;
-  }
+  if (!buf)
+    return reject("not enough memory to export that memfile");
   if (!fs.write_file(path, buf->span()).has_value()) {
     (void)fs.delete_file(path);
-    render::post_notice("couldn't write the memfile to the SD card");
-    return false;
+    return reject("couldn't write the memfile to the SD card");
   }
   platform::log_printf("memfile %d exported: %.*s (%u bytes)", static_cast<int>(idx + 1),
                        static_cast<int>(path.size()), path.data(), static_cast<unsigned>(buf->size()));
@@ -1876,15 +1790,11 @@ bool MemfileFeature::import_slot(usize idx, platform::IFileSystem& fs, std::stri
     return false;
   end_camera_guard();
   retire_inflight_buf();
-  if (phase_ != Phase::Idle || inflight_save_buf_) {
-    render::post_notice("memfile is busy");
-    return false;
-  }
+  if (phase_ != Phase::Idle || inflight_save_buf_)
+    return reject("memfile is busy");
   auto file = fs.open_scoped_file(path, platform::OpenMode::Read);
-  if (!file.has_value()) {
-    render::post_notice("couldn't open that memfile");
-    return false;
-  }
+  if (!file.has_value())
+    return reject("couldn't open that memfile");
   constexpr i64 kSzmFileMax = static_cast<i64>(kGdMaxSaveBuf) + (1 << 20);
   const auto fsize = file->size();
   MemfileBuf buf{};
@@ -1932,9 +1842,7 @@ bool MemfileFeature::import_slot(usize idx, platform::IFileSystem& fs, std::stri
 // --- remote control ------------------------------------------------------------------------------
 
 bool MemfileFeature::remote_memfile(std::string_view args, StringSink& out) noexcept {
-  const auto next_tok = [](std::string_view& s) noexcept { return next_token(s); };
-
-  auto sub = next_tok(args);
+  auto sub = next_token(args);
   // a slot from 1 to 5, the active one when none is given; kMemfileSlots for anything else
   auto parse_slot = [&](std::string_view tok) noexcept -> usize {
     if (tok.empty())
@@ -1945,7 +1853,7 @@ bool MemfileFeature::remote_memfile(std::string_view args, StringSink& out) noex
   constexpr std::string_view kSlotWanted = "a slot from 1 to 5";
 
   if (sub == "save" || sub == "load") {
-    const usize idx = parse_slot(next_tok(args));
+    const usize idx = parse_slot(next_token(args));
     if (idx >= kMemfileSlots)
       return app::reply_err(out, "memfile ", sub, ": ", kSlotWanted);
     if (!(sub == "save" ? save_slot(idx) : load_slot(idx)))
@@ -1954,7 +1862,7 @@ bool MemfileFeature::remote_memfile(std::string_view args, StringSink& out) noex
     return true;
   }
   if (sub == "slot") {
-    auto tok = next_tok(args);
+    auto tok = next_token(args);
     if (!tok.empty()) {
       const usize idx = parse_slot(tok);
       if (idx >= kMemfileSlots)
@@ -1969,7 +1877,7 @@ bool MemfileFeature::remote_memfile(std::string_view args, StringSink& out) noex
     return true;
   }
   if (sub == "clear") {
-    const usize idx = parse_slot(next_tok(args));
+    const usize idx = parse_slot(next_token(args));
     if (idx >= kMemfileSlots)
       return app::reply_err(out, "memfile clear: ", kSlotWanted);
     end_camera_guard();  // as a save or load does
@@ -1980,18 +1888,13 @@ bool MemfileFeature::remote_memfile(std::string_view args, StringSink& out) noex
     return true;
   }
   if (sub == "fast") {
-    const auto tok = next_tok(args);
+    const auto tok = next_token(args);
     if (!tok.empty())
       fast_reload_ = (tok != "0" && tok != "off");
     out.cat(fast_reload_ ? "on" : "off");
     return true;
   }
   return app::reply_err(out, "usage: memfile <save|load|slot|clear|status|fast> [1-5]");
-}
-
-std::span<const app::FeatureVerb> MemfileFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{app::feature_verb("memfile", &MemfileFeature::remote_memfile)};
-  return kVerbs;
 }
 
 }  // namespace gz::features

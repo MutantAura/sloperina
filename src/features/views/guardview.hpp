@@ -11,12 +11,10 @@ class GuardViewFeature final : public app::Feature {
  public:
   constexpr GuardViewFeature() noexcept = default;
 
-  std::string_view name() const noexcept override { return "guardview"; }
   void on_frame(bool menu_open) noexcept override;
   void on_overlay(render::Overlay3D& ov) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& s) noexcept override;
-  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
   bool remote_guardview(std::string_view args, StringSink& out) noexcept;
 
   enum Part : int { kVision, kPath };

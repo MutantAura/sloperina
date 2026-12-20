@@ -85,115 +85,19 @@ constexpr usize kIconBytes = static_cast<usize>(kIconSizePx * kIconSizePx * 4);
 constexpr usize kIconsStaging = kIcons * kIconBytes;  // the icons' slots 1.. of the atlas, as they're filled
 static_assert(kIcons + 1 <= static_cast<usize>(kIconAtlasSlots) && kIcons < 128, "an icon slot each, a bit each");
 
-constexpr std::array<std::string_view, kShared> kSharedNames = {{
-    "Controller_Pro", "Controller_Grip", "Controller_Console", "OptionBtnThinCursorLine_00",
-    "OptionBtnThinCursorGlow_00", "SystemLine_00", "ScrollBar_00", "ScrollBarBase_00",
-    "CollectHeartBase_00", "MpGaugeBase_00", "MpGaugeBaseFrame_00", "MpGaugeCenter_00", "MpGaugeSh_00",
-    "NumBaseMiniGame_00", "NumBaseMiniGameDeco_00",
-}};
 constexpr usize kPro = 0, kGrip = 1, kConsole = 2;
 constexpr usize kHeart = std::to_underlying(GamePic::Heart) - 1;
 constexpr usize kGaugeFill = std::to_underlying(GamePic::GaugeFill) - 1;
-constexpr usize kRomfsIconCount = kIcons;
 
-// RomFS icon asset names (content:/UI/Tex/Icon/<name>.bntx.zs).
-constexpr std::array<std::string_view, kRomfsIconCount> kIconNames = {{
-    "Obj_Rupee_Green",              // Rupee
-    "Item_FairyBless_MP",           // Magic
-    "Item_DekuStick",               // Stick
-    "Item_DekuNut",                 // Nut
-    "Item_DekuSeed",                // Seed
-    "Item_Bomb",                    // Bomb
-    "Item_Arrow_Normal",            // Arrow
-    "Item_Bombchu",                 // Bombchu
-    "Item_MagicBean",               // Bean
-    "Item_Boomerang",               // Boomerang
-    "Weapon_Range_SlingShot",       // Slingshot
-    "Weapon_Range_Bow",             // Bow
-    "Item_Hammer",                  // Hammer
-    "Item_Arrow_Fire",              // ArrowFire
-    "Item_Arrow_Ice",               // ArrowIce
-    "Item_Arrow_Light",             // ArrowLight
-    "Item_Hookshot",                // Hookshot
-    "Item_DinFire",                 // Din
-    "Item_FaroreWind",              // Farore
-    "Item_NayruLove",               // Nayru
-    "Item_Ocarina_Fairy",           // OcarinaFairy
-    "Item_Ocarina_Time",            // OcarinaTime
-    "Item_Bottle",                  // Bottle
-    "Weapon_Sword_Kokiri",          // SwordKokiri
-    "Weapon_Sword_Master",          // SwordMaster
-    "Weapon_Sword_Giant",           // SwordGiant
-    "Weapon_Shield_Deku",           // ShieldDeku
-    "Weapon_Shield_Hylian",         // ShieldHylian
-    "Weapon_Shield_Mirror",         // ShieldMirror
-    "Armor_Adult_Goron",            // TunicGoron
-    "Armor_Adult_Zora",             // TunicZora
-    "Armor_Adult_HeavyBoot",        // BootsIron
-    "Armor_Adult_HoverBoot",        // BootsHover
-    "Armor_GlassTruth",             // Lens
-    "Item_AgonyStone",              // Agony
-    "Item_Token_Gerudo",            // GerudoCard
-    "Armor_Child_Gauntlet_Goron",   // Bracelet
-    "Armor_Adult_Gauntlet_Silver",  // Gauntlets
-    "Item_Scale_Silver",            // Scale
-    "Item_Token_Gold",              // Skulltula
-    "Item_FairyBless_DefenseDouble",// Defense
-    "Item_Wallet_Small",            // Wallet
-    "Item_BombBag_Small",           // BombBag
-    "Item_Quiver_Small",            // Quiver
-    "Item_BulletBag_Small",         // BulletBag
-    "Item_StickBag_Small",          // StickBag
-    "Item_NutBag_Small",            // NutBag
-    "Item_Longshot",                // Longshot
-    "Weapon_Sword_BrokenGiant",     // SwordBroken
-    "Weapon_Sword_Biggoron",        // SwordBiggoron
-    "Armor_Adult_Gauntlet_Gold",    // GauntletsGold
-    "Item_Scale_Gold",              // ScaleGold
-    "Item_FairyBless_MPDouble",     // MagicDouble
-    "Item_Bottle_GreenPotion",      // PotionGreen
-    "Item_ScrubBusinessSeed",       // ScrubSeed
-    "Armor_Child_Mask_Keaton",      // MaskKeaton
-    "Armor_Child_Mask_Skull",       // MaskSkull
-    "Armor_Child_Mask_Spooky",      // MaskSpooky
-    "Armor_Child_Mask_Bunny",       // MaskBunny
-    "Armor_Child_Mask_Goron",       // MaskGoron
-    "Armor_Child_Mask_Zora",        // MaskZora
-    "Armor_Child_Mask_Gerudo",      // MaskGerudo
-    "Armor_Child_Mask_Truth",       // MaskTruth
-    "Armor_Child_Mask_Amiibo0",     // MaskFairyKid
-    "Armor_Child_Mask_Amiibo1",     // MaskPrincess
-    "Item_Bottle_RedPotion",        // BottleRedPotion
-    "Item_Bottle_BluePotion",       // BottleBluePotion
-    "Item_Bottle_BlueFire",         // BottleBlueFire
-    "Item_Bottle_Fish",             // BottleFish
-    "Item_Bottle_Letter",           // BottleLetter
-    "Item_Bottle_BigPoe",           // BottleBigPoe
-    "Item_Bottle_Poe",              // BottlePoe
-    "Item_Bottle_Bug",              // BottleBug
-    "Item_Bottle_Fairy",            // BottleFairy
-    "Item_Bottle_Milk",             // BottleMilk
-    "Item_Bottle_HalfMilk",         // BottleHalfMilk
-    "Item_WeirdEgg",                // WeirdEgg
-    "Item_AlarmCucco",              // Cucco
-    "Item_ZeldaLetter",             // ZeldaLetter
-    "Item_PocketEgg",               // PocketEgg
-    "Item_PocketCucco",             // PocketCucco
-    "Item_CojiroCucco",             // Cojiro
-    "Item_OddMushroom",             // OddMushroom
-    "Item_OddPowder",               // OddPotion
-    "Item_PoacherSaw",              // PoacherSaw
-    "Item_BrokenSword",             // BrokenSword
-    "Item_Prescription",            // Prescription
-    "Item_EyeballFrog",             // EyeballFrog
-    "Item_EyeDrop",                 // EyeDrops
-    "Item_ClaimCheck",              // ClaimCheck
+constexpr std::array<std::string_view, kPictures> kPicNames = {{
+#define GZ_PIC_NAME(id, name) name,
+    GZ_SHARED_PICS(GZ_PIC_NAME)
+    GZ_ICON_PICS(GZ_PIC_NAME)
+#undef GZ_PIC_NAME
 }};
 
 // picture i's name (shared, then the icons' files and textures)
-std::string_view name_of(usize i) noexcept {
-  return i < kShared ? kSharedNames[i] : kIconNames[i - kShared];
-}
+std::string_view name_of(usize i) noexcept { return kPicNames[i]; }
 
 using IconBits = unsigned __int128;  // a bit per icon
 constexpr IconBits icon_bit(usize i) noexcept { return IconBits{1} << i; }
@@ -228,7 +132,8 @@ constinit GameBuf g_head{};  // the file's start, until the records are read
 constinit u64 g_head_len = 0, g_head_need = 0;
 constinit bool g_parsed = false;
 constinit const char* g_sink_why = nullptr;  // the sink gave up: why
-constinit std::array<Want, kPictures> g_want{};
+constinit std::array<Want, kShared + 1> g_want{};  // shared pictures + 1 active icon slot
+Want& want_at(usize k) noexcept { return g_want[k < kShared ? k : kShared]; }
 constinit GameBuf g_mem{};  // the shared pictures'
 constinit usize g_mem_size = 0;  // what they need (0: not known yet)
 // a reason a part is tried again later, like kZstdNoMemory (compared as a pointer)
@@ -245,11 +150,7 @@ constinit usize g_carried = 0;
 constinit std::array<std::array<u32, 4>, kIconSizePx * kIconSizePx> g_sums{};
 constinit std::array<u16, kIconSizePx * kIconSizePx> g_counts{};
 
-struct IconMeta {
-  std::atomic<bool> ready{false};
-  std::array<f32, 4> box{};  // all 0 until computed
-};
-constinit std::array<IconMeta, kIconAtlasSlots> g_slots{};
+constinit std::array<std::atomic<bool>, kIconAtlasSlots> g_slot_ready{};
 constinit std::array<std::array<u8, 4>, kIconAtlasSlots> g_boxes{};  // covered parts, in a slot's pixels
 constinit GameBuf g_icon_pixels{};  // the atlas: kIconAtlasSlots slots of 64 x 64 RGBA, slot after slot
 constinit std::atomic<u32> g_atlas_version{0};
@@ -304,7 +205,8 @@ bool parse() noexcept {
     if (!in_head(r, 0x78) || load_le<u32>(head + r) != kBrtiMagic)
       return false;
     for (usize k = g_lo; k < g_hi; ++k) {
-      if (g_want[k].gpu.size || !name_is(load_le<u64>(head + r + 0x60), name_of(k)))
+      Want& wk = want_at(k);
+      if (wk.gpu.size || !name_is(load_le<u64>(head + r + 0x60), name_of(k)))
         continue;
       const u32 format = load_le<u32>(head + r + 0x1c);
       const u64 levels = load_le<u64>(head + r + 0x70);
@@ -317,22 +219,22 @@ bool parse() noexcept {
       if (!nvn || !in_head(levels, 8) || width <= 0 || height <= 0 || width > kImageSideMax ||
           height > kImageSideMax || !size || size > kImageMax)
         return false;
-      g_want[k].at = load_le<u64>(head + levels);
-      if (g_want[k].at < g_head_need || g_want[k].at > ~u64{0} - size)
+      wk.at = load_le<u64>(head + levels);
+      if (wk.at < g_head_need || wk.at > ~u64{0} - size)
         return false;
-      g_want[k].gpu = SharedPicDesc{.offset = 0, .size = size, .width = width, .height = height, .format = nvn};
-      std::memcpy(g_want[k].gpu.layout.data(), head + r + 0x34, 8);
+      wk.gpu = SharedPicDesc{.offset = 0, .size = size, .width = width, .height = height, .format = nvn};
+      std::memcpy(wk.gpu.layout.data(), head + r + 0x34, 8);
       for (usize c = 0; c < 4; ++c) {
         const u8 source = head[r + 0x58 + c];
-        g_want[k].gpu.swizzle[c] = source <= 5 ? source : static_cast<u8>(c + 2);
+        wk.gpu.swizzle[c] = source <= 5 ? source : static_cast<u8>(c + 2);
       }
       if (k == kGaugeFill)  // the magic meter's green as the health's red
-        std::swap(g_want[k].gpu.swizzle[0], g_want[k].gpu.swizzle[1]);
+        std::swap(wk.gpu.swizzle[0], wk.gpu.swizzle[1]);
     }
   }
   g_switch2 = platform == kPlatformOunc;
   if (g_task == Task::DecodeIcon) {  // an icon: decoded as it comes (icon_bytes)
-    const SharedPicDesc& im = g_want[g_icon].gpu;
+    const SharedPicDesc& im = want_at(g_icon).gpu;
     if (!im.size || im.format != kNvnFormatAstc4x4) {
       g_sink_why = im.size ? "not ASTC 4x4" : "no picture of that name in it";
       return false;
@@ -363,7 +265,8 @@ bool parse() noexcept {
 // every picture of the file found is here (one not found isn't waited for)
 bool all_here() noexcept {
   for (usize k = g_lo; k < g_hi; ++k) {
-    if (g_want[k].got < g_want[k].gpu.size)
+    Want& wk = want_at(k);
+    if (wk.got < wk.gpu.size)
       return false;
   }
   return g_parsed && (g_task == Task::DecodeIcon || g_want[kPro].gpu.size);
@@ -421,15 +324,8 @@ void icon_bytes(const u8* p, u64 off, usize n) noexcept {
   }
 }
 
-void set_box(usize slot) noexcept {
-  constexpr f32 inv = 1.0f / static_cast<f32>(kIconSizePx);
-  for (usize i = 0; i < 4; ++i)
-    g_slots[slot].box[i] = static_cast<f32>(g_boxes[slot][i]) * inv;
-}
-
 void slot_filled(usize slot) noexcept {
-  set_box(slot);
-  g_slots[slot].ready.store(true, std::memory_order_release);
+  g_slot_ready[slot].store(true, std::memory_order_release);
   g_atlas_version.fetch_add(1u, std::memory_order_release);
 }
 
@@ -546,15 +442,16 @@ bool sink(void*, u64 at, const u8* data, usize n) noexcept {
     }
   }
   for (usize k = g_lo; k < g_hi; ++k) {
-    const u64 from = std::max(at, g_want[k].at);
-    const u64 to = std::min(at + n, g_want[k].at + g_want[k].gpu.size);
+    Want& wk = want_at(k);
+    const u64 from = std::max(at, wk.at);
+    const u64 to = std::min(at + n, wk.at + wk.gpu.size);
     if (from < to) {
       if (g_task == Task::DecodeIcon)
-        icon_bytes(data + (from - at), from - g_want[k].at, static_cast<usize>(to - from));
+        icon_bytes(data + (from - at), from - wk.at, static_cast<usize>(to - from));
       else
-        std::memcpy(g_mem.data() + g_want[k].gpu.offset + (from - g_want[k].at), data + (from - at),
+        std::memcpy(g_mem.data() + wk.gpu.offset + (from - wk.at), data + (from - at),
                     static_cast<usize>(to - from));
-      g_want[k].got += to - from;
+      wk.got += to - from;
     }
   }
   return !all_here();
@@ -583,10 +480,7 @@ bool time_up(u64 start) noexcept {
   return platform::monotonic_ticks() - start >= platform::tick_frequency() * kStepMs / 1000;
 }
 
-u32 ms_of(u64 ticks) noexcept {
-  const u64 f = platform::tick_frequency();
-  return f ? static_cast<u32>(ticks * 1000 / f) : 0;
-}
+u32 ms_of(u64 ticks) noexcept { return static_cast<u32>(platform::ticks_to_ms(ticks)); }
 
 // --- trying again: after running out of memory, a little later, then less and less often --------
 
@@ -795,9 +689,6 @@ bool cache_start(usize kind, u8* data, usize size) noexcept {
   (void)fs->create_dir(platform::kSdDir);  // these fail harmlessly if they're there
   (void)fs->create_dir(platform::sd_path<"cache">());
   (void)fs->delete_file(g_cache.path.view());
-  // cache/<kind>-<game version>-cpp.bin, the name other builds of this module keep the kind under,
-  // is never read here: deleted with it, so it doesn't stay on the card
-  (void)fs->delete_file(cache_file(kind, "-cpp.bin").view());
   auto fh = fs->create_file(g_cache.path.view(), 0).has_value()
                 ? fs->open_file(g_cache.path.view(), platform::OpenMode::Write | platform::OpenMode::AllowAppend)
                 : Result<platform::FsFileHandle, platform::FsError>(Err(platform::FsError::IoError));
@@ -982,7 +873,7 @@ int open_icon(usize k) noexcept {
   if (g_stream) {
     g_lo = k;
     g_hi = k + 1;
-    g_want[k] = Want{};
+    want_at(k) = Want{};
     g_sink_why = nullptr;
     return 1;
   }
@@ -1082,7 +973,7 @@ void icon_read(int more, const char* why) noexcept {
   const bool no_memory = (more < 0 && why == game::kZstdNoMemory) || g_sink_why == game::kZstdNoMemory;
   if (no_memory) {
     g_icons_short |= bit;
-  } else if (more < 0 || !all_here() || !g_want[g_icon].gpu.size) {
+  } else if (more < 0 || !all_here() || !want_at(g_icon).gpu.size) {
     platform::log_printf("game pictures: icon %.*s: %s; left out", static_cast<int>(name_of(g_icon).size()),
                          name_of(g_icon).data(),
                          more < 0 && why ? why : g_sink_why ? g_sink_why : "no picture of that name in it");
@@ -1216,16 +1107,18 @@ i32 game_image_icon_slot(GamePic pic) noexcept {
 
 std::array<f32, 4> game_image_icon_box(GamePic pic) noexcept {
   const i32 slot = game_image_icon_slot(pic);
-  if (slot < 0 || slot >= kIconAtlasSlots || g_slots[static_cast<usize>(slot)].box[2] <= 0.0f)
+  if (slot < 0 || slot >= kIconAtlasSlots || g_boxes[static_cast<usize>(slot)][2] == 0)
     return {0.0f, 0.0f, 1.0f, 1.0f};
-  return g_slots[static_cast<usize>(slot)].box;
+  constexpr f32 inv = 1.0f / static_cast<f32>(kIconSizePx);
+  const auto& b = g_boxes[static_cast<usize>(slot)];
+  return {b[0] * inv, b[1] * inv, b[2] * inv, b[3] * inv};
 }
 
 const u8* game_image_icon_rgba(GamePic pic) noexcept {
   const i32 slot = game_image_icon_slot(pic);
   if (slot < 0 || slot >= kIconAtlasSlots || !g_icon_pixels)
     return nullptr;
-  if (!g_slots[static_cast<usize>(slot)].ready.load(std::memory_order_acquire))
+  if (!g_slot_ready[static_cast<usize>(slot)].load(std::memory_order_acquire))
     return nullptr;
   return g_icon_pixels.data() + static_cast<usize>(slot) * kIconBytes;
 }

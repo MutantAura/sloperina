@@ -1,5 +1,7 @@
 #pragma once
 
+#include <initializer_list>
+#include <span>
 #include <string_view>
 #include <type_traits>
 #include <utility>
@@ -91,11 +93,44 @@ class MenuBuilder {
     return *this;
   }
 
+  // Walks/creates a multi-segment submenu path and calls `build_sub` on the leaf.
+  template <typename BuildFn>
+    requires std::is_invocable_v<BuildFn&, MenuBuilder&>
+  MenuBuilder& submenu(std::initializer_list<std::string_view> path, BuildFn&& build_sub) noexcept {
+    MenuBuilder cur = *this;
+    for (const std::string_view seg : path) {
+      cur = cur.submenu(seg);
+      if (!cur.page())
+        return *this;
+    }
+    build_sub(cur);
+    return *this;
+  }
+
   // --- Widgets ---------------------------------------------------------------------------------
+
+  struct ToggleSpec {
+    std::string_view label;
+    bool* ptr = nullptr;
+    std::string_view hint{};
+    SmallAction<> on_change{};
+  };
 
   GZ_OUTLINE
   MenuBuilder& toggle(std::string_view text, bool& bound, SmallAction<> on_change = {}) noexcept {
     push(item(text, ToggleData{.ptr = &bound, .on_change = on_change}));
+    return *this;
+  }
+
+  GZ_OUTLINE
+  MenuBuilder& toggles(std::span<const ToggleSpec> specs) noexcept {
+    for (const ToggleSpec& s : specs) {
+      if (!s.ptr)
+        continue;
+      toggle(s.label, *s.ptr, s.on_change);
+      if (s.hint.data() != nullptr)
+        hint(s.hint);
+    }
     return *this;
   }
 
@@ -108,17 +143,6 @@ class MenuBuilder {
   MenuBuilder& check(std::string_view text, SmallFn<bool(), 16> get,
                      SmallFn<void(bool), 16> set) noexcept {
     push(item(text, ToggleData{.get = get, .set = set}));
-    return *this;
-  }
-
-  GZ_OUTLINE
-  MenuBuilder& int_range(std::string_view text, i32& bound, i32 min_v, i32 max_v, i32 step = 1,
-                         SmallAction<> on_change = {}) noexcept {
-    push(item(text, IntRangeData{.ptr = &bound,
-                                 .min_val = min_v,
-                                 .max_val = max_v,
-                                 .step = step,
-                                 .on_change = on_change}));
     return *this;
   }
 
@@ -167,6 +191,28 @@ class MenuBuilder {
   MenuBuilder& action(std::string_view text, SmallAction<> fn) noexcept {
     push(item(text, ActionData{.fn = fn}));
     return *this;
+  }
+
+  // An action that closes the menu before running `fn`.
+  GZ_OUTLINE
+  MenuBuilder& action_close(std::string_view text, SmallAction<16> fn) noexcept {
+    push(item(text, ActionData{.fn = [fn]() noexcept {
+                                 menu_system().set_open(false);
+                                 fn();
+                               }}));
+    return *this;
+  }
+
+  // A non-selectable status line.
+  GZ_OUTLINE
+  MenuBuilder& status(SmallFn<void(StringSink&)> fn) noexcept {
+    return dynamic_value("", fn, false);
+  }
+
+  // A one-row footer showing `fn`.
+  GZ_OUTLINE
+  MenuBuilder& footer(SmallFn<void(StringSink&)> fn) noexcept {
+    return dynamic_value("", fn, false).footer_rows(1);
   }
 
   // A number read and written through `get` / `set` (kNumUnknown: not known), from `min_v` up to
@@ -283,8 +329,6 @@ class MenuBuilder {
   MenuBuilder& number_format(void (*fn)(i32 val, StringSink& out) noexcept) noexcept {
     if (auto* nd = last_as<NumberData>())
       nd->format = fn;
-    else if (auto* ir = last_as<IntRangeData>())
-      ir->format = fn;
     return *this;
   }
 
@@ -338,9 +382,12 @@ class MenuBuilder {
     return *this;
   }
 
-  MenuBuilder& on_fill(SmallAction<> fn) noexcept {
-    if (auto* ir = last_as<IntRangeData>())
-      ir->on_fill = fn;
+  // Normal white (true) or dim (false) on label / dynamic_value rows.
+  MenuBuilder& plain(bool p = true) noexcept {
+    if (auto* ld = last_as<LabelData>())
+      ld->plain = p;
+    else if (auto* dv = last_as<DynamicValueData>())
+      dv->plain = p;
     return *this;
   }
 
@@ -351,15 +398,13 @@ class MenuBuilder {
     return *this;
   }
 
+  GZ_OUTLINE
   MenuBuilder& cursor(bool (*fn)(i16& start, i16& len) noexcept) noexcept {
-    if (auto* dv = last_as<DynamicValueData>())
-      dv->cursor = fn;
-    return *this;
-  }
-
-  MenuBuilder& on_change(SmallFn<void(int)> fn) noexcept {
-    if (auto* dv = last_as<DynamicValueData>())
-      dv->on_change = fn;
+    if (MenuItem* it = last_item()) {
+      it->cursor = fn ? SmallFn<bool(const MenuItem&, i16&, i16&), sizeof(void*)>(
+                            [fn](const MenuItem&, i16& s, i16& l) noexcept { return fn(s, l); })
+                      : SmallFn<bool(const MenuItem&, i16&, i16&), sizeof(void*)>{};
+    }
     return *this;
   }
 
@@ -370,13 +415,6 @@ class MenuBuilder {
       p->pinned = top;
       p->pinned_end = bottom;
     }
-    return *this;
-  }
-
-  // A page of text: d-up/down scroll it, L presses its selected row (the return).
-  MenuBuilder& scroll_text(bool on = true) noexcept {
-    if (MenuPage* p = page())
-      p->scroll_text = on;
     return *this;
   }
 

@@ -24,4 +24,17 @@ u64 tick_frequency() noexcept;
 u64 ticks_to_ms(u64 ticks) noexcept;
 u64 monotonic_ms() noexcept;
 
+inline f64 ticks_to_sec(u64 ticks) noexcept {
+  const u64 freq = tick_frequency();
+  return freq ? static_cast<f64>(ticks) / static_cast<f64>(freq) : 0.0;
+}
+
+inline f32 ticks_to_ms_f(u64 ticks) noexcept {
+  return static_cast<f32>(ticks_to_sec(ticks) * 1000.0);
+}
+
+inline f64 elapsed_seconds(u64 start_tick) noexcept {
+  return ticks_to_sec(monotonic_ticks() - start_tick);
+}
+
 }  // namespace gz::platform

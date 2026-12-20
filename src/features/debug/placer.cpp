@@ -13,6 +13,7 @@
 #include "app/ui/menu.hpp"
 #include "features/debug/actors_menu.hpp"
 #include "features/debug/freecam.hpp"
+#include "features/debug/hud_util.hpp"
 #include "features/link/position.hpp"
 #include "features/views/drownview.hpp"
 #include "features/views/guardview.hpp"
@@ -55,7 +56,6 @@ namespace gz::features {
 
 namespace {
 
-constexpr i32 kDeadzone = 4000;
 constexpr f32 kMoveRate = 0.012f;
 constexpr f32 kFast = 4.0f;
 constexpr f32 kSwingSpeed = 0.045f;
@@ -128,7 +128,6 @@ struct State {
   FixedString<64> target_name{};
   uptr hover = 0;
   FixedString<64> hover_name{};
-  std::array<game::ActorNear, kHoverRead> hover_read{};
   std::array<game::ActorNear, kCycleMax> cycle{};
   std::array<game::ActorNear, kCycleRead> cycle_read{};
   usize n_cycle = 0;
@@ -153,8 +152,10 @@ struct State {
 
 constinit State g{};
 
-f32 axis(i32 v) noexcept {
-  return v > kDeadzone || v < -kDeadzone ? static_cast<f32>(v) / 32767.0f : 0.0f;
+uptr aimed() noexcept { return g.target ? g.target : g.hover; }
+
+int wrap_step(int cur, int n, int dir) noexcept {
+  return cur < 0 ? (dir > 0 ? 0 : n - 1) : (cur + dir + n) % n;
 }
 
 bool near_xyz(Vec3 a, Vec3 b, f32 d) noexcept {
@@ -217,10 +218,11 @@ int listed() noexcept {
 
 void find_hover() noexcept {
   g.hover = 0;
-  const usize n = game::actors_near_point(g.spot, kHoverUp, g.hover_read);
+  const auto buf = std::span(g.cycle_read).first(kHoverRead);
+  const usize n = game::actors_near_point(g.spot, kHoverUp, buf);
   f32 best = kHoverAcross * kHoverAcross;
   for (usize i = 0; i < n; ++i) {
-    const auto& a = g.hover_read[i];
+    const auto& a = buf[i];
     if (!kind_of(a.name.view(), kPlacerAll))
       continue;
     const f32 d2 = dist_sq_xz(a.pos, g.spot);
@@ -256,6 +258,20 @@ void let_go() noexcept {
   g.target = 0;
 }
 
+void clear_lock(bool reset_lists = false) noexcept {
+  let_go();
+  g.place_at = -1;
+  if (reset_lists)
+    g.cycle_made = g.places_made = false;
+}
+
+void lock_on(uptr ptr, std::string_view name) noexcept {
+  g.target = ptr;
+  g.raised = false;
+  g.target_name.assign(name);
+  g.hover = 0;
+}
+
 // The next (dir 1) or previous (-1) actor of the list that's still running, locked on to.
 void step(int dir) noexcept {
   if (!g.cycle_made)
@@ -266,17 +282,14 @@ void step(int dir) noexcept {
     return;
   }
   for (int tries = 0; tries < n; ++tries) {
-    g.cycle_at = g.cycle_at < 0 ? (dir > 0 ? 0 : n - 1) : (g.cycle_at + dir + n) % n;
+    g.cycle_at = wrap_step(g.cycle_at, n, dir);
     game::ActorInfo a{};
     if (!game::actor_read(g.cycle[static_cast<usize>(g.cycle_at)].ptr, a) || !game::actor_alive(a))
       continue;
-    g.target = a.ptr;
-    g.raised = false;
-    g.target_name.assign(a.name.view());
+    lock_on(a.ptr, a.name.view());
     g.spot = a.pos;
     g.normal = {0.0f, 1.0f, 0.0f};
     g.grounded = true;
-    g.hover = 0;
     platform::log_printf("placer: locked on to %s %#lx at %.2f %.2f %.2f", g.target_name.c_str(),
                          static_cast<unsigned long>(g.target), static_cast<double>(a.pos.x),
                          static_cast<double>(a.pos.y), static_cast<double>(a.pos.z));
@@ -324,24 +337,22 @@ void make_places() noexcept {
   g.places_made = true;
   if (!g.places_map)
     return;
-  usize n_rooms = 0;
   for (u16 i = 0; i < g.places_map->n && g.n_places < kPlacesMax; ++i) {
     const u16 index = static_cast<u16>(g.places_map->first + i);
-    if (!of_kind(index, g.explore_kind))
-      continue;
-    if (data_places[index].kind == PLACE_ROOM) {
-      for (usize k = g.n_places; k > n_rooms; --k)
-        g.places[k] = g.places[k - 1];
-      g.places[n_rooms++] = index;
-      ++g.n_places;
-      continue;
-    }
-    usize at = g.n_places++;
-    const f32 d = place_distance_sq(index);
-    for (; at > n_rooms && place_distance_sq(g.places[at - 1]) > d; --at)
-      g.places[at] = g.places[at - 1];
-    g.places[at] = index;
+    if (of_kind(index, g.explore_kind))
+      g.places[g.n_places++] = index;
   }
+  std::sort(g.places.begin(), g.places.begin() + static_cast<isize>(g.n_places),
+            [](u16 a, u16 b) noexcept {
+              const bool ra = data_places[a].kind == PLACE_ROOM;
+              const bool rb = data_places[b].kind == PLACE_ROOM;
+              if (ra != rb)
+                return ra;
+              if (ra)
+                return a < b;
+              const f32 da = place_distance_sq(a), db = place_distance_sq(b);
+              return da != db ? da < db : a < b;
+            });
   platform::log_printf("placer: %d %s in %s", static_cast<int>(g.n_places),
                        kExploreNames[static_cast<usize>(g.explore_kind)].data(),
                        static_cast<const char*>(g.places_map->map));
@@ -362,7 +373,7 @@ void place_step(int dir) noexcept {
     g.place_at = -1;
     return;
   }
-  g.places_at = g.places_at < 0 ? (dir > 0 ? 0 : n - 1) : (g.places_at + dir + n) % n;
+  g.places_at = wrap_step(g.places_at, n, dir);
   g.place_at = g.places[static_cast<usize>(g.places_at)];
   g.raised = false;
   const place_t& p = data_places[g.place_at];
@@ -371,11 +382,8 @@ void place_step(int dir) noexcept {
     wake_room();
     platform::log_printf("placer: Link into %s, to wake it", static_cast<const char*>(p.label));
   }
-  if (p.kind == PLACE_INTERIOR || p.kind == PLACE_GROTTO) {
-    g.dist = kInsideDist;
-    g.tilt = kInsideTilt;
-  } else if (p.kind == PLACE_ROOM) {
-    g.dist = kRoomDist;
+  if (p.kind == PLACE_INTERIOR || p.kind == PLACE_GROTTO || p.kind == PLACE_ROOM) {
+    g.dist = p.kind == PLACE_ROOM ? kRoomDist : kInsideDist;
     g.tilt = kInsideTilt;
   }
   platform::log_printf("placer: on %s at %.2f %.2f %.2f", static_cast<const char*>(p.label),
@@ -417,12 +425,6 @@ Vec3 on_ground(f32 dx, f32 dz) noexcept {
   const bool flat = g.normal.y > kFlatNy;
   const f32 ny = flat ? g.normal.y : 1.0f, nx = flat ? g.normal.x : 0.0f, nz = flat ? g.normal.z : 0.0f;
   return {g.spot.x + dx, g.spot.y + kRingLift - (nx * dx + nz * dz) / ny, g.spot.z + dz};
-}
-
-void panel_row(render::TextPanel& p, usize row, render::RowKind kind, std::string_view text,
-               bool plain) noexcept {
-  p.set_row_meta(row, kind, 0, false, text);
-  p.row_meta[row].plain = plain;
 }
 
 // --- an actor's options (minus while browsing) ---------------------------------------------------
@@ -469,37 +471,37 @@ constexpr std::array<BuiltinWatch, 7> kDrownWatches = {
     BuiltinWatch::RespawnX,   BuiltinWatch::RespawnY, BuiltinWatch::RespawnZ,
 };
 
+constexpr std::array<BuiltinWatch, 1> kDoorWatches = {BuiltinWatch::DoorClose};
+
+void set_builtin_watches(std::span<const BuiltinWatch> ids, bool on, const char* what) noexcept {
+  auto& w = watches_feature();
+  for (const BuiltinWatch id : ids)
+    w.set_builtin_enabled(id, on);
+  if (on)
+    w.show_hud = true;
+  platform::log_printf("placer: %s %s", what, on ? "on" : "off");
+}
+
 bool door_watched(uptr actor) noexcept {
   return actor && interactview_feature().door_watched() == actor &&
          watches_feature().builtin_enabled(BuiltinWatch::DoorClose);
 }
 
 void set_door_watch(uptr actor, bool on) noexcept {
-  auto& w = watches_feature();
-  w.set_builtin_enabled(BuiltinWatch::DoorClose, on);
   interactview_feature().door_watch(on ? actor : 0);
-  if (on)
-    w.show_hud = true;
-  platform::log_printf("placer: door close watch %s", on ? "on" : "off");
+  set_builtin_watches(kDoorWatches, on, "door close watch");
 }
 
 bool drown_watched(uptr actor) noexcept {
   if (!actor || drownview_feature().watched() != actor)
     return false;
-  for (const BuiltinWatch w : kDrownWatches)
-    if (watches_feature().builtin_enabled(w))
-      return true;
-  return false;
+  return std::ranges::any_of(kDrownWatches,
+                             [](BuiltinWatch w) { return watches_feature().builtin_enabled(w); });
 }
 
 void set_drown_watch(uptr actor, bool on) noexcept {
-  auto& w = watches_feature();
-  for (const BuiltinWatch id : kDrownWatches)
-    w.set_builtin_enabled(id, on);
   drownview_feature().watch(on ? actor : 0);
-  if (on)
-    w.show_hud = true;
-  platform::log_printf("placer: drown timer watches %s", on ? "on" : "off");
+  set_builtin_watches(kDrownWatches, on, "drown timer watches");
 }
 
 // Its options, in the order the menu lists them.
@@ -539,128 +541,128 @@ usize options_of(uptr actor, std::span<Opt> out) noexcept {
   return n;
 }
 
-bool option_on(uptr actor, Opt o) noexcept {
-  switch (o.kind) {
-    case kOptVision:
-      return guardview_feature().own(actor, GuardViewFeature::kVision);
-    case kOptPath:
-      return guardview_feature().own(actor, GuardViewFeature::kPath);
-    case kOptInteract:
-      return interactview_feature().own(actor, static_cast<InteractViewFeature::Part>(o.part));
-    case kOptDoorWatch:
-      return door_watched(actor);
-    case kOptDrownWatch:
-      return drown_watched(actor);
-    case kOptRespawn:
-      return drownview_feature().own(actor);
-    case kOptTrail:
-      return trail_feature().own(actor);
-    case kOptHit:
-      return hitview_feature().own(actor, o.part);
-  }
-  return false;
-}
+struct OptDesc {
+  bool (*on)(uptr actor, u8 part) noexcept;
+  void (*set)(uptr actor, u8 part, bool on) noexcept;
+  void (*label)(uptr actor, u8 part, StringSink& out) noexcept;
+  std::string_view (*hint)(uptr actor, u8 part) noexcept;
+  std::string_view (*log_label)(uptr actor) noexcept;
+};
+
+constexpr std::array<OptDesc, 8> kOptDescs = {{
+    // kOptVision
+    {
+        [](uptr a, u8) noexcept { return guardview_feature().own(a, GuardViewFeature::kVision); },
+        [](uptr a, u8, bool) noexcept { guardview_feature().toggle(a, GuardViewFeature::kVision); },
+        [](uptr, u8, StringSink& out) noexcept { out.cat(app::tr("vision")); },
+        [](uptr, u8) noexcept -> std::string_view {
+          return "this guard's sight: where it catches link";
+        },
+        [](uptr) noexcept -> std::string_view { return "its vision:"; },
+    },
+    // kOptPath
+    {
+        [](uptr a, u8) noexcept { return guardview_feature().own(a, GuardViewFeature::kPath); },
+        [](uptr a, u8, bool) noexcept { guardview_feature().toggle(a, GuardViewFeature::kPath); },
+        [](uptr a, u8, StringSink& out) noexcept {
+          out.cat(app::tr(guardview_feature().is_guard(a) ? "patrol path" : "path"));
+        },
+        [](uptr a, u8) noexcept -> std::string_view {
+          return guardview_feature().is_guard(a)
+                     ? "the path this guard walks"
+                     : "the path it walks (the rail the map gives it)";
+        },
+        [](uptr a) noexcept -> std::string_view {
+          return guardview_feature().is_guard(a) ? "its patrol path:" : "its path:";
+        },
+    },
+    // kOptInteract
+    {
+        [](uptr a, u8 p) noexcept {
+          return interactview_feature().own(a, static_cast<InteractViewFeature::Part>(p));
+        },
+        [](uptr a, u8 p, bool) noexcept {
+          interactview_feature().toggle(a, static_cast<InteractViewFeature::Part>(p));
+        },
+        [](uptr a, u8 p, StringSink& out) noexcept {
+          interactview_feature().part_label(a, static_cast<InteractViewFeature::Part>(p), out);
+        },
+        [](uptr, u8 p) noexcept -> std::string_view { return kInteractHints[p]; },
+        nullptr,
+    },
+    // kOptDoorWatch
+    {
+        [](uptr a, u8) noexcept { return door_watched(a); },
+        [](uptr a, u8, bool on) noexcept { set_door_watch(a, on); },
+        [](uptr, u8, StringSink& out) noexcept { out.cat(app::tr("close timer watch")); },
+        [](uptr, u8) noexcept -> std::string_view {
+          return "door closes in the watches: frames until it shuts (135 while held open)";
+        },
+        nullptr,
+    },
+    // kOptDrownWatch
+    {
+        [](uptr a, u8) noexcept { return drown_watched(a); },
+        [](uptr a, u8, bool on) noexcept { set_drown_watch(a, on); },
+        [](uptr, u8, StringSink& out) noexcept { out.cat(app::tr("drown timer watches")); },
+        [](uptr, u8) noexcept -> std::string_view {
+          return "in the watches: what it's doing in deep water, and in frames until it fades out, "
+                 "its fade, until it's back";
+        },
+        nullptr,
+    },
+    // kOptRespawn
+    {
+        [](uptr a, u8) noexcept { return drownview_feature().own(a); },
+        [](uptr a, u8, bool) noexcept { drownview_feature().toggle(a); },
+        [](uptr, u8, StringSink& out) noexcept { out.cat(app::tr("respawn point")); },
+        [](uptr a, u8) noexcept -> std::string_view {
+          return drownview_feature().kind(a) == kDrownHorse
+                     ? "where it comes back after drowning (pink): where it last landed"
+                     : "where it comes back after drowning (pink)";
+        },
+        nullptr,
+    },
+    // kOptTrail
+    {
+        [](uptr a, u8) noexcept { return trail_feature().own(a); },
+        [](uptr a, u8, bool) noexcept { trail_feature().toggle(a); },
+        [](uptr, u8, StringSink& out) noexcept { out.cat(app::tr("teleport trail")); },
+        [](uptr, u8) noexcept -> std::string_view {
+          return trail_feature().available()
+                     ? "link's path through each physics substep when it teleports him, 8 frames"
+                     : "link's path when it teleports him: not on this game version or patch";
+        },
+        nullptr,
+    },
+    // kOptHit
+    {
+        [](uptr a, u8 p) noexcept { return hitview_feature().own(a, p); },
+        [](uptr a, u8 p, bool) noexcept { hitview_feature().toggle(a, p); },
+        [](uptr, u8 p, StringSink& out) noexcept { out.cat(app::tr(kHitLabels[p])); },
+        [](uptr, u8 p) noexcept -> std::string_view { return kHitHints[p]; },
+        [](uptr) noexcept -> std::string_view { return "its hitboxes:"; },
+    },
+}};
+
+bool option_on(uptr actor, Opt o) noexcept { return kOptDescs[o.kind].on(actor, o.part); }
 
 void option_set(uptr actor, Opt o, bool on) noexcept {
-  if (option_on(actor, o) == on)
-    return;
-  switch (o.kind) {
-    case kOptVision:
-      guardview_feature().toggle(actor, GuardViewFeature::kVision);
-      break;
-    case kOptPath:
-      guardview_feature().toggle(actor, GuardViewFeature::kPath);
-      break;
-    case kOptInteract:
-      interactview_feature().toggle(actor, static_cast<InteractViewFeature::Part>(o.part));
-      break;
-    case kOptDoorWatch:
-      set_door_watch(actor, on);
-      break;
-    case kOptDrownWatch:
-      set_drown_watch(actor, on);
-      break;
-    case kOptRespawn:
-      drownview_feature().toggle(actor);
-      break;
-    case kOptTrail:
-      trail_feature().toggle(actor);
-      break;
-    case kOptHit:
-      hitview_feature().toggle(actor, o.part);
-      break;
-  }
+  if (option_on(actor, o) != on)
+    kOptDescs[o.kind].set(actor, o.part, on);
 }
 
 void option_label(uptr actor, Opt o, StringSink& out) noexcept {
-  switch (o.kind) {
-    case kOptVision:
-      out.cat(app::tr("vision"));
-      break;
-    case kOptPath:
-      out.cat(app::tr(guardview_feature().is_guard(actor) ? "patrol path" : "path"));
-      break;
-    case kOptInteract:
-      interactview_feature().part_label(actor, static_cast<InteractViewFeature::Part>(o.part), out);
-      break;
-    case kOptDoorWatch:
-      out.cat(app::tr("close timer watch"));
-      break;
-    case kOptDrownWatch:
-      out.cat(app::tr("drown timer watches"));
-      break;
-    case kOptRespawn:
-      out.cat(app::tr("respawn point"));
-      break;
-    case kOptTrail:
-      out.cat(app::tr("teleport trail"));
-      break;
-    case kOptHit:
-      out.cat(app::tr(kHitLabels[o.part]));
-      break;
-  }
+  kOptDescs[o.kind].label(actor, o.part, out);
 }
 
 std::string_view option_hint(uptr actor, Opt o) noexcept {
-  switch (o.kind) {
-    case kOptVision:
-      return "this guard's sight: where it catches link";
-    case kOptPath:
-      return guardview_feature().is_guard(actor) ? "the path this guard walks"
-                                                 : "the path it walks (the rail the map gives it)";
-    case kOptInteract:
-      return kInteractHints[o.part];
-    case kOptDoorWatch:
-      return "door closes in the watches: frames until it shuts (135 while held open)";
-    case kOptDrownWatch:
-      return "in the watches: what it's doing in deep water, and in frames until it fades out, its fade, "
-             "until it's back";
-    case kOptRespawn:
-      return drownview_feature().kind(actor) == kDrownHorse
-                 ? "where it comes back after drowning (pink): where it last landed"
-                 : "where it comes back after drowning (pink)";
-    case kOptTrail:
-      return trail_feature().available()
-                 ? "link's path through each physics substep when it teleports him, 8 frames"
-                 : "link's path when it teleports him: not on this game version or patch";
-    case kOptHit:
-      return kHitHints[o.part];
-  }
-  return {};
+  return kOptDescs[o.kind].hint(actor, o.part);
 }
 
 // The name in the change notice ("": the feature posts its own).
 std::string_view option_log_label(uptr actor, Opt o) noexcept {
-  switch (o.kind) {
-    case kOptVision:
-      return "its vision:";
-    case kOptPath:
-      return guardview_feature().is_guard(actor) ? "its patrol path:" : "its path:";
-    case kOptHit:
-      return "its hitboxes:";
-    default:
-      return "";
-  }
+  return kOptDescs[o.kind].log_label ? kOptDescs[o.kind].log_label(actor) : std::string_view("");
 }
 
 // "open door" while it's shut, "close door" while it's open.
@@ -696,6 +698,8 @@ void open_options(uptr actor) noexcept {
   g_opts.actor = actor;
   g_opts.title.assign(a.name.view());
   g_opts.n = options_of(actor, g_opts.opts);
+  if (g_opts.n == 0)
+    return;
   for (usize i = 0; i < g_opts.n; ++i) {
     g_opts.labels[i].clear();
     auto sink = g_opts.labels[i].sink();
@@ -738,7 +742,7 @@ const char* PlacerFeature::mode_text() const noexcept {
 }
 
 uptr PlacerFeature::selected() const noexcept {
-  return mode == PlacerMode::Look ? (g.target ? g.target : g.hover) : 0;
+  return mode == PlacerMode::Look ? aimed() : 0;
 }
 
 std::optional<Vec3> PlacerFeature::spot() const noexcept {
@@ -761,12 +765,7 @@ bool PlacerFeature::start(PlacerMode m, std::string_view actor_name) noexcept {
                  static_cast<f32>(eye_now[2])};
   Vec3 d{static_cast<f32>(at_now[0] - eye_now[0]), static_cast<f32>(at_now[1] - eye_now[1]),
          static_cast<f32>(at_now[2] - eye_now[2])};
-  f32 len = d.length();
-  if (len < 1e-4f) {
-    d = {0.0f, -1.0f, 0.0f};
-    len = 1.0f;
-  }
-  d *= 1.0f / len;
+  d = d.length() < 1e-4f ? Vec3{0.0f, -1.0f, 0.0f} : d.normalized();
 
   bool start_set = false;
   if (flying)
@@ -864,14 +863,10 @@ bool PlacerFeature::press_frame(u32 pressed) noexcept {
         g.away = false;
     }
   }
-  if (mode == PlacerMode::Look && (pressed & btn::Minus)) {
-    const uptr actor = g.target ? g.target : g.hover;
-    std::array<Opt, kMaxOpts> opts{};
-    if (options_of(actor, opts) > 0)
-      open_options(actor);
-  }
+  if (mode == PlacerMode::Look && (pressed & btn::Minus))
+    open_options(aimed());
   if (mode != PlacerMode::Explore && (pressed & btn::Y)) {
-    const uptr victim = g.target ? g.target : g.hover;
+    const uptr victim = aimed();
     if (!victim) {
       render::post_notice("nothing under the beam");
     } else if (actors_menu_feature().kill(victim)) {
@@ -880,16 +875,12 @@ bool PlacerFeature::press_frame(u32 pressed) noexcept {
     }
   }
 
-  if (pressed & btn::DRight) {
+  if (pressed & (btn::DLeft | btn::DRight)) {
+    const int dir = (pressed & btn::DRight) ? 1 : -1;
     if (mode == PlacerMode::Explore)
-      place_step(1);
+      place_step(dir);
     else
-      step(1);
-  } else if (pressed & btn::DLeft) {
-    if (mode == PlacerMode::Explore)
-      place_step(-1);
-    else
-      step(-1);
+      step(dir);
   }
 
   if (mode == PlacerMode::Explore && (pressed & (btn::L | btn::R))) {
@@ -916,8 +907,8 @@ bool PlacerFeature::press_frame(u32 pressed) noexcept {
 // facing. True when the spot was moved.
 bool PlacerFeature::move_frame(const platform::StickState& st, u32 held, u32 pressed) noexcept {
   namespace btn = app::btn;
-  g.yaw -= axis(st.rx) * kSwingSpeed;
-  g.tilt = std::clamp(g.tilt - axis(st.ry) * kSwingSpeed, kTiltMin, kTiltMax);
+  g.yaw -= stick_axis(st.rx) * kSwingSpeed;
+  g.tilt = std::clamp(g.tilt - stick_axis(st.ry) * kSwingSpeed, kTiltMin, kTiltMax);
   if (held & btn::ZR)
     g.dist = std::clamp(g.dist / kZoomRate, kDistMin, kDistMax);
   if (held & btn::ZL)
@@ -926,8 +917,7 @@ bool PlacerFeature::move_frame(const platform::StickState& st, u32 held, u32 pre
   const f32 boost = (held & btn::X) ? kFast : 1.0f;
   const f32 rise = ((held & btn::DUp) ? 1.0f : 0.0f) - ((held & btn::DDown) ? 1.0f : 0.0f);
   if (rise != 0.0f) {
-    let_go();
-    g.place_at = -1;
+    clear_lock();
     g.raised = true;
     g.grounded = false;
     g.spot.y += rise * kRaiseSpeed * boost;
@@ -937,20 +927,15 @@ bool PlacerFeature::move_frame(const platform::StickState& st, u32 held, u32 pre
     freecam_feature().ui_hidden = !freecam_feature().ui_hidden;
   if (pressed & btn::L3)
     if (const auto link = game::link_drawn_pos()) {
-      let_go();
-      g.place_at = -1;
+      clear_lock(true);
       g.raised = false;
-      g.cycle_made = g.places_made = false;
       settle(link->x, link->y, link->z);
     }
 
   const f32 speed = g.dist * kMoveRate * boost;
-  const f32 fwd = axis(st.ly) * speed, side = axis(st.lx) * speed;
+  const f32 fwd = stick_axis(st.ly) * speed, side = stick_axis(st.lx) * speed;
   if (fwd != 0.0f || side != 0.0f) {
-    let_go();
-    g.cycle_made = false;
-    g.place_at = -1;
-    g.places_made = false;
+    clear_lock(true);
     const f32 sy = std::sin(g.yaw), cy = std::cos(g.yaw);
     const f32 nx = g.spot.x + sy * fwd - cy * side, nz = g.spot.z + cy * fwd + sy * side;
     if (g.raised) {
@@ -990,17 +975,14 @@ void PlacerFeature::aim_frame(u32 pressed, bool moved) noexcept {
   if (mode == PlacerMode::Look && !g.target && g.hover && !moved) {
     game::ActorInfo a{};
     if (game::actor_read(g.hover, a) && game::actor_alive(a)) {
-      g.target = g.hover;
-      g.raised = false;
-      g.target_name = g.hover_name;
-      g.hover = 0;
+      lock_on(g.hover, g.hover_name.view());
       platform::log_printf("placer: locked on to %s %#lx under the beam", g.target_name.c_str(),
                            static_cast<unsigned long>(g.target));
     }
   }
 
   if (mode != PlacerMode::Place && (pressed & btn::A)) {
-    const uptr there = g.target ? g.target : g.hover;
+    const uptr there = aimed();
     game::ActorInfo a{};
     const bool on_actor = there && game::actor_read(there, a);
     const Vec3 to = on_actor ? a.pos : g.spot;
@@ -1107,7 +1089,7 @@ struct PlacerFeature::PanelText {
 // What is under the beam into t.under, t.stats, t.holds and t.instead; the actor locked on to or
 // under the beam (0 exploring).
 uptr PlacerFeature::describe_under(PanelText& t) noexcept {
-  uptr at = g.target ? g.target : g.hover;
+  uptr at = aimed();
   game::ActorInfo a{};
   if (mode == PlacerMode::Explore) {
     // "room 3: deku baba x2, chest x2": its name, and what's in it under it.
@@ -1179,59 +1161,38 @@ void PlacerFeature::describe_list(PanelText& t) noexcept {
 
 // Fills the panel's rows for `at`; returns how many actor options it shows.
 usize PlacerFeature::fill_panel(render::UiFrame& ui, const PanelText& t, uptr at) noexcept {
-  auto& p = ui.menu;
-  p.clear();
-  p.visible = true;
-  p.cols = render::kPanelCols;
-  p.scale_units = app::core_settings().menu_scale;
-  p.menu_opacity = app::core_settings().menu_opacity;
-  p.set_crumb(t.title.view());
   usize row = 0;
-  panel_row(p, row++, render::RowKind::Title, t.title.view(), true);
-  panel_row(p, row++, render::RowKind::Gap, {}, true);
-  panel_row(p, row++, render::RowKind::Line, t.under.view(), at != 0);
+  auto& p = begin_hud_panel(ui, t.title.view(), row);
+  append_panel_row(p, row, render::RowKind::Line, t.under.view(), 0, at != 0);
   std::array<Opt, kMaxOpts> opts{};
   const usize n_opts = mode == PlacerMode::Look ? options_of(at, opts) : 0;
   // Its stats (an empty line kept for one with none and no switches: the panel doesn't jump).
   if (!t.stats.empty() || (n_opts == 0 && t.holds.empty()))
-    panel_row(p, row++, render::RowKind::Line, t.stats.empty() ? std::string_view(" ") : t.stats.view(), true);
+    append_panel_row(p, row, render::RowKind::Line,
+                     t.stats.empty() ? std::string_view(" ") : t.stats.view(), 0, true);
   if (!t.holds.empty())
-    panel_row(p, row++, render::RowKind::Line, t.holds.view(), true);
+    append_panel_row(p, row, render::RowKind::Line, t.holds.view(), 0, true);
   if (!t.instead.empty())
-    panel_row(p, row++, render::RowKind::Line, t.instead.view(), false);
+    append_panel_row(p, row, render::RowKind::Line, t.instead.view());
   for (usize i = 0; i < n_opts; ++i) {
     FixedString<40> label;
     auto sink = label.sink();
     option_label(at, opts[i], sink);
-    panel_row(p, row++, option_on(at, opts[i]) ? render::RowKind::ToggleOn : render::RowKind::ToggleOff,
-              label.view(), true);
+    append_panel_row(p, row,
+                     option_on(at, opts[i]) ? render::RowKind::ToggleOn : render::RowKind::ToggleOff,
+                     label.view(), 0, true);
   }
-  panel_row(p, row++, render::RowKind::Line, t.list.view(), false);
+  append_panel_row(p, row, render::RowKind::Line, t.list.view());
   if (mode == PlacerMode::Explore)
-    panel_row(p, row++, render::RowKind::Line, t.count.empty() ? std::string_view(" ") : t.count.view(), false);
+    append_panel_row(p, row, render::RowKind::Line,
+                     t.count.empty() ? std::string_view(" ") : t.count.view());
 
   game::ActorInfo pa{};
   const bool on_actor = mode != PlacerMode::Explore && at && game::actor_read(at, pa);
   const Vec3 where = on_actor ? pa.pos : g.spot;
   // Where it is, under a heading of its own: x, y, z one width each, so the panel doesn't jump.
-  const std::string_view heading = app::tr(on_actor ? "position" : "cursor");
-  p.set_row_meta(row, render::RowKind::Heading, 0, false, heading);
-  ++row;
-  const f32 axes[3] = {where.x, where.y, where.z};
-  for (usize i = 0; i < 3; ++i) {
-    FixedString<24> num;
-    num.sink().cat(Fixed{axes[i], 2});
-    FixedString<32> line;
-    line.push_back("xyz"[i]);
-    line.push_back(' ');
-    for (usize w = num.size(); w < 9; ++w)
-      line.push_back(' ');
-    line.cat(num.view());
-    p.set_row_meta(row, render::RowKind::Line, 1, false, line.view());
-    p.row_meta[row].plain = true;
-    p.row_meta[row].shifted = true;  // under its heading, as the menu's items are
-    ++row;
-  }
+  const std::array<f64, 3> axes{where.x, where.y, where.z};
+  append_xyz_rows(p, row, app::tr(on_actor ? "position" : "cursor"), axes);
   p.rows = row;
   return n_opts;
 }
@@ -1260,9 +1221,7 @@ void PlacerFeature::fill_guide(render::UiFrame& ui, bool has_opts) const noexcep
     gs.cat(app::tr(mode == PlacerMode::Look && has_opts ? kOptionsGuide
                                                          : kGuides[mode == PlacerMode::Look ? 1 : 0]));
   }
-  ui.guide.visible = true;
-  ui.guide.alpha = 1.0f;
-  copy_to_array(ui.guide.text, guide.view());
+  show_guide(ui, guide.view());
 }
 
 void PlacerFeature::on_ui_frame(render::UiFrame& ui) noexcept {
@@ -1290,11 +1249,7 @@ void PlacerFeature::on_menu(app::MenuBuilder& root) noexcept {
         app::menu_system().set_open(false);
     });
   });
-  root.submenu("debug", [this](app::MenuBuilder& d) {
-    d.submenu("actors", [this](app::MenuBuilder& m) {
-      g_opts.page = app::menu_system().create_page("actor options").value_or(app::MenuBuilder::kNoPage);
-    });
-  });
+  g_opts.page = app::menu_system().create_page("actor options").value_or(app::MenuBuilder::kNoPage);
 }
 
 void PlacerFeature::on_settings(app::SettingsVisitor& s) noexcept {
@@ -1318,10 +1273,9 @@ bool PlacerFeature::remote_placer(std::string_view args, StringSink& out) noexce
     // good.
     std::string_view rest = args;
     const std::string_view name = next_token(rest);
-    const std::string_view actor = ActorsMenuFeature::known_actor(name);
+    const std::string_view actor = ActorsMenuFeature::require_known_actor("placer", name, out);
     if (actor.empty())
-      return app::reply_printf(out, false, "placer: %.*s isn't one of the %d actors the game has",
-                               app::pf_len(name), name.data(), actor_names_count);
+      return false;
     if (!actors_menu_feature().place(actor, false))
       return app::reply_err(out, "placer place failed");
     out.cat("place");
@@ -1329,11 +1283,6 @@ bool PlacerFeature::remote_placer(std::string_view args, StringSink& out) noexce
     out.cat(mode == PlacerMode::Off ? "off" : "active");
   }
   return true;
-}
-
-std::span<const app::FeatureVerb> PlacerFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{app::feature_verb("placer", &PlacerFeature::remote_placer)};
-  return kVerbs;
 }
 
 }  // namespace gz::features

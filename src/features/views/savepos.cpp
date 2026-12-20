@@ -134,13 +134,7 @@ bool read_slots(const game::GameEnv& env, std::array<SlotPos, kSlots>& slots) no
 // --- markers ----------------------------------------------------------------------------------
 
 void ring(render::Overlay3D& ov, Vec3 c, u32 rgb) noexcept {
-  const f32 y = c.y + kRingLift;
-  for (int j = 0; j < kRingSegments; ++j) {
-    const f32 a0 = kTwoPi * static_cast<f32>(j) / kRingSegments;
-    const f32 a1 = kTwoPi * static_cast<f32>(j + 1) / kRingSegments;
-    ov.line({c.x + kRingR * std::sin(a0), y, c.z + kRingR * std::cos(a0)},
-            {c.x + kRingR * std::sin(a1), y, c.z + kRingR * std::cos(a1)}, rgb, false, kLineW);
-  }
+  ov.ring({c.x, c.y + kRingLift, c.z}, kRingR, kRingSegments, rgb, false, kLineW);
 }
 
 void marker(render::Overlay3D& ov, const SlotPos& s, f32 pole, bool taken, u32 rgb) noexcept {
@@ -228,42 +222,26 @@ void load_marker(render::Overlay3D& ov, const Search& s, u32 rgb) noexcept {
 
 // --- where the ocarina would put slot B ------------------------------------------------------
 
-// Link's state id ([[components+0x188]+0x1C0] +0x28, or +0x4C when that is 0x11A), or -1.
-int link_state(const game::GameEnv& env, uptr components) noexcept {
-  const uptr holder = env.read_ptr(components + 0x188u);
-  const uptr state = holder ? env.read_ptr(holder + 0x1C0u) : 0;
-  auto id = state ? env.read_opt<u32>(state + 0x28u) : std::nullopt;
-  if (id && *id == 0x11Au)
-    id = env.read_opt<u32>(state + 0x4Cu);
-  return id ? static_cast<int>(*id) : -1;
-}
-
-bool standing_on_body(const game::GameEnv& env, uptr components) noexcept {
-  const uptr body = env.read_ptr(components + kComponentsBody);
-  return body && env.read_or<u32>(body + 0x38u) == 1u;
-}
-
-bool event_running(const game::GameEnv& env) noexcept {
-  const uptr events = env.read_ptr(env.main_base + env.build->event_state_ptr);
-  return !events || env.read_ptr(events + kEventRunning) != 0;
-}
-
-bool state_holds_point(int state) noexcept {
-  return state < 0 || state == 0x22 || state == 0x23 || state == 0x24 || state == 0x56 ||
-         state == 0x9C || state == 0xFF;
-}
-
 // The game would move the restart point to Link now but for the ground not being valid.
 bool only_ground_holds_point(const game::GameEnv& env, uptr components, u32 ground,
                              u32 forced) noexcept {
-  if (!(ground & (kGroundNoValidNear | kGroundMarkedNotKept)))
+  if (!(ground & (kGroundNoValidNear | kGroundMarkedNotKept)) || !(ground & kGroundStanding) ||
+      (ground & kGroundHoldsOtherwise) || forced != kNanBits)
     return false;
-  if (!(ground & kGroundStanding) || (ground & kGroundHoldsOtherwise))
+  const uptr events = env.read_ptr(env.main_base + env.build->event_state_ptr);
+  if (!events || env.read_ptr(events + kEventRunning) != 0)
     return false;
-  if (forced != kNanBits)
+  const uptr body = env.read_ptr(components + kComponentsBody);
+  if (body && env.read_or<u32>(body + 0x38u) == 1u)
     return false;
-  return !event_running(env) && !standing_on_body(env, components) &&
-         !state_holds_point(link_state(env, components));
+  const uptr state_ptr = env.follow(components, {0x188u, 0x1C0u}).value_or(0);
+  auto id = state_ptr ? env.read_opt<u32>(state_ptr + 0x28u) : std::nullopt;
+  if (id && *id == 0x11Au)
+    id = env.read_opt<u32>(state_ptr + 0x4Cu);
+  if (!id)
+    return false;
+  const u32 st = *id;
+  return st != 0x22 && st != 0x23 && st != 0x24 && st != 0x56 && st != 0x9C && st != 0xFF;
 }
 
 void note_ocarina(const game::GameEnv& env) noexcept {
@@ -341,21 +319,17 @@ bool savepos_link_state(FixedString<48>& out) noexcept {
   out.clear();
   const auto& env = game::active_env();
   const uptr mgr = env ? autosave_mgr(env) : 0;
-  if (!mgr)
+  const auto s = mgr ? env.read_cstr<32>(mgr + kLinkState) : std::nullopt;
+  if (!s || s->empty())
     return false;
-  FixedString<48> text{};
-  for (usize i = 0; i < 32; ++i) {
-    const auto c = env.mem->read<char>(mgr + kLinkState + i);
-    if (!c || *c < 0x21 || *c > 0x7E) {
-      if (c && *c == 0 && i > 0) {
-        out = text;
-        return true;
-      }
+  out.assign(s->view());
+  for (char c : out.view()) {
+    if (c < 0x21 || c > 0x7E) {
+      out.clear();
       return false;
     }
-    text.push_back(*c);
   }
-  return false;
+  return true;
 }
 
 void SavePosFeature::on_frame(bool /*menu_open*/) noexcept {

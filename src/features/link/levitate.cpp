@@ -8,6 +8,7 @@
 
 #include "app/binds.hpp"
 #include "app/lang.hpp"
+#include "app/remote.hpp"
 #include "app/remote_args.hpp"
 #include "app/settings.hpp"
 #include "app/ui/builder.hpp"
@@ -82,10 +83,12 @@ constexpr f64 approach(f64 v, f64 target, f64 step) noexcept {
   return std::max(target, v - step);
 }
 
+f64 hypot2(f64 a, f64 b) noexcept {
+  return static_cast<f64>(hypotf(static_cast<f32>(a), static_cast<f32>(b)));
+}
+
 bool same_way(f64 ax, f64 az, f64 bx, f64 bz) noexcept {
-  const f64 lengths =
-      static_cast<f64>(hypotf(static_cast<f32>(ax), static_cast<f32>(az))) *
-      static_cast<f64>(hypotf(static_cast<f32>(bx), static_cast<f32>(bz)));
+  const f64 lengths = hypot2(ax, az) * hypot2(bx, bz);
   return lengths > 0.0 && (ax * bx + az * bz) / lengths > kSameWayMin;
 }
 
@@ -110,15 +113,14 @@ std::optional<Vec2> live_camera_forward() noexcept {
     return std::nullopt;
   const f64 dx = pose->at[0] - pose->eye[0];
   const f64 dz = pose->at[2] - pose->eye[2];
-  const f64 len = static_cast<f64>(hypotf(static_cast<f32>(dx), static_cast<f32>(dz)));
+  const f64 len = hypot2(dx, dz);
   if (len < 1e-3)
     return std::nullopt;
   return Vec2{static_cast<f32>(dx / len), static_cast<f32>(dz / len)};
 }
 
 bool is_mapped_rw(uptr addr, usize len) noexcept {
-  const auto& env = game::active_env();
-  return env.mem != nullptr && env.mem->is_mapped(addr, len, platform::MemPerm::ReadWrite);
+  return game::active_env().mapped(addr, len, true);
 }
 
 bool cmd_held(app::Command c) noexcept {
@@ -241,7 +243,7 @@ int LevitateFeature::vertical_input() const noexcept {
 
 void LevitateFeature::read_stick(f64& sx, f64& sy) const noexcept {
   const auto st = platform::npad_input().sticks();
-  const f64 len = static_cast<f64>(hypotf(static_cast<f32>(st.lx), static_cast<f32>(st.ly)));
+  const f64 len = hypot2(st.lx, st.ly);
   if (len < kStickDead) {
     sx = 0.0;
     sy = 0.0;
@@ -269,7 +271,7 @@ bool LevitateFeature::stick_way(f64& ux, f64& uz, f64& tilt) const noexcept {
   f64 fx = 0.0;
   f64 fz = 0.0;
   read_stick(sx, sy);
-  tilt = static_cast<f64>(hypotf(static_cast<f32>(sx), static_cast<f32>(sy)));
+  tilt = hypot2(sx, sy);
   if (tilt <= 0.0 || !read_camera_forward(fx, fz))
     return false;
   const f64 rx = -fz;
@@ -346,18 +348,11 @@ void LevitateFeature::steer(f64 dt) noexcept {
     vel_y_ = 0.0;
   if (vertical != 0)
     vel_y_ = approach(vel_y_, vertical * rise, rise / kRiseRamp * dt);
-  f64 sx = 0.0;
-  f64 sy = 0.0;
-  f64 fx = 0.0;
-  f64 fz = 0.0;
-  f64 target_x = 0.0;
-  f64 target_z = 0.0;
-  read_stick(sx, sy);
-  if ((sx != 0.0 || sy != 0.0) && read_camera_forward(fx, fz)) {
-    const f64 rx = -fz;
-    const f64 rz = fx;
-    target_x = (fx * sy + rx * sx) * move;
-    target_z = (fz * sy + rz * sx) * move;
+  f64 ux = 0.0, uz = 0.0, tilt = 0.0;
+  f64 target_x = 0.0, target_z = 0.0;
+  if (stick_way(ux, uz, tilt)) {
+    target_x = ux * tilt * move;
+    target_z = uz * tilt * move;
   }
   const f64 step = move / kMoveRamp * dt;
   vel_x_ = approach(vel_x_, target_x, step);
@@ -382,7 +377,7 @@ void LevitateFeature::respect_walls(f64 cx, f64 cz) noexcept {
   if (steady && against_heading && !(wall && game_dx * wall_x_ + game_dz * wall_z_ < 0.0)) {
     pos_x_ = cx;
     pos_z_ = cz;
-    const f64 len = static_cast<f64>(hypotf(static_cast<f32>(game_dx), static_cast<f32>(game_dz)));
+    const f64 len = hypot2(game_dx, game_dz);
     if (len > kPushbackMin) {
       wall_x_ = game_dx / len;
       wall_z_ = game_dz / len;
@@ -432,7 +427,7 @@ void LevitateFeature::float_step(f64 dt, bool menu_open) noexcept {
 
   pos_x_ += vel_x_ * dt;
   pos_z_ += vel_z_ * dt;
-  if (static_cast<f64>(hypotf(static_cast<f32>(vel_x_), static_cast<f32>(vel_z_))) > kStillSpeed) {
+  if (hypot2(vel_x_, vel_z_) > kStillSpeed) {
     heading_x_ = vel_x_;
     heading_z_ = vel_z_;
   }
@@ -869,27 +864,17 @@ void LevitateFeature::on_settings(app::SettingsVisitor& v) noexcept {
 }
 
 bool LevitateFeature::remote_levitate(std::string_view args, StringSink& out) noexcept {
-  if (iequals(args, "on")) {
+  const auto next = app::remote_toggle(args, active);
+  if (!next)
+    return app::reply_err(out, "levitate [on|off]");
+  if (*next) {
     enabled = true;
     active = true;
-  } else if (iequals(args, "off")) {
-    drop();
-  } else if (!args.empty()) {
-    return app::reply_err(out, "levitate [on|off]");
   } else {
-    enabled = true;
-    if (active)
-      drop();
-    else
-      active = true;
+    drop();
   }
   out.cat(active ? "levitate=on\n" : "levitate=off\n");
   return true;
-}
-
-std::span<const app::FeatureVerb> LevitateFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{app::feature_verb("levitate", &LevitateFeature::remote_levitate)};
-  return kVerbs;
 }
 
 }  // namespace gz::features

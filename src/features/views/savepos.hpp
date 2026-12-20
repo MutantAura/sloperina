@@ -11,7 +11,6 @@ class SavePosFeature final : public app::Feature {
  public:
   constexpr SavePosFeature() noexcept = default;
 
-  std::string_view name() const noexcept override { return "savepos"; }
   void on_frame(bool menu_open) noexcept override;
   void on_overlay(render::Overlay3D& ov) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;

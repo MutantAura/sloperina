@@ -47,71 +47,57 @@ constexpr std::array<std::string_view, 2> kArrowHints = {
 constexpr uptr kActorStatePtr = 0x8;
 constexpr uptr kStateParamsPtr = 0x6A0;
 
+constexpr std::array<std::string_view, 7> kPlaceNames = {{
+    "main",
+    "sloperinaGZ",
+    "link actor",
+    "link status",
+    "camera",
+    "game data",
+    "save strings",
+}};
+
 uptr at_main() noexcept {
   const auto env = game::active_env();
   return env.valid() ? env.main_base : 0;
 }
 
-uptr at_module() noexcept {
-  const auto region = platform::region_at(reinterpret_cast<uptr>(&memview_feature));
-  return region ? region->base : 0;
+uptr place_addr(i32 place) noexcept {
+  switch (place) {
+    case 0:
+      return at_main();
+    case 1: {
+      const auto region = platform::region_at(reinterpret_cast<uptr>(&memview_feature));
+      return region ? region->base : 0;
+    }
+    case 2:
+      return game::link_actor();
+    case 3: {
+      const auto env = game::active_env();
+      const uptr link = game::link_actor();
+      return env.valid() && link ? env.follow(link, {kActorStatePtr, kStateParamsPtr}).value_or(0) : 0;
+    }
+    case 4:
+      return game::active_camera();
+    case 5: {
+      const auto gd = game::active_gamedata();
+      return gd ? gd->manager() : 0;
+    }
+    case 6: {
+      const auto env = game::active_env();
+      const auto gd = game::active_gamedata();
+      if (!env.valid() || !gd)
+        return 0;
+      const auto t = gd->read_type(game::GdKind::String64);
+      if (!t || t->count == 0)
+        return 0;
+      return env.mem->read_ptr(t->objects + game::GameData::layout(game::GdKind::String64).value_off)
+          .value_or(0);
+    }
+    default:
+      return 0;
+  }
 }
-
-uptr at_link() noexcept { return game::link_actor(); }
-
-uptr at_status() noexcept {
-  const auto env = game::active_env();
-  const uptr link = game::link_actor();
-  if (!env.valid() || !link)
-    return 0;
-  const auto state = env.mem->read_ptr(link + kActorStatePtr);
-  if (!state || !*state)
-    return 0;
-  const auto params = env.mem->read_ptr(*state + kStateParamsPtr);
-  return params ? *params : 0;
-}
-
-uptr at_camera() noexcept { return game::active_camera(); }
-
-uptr at_gamedata() noexcept {
-  const auto gd = game::active_gamedata();
-  return gd ? gd->manager() : 0;
-}
-
-// The text of String64 object 0.
-uptr at_strings() noexcept {
-  const auto env = game::active_env();
-  const auto gd = game::active_gamedata();
-  if (!env.valid() || !gd)
-    return 0;
-  const auto t = gd->read_type(game::GdKind::String64);
-  if (!t || t->count == 0)
-    return 0;
-  const auto text = env.mem->read_ptr(t->objects + game::GameData::layout(game::GdKind::String64).value_off);
-  return text ? *text : 0;
-}
-
-struct Place {
-  std::string_view name;
-  uptr (*addr)() noexcept;
-};
-
-constexpr std::array<Place, 7> kPlaces = {{
-    {"main", at_main},
-    {"sloperinaGZ", at_module},
-    {"link actor", at_link},
-    {"link status", at_status},
-    {"camera", at_camera},
-    {"game data", at_gamedata},
-    {"save strings", at_strings},
-}};
-
-constexpr std::array<std::string_view, kPlaces.size()> kPlaceNames = [] {
-  std::array<std::string_view, kPlaces.size()> names{};
-  for (usize i = 0; i < kPlaces.size(); ++i)
-    names[i] = kPlaces[i].name;
-  return names;
-}();
 
 bool read_cell(uptr addr, i32 size, u64& value) noexcept {
   value = 0;
@@ -128,9 +114,16 @@ u64 step_digit(u64 value, i32 shift, int dir) noexcept {
   return (value & ~(u64{0xF} << shift)) | digit << shift;
 }
 
-void append_buf(StringSink& out, const char* buf, int n) noexcept {
-  if (n > 0)
-    out.append({buf, static_cast<usize>(n)});
+bool nav_pos(u32 fired, i32& pos, i32 max_pos) noexcept {
+  if (fired & app::btn::DLeft) {
+    pos = std::max(pos - 1, 0);
+    return true;
+  }
+  if (fired & app::btn::DRight) {
+    pos = std::min(pos + 1, max_pos);
+    return true;
+  }
+  return false;
 }
 
 }  // namespace
@@ -158,48 +151,37 @@ void MemViewFeature::format_address(StringSink& out) const noexcept {
 
 // The scroll arrows, then the low digit of each cell's address.
 void MemViewFeature::format_header(StringSink& out) const noexcept {
-  std::array<char, 80> buf{};
-  int used = std::snprintf(buf.data(), buf.size(), "%c %c%*s", render::gfx_icon::kUp,
-                           render::gfx_icon::kDown, kCellsCol - 3, "");
+  out.cat(static_cast<char>(render::gfx_icon::kUp), ' ', static_cast<char>(render::gfx_icon::kDown));
+  for (i32 i = 3; i < kCellsCol; ++i)
+    out.push_back(' ');
   const i32 size = kViewSize[static_cast<usize>(format)];
-  for (i32 cell = 0; cell < static_cast<i32>(kRowBytes) / size && used > 0 &&
-                     used < static_cast<int>(buf.size());
-       ++cell) {
-    const auto low = static_cast<unsigned>((base_addr_ + static_cast<uptr>(cell * size)) & 0xFu);
-    used += std::snprintf(buf.data() + used, buf.size() - static_cast<usize>(used), "%-*x",
-                          cell_width() + 1, low);
+  const i32 width = cell_width();
+  for (i32 cell = 0; cell < static_cast<i32>(kRowBytes) / size; ++cell) {
+    const auto low = static_cast<u64>((base_addr_ + static_cast<uptr>(cell * size)) & 0xFu);
+    out.cat(Hex{low, 1, false});
+    for (i32 i = 1; i < width + 1; ++i)
+      out.push_back(' ');
   }
-  append_buf(out, buf.data(), std::min(used, static_cast<int>(buf.size()) - 1));
 }
 
 void MemViewFeature::format_row(usize r, StringSink& out) const noexcept {
   const uptr row = base_addr_ + r * kRowBytes;
-  std::array<char, 80> buf{};
-  const usize cap = buf.size();
-  int used = std::snprintf(buf.data(), cap, "%0*llx  ", kAddrDigits,
-                           static_cast<unsigned long long>(row));
+  out.cat(Hex{row, static_cast<usize>(kAddrDigits), false}, "  ");
   const i32 size = kViewSize[static_cast<usize>(format)];
   const i32 width = cell_width();
-  for (i32 cell = 0; cell < static_cast<i32>(kRowBytes) / size && used > 0 &&
-                     used < static_cast<int>(cap) - 1;
-       ++cell) {
-    char* at = buf.data() + used;
-    const usize left = cap - static_cast<usize>(used);
+  for (i32 cell = 0; cell < static_cast<i32>(kRowBytes) / size; ++cell) {
     u64 value = 0;
     if (!read_cell(row + static_cast<uptr>(cell * size), size, value)) {
-      used += std::snprintf(at, left, "%.*s", width, "?????????????????");
+      for (i32 i = 0; i < width; ++i)
+        out.push_back('?');
     } else if (format == MemViewFormat::Float) {
       const f32 f = std::bit_cast<f32>(static_cast<u32>(value));
-      used += std::snprintf(at, left, "%13.6g", static_cast<double>(f));
+      out.printf("%13.6g", static_cast<double>(f));
     } else {
-      used += std::snprintf(at, left, "%0*llx", width, static_cast<unsigned long long>(value));
+      out.cat(Hex{value, static_cast<usize>(width), false});
     }
-    if (used < static_cast<int>(cap) - 1) {
-      buf[static_cast<usize>(used++)] = ' ';
-      buf[static_cast<usize>(used)] = 0;
-    }
+    out.push_back(' ');
   }
-  append_buf(out, buf.data(), used < static_cast<int>(cap) ? used : static_cast<int>(cap) - 1);
 }
 
 // A page (all rows) back or on.
@@ -213,42 +195,11 @@ void MemViewFeature::page(int dir) noexcept {
 
 void MemViewFeature::set_place(i32 place) noexcept {
   place_ = place;
-  const auto& p = kPlaces[static_cast<usize>(place)];
-  if (const uptr addr = p.addr())
+  if (const uptr addr = place_addr(place))
     goto_addr(addr);
   else
-    render::post_noticef("%s: not found right now", FixedString<32>(p.name).c_str());
-}
-
-void MemViewFeature::set_arrow(int dir) noexcept {
-  sync_arrow();
-  arrow_ = dir < 0 ? 0 : 1;
-  if (auto* p = app::menu_system().page(page_id_); p && header_item_ < p->items.size())
-    p->items[header_item_].hint = kArrowHints[static_cast<usize>(arrow_)];
-}
-
-// gz's row of buttons: the arrows' row, come onto from another row, starts on the up arrow.
-void MemViewFeature::sync_arrow() noexcept {
-  auto* p = app::menu_system().page(page_id_);
-  if (!p || p->cursor == last_cursor_)
-    return;
-  last_cursor_ = p->cursor;
-  if (p->cursor == header_item_ && arrow_ != 0 && header_item_ < p->items.size()) {
-    arrow_ = 0;
-    p->items[header_item_].hint = kArrowHints[0];
-  }
-}
-
-void MemViewFeature::on_frame(bool /*menu_open*/) noexcept {
-  if (app::menu_system().current_page() == page_id_)
-    sync_arrow();
-}
-
-void MemViewFeature::scroll() noexcept {
-  if (arrow_ == 0)
-    base_addr_ = base_addr_ >= kRowBytes ? base_addr_ - kRowBytes : 0;
-  else
-    base_addr_ += kRowBytes;
+    render::post_noticef("%s: not found right now",
+                         FixedString<32>(kPlaceNames[static_cast<usize>(place)]).c_str());
 }
 
 // --- the address line ---------------------------------------------------------------------------
@@ -264,10 +215,7 @@ void MemViewFeature::start_address_edit() noexcept {
 
 bool MemViewFeature::address_edit() noexcept {
   const u32 fired = menu_dirs_fired();
-  if (fired & app::btn::DLeft) {
-    edit_pos_ = std::max(edit_pos_ - 1, 0);
-  } else if (fired & app::btn::DRight) {
-    edit_pos_ = std::min(edit_pos_ + 1, kAddrDigits - 1);
+  if (nav_pos(fired, edit_pos_, kAddrDigits - 1)) {
   } else if (fired & (app::btn::DUp | app::btn::DDown)) {
     const i32 shift = (kAddrDigits - 1 - edit_pos_) * kDigitBits;
     edit_addr_ = static_cast<uptr>(step_digit(edit_addr_, shift, (fired & app::btn::DUp) ? 1 : -1));
@@ -335,14 +283,7 @@ void MemViewFeature::change_digit(uptr row, int dir) noexcept {
 
 // A memory watch on the row's address, as the current view's type; then the watches menu.
 void MemViewFeature::watch_row(uptr row) noexcept {
-  auto& w = watches_feature();
-  for (usize i = 0; i < w.watch_count(); ++i) {
-    if (const auto* m = w.watch_at(i); m && m->id == kWatchMemory && m->addr == row) {
-      render::post_notice("that address is already watched");
-      return;
-    }
-  }
-  if (!w.add_watch(row, kViewWatch[static_cast<usize>(format)], "")) {
+  if (!watches_feature().add_memory(row, kViewWatch[static_cast<usize>(format)])) {
     render::post_notice("that address is already watched");
     return;
   }
@@ -372,10 +313,7 @@ bool MemViewFeature::row_edit() noexcept {
   const i32 n = row_positions();
   edit_pos_ = std::min(edit_pos_, n - 1);
   const u32 fired = menu_dirs_fired();
-  if (fired & app::btn::DLeft) {
-    edit_pos_ = std::max(edit_pos_ - 1, 0);
-  } else if (fired & app::btn::DRight) {
-    edit_pos_ = std::min(edit_pos_ + 1, n - 1);
+  if (nav_pos(fired, edit_pos_, n - 1)) {
   } else if (edit_pos_ > 0 && (fired & (app::btn::DUp | app::btn::DDown))) {
     change_digit(row, (fired & app::btn::DUp) ? 1 : -1);
   } else if (menu_select_pressed()) {
@@ -386,27 +324,6 @@ bool MemViewFeature::row_edit() noexcept {
       follow_pointer(row);
     return false;
   }
-  return true;
-}
-
-// --- the arrows ---------------------------------------------------------------------------------
-
-// Scrolls a row at once, then on with menu select's repeat while it is held.
-void MemViewFeature::start_scroll() noexcept {
-  sync_arrow();
-  scroll();
-  edit_ = Edit::Scroll;
-  app::menu_system().start_edit([this](u32 held, u32, u32) noexcept { return scroll_edit(held); },
-                                kArrowHints[static_cast<usize>(arrow_)]);
-}
-
-bool MemViewFeature::scroll_edit(u32 held) noexcept {
-  if (!menu_select_held(held)) {
-    edit_ = Edit::None;
-    return false;
-  }
-  if (menu_select_repeated())
-    scroll();
   return true;
 }
 
@@ -449,18 +366,23 @@ void MemViewFeature::on_menu(app::MenuBuilder& root) noexcept {
            "go to", [this]() noexcept { return place_; },
            [this](i32 v) noexcept { set_place(v); }, kPlaceNames)
           .hint("d-left/right: jump there");
-      header_item_ = pg->items.size();
-      m.dynamic_value(
-           "", [this](StringSink& out) noexcept { format_header(out); }, true,
-           [this]() noexcept { start_scroll(); }, [this](int dir) noexcept { set_arrow(dir); })
-          .activate_on_press()
-          .cursor([](i16& start, i16& len) noexcept {
-            start = memview_feature().arrow_ ? 2 : 0;
+      m.buttons(
+           "", 2,
+           [this](int part) noexcept {
+             if (part == 0)
+               base_addr_ = base_addr_ >= kRowBytes ? base_addr_ - kRowBytes : 0;
+             else
+               base_addr_ += kRowBytes;
+           },
+           [this](StringSink& out) noexcept { format_header(out); })
+          .part_hints(kArrowHints, true, true)
+          .item_cursor([](const app::MenuItem& it, i16& start, i16& len) noexcept {
+            const auto* b = std::get_if<app::ButtonsData>(&it.data);
+            start = b && b->part ? 2 : 0;
             len = 1;
             return true;
           })
-          .grid()
-          .hint(kArrowHints[0]);
+          .grid();
       for (usize r = 0; r < kRows; ++r) {
         m.dynamic_value(
              "", [this, r](StringSink& out) noexcept { format_row(r, out); }, true,
@@ -479,11 +401,6 @@ void MemViewFeature::on_menu(app::MenuBuilder& root) noexcept {
 bool MemViewFeature::remote_memview(std::string_view /*args*/, StringSink& out) noexcept {
   out.cat("0x", Hex{base_addr_, 16});
   return true;
-}
-
-std::span<const app::FeatureVerb> MemViewFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{app::feature_verb("memview", &MemViewFeature::remote_memview)};
-  return kVerbs;
 }
 
 }  // namespace gz::features

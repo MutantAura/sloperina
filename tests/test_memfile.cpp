@@ -162,12 +162,6 @@ class StrictFs final : public platform::IFileSystem {
   bool mount() noexcept override { return fake.mount(); }
   bool is_mounted() const noexcept override { return fake.is_mounted(); }
   Result<void, platform::FsError> create_dir(std::string_view p) noexcept override { return fake.create_dir(p); }
-  Result<usize, platform::FsError> read_file(std::string_view p, std::span<u8> o) noexcept override {
-    return fake.read_file(p, o);
-  }
-  Result<void, platform::FsError> write_file(std::string_view p, std::span<const u8> d) noexcept override {
-    return fake.write_file(p, d);
-  }
   Result<void, platform::FsError> delete_file(std::string_view p) noexcept override { return fake.delete_file(p); }
   Result<void, platform::FsError> create_file(std::string_view p, i64 n) noexcept override {
     return fake.create_file(p, n);

@@ -70,15 +70,11 @@ constexpr u32 kFieldSaveFile = 0x10;
 
 constexpr std::array<game::GdKind, 4> kKinds = {game::GdKind::Bool, game::GdKind::Int,
                                                 game::GdKind::Enum, game::GdKind::Float};
+constexpr std::array<std::string_view, 4> kKindNames = {"Int", "Bool", "Float", "Enum"};
 
 std::string_view kind_name(game::GdKind k) noexcept {
-  switch (k) {
-    case game::GdKind::Int: return "Int";
-    case game::GdKind::Bool: return "Bool";
-    case game::GdKind::Float: return "Float";
-    case game::GdKind::Enum: return "Enum";
-    default: return "";
-  }
+  const auto i = static_cast<usize>(k);
+  return i < kKindNames.size() ? kKindNames[i] : std::string_view{};
 }
 
 struct Tracked {
@@ -116,8 +112,29 @@ struct Sink {
   bool failed = false;  // couldn't be made or written: nothing more until its switch is cycled
 };
 
+enum SinkId : usize { kSinkFlags = 0, kSinkStatus = 1, kSinkStory = 2, kSinkCount = 3 };
+
+struct SinkDef {
+  const char* close_name;
+  const char* open_what;
+  const char* status_what;
+  const char* setting_key;
+  std::string_view file;
+  std::string_view header;
+  bool numbered;
+  bool FlagLogFeature::* flag;
+};
+
+constexpr std::array<SinkDef, kSinkCount> kSinkDefs = {{
+    {"flags", "flag changes", "flags", "flag_log", {}, kCsvHeader, true, &FlagLogFeature::enabled},
+    {"player status", "player status", "player status", "flag_log_player_status", kStatusFile,
+     kCsvHeader, false, &FlagLogFeature::log_player_status},
+    {"story events", "story events", "story events", "flag_log_story", kStoryFile, kStoryHeader,
+     false, &FlagLogFeature::log_story},
+}};
+
 struct State {
-  Sink flags{}, status{}, story{};
+  std::array<Sink, kSinkCount> sinks{};
   int file_number = 0;  // the flags-NNN.csv in use; 0 = not looked for yet
   bool recording = false;
   FixedVec<Tracked, kMaxTracked> fields{};
@@ -156,18 +173,13 @@ std::string_view field_name(u32 hash) noexcept {
 }
 
 std::string_view choice_name(u32 field, u32 choice) noexcept {
-  int lo = 0, hi = flagchoices_count - 1;
-  while (lo <= hi) {
-    const int mid = (lo + hi) / 2;
-    const flagchoice_t& c = flagchoices[mid];
-    if (c.field == field && c.choice == choice)
-      return c.name;
-    if (c.field < field || (c.field == field && c.choice < choice))
-      lo = mid + 1;
-    else
-      hi = mid - 1;
-  }
-  return {};
+  const u64 key = (static_cast<u64>(field) << 32) | choice;
+  const auto end = flagchoices + flagchoices_count;
+  const auto it = std::lower_bound(flagchoices, end, key, [](const flagchoice_t& c, u64 k) noexcept {
+    return ((static_cast<u64>(c.field) << 32) | c.choice) < k;
+  });
+  return (it != end && it->field == field && it->choice == choice) ? std::string_view(it->name)
+                                                                   : std::string_view{};
 }
 
 // A field worth watching: it has a known name and isn't ignored. `status`: a PlayerStatus.* field.
@@ -240,15 +252,6 @@ int seconds_since(u64 tick) noexcept {
 
 // --- the files ------------------------------------------------------------------------------------
 
-bool file_exists(std::string_view path) noexcept {
-  auto& fs = platform::sd_fs();
-  auto h = fs.open_file(path, platform::OpenMode::Read);
-  if (!h)
-    return false;
-  fs.close_file(*h);
-  return true;
-}
-
 void flush(Sink& out) noexcept {
   if (!out.len || out.path.empty())
     return;
@@ -263,9 +266,8 @@ void flush(Sink& out) noexcept {
 
 void flush_all() noexcept {
   g.frames_since_write = 0;
-  flush(g.flags);
-  flush(g.status);
-  flush(g.story);
+  for (Sink& s : g.sinks)
+    flush(s);
 }
 
 void append(Sink& out, std::string_view text) noexcept {
@@ -295,7 +297,7 @@ bool open_sink(Sink& out, bool numbered, std::string_view file, std::string_view
   if (numbered && !g.file_number) {
     while (g.file_number < kMaxFiles) {
       numbered_path(g.file_number + 1);
-      if (!file_exists(out.path.view()))
+      if (!platform::file_exists(fs, out.path.view()))
         break;
       ++g.file_number;
     }
@@ -307,7 +309,7 @@ bool open_sink(Sink& out, bool numbered, std::string_view file, std::string_view
   else
     out.path.assign(file);
   bool made = false;
-  if (!file_exists(out.path.view())) {
+  if (!platform::file_exists(fs, out.path.view())) {
     if (!fs.create_file(out.path.view(), 0)) {
       platform::log_printf("flag logging: couldn't make %s", out.path.c_str());
       out.path.clear();
@@ -398,9 +400,8 @@ void add_start_row(Sink& out) noexcept {
 
 // A "bulk" or "reload" row, to every open file.
 void add_marker_row(bool by_module, std::string_view type, std::string_view note) noexcept {
-  (void)add_row(g.flags, by_module, type, 0, "", "", note);
-  (void)add_row(g.status, by_module, type, 0, "", "", note);
-  (void)add_row(g.story, by_module, type, 0, "", "", note);
+  for (Sink& s : g.sinks)
+    (void)add_row(s, by_module, type, 0, "", "", note);
 }
 
 // A flag change for the log menu's "event flags" list, and the log.
@@ -502,7 +503,7 @@ void add_story_row(u32 hash, std::string_view old_text, std::string_view new_tex
   if (const auto gd = game::active_gamedata())
     target = gd->get_str(kUiMessageTarget).value_or(FixedString<64>{});
   column(target.view(), false);
-  (void)add_row(g.story, false, "Enum", hash, old_text, new_text, "", e.view());
+  (void)add_row(g.sinks[kSinkStory], false, "Enum", hash, old_text, new_text, "", e.view());
   const auto name = field_name(hash);
   platform::log_printf("story event: %.*s %.*s -> %.*s (%s)", static_cast<int>(name.size()),
                        name.data(), static_cast<int>(old_text.size()), old_text.data(),
@@ -632,9 +633,8 @@ bool places_same(const game::GameData& gd) noexcept {
 }
 
 void stop() noexcept {
-  close_sink(g.flags, "flags");
-  close_sink(g.status, "player status");
-  close_sink(g.story, "story events");
+  for (usize i = 0; i < kSinkCount; ++i)
+    close_sink(g.sinks[i], kSinkDefs[i].close_name);
   g.recording = false;
   g.fields.clear();
 }
@@ -659,19 +659,14 @@ bool start() noexcept {
 
 // Each file open while its switch is on (and it hasn't failed).
 void sync_files(const FlagLogFeature& f) noexcept {
-  if (f.enabled && !g.flags.open && !g.flags.failed && open_sink(g.flags, true, {}, kCsvHeader)) {
-    add_start_row(g.flags);
-    platform::log_printf("flag logging: recording flag changes to %s", g.flags.path.c_str());
-  }
-  if (f.log_player_status && !g.status.open && !g.status.failed &&
-      open_sink(g.status, false, kStatusFile, kCsvHeader)) {
-    add_start_row(g.status);
-    platform::log_printf("flag logging: recording player status to %s", g.status.path.c_str());
-  }
-  if (f.log_story && !g.story.open && !g.story.failed &&
-      open_sink(g.story, false, kStoryFile, kStoryHeader)) {
-    add_start_row(g.story);
-    platform::log_printf("flag logging: recording story events to %s", g.story.path.c_str());
+  for (usize i = 0; i < kSinkCount; ++i) {
+    const SinkDef& def = kSinkDefs[i];
+    Sink& s = g.sinks[i];
+    if (f.*(def.flag) && !s.open && !s.failed &&
+        open_sink(s, def.numbered, def.file, def.header)) {
+      add_start_row(s);
+      platform::log_printf("flag logging: recording %s to %s", def.open_what, s.path.c_str());
+    }
   }
 }
 
@@ -681,6 +676,23 @@ bool count_quick(u32& last_frame, u8& burst, u32 now) noexcept {
   burst = quick ? static_cast<u8>(burst < 255 ? burst + 1 : 255) : 0;
   last_frame = now ? now : 1;
   return burst >= kMuteBurst;
+}
+
+// Returns true if the caller should skip emitting the normal row (already muted, sink closed, or
+// just muted by this change).
+bool check_mute(Sink& out, bool by_module, u32 hash, u32& last_frame, u8& burst, bool& muted,
+                u32 now, std::string_view old_text, std::string_view new_text,
+                std::string_view note) noexcept {
+  const bool mute = count_quick(last_frame, burst, now);
+  if (muted || !out.open)
+    return true;
+  if (mute) {
+    muted = true;
+    ++out.muted;
+    (void)add_row(out, by_module, "muted", hash, old_text, new_text, note);
+    return true;
+  }
+  return false;
 }
 
 void compare(const game::GameEnv& env, bool by_module) noexcept {
@@ -718,23 +730,17 @@ void compare(const game::GameEnv& env, bool by_module) noexcept {
   for (int c = 0; c < n_changed; ++c) {
     Tracked& f = g.fields[g.changed[static_cast<usize>(c)]];
     const u32 old = g.changed_old[static_cast<usize>(c)];
-    Sink& out = f.status ? g.status : g.flags;
+    Sink& out = g.sinks[f.status ? kSinkStatus : kSinkFlags];
     std::array<char, 24> old_buf{}, new_buf{};
     StringSink old_text(old_buf), new_text(new_buf);
     format_value(old_text, f.kind, f.hash, old);
     format_value(new_text, f.kind, f.hash, f.last);
-    if (f.story && !by_module && g.story.open)
+    if (f.story && !by_module && g.sinks[kSinkStory].open)
       add_story_row(f.hash, old_text.view(), new_text.view());
-    const bool mute = count_quick(f.last_frame, f.burst, now);
-    if (f.muted || !out.open)
+    if (check_mute(out, by_module, f.hash, f.last_frame, f.burst, f.muted, now, old_text.view(),
+                   new_text.view(),
+                   "keeps changing (a timer or a held value?): not logged any more in this file"))
       continue;
-    if (mute) {
-      f.muted = true;
-      ++out.muted;
-      (void)add_row(out, by_module, "muted", f.hash, old_text.view(), new_text.view(),
-                    "keeps changing (a timer or a held value?): not logged any more in this file");
-      continue;
-    }
     if (add_row(out, by_module, kind_name(f.kind), f.hash, old_text.view(), new_text.view(), "") &&
         !f.status) {
       keep_flag_line(f.hash, old_text.view(), new_text.view(), by_module);
@@ -764,7 +770,7 @@ void compare_strings(const game::GameData& gd, bool by_module) noexcept {
       else if (t.hash == kStrStarter)
         g.reserved_starter = *text;
     }
-    Sink& out = t.status ? g.status : g.flags;
+    Sink& out = g.sinks[t.status ? kSinkStatus : kSinkFlags];
     if (t.hash == kStrMap) {
       std::array<char, 256> note{};
       std::snprintf(note.data(), note.size(), "entrance %s; arrival event %s; starter %s",
@@ -784,16 +790,9 @@ void compare_strings(const game::GameData& gd, bool by_module) noexcept {
       g.reserved_starter.clear();
       continue;
     }
-    const bool mute = count_quick(t.last_frame, t.burst, now);
-    if (t.muted || !out.open)
+    if (check_mute(out, by_module, t.hash, t.last_frame, t.burst, t.muted, now, old_text.view(),
+                   new_text.view(), "keeps changing: not logged any more in this file"))
       continue;
-    if (mute) {
-      t.muted = true;
-      ++out.muted;
-      (void)add_row(out, by_module, "muted", t.hash, old_text.view(), new_text.view(),
-                    "keeps changing: not logged any more in this file");
-      continue;
-    }
     (void)add_row(out, by_module, "String", t.hash, old_text.view(), new_text.view(), "");
   }
 }
@@ -829,19 +828,16 @@ std::string_view FlagLogFeature::line(usize i) const noexcept {
 }
 
 void FlagLogFeature::frame(bool end_of_frame) noexcept {
-  if (!enabled) {
-    close_sink(g.flags, "flags");
-    g.flags.failed = false;
+  bool any_on = false;
+  for (usize i = 0; i < kSinkCount; ++i) {
+    if (this->*(kSinkDefs[i].flag)) {
+      any_on = true;
+    } else {
+      close_sink(g.sinks[i], kSinkDefs[i].close_name);
+      g.sinks[i].failed = false;
+    }
   }
-  if (!log_player_status) {
-    close_sink(g.status, "player status");
-    g.status.failed = false;
-  }
-  if (!log_story) {
-    close_sink(g.story, "story events");
-    g.story.failed = false;
-  }
-  if (!enabled && !log_player_status && !log_story) {
+  if (!any_on) {
     if (g.recording)
       stop();
     return;
@@ -869,8 +865,8 @@ void FlagLogFeature::frame(bool end_of_frame) noexcept {
   if (end_of_frame)
     notice_frame_end();
   if (end_of_frame &&
-      (++g.frames_since_write >= kWriteGap || g.flags.len > kBufSize / 2 ||
-       g.status.len > kBufSize / 2 || g.story.len > kBufSize / 2))
+      (++g.frames_since_write >= kWriteGap ||
+       std::ranges::any_of(g.sinks, [](const Sink& s) { return s.len > kBufSize / 2; })))
     flush_all();
 }
 
@@ -890,35 +886,25 @@ void FlagLogFeature::on_menu(app::MenuBuilder& root) noexcept {
           .setting_toggle("record story events", log_story)
           .hint("quest stages the game changes, and why, to flaglog/StoryEvents.csv")
           .log_label("story events log:")
-          .back("return")
-          .dynamic_value("", [this](StringSink& out) noexcept {
-            sink_text(g.flags, enabled, "flags", out);
-          })
-          .dynamic_value("", [this](StringSink& out) noexcept {
-            sink_text(g.status, log_player_status, "player status", out);
-          })
-          .dynamic_value("", [this](StringSink& out) noexcept {
-            sink_text(g.story, log_story, "story events", out);
-          })
-          .footer_rows(3);
+          .back("return");
+      for (usize i = 0; i < kSinkCount; ++i) {
+        m.dynamic_value("", [this, i](StringSink& out) noexcept {
+          sink_text(g.sinks[i], this->*(kSinkDefs[i].flag), kSinkDefs[i].status_what, out);
+        });
+      }
+      m.footer_rows(static_cast<u8>(kSinkCount));
     });
   });
 }
 
 void FlagLogFeature::on_settings(app::SettingsVisitor& s) noexcept {
-  s.visit("flag_log", enabled);
-  s.visit("flag_log_player_status", log_player_status);
-  s.visit("flag_log_story", log_story);
+  for (const SinkDef& def : kSinkDefs)
+    s.visit(def.setting_key, this->*(def.flag));
 }
 
 bool FlagLogFeature::remote_flaglog(std::string_view args, StringSink& out) noexcept {
   (void)app::remote_toggle_flag("flaglog", args, enabled, out);
   return true;
-}
-
-std::span<const app::FeatureVerb> FlagLogFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{app::feature_verb("flaglog", &FlagLogFeature::remote_flaglog)};
-  return kVerbs;
 }
 
 }  // namespace gz::features

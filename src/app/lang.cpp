@@ -28,13 +28,6 @@ constexpr char fold_codepoint(u32 cp) noexcept {
   return '?';
 }
 
-constexpr u32 hex_digit(char c) noexcept {
-  if (c >= '0' && c <= '9')
-    return static_cast<u32>(c - '0');
-  c = ascii_lower(c);
-  return (c >= 'a' && c <= 'f') ? static_cast<u32>(c - 'a' + 10) : 0u;
-}
-
 struct Decoded {
   std::string_view str;
   usize next = std::string_view::npos;  // npos: unterminated string
@@ -52,8 +45,10 @@ Decoded decode_in_place(std::span<char> t, usize i) noexcept {
       const char esc = i < t.size() ? t[i++] : '\0';
       if (esc == 'u') {
         u32 cp = 0;
-        for (int k = 0; k < 4 && i < t.size(); ++k, ++i)
-          cp = cp * 16u + hex_digit(t[i]);
+        for (int k = 0; k < 4 && i < t.size(); ++k, ++i) {
+          const int d = ascii_hex_digit(t[i]);
+          cp = cp * 16u + (d >= 0 ? static_cast<u32>(d) : 0u);
+        }
         t[out++] = fold_codepoint(cp);
       } else {
         t[out++] = (esc == 'n' || esc == 't') ? ' ' : esc;
@@ -198,16 +193,12 @@ void LangTable::insert(std::string_view key, std::string_view val) noexcept {
   const u32 hash = murmur3(key);
   const auto key_off = static_cast<u32>(key.data() - text_.data());
   const auto val_off = static_cast<u32>(val.data() - text_.data());
-  for (usize n = 0, i = hash & (kSlots - 1); n < kSlots; ++n, i = (i + 1) & (kSlots - 1)) {
-    Slot& s = slots_[i];
-    if (s.key == 0) {
-      s = {hash, key_off + 1u, val_off};
+  if (Slot* s = find_slot(key, hash)) {
+    if (s->key == 0) {
+      *s = {hash, key_off + 1u, val_off};
       ++count_;
-      return;
-    }
-    if (s.hash == hash && str_at(s.key - 1u) == key) {
-      s.val = val_off;  // a later duplicate wins
-      return;
+    } else {
+      s->val = val_off;  // a later duplicate wins
     }
   }
 }
@@ -237,11 +228,8 @@ bool LangTable::load_from_fs(platform::IFileSystem& fs, std::string_view lang_co
   auto text = std::span<char>(reinterpret_cast<char*>(buf->data()), buf->size() + 1);
   (void)load_json(text);  // clears, so adopt the buffer only afterwards
   file_ = std::move(*buf);
-  std::string_view name = lang_code;
-  for (usize i = 1; i < kLangCodes.size(); ++i) {
-    if (kLangCodes[i] == lang_code && g_found[i])
-      name = g_names[i];
-  }
+  const i32 idx = lang_index_of(lang_code);
+  const std::string_view name = idx > 0 ? g_names[static_cast<usize>(idx)] : lang_code;
   platform::log_printf("lang: %.*s, %d strings", static_cast<int>(name.size()), name.data(),
                        static_cast<int>(count_));
   return true;
@@ -289,14 +277,8 @@ i32 lang_index_of(std::string_view code) noexcept {
 std::string_view LangTable::translate(std::string_view en) const noexcept {
   if (count_ == 0)
     return en;
-  const u32 hash = murmur3(en);
-  for (usize n = 0, i = hash & (kSlots - 1); n < kSlots; ++n, i = (i + 1) & (kSlots - 1)) {
-    const Slot& s = slots_[i];
-    if (s.key == 0)
-      break;
-    if (s.hash == hash && str_at(s.key - 1u) == en)
-      return str_at(s.val);
-  }
+  if (const Slot* s = find_slot(en, murmur3(en)); s && s->key != 0)
+    return str_at(s->val);
   return en;
 }
 
@@ -309,15 +291,10 @@ void trf(StringSink& out, const char* en_fmt, ...) noexcept {
   if (!en_fmt)
     return;
   const char* fmt = lang_table().translate_fmt(en_fmt).data();
-  std::array<char, 256> buf{};
   va_list ap;
   va_start(ap, en_fmt);
-  const int n = vsnprintf(buf.data(), buf.size(), fmt, ap);
+  (void)out.append_vprintf(fmt, ap);
   va_end(ap);
-  if (n > 0) {
-    const usize len = static_cast<usize>(n) < buf.size() - 1 ? static_cast<usize>(n) : buf.size() - 1;
-    out.append({buf.data(), len});
-  }
 }
 
 }  // namespace gz::app

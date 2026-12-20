@@ -3,6 +3,7 @@
 #include <array>
 #include <string_view>
 
+#include "core/fn_ref.hpp"
 #include "core/types.hpp"
 
 namespace gz::game {
@@ -69,6 +70,7 @@ bool pouch_remove_now(std::string_view item) noexcept;
 i32 pouch_stock(std::string_view item) noexcept;
 
 // UI screen lookup & refresh via UIMgr vtable slot 98.
+uptr ui_find_screen(FnRef<bool(uptr)> pred) noexcept;
 uptr ui_find_screen(u32 vtable_off) noexcept;
 bool ui_refresh_now(u32 vtable_off) noexcept;
 bool hud_refresh_now() noexcept;

@@ -10,7 +10,6 @@ class DebugInfoFeature final : public app::Feature {
  public:
   constexpr DebugInfoFeature() noexcept = default;
 
-  std::string_view name() const noexcept override { return "debuginfo"; }
   void on_frame(bool menu_open) noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
 

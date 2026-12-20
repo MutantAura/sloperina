@@ -4,7 +4,6 @@
 #include <array>
 #include <atomic>
 #include <cstring>
-#include <new>
 #include <utility>
 
 #include "app/binds.hpp"
@@ -16,6 +15,7 @@
 #include "app/ui/osk.hpp"
 #include "core/binary.hpp"
 #include "core/string.hpp"
+#include "features/saves/sd_browser.hpp"
 #include "game/env.hpp"
 #include "game/gamedata.hpp"
 #include "game/pouch.hpp"
@@ -104,8 +104,7 @@ using Path = FixedString<kPathLen>;
 
 alignas(8) constinit std::array<u8, kCopyChunk> g_chunk{};
 alignas(8) constinit std::array<u8, 4096> g_compare_chunk{};
-// One directory entry per depth, raw so they stay in .bss (DirEntry's defaults aren't all zero).
-alignas(8) constinit std::array<std::array<u8, sizeof(platform::DirEntry)>, kMaxDepth + 1> g_entries{};
+constinit std::array<platform::DirEntry, kMaxDepth + 1> g_entries{};
 constinit i32 g_files_copied = 0;
 constinit i64 g_bytes_copied = 0;
 constinit FixedString<320> g_error{};
@@ -123,6 +122,24 @@ constinit std::atomic<u32> g_skips{0};    // commits not backed up
 
 bool take_busy() noexcept { return g_busy.exchange(1, std::memory_order_acquire) == 0; }
 void drop_busy() noexcept { g_busy.store(0, std::memory_order_release); }
+
+struct BusyGuard {
+  bool held = false;
+  explicit BusyGuard(bool notice_on_fail = false) noexcept : held(take_busy()) {
+    if (!held && notice_on_fail)
+      render::post_notice("the game is saving: try again");
+  }
+  ~BusyGuard() noexcept {
+    if (held)
+      drop_busy();
+  }
+  explicit operator bool() const noexcept { return held; }
+};
+
+bool is_caption_screen(u32 screen) noexcept {
+  return screen == menu_screen::kLoad || screen == menu_screen::kSave ||
+         screen == menu_screen::kLoading || screen == menu_screen::kGameOver;
+}
 
 // The game's save mount, as its commits name it ("save" in 1.1.1, before any commit this session).
 constinit FixedString<32> g_save_mount("save");
@@ -244,21 +261,21 @@ void copy_tree(platform::IFileSystem& fs, std::string_view from, std::string_vie
     fail_code("couldn't list", from, fs.last_result());  // not menu text
     return;
   }
-  auto* entry = ::new (static_cast<void*>(g_entries[depth].data())) platform::DirEntry{};
+  auto& entry = g_entries[depth];
   Path child_from{};
   Path child_to{};
   while (true) {
-    const auto n = dir->read({entry, 1});
+    const auto n = dir->read({&entry, 1});
     if (!n.has_value() || *n != 1)
       break;
-    const std::string_view name = entry->name_view();
-    if (name.empty() || entry->is_dot_entry())
+    const std::string_view name = entry.name_view();
+    if (name.empty() || entry.is_dot_entry())
       continue;
     if (depth == 0 && g_skip_options && name == kRestoreSkip)
       continue;
     join(child_from, from, name);
     join(child_to, to, name);
-    if (entry->type == platform::DirEntryType::Directory) {
+    if (entry.type == platform::DirEntryType::Directory) {
       if (depth >= kMaxDepth) {
         fail_code("too deep:", child_from.view(), 0);  // not menu text
         continue;
@@ -271,6 +288,18 @@ void copy_tree(platform::IFileSystem& fs, std::string_view from, std::string_vie
   }
 }
 
+void run_copy_tree(platform::IFileSystem& fs, std::string_view from, std::string_view to,
+                   std::string_view commit_mount, bool skip_options) noexcept {
+  g_error.clear();
+  g_files_copied = 0;
+  g_bytes_copied = 0;
+  g_commit_mount.assign(commit_mount);
+  g_skip_options = skip_options;
+  copy_tree(fs, from, to, 0);
+  g_commit_mount.clear();
+  g_skip_options = false;
+}
+
 constexpr usize kMaxBackupFolders = 512;  // listed when trimming
 constinit std::array<Stamp, kMaxBackupFolders> g_folder_names{};
 
@@ -279,20 +308,15 @@ constinit std::array<Stamp, kMaxBackupFolders> g_folder_names{};
 void trim_backups(platform::IFileSystem& fs, usize keep) noexcept {
   if (!fs.can_delete_tree())
     return;
-  auto dir = fs.open_scoped_dir(kBackupsRoot, platform::OpenDirMode::All);
-  if (!dir.has_value())
-    return;
   usize n = 0;
-  platform::DirEntry e{};
-  while (n < kMaxBackupFolders) {
-    auto got = dir->read({&e, 1});
-    if (!got.has_value() || *got == 0)
-      break;
+  (void)platform::for_each_dir_entry(fs, kBackupsRoot, [&](const platform::DirEntry& e) noexcept {
+    if (n >= kMaxBackupFolders)
+      return false;
     const std::string_view sv = e.name_view();
     if (e.type == platform::DirEntryType::Directory && !e.is_dot_entry() && sv.size() < kStampLen)
       g_folder_names[n++].assign(sv);
-  }
-  dir->close();
+    return true;
+  });
   for (; n > keep; --n) {
     usize oldest = 0;
     for (usize i = 1; i < n; ++i)
@@ -303,32 +327,6 @@ void trim_backups(platform::IFileSystem& fs, usize keep) noexcept {
     (void)fs.delete_tree(path.view());
     g_folder_names[oldest] = g_folder_names[n - 1];
   }
-}
-
-// `text` appended with nothing a folder name can't hold.
-void append_clean(StringSink& out, std::string_view text) noexcept {
-  for (const char c : text) {
-    const bool bad = c == '/' || c == '\\' || c == ':' || c == '*' || c == '?' || c == '"' ||
-                     c == '<' || c == '>' || c == '|';
-    if (!out.push_back(bad ? '_' : c))
-      break;
-  }
-}
-
-// A name typed with the keyboard as a folder's: what it can't hold made '_', spaces and dots off
-// the end (Windows drops them), spaces off the start, cut to kNameMax.
-FixedString<kNameMax + 1> clean_name(std::string_view typed) noexcept {
-  FixedString<kNameMax + 1> raw{};
-  {
-    auto s = raw.sink();
-    append_clean(s, typed);
-  }
-  std::string_view v = raw.view();
-  while (!v.empty() && (v.back() == ' ' || v.back() == '.'))
-    v.remove_suffix(1);
-  while (!v.empty() && v.front() == ' ')
-    v.remove_prefix(1);
-  return FixedString<kNameMax + 1>(v);
 }
 
 // A named archive's number ("#12 - ..."), or 0.
@@ -344,30 +342,24 @@ i32 archive_number(std::string_view name) noexcept {
 // `dir`'s folders into `names`, greatest name first (the newest backup; the highest-numbered
 // archive, as their numbers are written with leading zeros); past `names.size()`, the least go.
 usize list_dir(platform::IFileSystem& fs, std::string_view dir, std::span<Stamp> names) noexcept {
-  auto d = fs.open_scoped_dir(dir, platform::OpenDirMode::All);
-  if (!d.has_value())
-    return 0;
   usize n = 0;
-  platform::DirEntry e{};
-  while (true) {
-    auto got = d->read({&e, 1});
-    if (!got.has_value() || *got == 0)
-      break;
+  (void)platform::for_each_dir_entry(fs, dir, [&](const platform::DirEntry& e) noexcept {
     const std::string_view name = e.name_view();
     if (e.type != platform::DirEntryType::Directory || name.empty() || e.is_dot_entry() ||
         name.size() >= kStampLen)
-      continue;
+      return true;
     usize at = n;
     while (at > 0 && name > names[at - 1].view())
       --at;
     if (at >= names.size())
-      continue;
+      return true;
     for (usize i = std::min(n, names.size() - 1); i > at; --i)
       names[i] = names[i - 1];
     names[at].assign(name);
     if (n < names.size())
       ++n;
-  }
+    return true;
+  });
   return n;
 }
 
@@ -384,12 +376,7 @@ Path archive_path(std::string_view rel) noexcept {
 // The folders of a full path under save-archives/, made one by one (each fails harmlessly if it's
 // there).
 void make_archive_dirs(platform::IFileSystem& fs, std::string_view dir) noexcept {
-  (void)fs.create_dir(platform::kSdDir);
-  (void)fs.create_dir(kArchivesRoot);
-  for (usize i = kArchivesRoot.size() + 1; i < dir.size(); ++i)
-    if (dir[i] == '/')
-      (void)fs.create_dir(sv_slice(dir, 0, i));
-  (void)fs.create_dir(dir);
+  (void)platform::ensure_dir_path(fs, dir);
 }
 
 // Whether `rel` is a folder path made here: '/'-separated names, none empty, ".", ".." or
@@ -403,8 +390,7 @@ bool good_folder(std::string_view rel) noexcept {
     if (part.empty() || part == "." || part == ".." || part.front() == '#')
       return false;
     for (const char c : part)
-      if (c == '\\' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' ||
-          c == '|')
+      if (is_bad_filename_char(c))
         return false;
     if (slash == std::string_view::npos)
       break;
@@ -433,7 +419,7 @@ Stamp archive_name(i32 number, std::string_view label) noexcept {
   s.cat('#', Pad{number, 3, '0'});
   if (!label.empty()) {
     s.cat(" - ");
-    append_clean(s, label);
+    append_clean_sd_name(s, label);
   }
   if (const auto cal = platform::now_calendar(); cal.has_value()) {
     s.cat(" - ", Pad{cal->day, 2, '0'}, '-', Pad{cal->month, 2, '0'}, '-', Pad{cal->year, 4, '0'},
@@ -476,38 +462,11 @@ void back_to(u16 page) noexcept {
 
 // --- the game's side of the caption reload -------------------------------------------------------
 
-bool live_env_valid() noexcept { return game::active_env().valid(); }
-
-uptr live_caption_mgr() noexcept {
-  const auto env = game::active_env();
-  if (!env.valid() || !env.build->caption_mgr_ptr)
-    return 0;
-  const uptr p = env.read_ptr(env.main_base + env.build->caption_mgr_ptr);
-  return p >= 0x1000u ? p : 0;
-}
-
-bool live_is_mapped(uptr addr, usize len) noexcept {
-  const auto env = game::active_env();
-  return env.mem != nullptr && addr >= 0x1000u &&
-         env.mem->is_mapped(addr, len, platform::MemPerm::ReadWrite);
-}
-
-void live_caption_empty(uptr mgr) noexcept {
+template <game::ReqOff game::BuildOffsets::*FnOff, typename... Args>
+void live_call(Args... args) noexcept {
   const auto env = game::active_env();
   if (env.valid())
-    (void)env.call<void(uptr)>(env.build->caption_empty, mgr);
-}
-
-void live_caption_empty_entry(uptr entry, i32 slot_in_list, bool mq) noexcept {
-  const auto env = game::active_env();
-  if (env.valid())
-    (void)env.call<void(uptr, i32, bool)>(env.build->caption_empty_entry, entry, slot_in_list, mq);
-}
-
-void live_caption_request(uptr mgr) noexcept {
-  const auto env = game::active_env();
-  if (env.valid())
-    (void)env.call<void(uptr)>(env.build->caption_request, mgr);
+    (void)env.call<void(Args...)>(env.build->*FnOff, args...);
 }
 
 uptr live_find_screen(game::ReqOff game::BuildOffsets::*vt) noexcept {
@@ -515,29 +474,7 @@ uptr live_find_screen(game::ReqOff game::BuildOffsets::*vt) noexcept {
   return (env.valid() && env.build->*vt) ? game::ui_find_screen(env.build->*vt) : 0;
 }
 
-uptr live_find_load_list() noexcept { return live_find_screen(&game::BuildOffsets::vt_load_list); }
-
-uptr live_find_confirm() noexcept {
-  return live_find_screen(&game::BuildOffsets::vt_save_load_confirm);
-}
-
-void live_hide_load_rows(uptr list_obj) noexcept {
-  const auto env = game::active_env();
-  if (env.valid())
-    (void)env.call<void(uptr)>(env.build->load_list_hide_rows, list_obj);
-}
-
-bool live_refresh_load_list() noexcept {
-  const auto env = game::active_env();
-  if (!env.valid() || !env.build->vt_load_list)
-    return false;
-  return game::ui_refresh_now(env.build->vt_load_list);
-}
-
-u32 live_menu_screen() noexcept { return g_menu_screen.load(std::memory_order_acquire); }
-bool live_copy_busy() noexcept { return g_busy.load(std::memory_order_acquire) != 0; }
-
-void live_notice(std::string_view msg) noexcept { render::post_notice(msg); }
+bool live_env_valid() noexcept { return game::active_env().valid(); }
 
 }  // namespace
 
@@ -545,18 +482,33 @@ constinit const CaptionReloadOps kLiveCaptionOps = {
     .has_caption_mgr = live_env_valid,
     .has_empty_entry = live_env_valid,
     .has_load_list = live_env_valid,
-    .caption_mgr = live_caption_mgr,
-    .is_mapped = live_is_mapped,
-    .caption_empty = live_caption_empty,
-    .caption_empty_entry = live_caption_empty_entry,
-    .caption_request = live_caption_request,
-    .find_load_list = live_find_load_list,
-    .find_confirm = live_find_confirm,
-    .hide_load_rows = live_hide_load_rows,
-    .refresh_load_list = live_refresh_load_list,
-    .menu_screen = live_menu_screen,
-    .copy_busy = live_copy_busy,
-    .notice = live_notice,
+    .caption_mgr = []() noexcept -> uptr {
+      const auto env = game::active_env();
+      if (!env.valid() || !env.build->caption_mgr_ptr)
+        return 0;
+      const uptr p = env.read_ptr(env.main_base + env.build->caption_mgr_ptr);
+      return p >= 0x1000u ? p : 0;
+    },
+    .is_mapped = [](uptr addr, usize len) noexcept {
+      const auto env = game::active_env();
+      return env.mem != nullptr && addr >= 0x1000u &&
+             env.mem->is_mapped(addr, len, platform::MemPerm::ReadWrite);
+    },
+    .caption_empty = live_call<&game::BuildOffsets::caption_empty, uptr>,
+    .caption_empty_entry = live_call<&game::BuildOffsets::caption_empty_entry, uptr, i32, bool>,
+    .caption_request = live_call<&game::BuildOffsets::caption_request, uptr>,
+    .find_load_list = []() noexcept { return live_find_screen(&game::BuildOffsets::vt_load_list); },
+    .find_confirm = []() noexcept {
+      return live_find_screen(&game::BuildOffsets::vt_save_load_confirm);
+    },
+    .hide_load_rows = live_call<&game::BuildOffsets::load_list_hide_rows, uptr>,
+    .refresh_load_list = []() noexcept {
+      const auto env = game::active_env();
+      return env.valid() && env.build->vt_load_list && game::ui_refresh_now(env.build->vt_load_list);
+    },
+    .menu_screen = []() noexcept { return g_menu_screen.load(std::memory_order_acquire); },
+    .copy_busy = []() noexcept { return g_busy.load(std::memory_order_acquire) != 0; },
+    .notice = [](std::string_view msg) noexcept { render::post_notice(msg); },
     .log = platform::log_printf,
 };
 
@@ -624,11 +576,7 @@ bool CaptionReloader::captions_settled(const u8* m) const noexcept {
 }
 
 // One of the game's screens that show the captions (or save) is up.
-bool CaptionReloader::captions_shown() const noexcept {
-  const u32 screen = ops_->menu_screen();
-  return screen == menu_screen::kLoad || screen == menu_screen::kSave ||
-         screen == menu_screen::kLoading || screen == menu_screen::kGameOver;
-}
+bool CaptionReloader::captions_shown() const noexcept { return is_caption_screen(ops_->menu_screen()); }
 
 // The pause screen's Load list, open and refreshable in place (not under "Load this save?"), or 0.
 uptr CaptionReloader::open_load_list() const noexcept {
@@ -835,9 +783,6 @@ constexpr std::array<char, kFolderButtons> kFolderIcons = {{
     static_cast<char>(render::gfx_icon::kSave),
     static_cast<char>(render::gfx_icon::kFolderRemove),
 }};
-constexpr char kWideRest = '\x03';  // the second cell of a two-cell icon
-constexpr usize kDeleteNoItem = 4;  // the delete page's: three lines of warning, a blank, then no
-
 constinit FixedVec<FolderButton, kFolderButtons> g_folder_buttons{};
 constinit std::array<std::string_view, kFolderButtons> g_folder_hints{};
 constinit FixedString<160> g_path_text{};
@@ -901,7 +846,7 @@ bool SaveBackupFeature::make_backup(platform::IFileSystem& fs, std::string_view 
     if (backup_location && !location.empty()) {
       FixedString<64> suffix(" - ");
       auto s = suffix.sink();
-      append_clean(s, location);
+      append_clean_sd_name(s, location);
       stamp.cat(suffix.view());
     }
   }
@@ -927,12 +872,12 @@ bool SaveBackupFeature::make_backup(platform::IFileSystem& fs, std::string_view 
   // one already there (not deleted) fails too, with nn::fs's "path already exists": the copy isn't
   // mixed into it. Asked of the folder itself: last_result() is shared with every thread's SD calls.
   constexpr u32 kPathAlreadyExists = 0x402;
-  if (fs.open_scoped_dir(to.view(), platform::OpenDirMode::All).has_value())
+  if (sd_dir_exists(fs, to.view()))
     fail_code("couldn't make", to.view(), kPathAlreadyExists);  // not menu text
   else if (auto made = fs.create_dir(to.view()); !made.has_value())
     fail_code("couldn't make", to.view(), fs.last_result());  // not menu text
   else
-    copy_tree(fs, root.view(), to.view(), 0);
+    run_copy_tree(fs, root.view(), to.view(), {}, false);
   if (trim)
     trim_backups(fs, kSaveBackupsKept);
 
@@ -987,7 +932,7 @@ void SaveBackupFeature::back_up(platform::IFileSystem& fs, std::string_view moun
   if (numbered) {
     number = same_save && last_auto_number_
                  ? last_auto_number_
-                 : std::atomic_ref<i32>(next_number_).load(std::memory_order_acquire);
+                 : next_number_.load(std::memory_order_acquire);
     numbered = number > 0;
   }
   if (numbered) {
@@ -1003,7 +948,7 @@ void SaveBackupFeature::back_up(platform::IFileSystem& fs, std::string_view moun
     if (same_save && fs.can_delete_tree() && g_last_auto.view() != path.view())
       (void)fs.delete_tree(g_last_auto.view());  // the same save's first commit
     if (numbered && !(same_save && last_auto_number_ == number))
-      std::atomic_ref<i32>(next_number_).store(number + 1, std::memory_order_release);
+      next_number_.store(number + 1, std::memory_order_release);
     g_last_auto = path;
     last_auto_any_ = true;
     last_auto_ms_ = now;
@@ -1015,12 +960,11 @@ void SaveBackupFeature::back_up(platform::IFileSystem& fs, std::string_view moun
 
 bool SaveBackupFeature::mirror_now(platform::IFileSystem& fs, std::string_view mount,
                                    std::string_view location_label) noexcept {
-  if (!take_busy())
+  BusyGuard busy{};
+  if (!busy)
     return false;
-  const bool ok = make_backup(fs, mount, Kind::Auto, g_menu_screen.load(std::memory_order_acquire),
-                              {}, {}, true, location_label);
-  drop_busy();
-  return ok;
+  return make_backup(fs, mount, Kind::Auto, g_menu_screen.load(std::memory_order_acquire),
+                     {}, {}, true, location_label);
 }
 
 void SaveBackupFeature::report_frame() noexcept {
@@ -1066,7 +1010,7 @@ void SaveBackupFeature::on_frame(bool /*menu_open*/) noexcept {
   reloader_.tick();
   // The next number for a hard save's archive, found on this thread before a save needs it (a save
   // may come on another; looking needs the folder's list).
-  if (auto_backup && hard_numbered && !std::atomic_ref<i32>(next_number_).load())
+  if (auto_backup && hard_numbered && !next_number_.load())
     (void)next_number(platform::sd_fs());
   report_frame();
 }
@@ -1101,22 +1045,20 @@ const char* SaveBackupFeature::unavailable(platform::IFileSystem& fs) const noex
 }
 
 i32 SaveBackupFeature::next_number(platform::IFileSystem& fs) noexcept {
-  std::atomic_ref<i32> next(next_number_);
-  if (!next.load(std::memory_order_acquire) && fs.is_mounted() &&
+  if (!next_number_.load(std::memory_order_acquire) && fs.is_mounted() &&
       !g_busy.load(std::memory_order_acquire))
-    next.store(number_after_highest(fs, archive_folder_.view()), std::memory_order_release);
-  const i32 n = next.load(std::memory_order_acquire);
+    next_number_.store(number_after_highest(fs, archive_folder_.view()), std::memory_order_release);
+  const i32 n = next_number_.load(std::memory_order_acquire);
   return n ? n : 1;
 }
 
 void SaveBackupFeature::set_next_number(i32 number) noexcept {
-  std::atomic_ref<i32>(next_number_)
-      .store(std::clamp(number, 1, kNumberMax), std::memory_order_release);
+  next_number_.store(std::clamp(number, 1, kNumberMax), std::memory_order_release);
 }
 
 void SaveBackupFeature::set_archive_folder(std::string_view rel) noexcept {
   archive_folder_.assign(good_folder(rel) ? rel : std::string_view{});
-  std::atomic_ref<i32>(next_number_).store(0, std::memory_order_release);  // looked for again there
+  next_number_.store(0, std::memory_order_release);  // looked for again there
 }
 
 // Archive now into folder `rel`: where new archives go (its next number, then up one), or another
@@ -1130,20 +1072,29 @@ bool SaveBackupFeature::archive_into(platform::IFileSystem& fs, std::string_view
   // "#007 - Temple of Time - 18-11-2026 21-30": the name, or (none typed) the location.
   const bool usual = rel == archive_folder_.view();
   const i32 number = usual ? next_number(fs) : number_after_highest(fs, rel);
-  const auto typed = clean_name(name);
+  usize start = 0;
+  while (start < name.size() && name[start] == ' ')
+    ++start;
+  FixedString<kNameMax + 1> raw{};
+  for (usize i = start; i < name.size(); ++i) {
+    if (!raw.push_back(is_bad_filename_char(name[i]) ? '_' : name[i]))
+      break;
+  }
+  std::string_view tv = raw.view();
+  while (!tv.empty() && (tv.back() == ' ' || tv.back() == '.'))
+    tv.remove_suffix(1);
+  const FixedString<kNameMax + 1> typed(tv);
   const Stamp folder = archive_name(number, typed.empty() ? location_name() : typed.view());
   const auto dir = archive_path(rel);
-  if (!take_busy()) {
-    render::post_notice("the game is saving: try again");
+  BusyGuard busy(true);
+  if (!busy)
     return false;
-  }
   const bool ok = make_backup(fs, mount, Kind::Manual,
                               g_menu_screen.load(std::memory_order_acquire), dir.view(),
                               folder.view(), false, {});
   if (ok && usual)
     set_next_number(number + 1);
-  drop_busy();  // on_frame reports it
-  return ok;
+  return ok;  // on_frame reports it
 }
 
 bool SaveBackupFeature::archive_now(platform::IFileSystem& fs, std::string_view custom_name,
@@ -1177,13 +1128,7 @@ bool SaveBackupFeature::browse_into(usize i) noexcept {
   return true;
 }
 
-void SaveBackupFeature::browse_up() noexcept {
-  const std::string_view b = g_browsing.view();
-  const usize slash = b.rfind('/');
-  const FixedString<kFolderLen> up(slash == std::string_view::npos ? std::string_view{}
-                                                                   : sv_slice(b, 0, slash));
-  g_browsing = up;
-}
+void SaveBackupFeature::browse_up() noexcept { sd_browse_up(g_browsing); }
 
 void SaveBackupFeature::archive_here() noexcept {
   set_archive_folder(g_browsing.view());
@@ -1192,7 +1137,7 @@ void SaveBackupFeature::archive_here() noexcept {
 
 bool SaveBackupFeature::make_folder(std::string_view typed) noexcept {
   const char* why = unavailable(platform::sd_fs());
-  const auto name = clean_name(typed);
+  const auto name = clean_sd_name<kNameMax>(typed);
   if (!why && name.empty())
     why = "no name: no folder made";
   FixedString<kFolderLen + kNameMax + 2> rel{};
@@ -1208,7 +1153,7 @@ bool SaveBackupFeature::make_folder(std::string_view typed) noexcept {
   auto& fs = platform::sd_fs();
   const auto path = archive_path(rel.view());
   make_archive_dirs(fs, path.view());
-  if (!fs.open_scoped_dir(path.view(), platform::OpenDirMode::All).has_value()) {
+  if (!sd_dir_exists(fs, path.view())) {
     platform::log_printf("save archive: couldn't make the folder %s", path.c_str());
     render::post_notice("folder not made (see the log)");
     return false;
@@ -1226,15 +1171,16 @@ bool SaveBackupFeature::delete_folder() noexcept {
     render::post_notice(why);
     return false;
   }
-  if (!take_busy()) {
-    render::post_notice("the game is saving: try again");
-    return false;
-  }
   auto& fs = platform::sd_fs();
   const auto path = archive_path(g_browsing.view());
-  const auto r = fs.delete_tree(path.view());
-  drop_busy();
-  if (!r.has_value()) {
+  bool ok = false;
+  {
+    BusyGuard busy(true);
+    if (!busy)
+      return false;
+    ok = fs.delete_tree(path.view()).has_value();
+  }
+  if (!ok) {
     platform::log_printf("save archive: couldn't delete the folder %s (0x%x)", path.c_str(), fs.last_result());
     render::post_notice("folder not deleted (see the log)");
     return false;
@@ -1268,7 +1214,7 @@ bool SaveBackupFeature::restore(usize i) noexcept {
   Path from{};
   join(from, g_list_path.view(), name.view());
   auto& fs = platform::sd_fs();
-  if (!fs.open_scoped_dir(from.view(), platform::OpenDirMode::All).has_value()) {
+  if (!sd_dir_exists(fs, from.view())) {
     drop_busy();
     render::post_notice("that archive is gone");
     return false;
@@ -1319,14 +1265,7 @@ bool SaveBackupFeature::restore_locked(platform::IFileSystem& fs, std::string_vi
   FixedString<40> to(mount);
   to.cat(":/");
   const u64 start = platform::monotonic_ms();
-  g_error.clear();
-  g_files_copied = 0;
-  g_bytes_copied = 0;
-  g_commit_mount.assign(mount);
-  g_skip_options = true;
-  copy_tree(fs, from, to.view(), 0);
-  g_commit_mount.clear();
-  g_skip_options = false;
+  run_copy_tree(fs, from, to.view(), mount, true);
   const auto ms = static_cast<unsigned>(platform::monotonic_ms() - start);
   const bool ok = g_error.empty() && g_files_copied > 0;
   if (ok)
@@ -1346,8 +1285,7 @@ bool SaveBackupFeature::restore_locked(platform::IFileSystem& fs, std::string_vi
     reloader_.request(ok, changed);  // what was written, even after a failure partway (then all)
   const auto& ops = reloader_.ops();
   const u32 screen = ops.menu_screen();
-  const bool shown = screen == menu_screen::kLoad || screen == menu_screen::kSave ||
-                     screen == menu_screen::kLoading || screen == menu_screen::kGameOver;
+  const bool shown = is_caption_screen(screen);
   if (!ok)
     render::post_notice("save restore failed (see the log)");
   else if (ops.has_caption_mgr() && shown &&
@@ -1368,16 +1306,17 @@ bool SaveBackupFeature::delete_archive(usize i) noexcept {
     render::post_notice(why);
     return false;
   }
-  if (!take_busy()) {
-    render::post_notice("the game is saving: try again");
-    return false;
-  }
   Path path{};
   join(path, g_list_path.view(), g_list_names[i].view());
   auto& fs = platform::sd_fs();
-  const auto r = fs.delete_tree(path.view());
-  drop_busy();
-  if (!r.has_value()) {
+  bool ok = false;
+  {
+    BusyGuard busy(true);
+    if (!busy)
+      return false;
+    ok = fs.delete_tree(path.view()).has_value();
+  }
+  if (!ok) {
     platform::log_printf("save archive: couldn't delete %s (0x%x)", path.c_str(), fs.last_result());
     render::post_notice("archive not deleted (see the log)");
     return false;
@@ -1412,7 +1351,7 @@ void SaveBackupFeature::folder_button(i32 part) noexcept {
       break;
     case kFolderDelete: {
       // A page of its own: the warning, then no / yes, no first (back: no).
-      const usize archives = named_count_ - named_folders_;
+      const usize archives = g_list_count - g_list_dirs;
       for (auto& line : g_delete_text)
         line.clear();
       {
@@ -1425,37 +1364,20 @@ void SaveBackupFeature::folder_button(i32 part) noexcept {
       {
         auto s = g_delete_text[1].sink();
         app::trf(s, "and everything in it: %d archive%s, %d folder%s (with what they hold)",
-                 static_cast<int>(archives), archives == 1 ? "" : "s", static_cast<int>(named_folders_),
-                 named_folders_ == 1 ? "" : "s");
+                 static_cast<int>(archives), archives == 1 ? "" : "s", static_cast<int>(g_list_dirs),
+                 g_list_dirs == 1 ? "" : "s");
       }
       g_delete_text[2].assign(app::tr("this can't be undone"));
-      auto& ms = app::menu_system();
-      ms.rebuild_page(delete_page_, [this](app::MenuBuilder& d) noexcept {
-        d.label(g_delete_text[0].view(), true)
-            .label(g_delete_text[1].view(), true)
-            .label(g_delete_text[2].view(), true)
-            .blank()
-            .action("no, keep it",
-                    []() noexcept {
-                      render::post_notice("folder kept");
-                      app::menu_system().go_back();
-                    })
-            .hint("L: back to the folder, nothing deleted")
-            .log_label("")
-            .action("yes, delete it",
-                    [this]() noexcept {
-                      (void)delete_folder();  // then up a folder, or (failed) still on it
-                      fill_named();
-                      if (auto* pg = app::menu_system().page(named_page_))
-                        pg->cursor = 0;
-                      app::menu_system().go_back();
-                    })
-            .hint("L: delete the folder and everything in it from the SD card")
-            .log_label("");
+      const std::array<std::string_view, 3> lines = {
+          g_delete_text[0].view(), g_delete_text[1].view(), g_delete_text[2].view()};
+      open_delete_folder_confirm(delete_page_, lines, [this]() noexcept {
+        (void)delete_folder();  // then up a folder, or (failed) still on it
+        fill_named();
+        if (auto* pg = app::menu_system().page(named_page_))
+          pg->cursor = 0;
+        app::menu_system().go_back();
       });
-      if (auto* pg = ms.page(delete_page_))
-        pg->cursor = kDeleteNoItem;
-      ms.goto_page(delete_page_);
+      app::menu_system().goto_page(delete_page_);
       break;
     }
     default:
@@ -1470,8 +1392,7 @@ void SaveBackupFeature::folder_button(i32 part) noexcept {
 
 // The folder looked at: where it is; what to do with it; then what's in it.
 void SaveBackupFeature::fill_named() noexcept {
-  named_count_ = list_named();
-  named_folders_ = g_list_dirs;
+  (void)list_named();
   armed_ = -1;
   const bool top = g_browsing.empty();
   g_path_text.clear();
@@ -1493,37 +1414,27 @@ void SaveBackupFeature::fill_named() noexcept {
     b.label(g_path_text.view(), true);
     for (usize i = 0; i < g_folder_buttons.size(); ++i)
       g_folder_hints[i] = folder_button_hint(i);
-    b.buttons(
-         "", static_cast<u8>(g_folder_buttons.size()),
-         [this](int part) noexcept {
-           folder_part_ = part;
-           folder_button(part);
-         },
-         [](StringSink& out) noexcept {
-           const bool here = archives_go_here();
-           for (usize i = 0; i < g_folder_buttons.size(); ++i) {
-             const FolderButton button = g_folder_buttons[i];
-             g_folder_hints[i] = folder_button_hint(i);
-             if (i)
-               out.push_back(' ');
-             out.push_back(button == kFolderHere && here
-                               ? static_cast<char>(render::gfx_icon::kSaveHere)
-                               : kFolderIcons[button]);
-             out.push_back(kWideRest);
-           }
-         })
-        .part_hints(std::span<const std::string_view>(g_folder_hints.data(), g_folder_buttons.size()))
-        .item_cursor([](const app::MenuItem& it, i16& start, i16& len) noexcept {
-          const auto* bd = std::get_if<app::ButtonsData>(&it.data);
-          start = static_cast<i16>(3 * (bd ? bd->part : 0));  // each two cells and a space
-          len = 2;
-          return true;
-        })
-        .grid(true)
-        .log_label("");
-    if (auto* pg = app::menu_system().page(named_page_); pg && pg->items.size() > 1)
-      if (auto* bd = std::get_if<app::ButtonsData>(&pg->items[1].data))
-        bd->part = static_cast<u8>(folder_part_);
+    add_icon_button_bar(
+        b, static_cast<u8>(g_folder_buttons.size()),
+        [this](int part) noexcept {
+          folder_part_ = part;
+          folder_button(part);
+        },
+        [](StringSink& out) noexcept {
+          const bool here = archives_go_here();
+          for (usize i = 0; i < g_folder_buttons.size(); ++i) {
+            const FolderButton button = g_folder_buttons[i];
+            g_folder_hints[i] = folder_button_hint(i);
+            if (i)
+              out.push_back(' ');
+            out.push_back(button == kFolderHere && here
+                              ? static_cast<char>(render::gfx_icon::kSaveHere)
+                              : kFolderIcons[button]);
+            out.push_back(kIconWideRest);
+          }
+        },
+        std::span<const std::string_view>(g_folder_hints.data(), g_folder_buttons.size()),
+        folder_part_);
     b.heading("in it");
     for (usize i = 0; i < n; ++i) {
       if (i < g_list_dirs) {
@@ -1665,6 +1576,7 @@ void SaveBackupFeature::build_archive_pages() noexcept {
      if (g_savebackup.archive_open_ < g_list_count)
        out.cat(g_list_names[g_savebackup.archive_open_].view());
    })
+      .plain()
       .dynamic_value(
           "", [armed_text](StringSink& out) noexcept {
             armed_text(0, "restore", "L again: restore", out);
@@ -1679,9 +1591,6 @@ void SaveBackupFeature::build_archive_pages() noexcept {
           true, [this]() noexcept { archive_action(1); })
       .hint("L, then L again: delete this archive from the SD card (it can't be undone)")
       .back("return");
-  if (auto* p = ms.page(archive_page_); p && !p->items.empty())
-    if (auto* dv = std::get_if<app::DynamicValueData>(&p->items[0].data))
-      dv->plain = true;
 }
 
 void SaveBackupFeature::on_menu(app::MenuBuilder& root) noexcept {
@@ -1783,12 +1692,6 @@ bool SaveBackupFeature::remote_savebackup(std::string_view args, StringSink& out
     return app::reply_err(out, what, "failed");
   out.cat(what, "ok\n");
   return true;
-}
-
-std::span<const app::FeatureVerb> SaveBackupFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{
-      app::feature_verb("savebackup", &SaveBackupFeature::remote_savebackup)};
-  return kVerbs;
 }
 
 }  // namespace gz::features

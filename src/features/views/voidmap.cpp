@@ -230,7 +230,6 @@ struct State {
   bool probe_rays_ready = false;
 
   std::array<std::array<ShiftCell, kShiftGrid>, kShiftGrid> shift_grid{};
-  std::array<std::array<ShiftCell, kShiftGrid>, kShiftGrid> shift_tmp{};
   bool shift_grid_valid = false;
   int shift_ox = 0, shift_oz = 0;
   f32 shift_ref_y = 0.0f;
@@ -989,20 +988,21 @@ void update_shift_grid(const LinkState& s, const std::array<int, 3>& here) noexc
     if (dgx < -4 || dgx > 4 || dgz < -4 || dgz > 4) {
       need_full = true;
     } else {
-      // Keep the samples still in the grid; only the newly exposed border cells are cast.
-      for (auto& row : g.shift_tmp)
-        row.fill(ShiftCell{});
-      for (int gz = 0; gz < kShiftGrid; ++gz) {
+      // Keep the samples still in the grid; shift in-place so newly exposed border cells zero.
+      const int z0 = dgz >= 0 ? 0 : kShiftGrid - 1, z_end = dgz >= 0 ? kShiftGrid : -1,
+                z_step = dgz >= 0 ? 1 : -1;
+      const int x0 = dgx >= 0 ? 0 : kShiftGrid - 1, x_end = dgx >= 0 ? kShiftGrid : -1,
+                x_step = dgx >= 0 ? 1 : -1;
+      for (int gz = z0; gz != z_end; gz += z_step) {
         const int oz = gz + dgz;
-        if (oz < 0 || oz >= kShiftGrid)
-          continue;
-        for (int gx = 0; gx < kShiftGrid; ++gx) {
+        for (int gx = x0; gx != x_end; gx += x_step) {
           const int ox = gx + dgx;
-          if (ox >= 0 && ox < kShiftGrid)
-            g.shift_tmp[gz][gx] = g.shift_grid[oz][ox];
+          g.shift_grid[gz][gx] =
+              (oz >= 0 && oz < kShiftGrid && ox >= 0 && ox < kShiftGrid)
+                  ? g.shift_grid[oz][ox]
+                  : ShiftCell{};
         }
       }
-      g.shift_grid = g.shift_tmp;
       g.shift_ox = here[0];
       g.shift_oz = here[2];
       g.shift_quads_dirty = true;
@@ -1355,13 +1355,7 @@ void VoidMapFeature::on_settings(app::SettingsVisitor& s) noexcept {
 }
 
 bool VoidMapFeature::remote_voidmap(std::string_view args, StringSink& out) noexcept {
-  (void)app::remote_toggle_flag("voidmap", args, shown, out);
-  return true;
-}
-
-std::span<const app::FeatureVerb> VoidMapFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{app::feature_verb("voidmap", &VoidMapFeature::remote_voidmap)};
-  return kVerbs;
+  return app::remote_toggle_flag("voidmap", args, shown, out, &xray);
 }
 
 }  // namespace gz::features

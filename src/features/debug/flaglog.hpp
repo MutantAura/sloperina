@@ -28,12 +28,10 @@ class FlagLogFeature final : public app::Feature {
 
   constexpr FlagLogFeature() noexcept = default;
 
-  std::string_view name() const noexcept override { return "flaglog"; }
   void on_frame(bool menu_open) noexcept override;
   void on_frame_end() noexcept override;
   void on_menu(app::MenuBuilder& root) noexcept override;
   void on_settings(app::SettingsVisitor& s) noexcept override;
-  std::span<const app::FeatureVerb> remote_verbs() const noexcept override;
   bool remote_flaglog(std::string_view args, StringSink& out) noexcept;
 
   // The i-th flag change, newest first ("13/11 15:47:02 <name> 0 -> 1"); empty past the last.

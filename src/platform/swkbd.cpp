@@ -2,6 +2,7 @@
 
 #include <array>
 
+#include "core/binary.hpp"
 #include "platform/fs.hpp"
 #include "platform/got.hpp"
 #include "platform/libc_imports.hpp"
@@ -61,23 +62,18 @@ bool resolve_api() noexcept {
     return false;
   }
 
-  g_api.make_default = reinterpret_cast<ConfigFn>(
-      got_export(sdk, "_ZN2nn5swkbd17MakePresetDefaultEPNS0_14KeyboardConfigE"));
-  g_api.header = reinterpret_cast<ConfigTextFn>(
-      got_export(sdk, "_ZN2nn5swkbd17SetHeaderTextUtf8EPNS0_14KeyboardConfigEPKc"));
-  g_api.guide = reinterpret_cast<ConfigTextFn>(
-      got_export(sdk, "_ZN2nn5swkbd16SetGuideTextUtf8EPNS0_14KeyboardConfigEPKc"));
-  g_api.initial = reinterpret_cast<ArgTextFn>(
-      got_export(sdk, "_ZN2nn5swkbd18SetInitialTextUtf8EPNS0_15ShowKeyboardArgEPKc"));
-  g_api.show = reinterpret_cast<ShowFn>(
-      got_export(sdk, "_ZN2nn5swkbd12ShowKeyboardEPNS0_6StringERKNS0_15ShowKeyboardArgE"));
-  g_api.work_size = reinterpret_cast<WorkSizeFn>(
-      got_export(sdk, "_ZN2nn5swkbd25GetRequiredWorkBufferSizeEb"));
-  g_api.string_size = reinterpret_cast<StringSizeFn>(
-      got_export(sdk, "_ZN2nn5swkbd27GetRequiredStringBufferSizeEv"));
-
-  g_api.usable = g_api.make_default && g_api.header && g_api.guide && g_api.initial &&
-                 g_api.show && g_api.work_size && g_api.string_size;
+  g_api.usable =
+      resolve_export(sdk, "_ZN2nn5swkbd17MakePresetDefaultEPNS0_14KeyboardConfigE",
+                     g_api.make_default) &&
+      resolve_export(sdk, "_ZN2nn5swkbd17SetHeaderTextUtf8EPNS0_14KeyboardConfigEPKc",
+                     g_api.header) &&
+      resolve_export(sdk, "_ZN2nn5swkbd16SetGuideTextUtf8EPNS0_14KeyboardConfigEPKc", g_api.guide) &&
+      resolve_export(sdk, "_ZN2nn5swkbd18SetInitialTextUtf8EPNS0_15ShowKeyboardArgEPKc",
+                     g_api.initial) &&
+      resolve_export(sdk, "_ZN2nn5swkbd12ShowKeyboardEPNS0_6StringERKNS0_15ShowKeyboardArgE",
+                     g_api.show) &&
+      resolve_export(sdk, "_ZN2nn5swkbd25GetRequiredWorkBufferSizeEb", g_api.work_size) &&
+      resolve_export(sdk, "_ZN2nn5swkbd27GetRequiredStringBufferSizeEv", g_api.string_size);
   if (g_api.usable && (g_api.work_size(false) > kWorkSize || g_api.string_size() > kStringSize)) {
     log_printf("keyboard: buffers %llu and %llu bytes asked for, more than kept; sloperinaGZ's own keyboard",
                static_cast<unsigned long long>(g_api.work_size(false)),
@@ -93,22 +89,14 @@ void decode_ascii(FixedString<64>& out, usize max_chars) noexcept {
   out.clear();
   const usize limit = (max_chars > 0 && max_chars < 63) ? max_chars : 63;
   const bool utf16 = (g_text[0] == 0 || g_text[1] == 0);
-  if (utf16) {
-    for (usize i = 0; i + 1 < kStringSize && out.size() < limit; i += 2) {
-      const unsigned c = static_cast<unsigned>(g_text[i]) | (static_cast<unsigned>(g_text[i + 1]) << 8);
-      if (c == 0)
-        break;
-      if (c >= 0xDC00u && c < 0xE000u)
-        continue;
-      out.push_back((c >= 0x20u && c < 0x7Fu) ? static_cast<char>(c) : '_');
-    }
-  } else {
-    for (usize i = 0; i < kStringSize && g_text[i] != 0 && out.size() < limit; ++i) {
-      const unsigned c = g_text[i];
-      if ((c & 0xC0u) == 0x80u)
-        continue;
-      out.push_back((c >= 0x20u && c < 0x7Fu) ? static_cast<char>(c) : '_');
-    }
+  const usize step = utf16 ? 2u : 1u;
+  for (usize i = 0; i + step <= kStringSize && out.size() < limit; i += step) {
+    const unsigned c = utf16 ? load_le<u16>(g_text.data() + i) : g_text[i];
+    if (c == 0)
+      break;
+    if (utf16 ? (c >= 0xDC00u && c < 0xE000u) : ((c & 0xC0u) == 0x80u))
+      continue;
+    out.push_back((c >= 0x20u && c < 0x7Fu) ? static_cast<char>(c) : '_');
   }
 }
 
@@ -129,12 +117,9 @@ Result<void, SwkbdError> show_swkbd(std::string_view header, std::string_view in
   g_api.header(g_arg.data(), hdr_cstr.c_str());
   g_api.guide(g_arg.data(), "");
 
-  const i32 max_len = static_cast<i32>(max_chars);
-  memcpy(g_arg.data() + kConfigMaxLengthOff, &max_len, sizeof(max_len));
-  void* work_ptr = g_work.data();
-  const u64 work_sz = kWorkSize;
-  memcpy(g_arg.data() + kArgWorkOff, &work_ptr, sizeof(work_ptr));
-  memcpy(g_arg.data() + kArgWorkSizeOff, &work_sz, sizeof(work_sz));
+  store_le(g_arg.data() + kConfigMaxLengthOff, static_cast<i32>(max_chars));
+  store_le(g_arg.data() + kArgWorkOff, reinterpret_cast<uptr>(g_work.data()));
+  store_le(g_arg.data() + kArgWorkSizeOff, static_cast<u64>(kWorkSize));
   g_api.initial(g_arg.data(), init_cstr.c_str());
 
   SwkbdString str{g_text.data(), kStringSize};

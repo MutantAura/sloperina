@@ -3,7 +3,6 @@
 #include <array>
 #include <cstdio>
 #include <cstring>
-#include <memory>
 #include <span>
 #include <string_view>
 
@@ -24,6 +23,7 @@ constexpr usize kStubInsns = 5;
 constexpr usize kStoreInsns = 9;
 constexpr usize kPairInsns = 17;
 constexpr usize kNoVoidInsns = 6;
+constexpr usize kTrailInsns = 68;
 constexpr usize kMarkerSize = 16;
 
 constexpr u32 kPacibsp = 0xD503237Fu;
@@ -45,10 +45,6 @@ constexpr u32 insn_adrp(int rd, u32 from, u32 to) noexcept {
   const u32 immlo = static_cast<u32>(pages) & 3u;
   const u32 immhi = (static_cast<u32>(pages) >> 2) & 0x7FFFFu;
   return 0x90000000u | (immlo << 29) | (immhi << 5) | static_cast<u32>(rd);
-}
-
-constexpr u32 insn_ldr_x(int rt, int rn, u32 off) noexcept {
-  return 0xF9400000u | ((off / 8u) << 10) | (static_cast<u32>(rn) << 5) | static_cast<u32>(rt);
 }
 
 constexpr u32 insn_cbz_x(int rt, u32 from, u32 to) noexcept {
@@ -75,9 +71,14 @@ constexpr u32 insn_pair(Mem m, bool quad, int a, int b, u32 off) noexcept {
          static_cast<u32>(a);
 }
 
-// str/ldr Xt, [sp, #off] (unsigned offset).
-constexpr u32 insn_mem_x_sp(Mem m, int t, u32 off) noexcept {
-  return 0xF9000000u | static_cast<u32>(m) | ((off / 8u) << 10) | (31u << 5) | static_cast<u32>(t);
+// str/ldr Xt, [Xn, #off] (unsigned offset).
+constexpr u32 insn_mem_x(Mem m, int rt, int rn, u32 off) noexcept {
+  return 0xF9000000u | static_cast<u32>(m) | ((off / 8u) << 10) | (static_cast<u32>(rn) << 5) |
+         static_cast<u32>(rt);
+}
+
+constexpr u32 insn_ldr_x(int rt, int rn, u32 off) noexcept {
+  return insn_mem_x(Mem::Load, rt, rn, off);
 }
 
 constexpr u32 insn_sub_sp(u32 imm) noexcept { return 0xD10003FFu | (imm << 10); }
@@ -94,25 +95,32 @@ usize build_trail_stub(const BuildOffsets& build, u32 at, std::span<u32> code) n
   code[n++] = insn_ldr_x(kX16, kX16, build.trail_slot & 0xFFFu);
   const usize cbz = n++;
   code[n++] = insn_sub_sp(kTrailFrame);
-  for (int r = 0; r < 16; r += 2)
-    code[n++] = insn_pair(Mem::Store, false, r, r + 1, static_cast<u32>(8 * r));
-  code[n++] = insn_pair(Mem::Store, false, 18, 30, 0x80);
-  code[n++] = kMrsX17Nzcv;
-  code[n++] = insn_mem_x_sp(Mem::Store, kX17, 0x90);
-  for (int r = 0; r < 32; r += 2)
-    code[n++] = insn_pair(Mem::Store, true, r, r + 1, static_cast<u32>(0xA0 + 16 * r));
+  const auto emit_regs = [&](Mem m) noexcept {
+    if (m == Mem::Store) {
+      for (int r = 0; r < 16; r += 2)
+        code[n++] = insn_pair(m, false, r, r + 1, static_cast<u32>(8 * r));
+      code[n++] = insn_pair(m, false, 18, 30, 0x80);
+      code[n++] = kMrsX17Nzcv;
+      code[n++] = insn_mem_x(m, kX17, 31, 0x90);
+      for (int r = 0; r < 32; r += 2)
+        code[n++] = insn_pair(m, true, r, r + 1, static_cast<u32>(0xA0 + 16 * r));
+    } else {
+      code[n++] = insn_mem_x(m, kX17, 31, 0x90);
+      code[n++] = kMsrNzcvX17;
+      for (int r = 0; r < 32; r += 2)
+        code[n++] = insn_pair(m, true, r, r + 1, static_cast<u32>(0xA0 + 16 * r));
+      code[n++] = insn_pair(m, false, 18, 30, 0x80);
+      for (int r = 0; r < 16; r += 2)
+        code[n++] = insn_pair(m, false, r, r + 1, static_cast<u32>(8 * r));
+    }
+  };
+  emit_regs(Mem::Store);
   code[n++] = kMovX0X26;
   code[n++] = insn_fmov_d(2, 1);
   code[n++] = insn_fmov_d(1, 3);
   code[n++] = insn_fmov_d(0, 4);
   code[n++] = kBlrX16;
-  code[n++] = insn_mem_x_sp(Mem::Load, kX17, 0x90);
-  code[n++] = kMsrNzcvX17;
-  for (int r = 0; r < 32; r += 2)
-    code[n++] = insn_pair(Mem::Load, true, r, r + 1, static_cast<u32>(0xA0 + 16 * r));
-  code[n++] = insn_pair(Mem::Load, false, 18, 30, 0x80);
-  for (int r = 0; r < 16; r += 2)
-    code[n++] = insn_pair(Mem::Load, false, r, r + 1, static_cast<u32>(8 * r));
+  emit_regs(Mem::Load);
   code[n++] = insn_add_sp(kTrailFrame);
   const usize skip_at = n;
   code[n++] = kLdpX16X17Post;
@@ -123,31 +131,17 @@ usize build_trail_stub(const BuildOffsets& build, u32 at, std::span<u32> code) n
   return n;
 }
 
-struct FileCloser {
-  void operator()(FILE* f) const noexcept {
-    if (f)
-      std::fclose(f);
-  }
-};
-using FilePtr = std::unique_ptr<FILE, FileCloser>;
-
 bool write_record(FILE* f, u32 main_off, std::span<const u8> data) {
   std::array<u8, 6> hdr{};
   BinaryWriter w(hdr);
-  if (!w.write_be32(main_off + kNsoHeader) || !w.write_be16(static_cast<u16>(data.size())))
+  if (!w.write_be<u32>(main_off + kNsoHeader) || !w.write_be<u16>(static_cast<u16>(data.size())))
     return false;
   return std::fwrite(hdr.data(), 1, hdr.size(), f) == hdr.size() &&
          std::fwrite(data.data(), 1, data.size(), f) == data.size();
 }
 
 bool write_insns(FILE* f, u32 main_off, std::span<const u32> insns) {
-  std::array<u8, 512> buf{};
-  BinaryWriter w(buf);
-  for (u32 insn : insns) {
-    if (!w.write_le(insn))
-      return false;
-  }
-  return write_record(f, main_off, w.written());
+  return write_record(f, main_off, bytes_of(insns));
 }
 
 // Writes `b <to>` over the instruction at `from`.
@@ -189,10 +183,9 @@ const char* layout_problem(const BuildOffsets& b) {
        no_void_at(b) + kNoVoidInsns * 4u > b.cave_end))
     return "no room for the no-void stub, or no lock slot,";
   if (b.trail_site) {
-    std::array<u32, 80> code{};
-    const usize n = build_trail_stub(b, trail_at(b), code);
     if (trail_at(b) < no_void_at(b) + kNoVoidInsns * 4u ||
-        trail_at(b) + 4u * static_cast<u32>(n) > b.cave_end || (b.trail_slot & 7u) || !b.trail_slot)
+        trail_at(b) + 4u * static_cast<u32>(kTrailInsns) > b.cave_end || (b.trail_slot & 7u) ||
+        !b.trail_slot)
       return "no room for the trail stub, or no trail slot,";
   }
   return nullptr;
@@ -200,11 +193,15 @@ const char* layout_problem(const BuildOffsets& b) {
 
 // The patch marker and the per-frame hook stub, branched to from the frame site.
 bool write_hook(FILE* f, const BuildOffsets& b) {
-  std::array<u8, kMarkerSize> marker{};
-  BinaryWriter w(marker);
-  (void)w.write_bytes({reinterpret_cast<const u8*>(kPatchMarker), 8});
-  (void)w.write_le(kPatchVersion);
-  (void)w.write_le(b.revision);
+  struct Marker {
+    char magic[8];
+    u32 version;
+    u32 revision;
+  } marker{};
+  static_assert(sizeof(Marker) == kMarkerSize);
+  std::memcpy(marker.magic, kPatchMarker, 8);
+  marker.version = kPatchVersion;
+  marker.revision = b.revision;
 
   const u32 at = stub_at(b);
   const std::array<u32, kStubInsns> stub = {{
@@ -214,7 +211,7 @@ bool write_hook(FILE* f, const BuildOffsets& b) {
       insn_br(kX16),
       insn_b(at + 16u, b.gd_unlock),
   }};
-  return write_record(f, b.cave_start, marker) && write_insns(f, at, stub) &&
+  return write_record(f, b.cave_start, bytes_of(marker)) && write_insns(f, at, stub) &&
          write_branch(f, b.frame_site, at);
 }
 
@@ -317,16 +314,15 @@ int main(int argc, char** argv) {
     return 1;
   }
 
-  FilePtr file(std::fopen(argv[1], "wb"));
-  if (!file) {
+  FILE* f = std::fopen(argv[1], "wb");
+  if (!f) {
     std::perror(argv[1]);
     return 1;
   }
-  FILE* f = file.get();
   const bool ok = std::fwrite("IPS32", 1, 5, f) == 5 && write_hook(f, *build) &&
                   write_locks(f, *build) && write_no_void(f, *build) && write_trail(f, *build) &&
                   std::fwrite("EEOF", 1, 4, f) == 4;
-  if (std::fclose(file.release()) != 0 || !ok) {
+  if (std::fclose(f) != 0 || !ok) {
     std::perror(argv[1]);
     return 1;
   }

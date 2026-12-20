@@ -2,6 +2,7 @@
 
 #include <span>
 #include <string_view>
+#include <utility>
 
 #include "core/alloc.hpp"
 #include "core/types.hpp"
@@ -27,13 +28,13 @@ class RomFile {
   constexpr RomFile() noexcept = default;
   RomFile(const RomFile&) = delete;
   RomFile& operator=(const RomFile&) = delete;
-  RomFile(RomFile&& o) noexcept : handle_(o.handle_), open_(o.open_) { o.open_ = false; }
+  RomFile(RomFile&& o) noexcept
+      : handle_(std::exchange(o.handle_, nullptr)), open_(std::exchange(o.open_, false)) {}
   RomFile& operator=(RomFile&& o) noexcept {
     if (this != &o) {
       close();
-      handle_ = o.handle_;
-      open_ = o.open_;
-      o.open_ = false;
+      handle_ = std::exchange(o.handle_, nullptr);
+      open_ = std::exchange(o.open_, false);
     }
     return *this;
   }

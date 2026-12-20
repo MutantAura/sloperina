@@ -47,14 +47,6 @@ struct ElfRela {
   i64 addend;
 };
 
-bool cstr_equals(const char* a, std::string_view b) noexcept {
-  for (usize i = 0; i < b.size(); ++i) {
-    if (a[i] == '\0' || a[i] != b[i])
-      return false;
-  }
-  return a[b.size()] == '\0';
-}
-
 bool code_outside(uptr addr, uptr module_base) noexcept {
   const auto region = region_at(addr);
   if (!region || !region->perm.has(MemPerm::Exec))
@@ -96,8 +88,6 @@ std::optional<DynamicInfo> parse_dynamic(uptr module_base) noexcept {
   return d;
 }
 
-}  // namespace
-
 uptr* got_slot(uptr module_base, std::string_view symbol_name) noexcept {
   const auto d = parse_dynamic(module_base);
   if (!d)
@@ -121,13 +111,16 @@ uptr* got_slot(uptr module_base, std::string_view symbol_name) noexcept {
         continue;
       const auto* sym = reinterpret_cast<const ElfSym*>(module_base + symtab) + sym_idx;
       if (sym->shndx == kShnUndef &&
-          cstr_equals(reinterpret_cast<const char*>(module_base + strtab + sym->name), symbol_name)) {
+          std::string_view(reinterpret_cast<const char*>(module_base + strtab + sym->name)) ==
+              symbol_name) {
         return reinterpret_cast<uptr*>(module_base + relocs[i].offset);
       }
     }
   }
   return nullptr;
 }
+
+}  // namespace
 
 const char* got_hook(uptr module_base, std::string_view symbol_name, void* replacement,
                      void* fallback_fn, void** out_next) noexcept {
@@ -157,7 +150,8 @@ void* got_export(uptr module_base, std::string_view symbol_name) noexcept {
   const auto* syms = reinterpret_cast<const ElfSym*>(module_base + symtab);
   for (u64 i = 1; i < count; ++i) {
     if (syms[i].shndx != kShnUndef && syms[i].value != 0 &&
-        cstr_equals(reinterpret_cast<const char*>(module_base + strtab + syms[i].name), symbol_name)) {
+        std::string_view(reinterpret_cast<const char*>(module_base + strtab + syms[i].name)) ==
+            symbol_name) {
       return reinterpret_cast<void*>(module_base + syms[i].value);
     }
   }
@@ -170,14 +164,11 @@ uptr got_module_of(uptr addr) noexcept {
     return 0;
   const uptr base = region->base;
   auto& mem = safe_mem();
-  if (!mem.is_mapped(base, 8, MemPerm::Read))
+  const auto mod0_off = mem.read<u32>(base + 4u);
+  if (!mod0_off.has_value())
     return 0;
-  const u32 mod0_off = *reinterpret_cast<const u32*>(base + 4u);
-  if (!mem.is_mapped(base + mod0_off, 4, MemPerm::Read))
-    return 0;
-  if (*reinterpret_cast<const u32*>(base + mod0_off) != kMod0Magic)
-    return 0;
-  return base;
+  const auto magic = mem.read<u32>(base + *mod0_off);
+  return (magic.has_value() && *magic == kMod0Magic) ? base : 0;
 }
 
 }  // namespace gz::platform

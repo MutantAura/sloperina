@@ -11,6 +11,7 @@
 #include "game/env.hpp"
 #include "game/link.hpp"
 #include "game/offsets.hpp"
+#include "game/phive.hpp"
 #include "platform/fs.hpp"
 
 // Remote "physdump [name]": the Havok worlds' bodies and what they point to, raw, to
@@ -135,21 +136,8 @@ void dump_world(uptr world) noexcept {
   put(blocks, n_blocks * 8, kTagBlocks);
   for (u32 b = 0; b < n_blocks; ++b) {
     const uptr block = rd(blocks, b * 8u);
-    if (!game::plausible_heap_ptr(block))
-      continue;
-    put(block, kBodiesPerBlock * kBodySize, kTagBlock);
-    for (u32 i = 0; i < kBodiesPerBlock; ++i) {
-      const uptr body = block + i * kBodySize;
-      const uptr shape = rd(body, kBodyShape);
-      const auto shape_size = game::plausible_heap_ptr(shape) ? rd32(shape + kShapeSize) : std::nullopt;
-      if (shape_size && *shape_size >= 0x80 && *shape_size <= 0x2000)
-        put(shape, *shape_size, kTagL3);
-      for (u32 o = 0; o < kBodySize; o += 8) {
-        const uptr q = rd(body, o);
-        if (game::plausible_heap_ptr(q))
-          put_tree(q, 0x180, kTagL1, o == kBodyOwner ? 2 : 1, 0x100);
-      }
-    }
+    if (game::plausible_heap_ptr(block))
+      put(block, kBodiesPerBlock * kBodySize, kTagBlock);
   }
   if (const auto motion_cap = rd32(world + kWorldMotionCapacity); motion_cap && *motion_cap < 65536) {
     const uptr mblocks = rd(world, kWorldMotionBlocks);
@@ -158,6 +146,19 @@ void dump_world(uptr world) noexcept {
     for (u32 b = 0; b < n; ++b)
       put(rd(mblocks, b * 8u), 64 * 0x80, kTagMotionBlock);
   }
+}
+
+bool dump_body(u32 /*world*/, uptr body, const u8* /*raw*/) noexcept {
+  const uptr shape = rd(body, kBodyShape);
+  const auto shape_size = game::plausible_heap_ptr(shape) ? rd32(shape + kShapeSize) : std::nullopt;
+  if (shape_size && *shape_size >= 0x80 && *shape_size <= 0x2000)
+    put(shape, *shape_size, kTagL3);
+  for (u32 o = 0; o < kBodySize; o += 8) {
+    const uptr q = rd(body, o);
+    if (game::plausible_heap_ptr(q))
+      put_tree(q, 0x180, kTagL1, o == kBodyOwner ? 2 : 1, 0x100);
+  }
+  return true;
 }
 
 }  // namespace
@@ -171,14 +172,9 @@ bool PhysDumpFeature::dump(std::string_view name, int& records, i64& bytes) noex
   if (!env || !env.build->phive_mgr_ptr)
     return false;
   auto& fs = platform::sd_fs();
-  (void)platform::ensure_dir_path(fs, platform::sd_path<"dump">());
   FixedString<128> path{};
   path.cat(platform::sd_path<"dump">(), "/", name, ".phd");
-  (void)fs.delete_file(path.view());
-  if (!fs.create_file(path.view(), 0).has_value())
-    return false;
-  auto file = fs.open_scoped_file(path.view(),
-                                  platform::OpenMode::Write | platform::OpenMode::AllowAppend);
+  auto file = platform::create_write_file(fs, path.view(), platform::sd_path<"dump">());
   if (!file.has_value())
     return false;
   g_seen.fill(0);
@@ -194,6 +190,8 @@ bool PhysDumpFeature::dump(std::string_view name, int& records, i64& bytes) noex
     put(wrap, 0x200, kTagMgr);
     dump_world(rd(wrap, kWrapWorld));
   }
+  game::phive_for_each_body(FnRef<bool(u32, uptr, const u8*)>(
+      [](u32 w, uptr b, const u8* r) noexcept { return dump_body(w, b, r); }));
   // The actors: each one's head and components, Link's marked.
   const uptr link = game::link_actor();
   if (link) {
@@ -213,10 +211,9 @@ bool PhysDumpFeature::dump(std::string_view name, int& records, i64& bytes) noex
     return ++n < 1024;
   }));
   struct {
-    u64 addr;
-    u32 size, tag;
+    RecordHead head;
     u64 main;
-  } m{0, 8, 999, env.main_base};
+  } m{{0, 8, 999}, env.main_base};
   (void)g_dump.file->write_at(g_dump.at, bytes_of(m), true);
   g_dump.at += static_cast<i64>(sizeof(m));
   records = g_dump.records;
@@ -236,11 +233,6 @@ bool PhysDumpFeature::remote_physdump(std::string_view args, StringSink& out) no
     return app::reply_err(out, "physdump: ", records, " records, ", bytes, " bytes");
   out.cat("physdump: ", records, " records, ", bytes, " bytes\n");
   return true;
-}
-
-std::span<const app::FeatureVerb> PhysDumpFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{app::feature_verb("physdump", &PhysDumpFeature::remote_physdump)};
-  return kVerbs;
 }
 
 }  // namespace gz::features

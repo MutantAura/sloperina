@@ -12,8 +12,53 @@
 #include "render/game_image.hpp"
 #include "render/gpu_ui.hpp"
 #include "render/overlay3d.hpp"
-#include "render/ui_curves.hpp"
-#include "render/ui_theme.hpp"
+
+namespace gz::render::theme {
+
+// Warm Zelda UI palette for the GPU UI.
+inline constexpr u32 kBandDarkRgb = 0x0A0908u;
+inline constexpr u32 kTitleRgb = 0xF5D685u;
+inline constexpr u32 kCrumbRgb = 0xC4B284u;
+inline constexpr u32 kNormalRgb = 0xECE8DEu;
+inline constexpr u32 kSelectedRgb = 0xFFFFFFu;
+inline constexpr u32 kDimRgb = 0x969187u;
+inline constexpr u32 kLogRgb = 0xCDC8BEu;
+inline constexpr u32 kFaintRgb = 0x5A5752u;
+inline constexpr u32 kCheckOnRgb = 0xF5D685u;
+inline constexpr u32 kNoticeRgb = 0xFFE090u;
+inline constexpr u32 kPauseRgb = 0xFAF5EBu;
+
+}  // namespace gz::render::theme
+
+namespace gz::render {
+
+constexpr f32 smooth(f32 t) noexcept { return t * t * (3.0f - 2.0f * t); }
+
+// Hermite cubic curve between keyframes at 0 and n.
+constexpr f32 hermite(f32 f, f32 n, f32 v0, f32 s0, f32 v1, f32 s1) noexcept {
+  const f32 t = std::clamp(f / n, 0.0f, 1.0f);
+  const f32 t2 = t * t;
+  const f32 t3 = t2 * t;
+  return (2.0f * t3 - 3.0f * t2 + 1.0f) * v0 + (t3 - 2.0f * t2 + t) * (s0 * n) +
+         (-2.0f * t3 + 3.0f * t2) * v1 + (t3 - t2) * (s1 * n);
+}
+
+inline constexpr int kFadeRampStops = 8;
+
+// Fills a symmetric smoothstep ramp of kFadeRampStops stops: positions lo..lo + fade_lo and
+// hi - fade_hi..hi, with their alphas.
+constexpr void fade_ramp(f32* pos, f32* alpha, f32 lo, f32 hi, f32 fade_lo, f32 fade_hi) noexcept {
+  constexpr int kSteps = kFadeRampStops / 2 - 1;
+  for (int i = 0; i <= kSteps; ++i) {
+    const f32 t = static_cast<f32>(i) / static_cast<f32>(kSteps);
+    pos[i] = lo + fade_lo * t;
+    alpha[i] = smooth(t);
+    pos[kFadeRampStops - 1 - i] = hi - fade_hi * t;
+    alpha[kFadeRampStops - 1 - i] = alpha[i];
+  }
+}
+
+}  // namespace gz::render
 
 namespace gz::render::gpu {
 
@@ -54,10 +99,8 @@ struct Quad {
   bool custom_xform = false;  // false -> identity 2x2 matrix (keeps g_quads in .bss)
   u8 tex_slot = 0;  // 0 = RG8 glyph/shape atlas, 1 = RGBA8 game icon atlas, 2..4 = controller
                     // pics, 5 = the depth layer
-  // Third matrix column and the z row (clip z from the quad's own x, y): world faces and
-  // depth-tested lines.
-  f32 m02 = 0.0f, m12 = 0.0f;
-  f32 m20 = 0.0f, m21 = 0.0f, m22 = 0.0f, z = 0.0f;
+  // z row (clip z from the quad's own x, y): world faces and depth-tested lines.
+  f32 m20 = 0.0f, m21 = 0.0f, z = 0.0f;
   bool depth_tested = false;  // drawn into its colour's layer against the scene's depth
   bool scene = false;         // depth_tested: against the whole scene, else against Link alone
   bool mask = false;          // drawn with the Link mask material
@@ -105,6 +148,39 @@ void paint_rg8(u8* base, i32 ax, i32 ay, i32 w, i32 h, F&& f) noexcept {
   }
 }
 
+// Coverage of a shape by 4 x 4 samples a pixel; `inside(x, y)` at a sample.
+template <typename Inside>
+void paint_sampled_rg8(u8* base, i32 ax, i32 ay, i32 w, i32 h, Inside&& inside) noexcept {
+  paint_rg8(base, ax, ay, w, h, [&](f32 px, f32 py) noexcept {
+    int n = 0;
+    for (int sy = 0; sy < 4; ++sy)
+      for (int sx = 0; sx < 4; ++sx)
+        n += inside(px - 0.5f + (static_cast<f32>(sx) + 0.5f) / 4.0f,
+                    py - 0.5f + (static_cast<f32>(sy) + 0.5f) / 4.0f)
+                 ? 1
+                 : 0;
+    return Rg8{255u, static_cast<u8>(n * 255 / 16)};
+  });
+}
+
+// Signed distance to a rounded box of half-extents (hx, hy) and corner radius `rad` (centred coords).
+inline f32 rounded_box_sd(f32 px, f32 py, f32 hx, f32 hy, f32 rad) noexcept {
+  const f32 qx = (px < 0.0f ? -px : px) - (hx - rad);
+  const f32 qy = (py < 0.0f ? -py : py) - (hy - rad);
+  const f32 ox = std::max(0.0f, qx);
+  const f32 oy = std::max(0.0f, qy);
+  return fast_sqrtf(ox * ox + oy * oy) + std::min(std::max(qx, qy), 0.0f) - rad;
+}
+
+inline f32 hairline_px(f32 sc) noexcept { return std::max(1.0f, sc * 0.5f); }
+
+// Capital height of `face` at `em` pixels (falls back to 0.72 * em if 'H' is unavailable).
+inline f32 cap_height(FontFace face, i32 em) noexcept {
+  if (const auto* h = game_font_glyph(face, 'H', em); h && h->h > 0)
+    return static_cast<f32>(h->h);
+  return static_cast<f32>(em) * 0.72f;
+}
+
 inline f32 dist_seg(f32 px, f32 py, f32 ax, f32 ay, f32 bx, f32 by) noexcept {
   const f32 abx = bx - ax;
   const f32 aby = by - ay;
@@ -134,12 +210,21 @@ inline f32 ticks_to_ms(u64 dt) noexcept {
 usize quad_count() noexcept;
 void push_quad(const Quad& q) noexcept;
 bool icon_is_uploaded(i32 slot) noexcept;
-bool ctrl_tex_ready(int dev) noexcept;
 
 void push_rect_corners(f32 x, f32 y, f32 w, f32 h, const std::array<GpuColor, 4>& c) noexcept;
 // A rect in rgb whose corners (top left, top right, bottom left, bottom right) have these alphas.
 void push_rect_alphas(f32 x, f32 y, f32 w, f32 h, u32 rgb, const std::array<f32, 4>& alpha) noexcept;
 void push_rect(f32 x, f32 y, f32 w, f32 h, GpuColor c) noexcept;
+// A horizontal strip in `rgb` that fades from 0 to `alpha` across `fade_l`, holds, then fades out across `fade_r`.
+inline void faded_strip(f32 x, f32 y, f32 w, f32 h, f32 fade_l, f32 fade_r, u32 rgb, f32 alpha) noexcept {
+  const f32 mid = std::max(0.0f, w - fade_l - fade_r);
+  if (fade_l > 0.0f)
+    push_rect_alphas(x, y, fade_l, h, rgb, {0, alpha, 0, alpha});
+  if (mid > 0.0f)
+    push_rect(x + fade_l, y, mid, h, rgb_to_gpu(rgb, alpha));
+  if (fade_r > 0.0f)
+    push_rect_alphas(x + fade_l + mid, y, fade_r, h, rgb, {alpha, 0, alpha, 0});
+}
 Quad make_quad(f32 x, f32 y, f32 w, f32 h, GpuColor c) noexcept;
 void push_rect_outline(f32 x, f32 y, f32 w, f32 h, f32 t, GpuColor c) noexcept;
 void draw_band(f32 x, f32 y, f32 w, f32 h, f32 fl, f32 fr, f32 ft, f32 fb, f32 alpha) noexcept;
@@ -152,7 +237,9 @@ const AtlasEntry* get_or_paint_shape_arg(
     void (*paint)(u8* base, i32 ax, i32 ay, i32 w, i32 h, const void* arg) noexcept,
     const void* arg) noexcept;
 
-void push_ctrl_image(int dev, f32 x, f32 y, f32 w, f32 h, const std::array<f32, 4>& st, GpuColor col) noexcept;
+// Draws a horizontal 3-slice of `pic`: left cap `cap_u` wide, stretched middle, right cap mirrored (or unmirrored).
+void push_game_pic_3slice(GamePic pic, f32 x, f32 y, f32 w, f32 h, f32 cap_w, f32 cap_u, f32 mid_u,
+                          f32 v0, f32 v1, bool mirror_right, GpuColor col) noexcept;
 // One of the game's pictures (game_image.hpp's shared batch): whether it can be drawn, and drawn as a
 // w x h quad at (x, y), its part crop (s0, t0, s1, t1), times col.
 bool game_pic_ready(GamePic pic) noexcept;
@@ -171,9 +258,6 @@ const AtlasEntry* get_atlas_glyph_plain(const RasterGlyph& rg) noexcept;
 void reset_full_atlas() noexcept;
 
 f32 measure_text(std::string_view text, FontFace face, i32 px_h) noexcept;
-// Draws `text` scaled uniformly by `scale` about its left edge / vertical centre.
-void push_text_scaled(f32 x, f32 y, std::string_view text, FontFace face, i32 px_h, GpuColor c,
-                      f32 scale = 1.0f) noexcept;
 void push_text(f32 x, f32 y, std::string_view text, FontFace face, i32 px_h, GpuColor c) noexcept;
 // One glyph with its shadow, pixel-aligned at pen x on `baseline`; its advance in 1/64 pixel.
 i32 push_glyph(FontFace face, u32 cp, i32 px_h, f32 x, f32 baseline, GpuColor c) noexcept;
@@ -241,5 +325,11 @@ void emit_overlay3d_gpu(const Overlay3DList& ov, i32 tex_w, i32 tex_h, bool pane
 bool guide_fading() noexcept;
 // Frame advance's pause icon, under the panels.
 void emit_pause_icon_gpu(const PauseIconState& pause, i32 tex_w, i32 tex_h) noexcept;
+
+// Input Display (gpu_input_display.cpp), consumed by the HUD layout in gpu_hud.cpp.
+f32 input_display_scale(const InputDisplayFrame& pad, f32 fp_px) noexcept;
+void measure_input_display_gpu(const InputDisplayFrame& pad, f32 fp_px, f32& out_w, f32& out_h) noexcept;
+void draw_input_display_at_gpu(const InputDisplayFrame& pad, f32 x, f32 y, f32 band_w, f32 band_h,
+                               f32 fp_px, f32 band_sc, f32 opacity) noexcept;
 
 }  // namespace gz::render::gpu

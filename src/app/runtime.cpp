@@ -1,6 +1,5 @@
 #include <algorithm>
 #include <array>
-#include <cstdio>
 #include <span>
 
 #include "app/runtime.hpp"
@@ -112,9 +111,7 @@ const char* verify_patch(uptr main_base, const game::BuildOffsets& build) noexce
 }
 
 void log_hook(const char* err, const char* what) noexcept {
-  std::array<char, 64> line{};
-  std::snprintf(line.data(), line.size(), "%s %s", what, err ? "failed" : "installed");
-  platform::log_raw(line.data());
+  platform::log_printf("%s %s", what, err ? "failed" : "installed");
   if (err)
     platform::log_raw(err);
 }
@@ -141,7 +138,6 @@ constinit FixedString<64> g_about_heading{};
 constexpr std::array<std::string_view, 4> kSizeOptions = {
     "auto", "small (2x)", "medium (2.5x)", "large (3x)",
 };
-constexpr std::array<i32, 4> kSizeValues = {0, 32, 40, 48};
 
 constexpr std::array<std::string_view, 11> kOpacityOptions = {
     "0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%",
@@ -198,12 +194,11 @@ constinit usize g_lang_menu_count = 0;
 void find_menu_languages() noexcept {
   const auto names = lang_names();
   g_lang_menu_count = 0;
-  for (usize i = 0; i < kLangCodes.size() && i < names.size(); ++i) {
+  for (usize i = 0; i < std::min(kLangCodes.size(), names.size()); ++i) {
     if (!lang_found(i))
       continue;
     g_lang_menu_names[g_lang_menu_count] = names[i];
-    g_lang_menu_codes[g_lang_menu_count] = static_cast<i32>(i);
-    ++g_lang_menu_count;
+    g_lang_menu_codes[g_lang_menu_count++] = static_cast<i32>(i);
   }
 }
 
@@ -228,12 +223,8 @@ void build_menu_settings(MenuBuilder& ms_sub) noexcept {
           []() noexcept { reload_language(); })
       .hint("files in sd:/sloperinaGZ/lang (see lang/template.json)")
       .choice(
-          "size",
-          []() noexcept -> i32 {
-            const i32 sc = core_settings().menu_scale;
-            return (sc == 32 || sc == 2) ? 1 : sc == 40 ? 2 : (sc == 48 || sc == 3) ? 3 : 0;
-          },
-          [](i32 i) noexcept { core_settings().menu_scale = kSizeValues[static_cast<usize>(i)]; },
+          "size", []() noexcept -> i32 { return menu_size_of(core_settings().menu_scale); },
+          [](i32 i) noexcept { core_settings().menu_scale = kMenuScales[static_cast<usize>(i)]; },
           kSizeOptions, {})
       .hint("text size of the menu, watches and log (auto: for the screen)")
       .choice(
@@ -298,13 +289,7 @@ void build_settings(MenuBuilder& sub) noexcept {
 
 void build_about(MenuBuilder& about) noexcept {
   about.heading(g_about_heading.view())
-      .dynamic_value("",
-                     [](StringSink& out) noexcept {
-                       std::array<char, 96> buf{};
-                       std::snprintf(buf.data(), buf.size(),
-                                     lang_table().translate_fmt("Build Date: %s").data(), kBuildWhen);
-                       out.cat(std::string_view(buf.data()));
-                     })
+      .dynamic_value("", [](StringSink& out) noexcept { trf(out, "Build Date: %s", kBuildWhen); })
       .indent(0)
       .end_group()
       .blank()
@@ -334,12 +319,13 @@ constinit FixedString<64> g_splash_date{};
 constinit FixedString<96> g_splash_prompt{};
 
 void start_splash() noexcept {
-  std::array<char, 96> buf{};
-  std::snprintf(buf.data(), buf.size(), lang_table().translate_fmt("Build Date: %s").data(), kBuildWhen);
-  g_splash_date.assign(buf.data());
+  g_splash_date.clear();
+  auto ds = g_splash_date.sink();
+  trf(ds, "Build Date: %s", kBuildWhen);
   const auto bind = format_bind(binds().bind(Command::MenuOpen));  // the settings are loaded by now
-  std::snprintf(buf.data(), buf.size(), lang_table().translate_fmt("%s: open the menu").data(), bind.c_str());
-  g_splash_prompt.assign(buf.data());
+  g_splash_prompt.clear();
+  auto ps = g_splash_prompt.sink();
+  trf(ps, "%s: open the menu", bind.c_str());
   g_splash_frames = kSplashFrames;
 }
 
@@ -445,9 +431,14 @@ constexpr u32 kFaButtonBits = 0xFFFFu;  // the buttons, not the stick-direction 
 enum class FaEvent : u8 {
   Nothing,
   Tap,     // pressed and let go on its own
-  Run,     // run again
   Repeat,  // held while paused: another frame
 };
+
+void fa_block_after_menu(u64 now) noexcept {
+  g_fa.button_down = false;
+  g_fa.blocked_after_menu = true;
+  g_fa.menu_closed_at = now;
+}
 
 FaEvent fa_read_button(const BindManager& bm, u32 held, bool menu_open) noexcept {
   const u32 button = bm.mask(Command::FrameAdvance);
@@ -456,9 +447,7 @@ FaEvent fa_read_button(const BindManager& bm, u32 held, bool menu_open) noexcept
 
   // the menu's, the placer's (its L and R are its own); the free camera's only with frame advance off
   if (menu_open || g_fa.menu_was_open || placer_on() || (freecam_on() && !core_settings().frame_advance)) {
-    g_fa.button_down = false;
-    g_fa.blocked_after_menu = true;
-    g_fa.menu_closed_at = now;
+    fa_block_after_menu(now);
     return FaEvent::Nothing;
   }
   if (g_fa.blocked_after_menu) {
@@ -469,7 +458,7 @@ FaEvent fa_read_button(const BindManager& bm, u32 held, bool menu_open) noexcept
 
   if (bm.triggered(Command::FrameRun)) {
     g_fa.not_a_tap = true;
-    return FaEvent::Run;
+    return FaEvent::Nothing;
   }
   if (bm.triggered(Command::FrameAdvance)) {
     g_fa.button_down = true;
@@ -540,11 +529,6 @@ void fa_release_buffered_input(platform::InputArbitrator& arb) noexcept {
                      g_fa.buffered_sticks.right;
 }
 
-bool game_paused() noexcept {
-  const auto gd = game::active_gamedata();
-  return gd.has_value() && gd->game_paused();
-}
-
 // The pause icon as frame advance sets it, on the picture published last (the game presents after
 // this hook returns).
 void show_pause_icon(bool on) noexcept {
@@ -601,6 +585,17 @@ bool fa_tools_frame(BindManager& bm, platform::NpadInput& inp, bool menu_open) n
 // lines are read, also while the game is held and with remote control off.
 void write_captures() noexcept { features::frametrace_feature().on_frame(false); }
 
+void poll_inputs_and_remote(platform::InputArbitrator& arb, BindManager& bm,
+                            platform::NpadInput& inp, MenuSystem& ms, bool held) noexcept {
+  command_context(bm, menu_has_input(ms));
+  inp.update();
+  bm.update(inp.held());
+  if (!held && !g_fa.paused)
+    arb.clear_force();
+  write_captures();
+  remote_controller().tick(platform::sd_fs(), arb, held);
+}
+
 void publish_ui_frame(MenuSystem& ms) noexcept;
 
 // Holds the game's thread here while paused, running the menu and the panels, until a frame is let
@@ -627,13 +622,9 @@ void fa_hold_game(platform::NpadInput& inp, BindManager& bm, MenuSystem& ms) noe
   for (;;) {
     platform::svc::sleep_ns(kFaPollNs);
     platform::safe_mem().begin_frame();
-    command_context(bm, menu_has_input(ms));
-    inp.update();
-    bm.update(inp.held());
     // A script's lines run while the game is held too: its step lets a frame through, with its own
     // input; its run, or remote control turned off while it holds the game, lets the game go on.
-    write_captures();
-    remote.tick(fs, arb, true);
+    poll_inputs_and_remote(arb, bm, inp, ms, true);
     if (remote.take_run() ||
         (g_fa.by_remote && !core_settings().frame_advance && !core_settings().remote_control)) {
       fa_unpause();
@@ -646,10 +637,8 @@ void fa_hold_game(platform::NpadInput& inp, BindManager& bm, MenuSystem& ms) noe
     if (bm.triggered(Command::FrameRun)) {
       if (menu_has_input(ms) && !shown)
         close_menu(ms);
-      g_fa.button_down = false;
       g_fa.repeating = false;
-      g_fa.blocked_after_menu = true;  // letting go of the button isn't a tap
-      g_fa.menu_closed_at = platform::svc::tick();
+      fa_block_after_menu(platform::svc::tick());  // letting go of the button isn't a tap
       fa_unpause();
       render::post_notice("frame advance: running");
       break;
@@ -679,11 +668,6 @@ void fa_hold_game(platform::NpadInput& inp, BindManager& bm, MenuSystem& ms) noe
       break;
     }
     const FaEvent event = fa_read_button(bm, inp.held(), menu_has_input(ms));
-    if (event == FaEvent::Run) {
-      fa_unpause();
-      render::post_notice("frame advance: running");
-      break;
-    }
     if (event == FaEvent::Tap || event == FaEvent::Repeat) {  // one frame, with what was pressed meanwhile
       fa_release_buffered_input(arb);
       break;
@@ -734,12 +718,10 @@ void fa_frame(platform::NpadInput& inp, BindManager& bm, MenuSystem& ms) noexcep
     render::nvn_freeze(false);
     return;
   }
-  if (!g_fa.paused && !cs.frame_advance_in_pause && game_paused()) {
+  if (!g_fa.paused && !cs.frame_advance_in_pause && remote::game_paused()) {
     // The game's pause screen has the button (as when the menu is open): it isn't frame advance's
     // until the pause screen has closed and the button has been let go.
-    g_fa.button_down = false;
-    g_fa.blocked_after_menu = true;
-    g_fa.menu_closed_at = platform::svc::tick();
+    fa_block_after_menu(platform::svc::tick());
     return;
   }
   if (cs.frame_advance && bind_length(bm.bind(Command::FrameAdvance)) == 1)  // a combo's stay the game's
@@ -962,14 +944,8 @@ void on_frame() noexcept {
   auto& bm = binds();
   auto& inp = platform::npad_input();
   auto& arb = inp.arbitrator();
-  command_context(bm, menu_has_input(ms));
-  inp.update();
-  bm.update(inp.held());
-  if (!g_fa.paused)
-    arb.clear_force();
   // A script's lines, as if pressed or chosen now: before the menu and the features see the frame.
-  write_captures();
-  remote_controller().tick(platform::sd_fs(), arb);
+  poll_inputs_and_remote(arb, bm, inp, ms, false);
 
   g_fa.menu_was_open = menu_has_input(ms);  // a press that closes the menu isn't frame advance's
   menu_controls(bm, ms, inp);

@@ -6,18 +6,18 @@
 #include <limits>
 #include <numbers>
 #include <optional>
-#include <variant>
 
 #include "app/binds.hpp"
 #include "app/remote.hpp"
 #include "app/remote_args.hpp"
 #include "app/remote_game.hpp"
+#include "app/settings.hpp"
 #include "app/ui/builder.hpp"
 #include "core/string.hpp"
 #include "features/debug/freecam.hpp"
 #include "features/debug/placer.hpp"
 #include "features/link/levitate.hpp"
-#include "features/link/lock.hpp"
+#include "game/env.hpp"
 #include "game/gamedata.hpp"
 #include "game/link.hpp"
 #include "platform/input.hpp"
@@ -84,8 +84,7 @@ constinit PositionFeature g_position{};
 
 // True when the current map can't be read, nothing says where the position was saved, or it's the same map.
 bool PositionFeature::in_saved_map() const noexcept {
-  const auto gd = game::active_gamedata();
-  const auto m = gd.has_value() ? gd->get_str(game::field::kCurrentMap) : std::nullopt;
+  const auto m = game::gd_get<FixedString<64>>(game::field::kCurrentMap);
   return !m.has_value() || active_.map.empty() || m->view() == active_.map.view();
 }
 
@@ -95,16 +94,8 @@ bool PositionFeature::save_now() noexcept {
     render::post_notice("save position: Link not found");
     return false;
   }
-  slot_.x = p->x;
-  slot_.y = p->y;
-  slot_.z = p->z;
-  slot_.fx = 0.0;
-  slot_.fz = 0.0;
-  if (auto f = game::link_facing(); f.has_value()) {
-    slot_.fx = f->fx;
-    slot_.fz = f->fz;
-  }
-  slot_.map.assign(game::current_map().view());
+  const auto f = game::link_facing();
+  slot_ = {p->x, p->y, p->z, f ? f->fx : 0.0, f ? f->fz : 0.0, game::current_map()};
   saved_ = true;
   active_ = slot_;
   platform::log_printf("position saved: %.3f %.3f %.3f facing %.3f,%.3f in %s", slot_.x, slot_.y, slot_.z,
@@ -115,45 +106,29 @@ bool PositionFeature::save_now() noexcept {
 
 void PositionFeature::set_saved(f64 x, f64 y, f64 z, f64 facing_degrees) noexcept {
   const f64 rad = facing_degrees * (std::numbers::pi / 180.0);
-  slot_.x = x;
-  slot_.y = y;
-  slot_.z = z;
-  slot_.fx = sinf(static_cast<f32>(rad));
-  slot_.fz = cosf(static_cast<f32>(rad));
-  slot_.map.assign(game::current_map().view());
+  slot_ = {x, y, z, sinf(static_cast<f32>(rad)), cosf(static_cast<f32>(rad)), game::current_map()};
   saved_ = true;
   active_ = slot_;
   platform::log_printf("position set: %.3f %.3f %.3f facing %.1f in %s", x, y, z, facing_degrees,
                        slot_.map.c_str());
 }
 
-bool PositionFeature::goto_pos(f64 x, f64 y, f64 z) noexcept {
+bool PositionFeature::goto_pos(f64 x, f64 y, f64 z, bool quiet) noexcept {
   if (pending_ || settle_ > 0) {
-    render::post_notice("a position load is still under way");
+    if (!quiet)
+      render::post_notice("a position load is still under way");
     return false;
   }
-  quiet_ = false;
+  quiet_ = quiet;
   if (levitate_feature().record_status() != LinkRecordStatus::Ready) {
-    render::post_notice("go to: Link not found");
+    if (!quiet)
+      render::post_notice("go to: Link not found");
     return false;
   }
-  active_.x = x;
-  active_.y = y;
-  active_.z = z;
-  active_.fx = 0.0;
-  active_.fz = 0.0;
-  active_.map.assign(game::current_map().view());
+  active_ = {x, y, z, 0.0, 0.0, game::current_map()};
   pending_ = true;
   platform::log_printf("go to: %.3f %.3f %.3f in %s", x, y, z, active_.map.c_str());
   return true;
-}
-
-bool PositionFeature::goto_pos_quiet(f64 x, f64 y, f64 z) noexcept {
-  if (pending_ || settle_ > 0)
-    return false;
-  const bool ok = goto_pos(x, y, z);
-  quiet_ = ok;
-  return ok;
 }
 
 bool PositionFeature::load_now() noexcept {
@@ -205,7 +180,7 @@ void PositionFeature::face_saved() noexcept {
 
 void PositionFeature::settle_done() noexcept {
   settle_ = 0;
-  lock_feature().hold_set(false);
+  hold_set(false);
 }
 
 void PositionFeature::settle_step() noexcept {
@@ -223,7 +198,7 @@ void PositionFeature::settle_step() noexcept {
     return;
   }
   if (--settle_ == 0) {
-    lock_feature().hold_set(false);
+    hold_set(false);
     levitate_feature().record_resync();
     platform::log_printf("position load didn't take after %d writes", writes_);
     if (!quiet_)
@@ -248,26 +223,70 @@ void PositionFeature::on_frame(bool menu_open) noexcept {
   if (pending_ && levitate_feature().record_status() == LinkRecordStatus::Ready && !load_held) {
     pending_ = false;
     writes_ = 0;
-    lock_feature().hold_set(true);
+    hold_set(true);
     if (write_saved()) {
       settle_ = kSettleFrames;
       platform::log_printf("position load: writing %.3f %.3f %.3f", active_.x, active_.y, active_.z);
     } else
-      lock_feature().hold_set(false);
+      hold_set(false);
   } else if (settle_ > 0) {
     settle_step();
   }
+  lock_frame();
+}
+
+bool PositionFeature::lock_available() const noexcept {
+  const auto env = game::active_env();
+  return env.valid() && env.build->pair != nullptr && env.build->lock_slot != 0;
+}
+
+bool PositionFeature::no_void_available() const noexcept {
+  const auto env = game::active_env();
+  return env.valid() && env.build->lock_slot != 0 && env.build->abyss_check != 0;
+}
+
+void PositionFeature::sync_slot() noexcept {
+  const auto env = game::active_env();
+  if (!env.valid() || !env.build->lock_slot)
+    return;
+  (void)env.main_ptr<u64>(env.build->lock_slot).write(compute_mask());
+}
+
+void PositionFeature::hold_set(bool on) noexcept {
+  if (!lock_available() || hold_ == on)
+    return;
+  hold_ = on;
+  sync_slot();
+}
+
+// The menu's axis locks hold only in the map the first of them was set in.
+void PositionFeature::lock_frame() noexcept {
+  const bool any_lock = lock_x || lock_y || lock_z;
+  const auto map = game::gd_get<FixedString<64>>(game::field::kCurrentMap);
+  if (!any_lock) {
+    lock_map_set_ = false;
+  } else if (!lock_map_set_) {
+    lock_map_ = map.value_or(FixedString<64>{});
+    lock_map_set_ = true;
+  } else if (map.has_value() && map->view() != lock_map_.view()) {
+    lock_x = false;
+    lock_y = false;
+    lock_z = false;
+    lock_map_set_ = false;
+    render::post_notice("locks released: the map changed");
+  }
+  sync_slot();
 }
 
 namespace {
 
-template <bool LockFeature::*Axis>
+template <bool PositionFeature::*Axis>
 void set_lock(bool on) noexcept {
-  if (!lock_feature().available()) {
+  if (!g_position.lock_available()) {
     render::post_notice("locks aren't available on this game version");
     return;
   }
-  lock_feature().*Axis = on;
+  g_position.*Axis = on;
 }
 
 }  // namespace
@@ -285,17 +304,24 @@ void PositionFeature::on_menu(app::MenuBuilder& root) noexcept {
   };
 
   root.submenu("link", [&](app::MenuBuilder& link) {
+    link.submenu("scene interaction", [&](app::MenuBuilder& sub) {
+      if (!no_void_available())
+        return;
+      sub.setting_toggle("no void outs", no_void_outs)
+          .hint("the game never voids link out: he keeps falling instead")
+          .log_label("no void outs:");
+    });
     link.submenu("position", [&](app::MenuBuilder& sub) {
       add_axis(sub, "x", 0, "d-left/right: move link along x by the step (L held: ten steps)");
       add_axis(sub, "y", 1, "d-left/right: move link up or down by the step (L held: ten steps)");
       add_axis(sub, "z", 2, "d-left/right: move link along z by the step (L held: ten steps)");
       sub.choice("step (m)", g_step_idx, kStepLabels)
           .hint("how far each press of x, y or z moves link")
-          .check("lock X", []() noexcept { return lock_feature().lock_x; }, set_lock<&LockFeature::lock_x>)
+          .check("lock X", []() noexcept { return g_position.lock_x; }, set_lock<&PositionFeature::lock_x>)
           .hint("Hold Link's X (map North/South) where he is; off after a map change")
-          .check("lock Y", []() noexcept { return lock_feature().lock_y; }, set_lock<&LockFeature::lock_y>)
+          .check("lock Y", []() noexcept { return g_position.lock_y; }, set_lock<&PositionFeature::lock_y>)
           .hint("Hold Link's Y (height) where he is; off after a map change")
-          .check("lock Z", []() noexcept { return lock_feature().lock_z; }, set_lock<&LockFeature::lock_z>)
+          .check("lock Z", []() noexcept { return g_position.lock_z; }, set_lock<&PositionFeature::lock_z>)
           .hint("Hold Link's Z (map East/West) where he is; off after a map change")
           .action("save position ({savepos})", []() noexcept { g_position.save_now(); })
           .hint("L: remember where Link is and which way he faces")
@@ -394,7 +420,7 @@ bool place_near(std::string_view args, StringSink& out) noexcept {
   }
   const f64 x = a.pos.x + dx / len * d, z = a.pos.z + dz / len * d, y = a.pos.y;
   f64 facing = std::atan2(static_cast<f32>(a.pos.x - x), static_cast<f32>(a.pos.z - z)) *
-               (180.0 / 3.14159265);
+               static_cast<f64>(kRadToDeg);
   if (facing < 0)
     facing += 360;
   std::array<char, 200> said{};
@@ -452,11 +478,19 @@ bool PositionFeature::remote_pos(std::string_view args, StringSink& out) noexcep
   return true;
 }
 
-std::span<const app::FeatureVerb> PositionFeature::remote_verbs() const noexcept {
-  static constexpr std::array kVerbs{
-      app::feature_verb("pos", &PositionFeature::remote_pos),
-      app::feature_verb("place", &PositionFeature::remote_place)};
-  return kVerbs;
+bool PositionFeature::remote_lock(std::string_view args, StringSink& out) noexcept {
+  if (iequals(args, "x")) lock_x = !lock_x;
+  else if (iequals(args, "y")) lock_y = !lock_y;
+  else if (iequals(args, "z")) lock_z = !lock_z;
+  else if (iequals(args, "novoid")) no_void_outs = !no_void_outs;
+  else if (iequals(args, "clear")) lock_x = lock_y = lock_z = false;
+  else {
+    out.cat("err: lock <x|y|z|novoid|clear>\n");
+    return true;
+  }
+  sync_slot();
+  out.cat("lock ok\n");
+  return true;
 }
 
 }  // namespace gz::features

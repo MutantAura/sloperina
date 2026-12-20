@@ -4,6 +4,7 @@
 #include <concepts>
 #include <cstring>
 #include <span>
+#include <string_view>
 #include <type_traits>
 
 #include "core/types.hpp"
@@ -49,6 +50,17 @@ inline auto bytes_of(T* p, usize n) noexcept {
   return std::span<B>(reinterpret_cast<B*>(p), n);
 }
 
+inline std::span<const u8> bytes_of(std::string_view sv) noexcept {
+  return {reinterpret_cast<const u8*>(sv.data()), sv.size()};
+}
+
+template <typename T>
+  requires std::is_trivially_copyable_v<std::remove_const_t<T>>
+inline auto bytes_of(std::span<T> s) noexcept {
+  using B = std::conditional_t<std::is_const_v<T>, const u8, u8>;
+  return std::span<B>(reinterpret_cast<B*>(s.data()), s.size_bytes());
+}
+
 // Bounds-checked little-endian binary reader.
 class BinaryReader {
  public:
@@ -61,19 +73,11 @@ class BinaryReader {
   template <typename T>
     requires std::is_trivially_copyable_v<T>
   [[nodiscard]] Result<T, BinaryError> read_le() noexcept {
-    static_assert(std::endian::native == std::endian::little,
-                  "BinaryReader assumes little-endian platform");
     if (remaining() < sizeof(T))
       return Err(BinaryError::EndOfBuffer);
-    T val{};
-    std::memcpy(&val, buf_.data() + pos_, sizeof(T));
+    const T val = load_le<T>(buf_.data() + pos_);
     pos_ += sizeof(T);
     return val;
-  }
-
-  template <std::integral T>
-  [[nodiscard]] Result<T, BinaryError> read_be() noexcept {
-    return read_le<T>().transform([](T v) { return std::byteswap(v); });
   }
 
   [[nodiscard]] Result<std::span<const u8>, BinaryError> read_bytes(usize n) noexcept {
@@ -105,32 +109,25 @@ class BinaryWriter {
   constexpr explicit BinaryWriter(std::span<u8> buf) noexcept : buf_(buf), pos_(0) {}
 
   constexpr usize pos() const noexcept { return pos_; }
-  constexpr usize remaining() const noexcept { return buf_.size() - pos_; }
   constexpr std::span<const u8> written() const noexcept { return buf_.first(pos_); }
 
   template <typename T>
     requires std::is_trivially_copyable_v<T>
   [[nodiscard]] Result<void, BinaryError> write_le(const T& val) noexcept {
-    static_assert(std::endian::native == std::endian::little,
-                  "BinaryWriter assumes little-endian platform");
-    if (remaining() < sizeof(T))
+    if (buf_.size() - pos_ < sizeof(T))
       return Err(BinaryError::Overflow);
-    std::memcpy(buf_.data() + pos_, &val, sizeof(T));
+    store_le(buf_.data() + pos_, val);
     pos_ += sizeof(T);
     return {};
   }
 
   template <std::integral T>
   [[nodiscard]] Result<void, BinaryError> write_be(T val) noexcept {
-    const T be = std::byteswap(val);
-    return write_le(be);
+    return write_le(std::byteswap(val));
   }
 
-  [[nodiscard]] Result<void, BinaryError> write_be16(u16 val) noexcept { return write_be<u16>(val); }
-  [[nodiscard]] Result<void, BinaryError> write_be32(u32 val) noexcept { return write_be<u32>(val); }
-
   [[nodiscard]] Result<void, BinaryError> write_bytes(std::span<const u8> src) noexcept {
-    if (remaining() < src.size())
+    if (buf_.size() - pos_ < src.size())
       return Err(BinaryError::Overflow);
     if (!src.empty())
       std::memcpy(buf_.data() + pos_, src.data(), src.size());
